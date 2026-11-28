@@ -1,0 +1,99 @@
+diff --git a/v50g3/code/part-000.txt b/v50g3/code/part-000.txt
+index e46cabd..51282ff 100644
+--- a/v50g3/code/part-000.txt
++++ b/v50g3/code/part-000.txt
+@@ -16,6 +16,7 @@ const G2ON = !/[?&]v50g2=0\b/.test(location.search), G2V = k => G2ON && S.preset
+ const G3ON = G2ON && !/[?&]v50g3=0\b/.test(location.search), G3V = k => G3ON && S.preset === 'vlow' && Q4.get(k + '3') !== '0';   const L3AMB = { env: { value: null }, k: +(Q4.get('l3amb') || 1), n: 0, miss: 0, inject(sh, ei, hasOwnEnv) { const a = '#include <lights_fragment_end>', E0 = scene.environment, H = E0 && E0.image && E0.image.height; if (hasOwnEnv || !H || sh.fragmentShader.indexOf(a) < 0 || sh.fragmentShader.indexOf('void main()') < 0) { this.miss++; return; } this.n++; const mm = Math.log2(H) - 2, tw = 1 / (3 * Math.max(Math.pow(2, mm), 7 * 16)), th = 1 / H; sh.uniforms.uL3Env = this.env; sh.uniforms.uL3E = { value: ei * 0.95 }; const lib = '#define CUBEUV_TEXEL_WIDTH ' + tw.toFixed(9) + '\n#define CUBEUV_TEXEL_HEIGHT ' + th.toFixed(9) + '\n#define CUBEUV_MAX_MIP ' + mm.toFixed(1) + '\n#ifndef ENVMAP_TYPE_CUBE_UV\n#define ENVMAP_TYPE_CUBE_UV\n#define L3_UNDEF_CUV\n#endif\n' + THREE.ShaderChunk.cube_uv_reflection_fragment + '\n#ifdef L3_UNDEF_CUV\n#undef ENVMAP_TYPE_CUBE_UV\n#endif\nuniform sampler2D uL3Env; uniform float uL3E;\n'; sh.fragmentShader = sh.fragmentShader.replace('void main()', lib + 'void main()').replace(a, a + '\n  reflectedLight.indirectDiffuse += diffuseColor.rgb * uL3E * textureCubeUV(uL3Env, inverseTransformDirection(normal, viewMatrix), 1.0).rgb;'); } };   /* v50g3 lights3: the Lambert twins still read the same sky light (the same sky map, diffuse part only) the original materials had */ window.__L3AMB = L3AMB;   /* v50g3 G3V: «منخفضة جدا» بس؛ ?v50g3=0 = v50g2 بالضبط، ?merge3=0 ?lights3=0 كل وحدة لحالها */
+ const G2C = { k: 0, d: 0, fog: Math.max(40, +(Q4.get('g2fog') || 80)), pald: Math.max(0, +(Q4.get('g2pald') || 0)), st: {} }; window.__G2C = G2C;
+ const PP1ON = G2ON && !/[?&]pp1=0\b/.test(location.search), PP1 = k => PP1ON && Q4.get('pp1' + k) !== '0', PP1LOW = () => S.preset === 'vlow' || S.preset === 'low';   /* v50g3 pp1 */
++const G4ON = G3ON && !/[?&]v50g4=0\b/.test(location.search), PACE4_ON = G4ON && !/[?&]pace=0\b/.test(location.search), DRS4_ON = G4ON && !/[?&]drs=0\b/.test(location.search);   /* v50g4 Phase 1+2: ?v50g4=0 يوقّف المرحلتين، ?pace=0 التزمين، ?drs=0 الدقة الديناميكية */
+ const FRAME4 = { n: 0, t0: 0, tl: 0, tr: 0, ft: [], lg: [], rd: [] };
+ const VLSAVED4 = (() => { try { return JSON.parse(localStorage.getItem('ow_settings2') || '{}').preset === 'vlow'; } catch (e) { return false; } })();
+ const VLOW4B = new Set(["bandit/bandit-lite.glb", "guard/guard-spear-lite.glb", "guard/guard-sword-lite.glb", "npcs/vwork/city-man-new-v3f-lite.glb", "npcs/vwork/village-girl-new-v9-lite.glb", "royal-guard/royal-archer-lite.glb", "royal-guard/royal-guard-v2-lite.glb", "royal-guard/royal-swordsman-lite.glb", "shops/blacksmith-npc-lite.glb", "shops/food-vendor-lite.glb", "shops/potion-seller-lite.glb", "shops/stable-keeper-lite.glb", "shops/supply-seller-lite.glb"]);   // v50d4b: مقصوصات الشخصيات المصلّحة
+diff --git a/v50g3/code/part-001.txt b/v50g3/code/part-001.txt
+index 9cf663f..c429ae5 100644
+--- a/v50g3/code/part-001.txt
++++ b/v50g3/code/part-001.txt
+@@ -4386,7 +4386,7 @@ $('gear').onclick = () => { if (window.__G50ON && window.SG50) SG50.open(true);
+ function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 2500); }
+ function setPreset(p) { S.preset = p; if (p !== 'custom') Object.assign(S, PRESETS[p]); applySettings(); buildPanel(); }
+ function applySettings() {
+-  renderer.setPixelRatio(Math.min(S.pr, devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight);
++  renderer.setPixelRatio(Math.min(S.pr, devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight); if (window.__DRS4) window.__DRS4.reset();
+   const far = S.view * CFG.CH; scene.fog.near = far * 0.45; scene.fog.far = far * 0.95;
+   sun.castShadow = S.shadow > 0;
+   if (S.shadow > 0) { sun.shadow.mapSize.set(S.shadow, S.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+diff --git a/v50g3/code/part-002.txt b/v50g3/code/part-002.txt
+index b8edf56..256960c 100644
+--- a/v50g3/code/part-002.txt
++++ b/v50g3/code/part-002.txt
+@@ -3640,17 +3640,67 @@ const PRF = (() => { const on = /[?&]prof=1\b/.test(location.search), now = perf
+   } catch (e) { console.warn('[prf]', e); }
+   try { const RP = renderer.constructor.prototype, rr = RP.render; RP.render = function (s, c) { const r = rr.call(this, s, c); if (api.cur && this === renderer) { const i = this.info.render; api.cur.passes = (api.cur.passes || 0) + 1; api.cur.callsAll = (api.cur.callsAll || 0) + i.calls; api.cur.trisAll = (api.cur.trisAll || 0) + i.triangles; } return r; }; } catch (e) {}
+   api.begin = function () { this.cur = {}; this.mixN = this.mixT = this.skN = this.skT = this.mwT = 0; if (this.mixSeen) this.mixSeen.clear(); return now(); };
+-  api.end = function (tStart) { const c = this.cur, r = renderer.info.render; c.total = now() - tStart; c.mix = this.mixT; c.mixN = this.mixN; c.mixU = this.mixSeen ? this.mixSeen.size : 0; c.skel = this.skT; c.skN = this.skN; c.mw = this.mwT; c.calls = r.calls; c.tris = r.triangles; c.t = tStart; this.fr.push(c); if (this.fr.length > 4000) this.fr.shift(); };
++  api.end = function (tStart) { const c = this.cur, r = renderer.info.render; c.total = now() - tStart; c.mix = this.mixT; c.mixN = this.mixN; c.mixU = this.mixSeen ? this.mixSeen.size : 0; c.skel = this.skT; c.skN = this.skN; c.mw = this.mwT; c.calls = r.calls; c.tris = r.triangles; c.pr = renderer.getPixelRatio(); c.drs = DRS4.active ? DRS4.scale : 0; c.pace = PACE4.active ? PACE4.stride : 0; c.t = tStart; this.fr.push(c); if (this.fr.length > 4000) this.fr.shift(); };
+   return api; })();
+ let FCAP_T = 0; const FCAP_ON = !/[?&]fcap=0\b/.test(location.search);
++/* v50g4 Phase 1 (PACE4): تزمين صارم 30fps بعدّ إطارات rAF بدل cap5=25ms مع حارس طوارئ 28ms (vlow/low/medium؛ ?v50g4=0 أو ?pace=0 = القديم) */
++const PACE4 = (() => { const st = { on: PACE4_ON, active: false, hzInit: false, rafHz: 60, rafMs: 16.667, stride: 2, skip: 0, lastRaf: 0, lastRender: 0, skips: 0, renders: 0, emerg: 0, preset: '' }; window.__PACE4 = st; return st; })();
++function pace4Step(rafTime) {
++  const tn = Number.isFinite(rafTime) ? rafTime : performance.now();
++  if (PACE4.lastRaf > 0) {
++    const dRaf = tn - PACE4.lastRaf;
++    if (dRaf >= 3 && dRaf <= 22) {
++      PACE4.rafMs = PACE4.hzInit ? (PACE4.rafMs * 0.85 + dRaf * 0.15) : dRaf; PACE4.hzInit = true;
++      PACE4.rafHz = Math.round(1000 / PACE4.rafMs);
++      PACE4.stride = Math.max(1, Math.min(8, Math.round(1000 / (PACE4.rafMs * 30))));
++    }
++  }
++  PACE4.lastRaf = tn; PACE4.active = true; PACE4.preset = S.preset;
++  if (PACE4.lastRender === 0 || tn < PACE4.lastRender) { PACE4.lastRender = tn; PACE4.skip = 0; PACE4.renders++; return true; }
++  PACE4.skip++;
++  if (PACE4.skip < PACE4.stride) {
++    if (tn - PACE4.lastRender >= 28) { PACE4.emerg++; PACE4.skip = 0; PACE4.lastRender = tn; PACE4.renders++; return true; }
++    PACE4.skips++; return false;
++  }
++  PACE4.skip = 0; PACE4.lastRender = tn; PACE4.renders++; return true;
++}
++/* v50g4 Phase 2 (DRS4): دقة ديناميكية على vlow فقط (0.40..0.62، البداية 0.55، تقييم كل ثانية حسب fpsReal؛ ?v50g4=0 أو ?drs=0 = مطفأ) */
++const DRS4 = (() => {
++  const MIN = 0.40, MAX = 0.62, INIT = 0.55, DOWN = 0.05, UP = 0.02, INTERVAL = 1.0;
++  const st = { on: DRS4_ON, active: DRS4_ON && S.preset === 'vlow', scale: INIT, applied: Math.min(S.pr, devicePixelRatio || 1), min: MIN, max: MAX, init: INIT, evals: 0, changes: 0, lastFps: 0, acc: 0, history: [],
++    reset() { this.scale = INIT; this.acc = 0; this.applied = Math.min(S.pr, devicePixelRatio || 1); this.active = DRS4_ON && S.preset === 'vlow'; },
++    tick(dtSec, curFps) {
++      const act = DRS4_ON && S.preset === 'vlow' && (G50.st.on ? !!G50.st.played : !!(MODELS && MODELS.ready)); this.active = act;
++      if (!act) { this.acc = 0; return; }
++      if (!(dtSec > 0)) return;
++      this.acc += dtSec; if (this.acc < INTERVAL) return;
++      this.acc = 0; if (!(curFps > 0)) return;
++      this.evals++; this.lastFps = curFps;
++      let next = this.scale;
++      if (curFps < 27) next = Math.round(Math.max(MIN, this.scale - DOWN) * 100) / 100;
++      else if (curFps >= 32) next = Math.round(Math.min(MAX, this.scale + UP) * 100) / 100;
++      if (this.history.length < 180) this.history.push({ t: Math.round(performance.now()), fps: curFps, scale: next });
++      if (next !== this.scale) {
++        this.scale = next;
++        const targetPr = Math.min(next, devicePixelRatio || 1);
++        if (Math.abs(renderer.getPixelRatio() - targetPr) > 1e-4) { renderer.setPixelRatio(targetPr); this.applied = renderer.getPixelRatio(); this.changes++; }
++      }
++    }
++  };
++  window.__DRS4 = st; return st;
++})();
+ function frame(rafTime) {
+   requestAnimationFrame(frame);
+-  { const fc5 = window.__G50ON === true ? (window.__G50FC | 0) : 0, cap5 = fc5 ? (fc5 < 50 ? 25 : 12) : (S.preset === 'vlow' ? 25 : 0); if (FCAP_ON && cap5) { const tn = performance.now(); if (tn - FCAP_T < cap5) return; FCAP_T = tn; } }   // v50d3 + v50g: حد الإطارات من الإعدادات (تلقائي = منخفضة جدا ٣٠ متل قبل)   // v50d3: «منخفضة جدا» = ٣٠ إطار ثابتة (أنعم من ٣٥–٥٠ متقلّبة وأبرد عالجهاز)
++  { const fc5 = window.__G50ON === true ? (window.__G50FC | 0) : 0, paceWant = FCAP_ON && PACE4_ON && (fc5 ? fc5 < 50 : (S.preset === 'vlow' || S.preset === 'low' || S.preset === 'medium'));
++    if (paceWant) { if (!pace4Step(rafTime)) return; }
++    else { PACE4.active = false; PACE4.skip = 0; PACE4.lastRender = 0; PACE4.preset = S.preset;
++      const cap5 = fc5 ? (fc5 < 50 ? 25 : 12) : (S.preset === 'vlow' ? 25 : 0); if (FCAP_ON && cap5) { const tn = performance.now(); if (tn - FCAP_T < cap5) return; FCAP_T = tn; } } }   // v50g4 Phase 1 + v50d3/v50g fallback
+   const rawDt = clock.getDelta(), dt = uiLock() ? 0 : Math.min(0.05, rawDt);
+   let frameMs = rawDt * 1000; if (PP1FPS) { const stamp = Number.isFinite(rafTime) ? rafTime : performance.now(); frameMs = perfStamp === null ? 0 : stamp - perfStamp; perfStamp = stamp;
+     if (frameMs > 0) { fpsRA += frameMs; fpsRN++; if (fpsRA >= 400) { fpsReal = Math.round(1000 * fpsRN / fpsRA); fpsRA = fpsRN = 0; } } perfRead(frameMs); }
+   else if (HUDFIX) { fpsRA += rawDt; fpsRN++; if (fpsRA >= 1) { fpsReal = Math.round(fpsRN / fpsRA); fpsRA = fpsRN = 0; } }   // v50g2: FPS حقيقي (الـ dt المقصوص ٠٫٠٥ كان يوقّف العدّاد عند ~٢٠)
+   if (G50.st.idle) { loadUpdate(rawDt); G50.menu(rawDt); return; }   // v50g: شاشة البداية جاهزة → منطق اللعبة واقف لحد «لعب»؛ بس تحليق الكاميرا فوق المدينة (ما عدا منخفضة جدا)
++  DRS4.tick(PP1FPS ? (frameMs > 0 ? frameMs / 1000 : rawDt) : rawDt, fpsReal);
+   { const tn = performance.now(); if (FRAME4.t0) FRAME4.ft.push(tn - FRAME4.t0); FRAME4.t0 = tn; FRAME4.n++; FRAME4.vl = VL4(); FRAME4.lw = FRAME4.vl || (S.preset === 'low' && V4ON('low5')); FRAME4.md = S.preset === 'medium' && V4ON('med5'); FRAME4.hid = (FRAME4.lw || FRAME4.md) && FRAME4.hidOn; FRAME4.mc = ((FRAME4.lw && !FRAME4.vl) || FRAME4.md) && MC5ON; FRAME4.cc5 = ((FRAME4.lw && !FRAME4.vl) || FRAME4.md) && CC5ON; if (FRAME4.ft.length > 240) FRAME4.ft.shift(); }
+   const pON = PRF.on, pT0 = pON ? PRF.begin() : 0; let pT = pT0;
+   physicsAdvance(dt); if (pON) pT = PRF.lap('physics', pT); updateCamera(dt); PMQ.tick(dt); if (pON) pT = PRF.lap('camera', pT);
