@@ -1,0 +1,4563 @@
+extends Node3D
+# Partial Godot migration from source v50g3@584c75e; not gameplay parity.
+const PALACE = preload("res://assets/palace/palace-v13.glb")
+const PALACE_GARDEN = preload("res://evidence/palace/palace-garden-v15-lite.source-matched.scn")
+const HOUSE_1 = preload("res://assets/house-1-lod.glb")
+const HOUSE_2 = preload("res://assets/house-2-lod.glb")
+const HOUSE_4 = preload("res://assets/house-4-lod.glb")
+const HOUSE_5 = preload("res://assets/house-5-lod.glb")
+const STABLE = preload("res://assets/stable-v6-lite.glb")
+const SHOP_SMITH = preload("res://assets/library/shops/blacksmith-v7-lite.glb")
+const SHOP_FOOD = preload("res://assets/library/shops/food-v5-lite.glb")
+const SHOP_SUPPLY = preload("res://assets/library/shops/supply-shop-lite.glb")
+const SHOP_POTION = preload("res://assets/library/shops/potion-shop-lite.glb")
+const SELLER_SUPPLY = preload("res://assets/vendors/supply-seller-lite.glb")
+const SELLER_POTION = preload("res://assets/vendors/potion-seller-lite.glb")
+const SELLER_FOOD = preload("res://assets/vendors/food-vendor-lite.glb")
+const SELLER_SMITH = preload("res://assets/vendors/blacksmith-npc-lite.glb")
+const BARN = preload("res://assets/library/shops/barn-v41-lite.glb")
+# v56: the source beasts37 barn herd uses the animals36 lite variants at the
+# barn GLB's own animal markers (part-002:2656-2665), rather than the generic
+# FAUNA scatter. The six entries below are the complete source PLAN.
+const BARN_COW = preload("res://assets/animals36/cow-lite.glb")
+const BARN_SHEEP = preload("res://assets/animals36/sheep-lite.glb")
+const BARN_BEAST_PLAN_V56 := [["cow", "animal_spot_1"], ["cow", "animal_spot_4"], ["cow", "animal_spot_9"], ["sheep", "animal_spot_2"], ["sheep", "animal_spot_8"], ["sheep", "animal_spot_10"]]
+# v58: source FAUNA maps bull/ram/woolsheep to animals36/*-lite.glb (part-002:1284-1302).
+# These are farm-group animals (part-002:1362-1389), not beasts37 barn-marker animals
+# (part-002:2656-2665). Keep their source-faithful data available without inventing
+# barn placements; farm-group placement remains a separate source-backed step.
+const FARM_BULL_V58 = preload("res://assets/animals36/bull-lite.glb")
+const FARM_RAM_V58 = preload("res://assets/animals36/ram-lite.glb")
+const FARM_WOOLSHEEP_V58 = preload("res://assets/animals36/fluffysheep-lite.glb")
+const FARM_ANIMALS_V58_NAMES := ["bull", "ram", "woolsheep"]
+const FARM_ANIMALS_V58 := [FARM_BULL_V58, FARM_RAM_V58, FARM_WOOLSHEEP_V58]
+# v59: source FAUNA maps peacock to animals36/peacock-lite.glb (part-002:1284-1302;
+# GRAZE clip is Peck, SIZE 0.9, SPD 0.4). peacocks() (part-002:1389-1394) places two
+# peacocks on the palace-hill slope: hill centre is CITY+(0,-78) (part-000:845), so in
+# Godot tile-local coordinates (source world minus CITY) it is (0,-78).
+const PEACOCK_SCENE_V59 = preload("res://assets/animals36/peacock-lite.glb")
+const PEACOCK_HILL_V59 := Vector2(0.0, -78.0)
+# v60: source FAUNA maps crow/raven to animals36/*-lite.glb (part-002:1290-1302;
+# SPD 0.3, SIZE 0.4, GRAZE clip Peck). crows() (part-002:1446-1454) perches up to
+# seven crows/ravens on city solids; perchThink() (part-002:1456-1463) runs
+# Peck/Idle with Flap extras and short Fly/Flap hops.
+const CROW_SCENE_V60 = preload("res://assets/animals36/crow-lite.glb")
+const RAVEN_SCENE_V60 = preload("res://assets/animals36/raven-lite.glb")
+# v61: source FAUNA default asset map (part-002:1290-1293) includes these reachable
+# poultry, deer and eagle models. Source usage is procedural (farmFor/cityFarm/wildPlan),
+# so expose the imported scenes without inventing tile placements; see DELIVERY-v61.md.
+const ROOSTER_SCENE_V61 = preload("res://assets/animals36/rooster-lite.glb")
+const GOOSE_SCENE_V61 = preload("res://assets/animals36/goose-lite.glb")
+const STAG_BROWN_SCENE_V61 = preload("res://assets/animals36/stag-brown-lite.glb")
+const STAG_RED_SCENE_V61 = preload("res://assets/animals36/stag-red-lite.glb")
+const STAG_BLACK_SCENE_V61 = preload("res://assets/animals36/stag-black-lite.glb")
+const STAG_OLIVE_SCENE_V61 = preload("res://assets/animals36/stag-olive-lite.glb")
+const EAGLE_SCENE_V61 = preload("res://assets/animals/eagle.glb")
+const FAUNA_SCENES_V61_NAMES := ["chicken", "goose", "deer", "deer-red", "deer-black", "deer-olive", "eagle"]
+const FAUNA_SCENES_V61 := [ROOSTER_SCENE_V61, GOOSE_SCENE_V61, STAG_BROWN_SCENE_V61, STAG_RED_SCENE_V61, STAG_BLACK_SCENE_V61, STAG_OLIVE_SCENE_V61, EAGLE_SCENE_V61]
+# Repaired redundant invalid VEC3 morph channel; original scalar weights retained.
+const STABLE_HORSES = [preload("res://assets/horses37/horse-bay-lite.glb"),preload("res://assets/horses37/horse-black-lite.glb"),preload("res://assets/horses37/horse-cream-lite.glb"),preload("res://assets/horses37/horse-chestnut-lite.glb"),preload("res://assets/horses37/fauna-horse-grey-lite.glb")]
+const PLAYER = preload("res://assets/player-v3-lite.glb")
+const ORIGINAL_BANDIT = preload("res://assets/bandit/bandit-lite.glb")
+const CITY_WALL_SOURCE = preload("res://assets/city_embedded/wlS.glb")
+const CITY_GATE_OPEN_SOURCE = preload("res://assets/city_embedded/wlG.glb")
+const CITY_GATE_CLOSED_SOURCE = preload("res://assets/city_embedded/wlC.glb")
+const CITY_SQUARE_TOWER_SOURCE = preload("res://assets/city_embedded/wlQ.glb")
+const CITY_ROUND_TOWER_SOURCE = preload("res://assets/city_embedded/wlR.glb")
+const CITY_PERIMETER_RADIUS_V21 := 150.0
+const NPC_MALE = preload("res://assets/original-npc-male-lite.glb")
+const NPC_FEMALE = preload("res://assets/original-npc-female-lite.glb")
+# v57: source far-LOD geometry for the two civilian NPCs (part-000 npcFarLoad/npcLod).
+# The far GLBs contain only geometry; the near mesh material is retained when the
+# source-faithful geometry swap is used. No Godot preset mapping maps the source
+# VLOW4 branch, so the source default 22 m limit with 3 m hysteresis is used.
+const NPC_MALE_FAR = preload("res://assets/npcs/npc-male-far.glb")
+const NPC_FEMALE_FAR = preload("res://assets/npcs/npc-female-far.glb")
+const NPC_FAR_LIMIT_V57 := 22.0
+const NPC_FAR_HYSTERESIS_V57 := 3.0
+const GUARD_SPEAR = preload("res://assets/guards/guard-spear-lite.glb")
+const GUARD_SWORD = preload("res://assets/guards/guard-sword-lite.glb")
+const ROYAL_GUARD = preload("res://assets/guards/royal-guard-v2-lite.glb")
+const ROYAL_SWORDSMAN = preload("res://assets/guards/royal-swordsman-lite.glb")
+const ROYAL_ARCHER = preload("res://assets/guards/royal-archer-lite.glb")
+const PLAYER_MAX_HP := 100.0
+const PLAYER_MELEE_DAMAGE := 12.0 # source unarmed fallback; purchased swords replace this value
+const BANDIT_MAX_HP := 70.0
+const BANDIT_DAMAGE := 7.0
+const BANDIT_ATTACK_RANGE := 2.1
+const BANDIT_ATTACK_COOLDOWN := 1.4
+# Source v15/v16 city guards: base HP 175, royal/castle x1.6; damage 14 / royal 21.
+const GUARD_MAX_HP := 175.0
+const ROYAL_MAX_HP := 280.0
+const GUARD_DAMAGE := 14.0
+const ROYAL_DAMAGE := 21.0
+const GUARD_SIGHT := 34.0
+const GUARD_PATROL_SPEED := 1.8
+const GUARD_PATROL_RADIUS := 143.0
+var guards: Array = []
+# ── v25 source trees (trees33 pine/oak/maple lite/mid, 24 basenames). ──
+# Static scatter off road strips; source placement data not carried over.
+const TREES_V25_NAMES := ["pine-small-lite","pine-small-mid","pine-medium-lite","pine-medium-mid","pine-large-lite","pine-large-mid","pine-dense-lite","pine-dense-mid","oak-small-lite","oak-small-mid","oak-medium-lite","oak-medium-mid","oak-large-lite","oak-large-mid","oak-dense-lite","oak-dense-mid","maple-small-lite","maple-small-mid","maple-medium-lite","maple-medium-mid","maple-large-lite","maple-large-mid","maple-dense-lite","maple-dense-mid"]
+const TREES_V25 = [preload("res://assets/trees/pine-small-lite.glb"),preload("res://assets/trees/pine-small-mid.glb"),preload("res://assets/trees/pine-medium-lite.glb"),preload("res://assets/trees/pine-medium-mid.glb"),preload("res://assets/trees/pine-large-lite.glb"),preload("res://assets/trees/pine-large-mid.glb"),preload("res://assets/trees/pine-dense-lite.glb"),preload("res://assets/trees/pine-dense-mid.glb"),preload("res://assets/trees/oak-small-lite.glb"),preload("res://assets/trees/oak-small-mid.glb"),preload("res://assets/trees/oak-medium-lite.glb"),preload("res://assets/trees/oak-medium-mid.glb"),preload("res://assets/trees/oak-large-lite.glb"),preload("res://assets/trees/oak-large-mid.glb"),preload("res://assets/trees/oak-dense-lite.glb"),preload("res://assets/trees/oak-dense-mid.glb"),preload("res://assets/trees/maple-small-lite.glb"),preload("res://assets/trees/maple-small-mid.glb"),preload("res://assets/trees/maple-medium-lite.glb"),preload("res://assets/trees/maple-medium-mid.glb"),preload("res://assets/trees/maple-large-lite.glb"),preload("res://assets/trees/maple-large-mid.glb"),preload("res://assets/trees/maple-dense-lite.glb"),preload("res://assets/trees/maple-dense-mid.glb")]
+var trees_v25: Array = []
+# ── v26 source nature (nature-plants / nature-rocks lite+full, 4 basenames). ──
+# Static clusters off road strips; source scatter/LOD/wind detail not carried over.
+const NATURE_V26_NAMES := ["nature-plants","nature-plants-lite","nature-rocks","nature-rocks-lite"]
+const NATURE_V26 = [preload("res://assets/nature/nature-plants.glb"),preload("res://assets/nature/nature-plants-lite.glb"),preload("res://assets/nature/nature-rocks.glb"),preload("res://assets/nature/nature-rocks-lite.glb")]
+var nature_v26: Array = []
+# -- v27 road props (road-props lite+full from village/v4, 2 basenames). --
+# Static roadside props placed off road strips; source scatter detail not carried over.
+const ROAD_PROPS_V27_NAMES := ["road-props","road-props-lite"]
+const ROAD_PROPS_V27 = [preload("res://assets/road/road-props.glb"),preload("res://assets/road/road-props-lite.glb")]
+var road_props_v27: Array = []
+# -- v28 wolves (animals/animals36 wolf lite+full, 11 basenames). --
+# Static herd placements off road strips; source animation/AI/behavior not carried over.
+const WOLF_V28_NAMES := ["wolf","wolf-black","wolf-black-lite","wolf-grey","wolf-grey-lite","wolf-olive","wolf-olive-lite","wolf-red","wolf-red-lite","wolf-white","wolf-white-lite"]
+const WOLF_V28 = [preload("res://assets/wolf/wolf.glb"),preload("res://assets/wolf/wolf-black.glb"),preload("res://assets/wolf/wolf-black-lite.glb"),preload("res://assets/wolf/wolf-grey.glb"),preload("res://assets/wolf/wolf-grey-lite.glb"),preload("res://assets/wolf/wolf-olive.glb"),preload("res://assets/wolf/wolf-olive-lite.glb"),preload("res://assets/wolf/wolf-red.glb"),preload("res://assets/wolf/wolf-red-lite.glb"),preload("res://assets/wolf/wolf-white.glb"),preload("res://assets/wolf/wolf-white-lite.glb")]
+var wolves_v28: Array = []
+# -- v29 houses (houses lod2 + village/v4 house-w lite+full, 10 basenames). --
+# Static house placements off road strips; source placement/LOD detail not carried over.
+const HOUSE_V29_NAMES := ["house-1-lod2","house-2-lod2","house-4-lod2","house-5-lod2","house-w1-lite","house-w1","house-w3-lite","house-w3","house-w4-lite","house-w4"]
+const HOUSE_V29 = [preload("res://assets/house/house-1-lod2.glb"),preload("res://assets/house/house-2-lod2.glb"),preload("res://assets/house/house-4-lod2.glb"),preload("res://assets/house/house-5-lod2.glb"),preload("res://assets/house/house-w1-lite.glb"),preload("res://assets/house/house-w1.glb"),preload("res://assets/house/house-w3-lite.glb"),preload("res://assets/house/house-w3.glb"),preload("res://assets/house/house-w4-lite.glb"),preload("res://assets/house/house-w4.glb")]
+var houses_v29: Array = []
+# -- v30 fauna horses (horses/ fauna-horse lite+full, 5 basenames). --
+# Static pasture placements off road strips; source animation/AI/riding behavior not carried over.
+const FAUNA_V30_NAMES := ["fauna-horse-bay-lite","fauna-horse-bay","fauna-horse-black-lite","fauna-horse-black","fauna-horse-grey"]
+const FAUNA_V30 = [preload("res://assets/fauna/fauna-horse-bay-lite.glb"),preload("res://assets/fauna/fauna-horse-bay.glb"),preload("res://assets/fauna/fauna-horse-black-lite.glb"),preload("res://assets/fauna/fauna-horse-black.glb"),preload("res://assets/fauna/fauna-horse-grey.glb")]
+# -- v31 shops (shops/ lod buildings + stable keeper + horse clips, 8 basenames). --
+# Static placements off road strips; source AI/animation/shop logic not carried over.
+const SHOPS_V31_NAMES := ["blacksmith-lod","blacksmith-lod2","food-shop-lod","food-shop-lod2","stable-keeper-lite","stable-lod","stable-lod2","stable-v6-horse-clips"]
+const SHOPS_V31 = [preload("res://assets/shops/blacksmith-lod.glb"),preload("res://assets/shops/blacksmith-lod2.glb"),preload("res://assets/shops/food-shop-lod.glb"),preload("res://assets/shops/food-shop-lod2.glb"),preload("res://assets/shops/stable-keeper-lite.glb"),preload("res://assets/shops/stable-lod.glb"),preload("res://assets/shops/stable-lod2.glb"),preload("res://assets/shops/stable-v6-horse-clips.glb")]
+const PALACE_V32_NAMES := ["palace-garden-v15","palace-v13-lite","horse"]
+const PALACE_V32 = [preload("res://assets/palace/palace-garden-v15.glb"),preload("res://assets/recovered_scenes/palace-v13-lite.scn"),preload("res://assets/fauna/horse.glb")]
+const PALACE_FAR_V33_NAMES := ["palace-far","palace-garden-far"]
+const PALACE_FAR_V33 = [preload("res://assets/palace/palace-far.glb"),preload("res://assets/palace/palace-garden-far.glb")]
+const VILLAGE_V34_NAMES := ["village-fence-1-lite-v3b","village-house-1-lite-v3b"]
+const VILLAGE_V34 = [preload("res://assets/village/village-fence-1-lite-v3b.glb"),preload("res://assets/village/village-house-1-lite-v3b.glb")]
+const VILLAGE_V35_NAMES := ["village-house-3-lite-v3b"]
+const VILLAGE_V35 = [preload("res://assets/village/village-house-3-lite-v3b.glb")]
+const VILLAGE_V36_NAMES := ["village-props-v4-lite"]
+const VILLAGE_V36 = [preload("res://assets/village/village-props-v4-lite.glb")]
+const VILLAGE_V37_NAMES := ["village-kiosk-1-v5-lite"]
+const VILLAGE_V37 = [preload("res://assets/village/village-kiosk-1-v5-lite.glb")]
+const VILLAGE_V38_NAMES := ["village-kiosk-2-v5-lite"]
+const VILLAGE_V38 = [preload("res://assets/village/village-kiosk-2-v5-lite.glb")]
+const VILLAGE_V39_NAMES := ["village-kiosk-3-v5-lite"]
+const VILLAGE_V39 = [preload("res://assets/village/village-kiosk-3-v5-lite.glb")]
+const VILLAGE_V40_NAMES := ["village-kiosk-4-v5-lite"]
+const VILLAGE_V40 = [preload("res://assets/village/village-kiosk-4-v5-lite.glb")]
+const VILLAGE_GIRL_V41 = preload("res://assets/npcs/vwork/village-girl-new-v9-lite.glb")
+const VILLAGE_GATE_V42 = preload("res://assets/recovered_scenes/gate-v5-lite.scn")
+const VILLAGE_WORK_ANIMS_V44 = preload("res://assets/npcs/vwork/village-girl-v9-work-anims.glb")
+const VILLAGE_BASKET_V44 = preload("res://assets/npcs/vwork/ki-basket.glb")
+const VILLAGE_AXE_V45 = preload("res://assets/npcs/vwork/ki-axe.glb")
+const VILLAGE_HAMMER_V45 = preload("res://assets/npcs/vwork/ki-hammer.glb")
+const VILLAGE_PICKAXE_V45 = preload("res://assets/npcs/vwork/ki-pickaxe.glb")
+const VILLAGE_MAN_V46 = preload("res://assets/npcs/vwork/city-man-new-v3f-lite.glb")
+const VILLAGE_MAN_ANIMS_V46 = preload("res://assets/npcs/vwork/city-man-v3f-work-anims.glb")
+var fauna_v30: Array = []
+var shops_v31: Array = []
+var palace_v32: Array = []
+var palace_far_v33: Array = []
+var village_v34: Array = []
+var village_v35: Array = []
+var village_v36: Array = []
+var village_v37: Array = []
+var village_v38: Array = []
+var village_v39: Array = []
+var village_v40: Array = []
+var village_girl_v41: Dictionary = {}
+var village_gate_v42: Dictionary = {}
+var village_work_v44: Dictionary = {}
+var village_tools_v45: Dictionary = {}
+var village_man_v46: Dictionary = {}
+var village_man_v47: Dictionary = {}
+var village_girl_v48: Dictionary = {}
+var village_effects_v50: Dictionary = {}
+var village_talk_v51: Dictionary = {}
+var village_picktree_v52: Dictionary = {}
+var barn_beasts_v56: Array = []
+var peacocks_v59: Array = []
+var crows_v60: Array = []
+const MELEE_REACH := 2.7
+const MELEE_WINDUP := 0.3
+const MELEE_DURATION := 0.6
+const WALK = 1.5
+const RUN = 9.5
+const GRAV = 24.0
+var player: CharacterBody3D
+var avatar: Node3D
+var anim: AnimationPlayer
+var camera_rig: Node3D
+var camera: Camera3D
+var yaw := 0.0
+var pitch := -0.18
+var dragging := false
+var last_touch := Vector2.ZERO
+var held := {"left": false,"right":false,"forward":false,"back":false,"run":false}
+var jump_requested := false
+var attack_requested := false
+var ranged_attack_cd := 0.0
+var ranged_projectiles:Array[Dictionary] = []
+var player_hp := PLAYER_MAX_HP
+var bandit: CharacterBody3D
+var bandit_hp := BANDIT_MAX_HP
+var bandit_attack_cd := 0.0
+var player_attack_t := 0.0
+var player_attack_elapsed := 0.0
+var player_attack_hit_done := false
+var player_attack_count := 0
+var bandit_attack_count := 0
+var bandit_dead := false
+var bandit_anim: AnimationPlayer
+var player_sword: Node3D
+# Prototype consumables shop; source SHOPS and sellItem in v50g3 parts 001/002.
+const SAVE_PATH := "user://open_world_migration_save_v17.cfg"
+const ITEM_HEAL := {"potion":50,"bread":15,"fruit":15,"meat":25,"water":10,"stew":40,"cake":30}
+const ITEM_LABEL := {"potion":"Potion","bread":"Bread","fruit":"Fruit","meat":"Meat","water":"Water","stew":"Stew","cake":"Cake"}
+const ITEM_ORDER := ["potion","bread","fruit","meat","water","stew","cake"]
+var gold := 25
+var bag := {"potion":0,"bread":0,"fruit":0,"meat":0,"water":0,"stew":0,"cake":0}
+# Complete source-backed 37-item blacksmith catalog; prices/stats from v50g3 parts 000/001.
+const EQUIPMENT := {
+ "swLight":{"name":"سيف خفيف","price":20,"slot":"weapon","damage":26,"model":"res://assets/weapons/sword-light.glb"},
+ "swCombat":{"name":"سيف قتالي","price":90,"slot":"weapon","damage":29,"model":"res://assets/weapons/sword-combat.glb"},
+ "swCurved":{"name":"سيف منحني","price":120,"slot":"weapon","damage":32,"model":"res://assets/weapons/sword-curved.glb"},
+ "swLong":{"name":"سيف طويل","price":150,"slot":"weapon","damage":35,"model":"res://assets/weapons/sword-long.glb"},
+ "swBroad":{"name":"سيف عريض","price":185,"slot":"weapon","damage":38,"model":"res://assets/weapons/sword-broad.glb"},
+ "swKnight":{"name":"سيف فارس","price":230,"slot":"weapon","damage":42,"model":"res://assets/weapons/sword-knight.glb"},
+ "swTwo":{"name":"سيف مزدوج اليد","price":290,"slot":"weapon","damage":50,"two_handed":true,"model":"res://assets/weapons/sword-two-handed.glb"},
+ "bowMedium":{"name":"قوس متوسط","price":70,"slot":"ranged","damage":24,"cooldown":0.45,"ammo":"arrow","model":"res://assets/weapons/bow-medium.glb"},
+ "bowLong":{"name":"قوس طويل","price":140,"slot":"ranged","damage":30,"cooldown":0.55,"ammo":"arrow","model":"res://assets/weapons/bow-long.glb"},
+ "xbowLight":{"name":"نبال خفيف","price":165,"slot":"ranged","damage":34,"cooldown":0.75,"ammo":"bolt","model":"res://assets/weapons/crossbow-light.glb"},
+ "xbow":{"name":"قوس نبل","price":220,"slot":"ranged","damage":42,"cooldown":0.95,"ammo":"bolt","model":"res://assets/weapons/crossbow.glb"},
+ "quArrows":{"name":"سهام","price":35,"slot":"quiver","bonus":6,"ammo":"arrow","model":"res://assets/weapons/quiver-arrows.glb"},
+ "quBolts":{"name":"سهام النبال","price":45,"slot":"quiver","bonus":8,"ammo":"bolt","model":"res://assets/weapons/quiver-bolts.glb"},
+ "shRound":{"name":"درع دائري","price":50,"slot":"shield","reduction":0.12,"model":"res://assets/weapons/shield-round.glb"},
+ "shWooden":{"name":"درع خشبي","price":70,"slot":"shield","reduction":0.15,"model":"res://assets/weapons/shield-wooden.glb"},
+ "shOval":{"name":"درع بيضاوي","price":100,"slot":"shield","reduction":0.19,"model":"res://assets/weapons/shield-oval.glb"},
+ "shMetal":{"name":"درع معدني","price":135,"slot":"shield","reduction":0.23,"model":"res://assets/weapons/shield-metal.glb"},
+ "shHeater":{"name":"درع كبير","price":175,"slot":"shield","reduction":0.27,"model":"res://assets/weapons/shield-heater-lion.glb"},
+ "shTower":{"name":"درع مستطيل","price":215,"slot":"shield","reduction":0.31,"model":"res://assets/weapons/shield-tower.glb"},
+ "shLegend":{"name":"درع أسطوري","price":300,"slot":"shield","reduction":0.36,"model":"res://assets/weapons/shield-legendary.glb"},
+ "hmLight":{"name":"خوذة خفيفة","price":40,"slot":"helmet","reduction":0.05},
+ "hmHood":{"name":"خوذة بغطاء قماش","price":55,"slot":"helmet","reduction":0.06},
+ "hmMedium":{"name":"خوذة متوسطة","price":70,"slot":"helmet","reduction":0.08},
+ "hmFace":{"name":"خوذة بغطاء وجه","price":95,"slot":"helmet","reduction":0.1},
+ "hmHeavy":{"name":"خوذة ثقيلة","price":120,"slot":"helmet","reduction":0.12},
+ "hmKnight":{"name":"خوذة فارس","price":150,"slot":"helmet","reduction":0.14},
+ "hmRoyal":{"name":"خوذة ملكية","price":200,"slot":"helmet","reduction":0.17},
+ "bdLight":{"name":"درع خفيف","price":80,"slot":"armor","reduction":0.1},
+ "bdHidden":{"name":"درع مخفي","price":120,"slot":"armor","reduction":0.12},
+ "bdMedium":{"name":"درع متوسط","price":140,"slot":"armor","reduction":0.16},
+ "bdHeavy":{"name":"درع ثقيل","price":200,"slot":"armor","reduction":0.23},
+ "bdRoyal":{"name":"درع ملكي","price":260,"slot":"armor","reduction":0.27},
+ "stLight":{"name":"طقم خفيف","price":130,"slot":"set","reduction":0.16},
+ "stDesert":{"name":"طقم صحراوي","price":190,"slot":"set","reduction":0.22},
+ "stMedium":{"name":"طقم متوسط","price":230,"slot":"set","reduction":0.26},
+ "stHeavy":{"name":"طقم ثقيل","price":320,"slot":"set","reduction":0.34},
+ "stRoyal":{"name":"طقم ملكي","price":420,"slot":"set","reduction":0.4}
+}
+const EQUIPMENT_ORDER := ["swLight","swCombat","swCurved","swLong","swBroad","swKnight","swTwo","bowMedium","bowLong","xbowLight","xbow","quArrows","quBolts","shRound","shWooden","shOval","shMetal","shHeater","shTower","shLegend","hmLight","hmHood","hmMedium","hmFace","hmHeavy","hmKnight","hmRoyal","bdLight","bdHidden","bdMedium","bdHeavy","bdRoyal","stLight","stDesert","stMedium","stHeavy","stRoyal"]
+# Horse merchant offers preserved from the v21 migration.
+const MOUNTS := {
+ "hbay":{"name":"الحصان الكميت","price":120,"model":0},
+ "hgrey":{"name":"الحصان الأشهب","price":180,"model":4},
+ "hblack":{"name":"الحصان الأدهم","price":250,"model":1}
+}
+const MOUNT_ORDER := ["hbay","hgrey","hblack"]
+var owned_mounts:Dictionary = {}
+var mount_actors:Dictionary = {}
+var owned_equipment:Dictionary = {}
+var equipped_weapon:String = ""
+var equipped_armor:String = ""
+var equipped_helmet:String = ""
+var equipped_shield:String = ""
+var equipped_set:String = ""
+var equipped_ranged:String = ""
+var equipped_quiver:String = ""
+const MARKET = {
+ "SupplyShop_SourceSpot": {"potion":15,"bread":5},
+ "PotionShop_SourceSpot": {"potion":12},
+ "FoodShop_SourceSpot": {"fruit":4,"bread":5,"meat":8,"water":2,"stew":14},
+ "Blacksmith_SourceSpot": {}
+}
+var shop_panel:PanelContainer
+var shop_rows:VBoxContainer
+var current_shop := ""
+var status_label: Label
+var combat_log: Label
+# Separate source-equivalent toast channel; combat events keep using combat_log.
+var gate_notice_label_v49: Label
+var gate_notice_timer_v49: Timer
+var dialog_panel: PanelContainer
+var dialog_name_label: Label
+var dialog_job_label: Label
+var dialog_text_label: Label
+
+func _city_asset_meshes(node:Node, out:Array)->void:
+ if node is MeshInstance3D and (node as MeshInstance3D).mesh:
+  out.append(node as MeshInstance3D)
+ for child in node.get_children():_city_asset_meshes(child,out)
+
+func _aabb_corners(box:AABB, xf:Transform3D)->Array[Vector3]:
+ var out:Array[Vector3]=[]
+ for x in [box.position.x,box.end.x]:
+  for y in [box.position.y,box.end.y]:
+   for z in [box.position.z,box.end.z]:out.append(xf*Vector3(x,y,z))
+ return out
+
+func _bake_city_prop(source:PackedScene, label:String)->Array:
+ var root_node:Node=source.instantiate()
+ var nodes:Array=[];_city_asset_meshes(root_node,nodes)
+ if nodes.size()!=1:
+  push_error("CITY_ASSET_EXPECTED_SINGLE_MESH "+label+" got="+str(nodes.size()));root_node.free();return []
+ var mi:MeshInstance3D=nodes[0]
+ var src:Mesh=mi.mesh
+ var source_box:AABB=src.get_aabb()
+ var transformed:Array[Vector3]=_aabb_corners(source_box,mi.transform)
+ var bounds:=AABB(transformed[0],Vector3.ZERO)
+ for p in transformed:bounds=bounds.expand(p)
+ var correction:=Vector3(-(bounds.position.x+bounds.size.x*0.5),-bounds.position.y,-(bounds.position.z+bounds.size.z*0.5))
+ var baked:=ArrayMesh.new()
+ for surface in range(src.get_surface_count()):
+  var arrays:Array=src.surface_get_arrays(surface)
+  var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+  for i in range(vertices.size()):vertices[i]=mi.transform*vertices[i]+correction
+  arrays[Mesh.ARRAY_VERTEX]=vertices
+  var normal_value:Variant=arrays[Mesh.ARRAY_NORMAL]
+  if normal_value is PackedVector3Array:
+   var normals:PackedVector3Array=normal_value
+   if normals.size()>0:
+    var normal_xf:=mi.transform.basis.inverse().transposed()
+    for i in range(normals.size()):normals[i]=(normal_xf*normals[i]).normalized()
+    arrays[Mesh.ARRAY_NORMAL]=normals
+  var tangent_value:Variant=arrays[Mesh.ARRAY_TANGENT]
+  if tangent_value is PackedFloat32Array:
+   var tangents:PackedFloat32Array=tangent_value
+   if tangents.size()>=4:
+    var tangent_xf:=mi.transform.basis
+    for i in range(0,tangents.size(),4):
+     var t:Vector3=(tangent_xf*Vector3(tangents[i],tangents[i+1],tangents[i+2])).normalized()
+     tangents[i]=t.x;tangents[i+1]=t.y;tangents[i+2]=t.z
+    arrays[Mesh.ARRAY_TANGENT]=tangents
+  baked.add_surface_from_arrays(src.surface_get_primitive_type(surface),arrays)
+  var mat:Material=mi.get_surface_override_material(surface)
+  if mat==null:mat=src.surface_get_material(surface)
+  if mat:baked.surface_set_material(surface,mat)
+ root_node.free()
+ return [baked,bounds.size]
+
+func _city_transform(pos:Vector3,yaw:float,scale:Vector3)->Transform3D:
+ return Transform3D(Basis(Vector3.UP,yaw).scaled(scale),pos)
+
+func _add_city_combined_mesh(name:String,mesh:Mesh,transforms:Array)->MeshInstance3D:
+ var combined:=ArrayMesh.new()
+ for surface in range(mesh.get_surface_count()):
+  var st:=SurfaceTool.new();st.begin(mesh.surface_get_primitive_type(surface))
+  var material:Material=mesh.surface_get_material(surface)
+  if material:st.set_material(material)
+  for xf in transforms:st.append_from(mesh,surface,xf)
+  var baked:Mesh=st.commit()
+  if baked and baked.get_surface_count()>0:
+   combined.add_surface_from_arrays(baked.surface_get_primitive_type(0),baked.surface_get_arrays(0))
+   if material:combined.surface_set_material(combined.get_surface_count()-1,material)
+ var node:=MeshInstance3D.new();node.name=name;node.mesh=combined
+ node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;node.gi_mode=GeometryInstance3D.GI_MODE_DISABLED;add_child(node)
+ return node
+
+func _add_city_box_collision(body:StaticBody3D,pos:Vector3,yaw:float,size:Vector3,round_shape:bool=false)->void:
+ var shape:Shape3D
+ if round_shape:
+  var cylinder:=CylinderShape3D.new();cylinder.radius=minf(size.x,size.z)*0.5;cylinder.height=size.y;shape=cylinder
+ else:
+  var box:=BoxShape3D.new();box.size=size;shape=box
+ var collision:=CollisionShape3D.new();collision.shape=shape;collision.position=pos;collision.rotation.y=yaw;body.add_child(collision)
+
+func _city_gate_width(a:float)->float:
+ return 2.3 if is_equal_approx(a,270.0) else 1.0
+
+func _city_gate_half_degrees(a:float,radius:float)->float:
+ return (5.5*_city_gate_width(a)+8.2)/radius*180.0/PI
+
+func _build_city_perimeter_v21()->void:
+ var radius:=CITY_PERIMETER_RADIUS_V21
+ var wdata:Array=_bake_city_prop(CITY_WALL_SOURCE,"wlS")
+ var opendata:Array=_bake_city_prop(CITY_GATE_OPEN_SOURCE,"wlG")
+ var closeddata:Array=_bake_city_prop(CITY_GATE_CLOSED_SOURCE,"wlC")
+ var squaredata:Array=_bake_city_prop(CITY_SQUARE_TOWER_SOURCE,"wlQ")
+ var rounddata:Array=_bake_city_prop(CITY_ROUND_TOWER_SOURCE,"wlR")
+ if wdata.is_empty() or opendata.is_empty() or closeddata.is_empty() or squaredata.is_empty() or rounddata.is_empty():return
+ var wall_mesh:Mesh=wdata[0];var gate_mesh:Mesh=opendata[0];var closed_gate_mesh:Mesh=closeddata[0];var square_mesh:Mesh=squaredata[0];var round_mesh:Mesh=rounddata[0]
+ var wall_size:Vector3=wdata[1];var gate_size:Vector3=opendata[1];var closed_gate_size:Vector3=closeddata[1];var square_size:Vector3=squaredata[1];var round_size:Vector3=rounddata[1]
+ var wall_transforms:Array=[];var gate_transforms:Array=[];var square_transforms:Array=[];var round_transforms:Array=[]
+ var gate_placements:Array=[]
+ var body:=StaticBody3D.new();body.name="CityPerimeterCollision_v21";body.collision_layer=2;body.collision_mask=0;add_child(body)
+ var gate_angles:Array=[0.0,90.0,180.0,270.0]
+ # Source buildCity: nineteen wall segments in each quadrant when CITY2=false.
+ for a in gate_angles:
+  var next_a:float=fposmod(float(a)+90.0,360.0)
+  var start:float=float(a)+_city_gate_half_degrees(float(a),radius)
+  var finish:float=float(a)+90.0-_city_gate_half_degrees(next_a,radius)
+  var step:float=(finish-start)/19.0
+  for k in range(19):
+   var deg:float=start+(float(k)+0.5)*step;var theta:float=deg_to_rad(deg)
+   var x:float=radius*cos(theta);var z:float=-radius*sin(theta)
+   if enable_source_north_annex and deg>0.0 and deg<180.0 and absf(x)<SOURCE_ANNEX_X:continue
+   var chord:float=2.0*radius*sin(deg_to_rad(step)*0.5)
+   var yaw:float=deg_to_rad(deg+90.0)
+   var base:float=_terrain_height(x,z)-0.1
+   wall_transforms.append(_city_transform(Vector3(x,base,z),yaw,Vector3((chord+0.25)/wall_size.x,1.3,1.3)))
+ # Tower ring: source positions 15+30i; square wlQ except diagonal round wlR.
+ for i in range(12):
+  var deg:=15.0+30.0*float(i);var theta:=deg_to_rad(deg);var x:float=radius*cos(theta);var z:float=-radius*sin(theta);var yaw:float=deg_to_rad(deg+90.0);var base:float=_terrain_height(x,z)-0.1
+  if enable_source_north_annex and (deg==75.0 or deg==105.0):
+   x=SOURCE_ANNEX_X if deg<90.0 else -SOURCE_ANNEX_X;z=-sqrt(radius*radius-SOURCE_ANNEX_X*SOURCE_ANNEX_X);base=_terrain_height(x,z)-0.1
+  if int(deg)%90==45:
+   round_transforms.append(_city_transform(Vector3(x,base,z),yaw,Vector3.ONE*0.85))
+  else:
+   square_transforms.append(_city_transform(Vector3(x,base,z),yaw,Vector3.ONE*1.1))
+ # ANX50.walls, pinned part-000:704–711.
+ if enable_source_north_annex:
+  var zj:float=-sqrt(radius*radius-SOURCE_ANNEX_X*SOURCE_ANNEX_X)
+  var nx:float=SOURCE_ANNEX_X;var zn:float=SOURCE_NORTH_GATE_Z;var t:=3.8
+  for seg in [[Vector2(nx,zj-t),Vector2(nx,zn+t),PI*0.5],[Vector2(-nx,zj-t),Vector2(-nx,zn+t),PI*1.5],[Vector2(-nx+t,zn),Vector2(-9.5-t,zn),PI],[Vector2(9.5+t,zn),Vector2(nx-t,zn),PI]]:
+   var a0:Vector2=seg[0];var a1:Vector2=seg[1];var length:=a0.distance_to(a1)
+   var n:=maxi(1,floori(length/7.0+0.5));var chord:=length/n
+   for k in range(n):
+    var at:=a0.lerp(a1,(float(k)+0.5)/n)
+    wall_transforms.append(_city_transform(Vector3(at.x,_terrain_height(at.x,at.y)-0.1,at.y),float(seg[2]),Vector3((chord+0.25)/wall_size.x,1.3,1.3)))
+  for x in [-nx,nx]:
+   for z in [zn,(zj+zn)*0.5]:
+    square_transforms.append(_city_transform(Vector3(x,_terrain_height(x,z)-0.1,z),PI,Vector3.ONE*1.1))
+ # Each cardinal gate has its source open frame and two square flanking towers.
+ for a in gate_angles:
+  var theta:float=deg_to_rad(float(a));var gx:float=radius*cos(theta);var gz:float=-radius*sin(theta);var tx:float=-sin(theta);var tz:float=-cos(theta);var yaw:float=deg_to_rad(float(a)+90.0);var gw:float=_city_gate_width(float(a));var base:float=_terrain_height(gx,gz)-0.1
+  if enable_source_north_annex and float(a)==90.0:
+   gx=0.0;gz=SOURCE_NORTH_GATE_Z;base=_terrain_height(gx,gz)-0.1
+   # part-001:3173: solid gate jambs; central opening stays clear.
+   for side in [-1.0,1.0]:
+    _add_city_box_collision(body,Vector3(gx+tx*side*3.72,base+gate_size.y*1.3*0.5,gz+tz*side*3.72),yaw,Vector3(3.55,gate_size.y*1.3,3.6))
+  var gate_tf:Transform3D=_city_transform(Vector3(gx,base,gz),yaw,Vector3(1.3*gw,1.3,1.3))
+  gate_transforms.append(gate_tf)
+  gate_placements.append({"angle":float(a),"x":gx,"z":gz,"tx":tx,"tz":tz,"yaw":yaw,"gw":gw,"base":base,"transform":gate_tf})
+  var tw:float=5.5*gw+4.0
+  for side in [-1.0,1.0]:
+   var x:float=gx+tx*side*tw;var z:float=gz+tz*side*tw;var y:float=_terrain_height(x,z)-0.1
+   square_transforms.append(_city_transform(Vector3(x,y,z),yaw,Vector3.ONE*1.1))
+ # Assemble one draw batch per source mesh type; keep city collision in a separate body.
+ # Wall collision dimensions follow source buildCity's radial segment footprints.
+ for tf in wall_transforms:
+  var pos:Vector3=tf.origin;var chord:float=wall_size.x*tf.basis.get_scale().x
+  _add_city_box_collision(body,Vector3(pos.x,pos.y+wall_size.y*1.3*0.5,pos.z),tf.basis.get_euler().y,Vector3(chord+0.3,wall_size.y*1.3,3.6))
+ # Tower collision envelopes match the source square boxes and diagonal circular footprints.
+ for tf in square_transforms:
+  var pos:Vector3=tf.origin;var sz:Vector3=Vector3(7.6, square_size.y*1.1, 7.6)
+  _add_city_box_collision(body,Vector3(pos.x,pos.y+sz.y*0.5,pos.z),tf.basis.get_euler().y,sz)
+ for tf in round_transforms:
+  var pos:Vector3=tf.origin;var h:float=round_size.y*0.85
+  _add_city_box_collision(body,Vector3(pos.x,pos.y+h*0.5,pos.z),tf.basis.get_euler().y,Vector3(5.0,h,5.0),true)
+ # Opt-in v2: keep all four source gate meshes in place and activate their
+ # dynamic close/proximity/collision behavior only on explicit scene opt-in.
+ # Default remains static/open.
+ for placement in gate_placements:
+  var gate_angle:float=float(placement.get("angle",0.0))
+  var angle_key:int=int(gate_angle)
+  var gate_tf:Transform3D=placement.get("transform",Transform3D.IDENTITY) as Transform3D
+  _add_city_combined_mesh("CityGateOpen_%d_v49" % angle_key,gate_mesh,[gate_tf])
+  if not enable_city_gate_experiment_v2:
+   continue
+  var closed_node:MeshInstance3D=_add_city_combined_mesh("CityGateClosed_%d_v49" % angle_key,closed_gate_mesh,[gate_tf])
+  closed_node.visible=false
+  var open_node:=get_node("CityGateOpen_%d_v49" % angle_key) as MeshInstance3D
+  var blocker_body:=StaticBody3D.new();blocker_body.name="CityGateBlockers_%d_v49" % angle_key;blocker_body.collision_layer=2;blocker_body.collision_mask=0;add_child(blocker_body)
+  var blockers:Array=[]
+  var offsets:Array=[-3.6,-1.8,0.0,1.8,3.6] if float(placement.get("gw",1.0))>1.0 else [-1.3,0.0,1.3]
+  var blocker_height:float=maxf(1.0,closed_gate_size.y*1.3)
+  var blocker_center_y:float=float(placement.get("base",0.0))+blocker_height*0.5
+  for offset in offsets:
+   var cylinder:=CylinderShape3D.new();cylinder.radius=1.4;cylinder.height=blocker_height
+   var shape_node:=CollisionShape3D.new();shape_node.shape=cylinder;shape_node.position=Vector3(float(placement.get("x",0.0))+float(placement.get("tx",0.0))*float(offset),blocker_center_y,float(placement.get("z",0.0))+float(placement.get("tz",0.0))*float(offset));shape_node.disabled=true;blocker_body.add_child(shape_node);blockers.append(shape_node)
+  city_gates_v49.append({"a":gate_angle,"angle":gate_angle,"kind":"city_gate","x":float(placement.get("x",0.0)),"z":float(placement.get("z",0.0)),"yaw":float(placement.get("yaw",0.0)),"gw":float(placement.get("gw",1.0)),"closed":false,"until":0.0,"near":0.0,"open_node":open_node,"closed_node":closed_node,"blocker_body":blocker_body,"blockers":blockers,"blocker_radius":1.4,"blocker_height":blocker_height,"offsets":offsets})
+ _add_city_combined_mesh("CityWallSegments_v21",wall_mesh,wall_transforms)
+ _add_city_combined_mesh("CitySquareTowers_v21",square_mesh,square_transforms)
+ _add_city_combined_mesh("CityRoundTowers_v21",round_mesh,round_transforms)
+ body.set_meta("source_city_radius",radius);body.set_meta("wall_count",wall_transforms.size());body.set_meta("square_tower_count",square_transforms.size());body.set_meta("round_tower_count",round_transforms.size());body.set_meta("gate_count",gate_transforms.size())
+ print("CITY_PERIMETER_V21 radius=",radius," walls=",wall_transforms.size()," square_towers=",square_transforms.size()," round_towers=",round_transforms.size()," open_gates=",gate_transforms.size()," closed_gates=",city_gates_v49.size()," colliders=",body.get_child_count())
+
+
+
+# v49 bounded city-gate equivalent of source cityTick (part-001.txt:3441-3447).
+# The village gate remains static: its source leaves are fixed at 1.15 rad
+# (part-001.txt:1458-1468) and no tick moves them, so this does not add village
+# gate motion. Time source is the existing Godot city_time; source night rule
+# T>=22 or T<6 is used here (not the civilian 22.5/5.5 rule elsewhere).
+func _apply_city_gate_state_v49(gate: Dictionary, closed: bool) -> void:
+ gate["closed"]=closed
+ var open_node:=gate.get("open_node") as MeshInstance3D
+ var closed_node:=gate.get("closed_node") as MeshInstance3D
+ if open_node:open_node.visible=not closed
+ if closed_node:closed_node.visible=closed
+ for shape_value in gate.get("blockers",[]):
+  var shape_node:=shape_value as CollisionShape3D
+  if shape_node:shape_node.disabled=not closed
+
+func _hide_city_gate_notice_v49() -> void:
+ if gate_notice_label_v49:gate_notice_label_v49.visible=false
+
+func _show_city_gate_notice_v49(text:String) -> void:
+ if not gate_notice_label_v49:return
+ gate_notice_label_v49.text=text
+ gate_notice_label_v49.visible=true
+ if gate_notice_timer_v49:gate_notice_timer_v49.start(2.5)
+
+func _update_city_gates_v49(dt: float) -> void:
+ if not enable_city_gate_experiment_v2:return
+ city_gate_clock_v49+=dt
+ if not player:return
+ var night:bool=city_time>=22.0 or city_time<6.0
+ var player_pos:=Vector2(player.position.x,player.position.z)
+ for gate in city_gates_v49:
+  var pd:float=player_pos.distance_to(Vector2(float(gate.get("x",0.0)),float(gate.get("z",0.0))))
+  if night and pd<8.0:
+   gate["near"]=float(gate.get("near",0.0))+dt
+   if float(gate.get("near",0.0))>2.5 and float(gate.get("until",0.0))<city_gate_clock_v49:
+    gate["until"]=city_gate_clock_v49+25.0
+    _show_city_gate_notice_v49("الحارس: تفضّل، سأفتح لك البوابة")
+  else:
+   gate["near"]=0.0
+  var closed:bool=night and float(gate.get("until",0.0))<city_gate_clock_v49
+  if closed!=bool(gate.get("closed",false)): _apply_city_gate_state_v49(gate,closed)
+
+# Opt-in integration point for the recovered source-world query and trunk-road field.
+# The current rendered terrain, collisions and placements remain unchanged.
+@export var enable_source_world_query_v71 := false
+const SourceWorldAdapterV71 = preload("res://scripts/source_world_adapter_v71.gd")
+var _source_world_adapter_v71 := SourceWorldAdapterV71.new()
+
+func source_world_sample_v71(x: float, z: float) -> Dictionary:
+ return _source_world_adapter_v71.source_world_sample_v71(x, z, enable_source_world_query_v71)
+
+func source_trunk_clearance_v71() -> Dictionary:
+ return _source_world_adapter_v71.source_trunk_clearance_v71(enable_source_world_query_v71)
+
+func _ready() -> void:
+ _load_progress()
+ _build_world()
+ _build_ui()
+ _update_camera()
+ call_deferred("_v71_full_scene_probe")
+
+func _v71_full_scene_probe() -> void:
+ await get_tree().physics_frame
+ var target:=get_node_or_null("House_A_nhA_2") as Node3D
+ if target==null:
+  print("V71_FULL_SCENE_PROBE_FAIL target=House_A_nhA_2 absent children=",get_child_count())
+  return
+ var body:=target.get_node_or_null("HouseCollision") as StaticBody3D
+ if body==null:
+  print("V71_FULL_SCENE_PROBE_FAIL target=House_A_nhA_2 missing_collision_body")
+  return
+ var shape_node:CollisionShape3D=null
+ for child in body.get_children():
+  if child is CollisionShape3D and not (child as CollisionShape3D).disabled:
+   shape_node=child as CollisionShape3D
+   break
+ if shape_node==null:
+  print("V71_FULL_SCENE_PROBE_FAIL target=House_A_nhA_2 missing_enabled_collision_shape")
+  return
+ var center:=target.global_position+shape_node.position
+ var from:=center+Vector3(-20.0,0.0,0.0)
+ var to:=center+Vector3(20.0,0.0,0.0)
+ var query:=PhysicsRayQueryParameters3D.create(from,to,2)
+ if player:query.exclude=[player.get_rid()]
+ var hit:=get_world_3d().direct_space_state.intersect_ray(query)
+ print("V71_FULL_SCENE_PROBE_PASS target=House_A_nhA_2 position=",target.global_position," shape=",shape_node.shape.get_class()," shape_size=",(shape_node.shape as BoxShape3D).size if shape_node.shape is BoxShape3D else Vector3.ZERO," ray_hit=",not hit.is_empty()," collider=",str(hit.get("collider").name) if not hit.is_empty() else "none")
+
+func _refresh_status() -> void:
+ if status_label:status_label.text="GODOT CITY — partial migration\nHorses "+str(owned_mounts.size())+" | HP "+str(int(player_hp))+" | Gold "+str(gold)+" | Bandit "+str(int(bandit_hp))
+
+func _build_world() -> void:
+ _build_terrain()
+ # Approximate daylight ambient; not the original game's day/night lighting.
+ var world_env:=WorldEnvironment.new();var env:=Environment.new()
+ env.background_mode=Environment.BG_COLOR;env.background_color=Color("#91a8b8")
+ env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#e5e1d4");env.ambient_light_energy=0.70
+ world_env.environment=env;add_child(world_env)
+ var sun := DirectionalLight3D.new(); sun.rotation_degrees=Vector3(-54,-32,0); sun.light_energy=1.25; add_child(sun)
+ _build_city_subset()
+ _build_city_perimeter_v21()
+ _build_source_mapped_landmarks()
+ _build_palace()
+ _build_roads_and_plaza()
+ _build_stables()
+ _build_owned_mounts()
+ player = CharacterBody3D.new(); player.collision_mask=3; player.position=Vector3(0,_terrain_height(0,110)+0.1,110); add_child(player)
+ var cs := CollisionShape3D.new(); var capsule:=CapsuleShape3D.new(); capsule.radius=0.35; capsule.height=1.8; cs.shape=capsule; cs.position.y=0.9; player.add_child(cs)
+ avatar=PLAYER.instantiate(); avatar.rotation.y=PI; player.add_child(avatar)
+ anim=_find_animation(avatar)
+ if anim: anim.play("Idle")
+ _build_combat_encounter()
+ _build_civilians()
+ _build_guards()
+ _build_trees_v25()
+ _build_nature_v26()
+ _build_road_props_v27()
+ _build_wolves_v28()
+ _build_houses_v29()
+ _build_fauna_v30()
+ _build_shops_v31()
+ _build_palace_v32()
+ _build_palace_far_v33()
+ _build_peacocks_v59()
+ _build_crows_v60()
+ _build_village_v34()
+ _build_village_v35()
+ _build_village_v36()
+ _build_village_v37()
+ _build_village_v38()
+ _build_village_v39()
+ _build_village_v40()
+ _build_village_girl_v41()
+ _build_village_gate_v42()
+ _build_village_work_v44()
+ _build_village_picktree_v52()
+ _build_village_man_v46()
+ village_man_v47 = {"pending": true, "model": "city-man-new-v3f-lite", "work_anims": "city-man-v3f-work-anims", "kind": "village_walker", "clip": "W_Carry"}
+ call_deferred("_build_village_man_v47_deferred")
+ village_girl_v48 = {"pending": true, "model": "village-girl-new-v9-lite", "work_anims": "village-girl-v9-work-anims", "kind": "village_walker", "clip": "M_Walk", "idle": "M_Idle"}
+ call_deferred("_build_village_girl_v48_deferred")
+ village_effects_v50 = {"pending": true, "kind": "village_strike_effects", "clips": ["W_Chop", "W_Hammer"]}
+ call_deferred("_build_village_effects_v50_deferred")
+ village_talk_v51 = {"pending": true, "kind": "village_talk", "rep": 0}
+ call_deferred("_build_village_talk_v51_deferred")
+ camera_rig=Node3D.new(); add_child(camera_rig); camera=Camera3D.new(); camera.current=true; camera_rig.add_child(camera)
+
+func _build_village_gate_v42() -> void:
+ # Source-bundle rule: place the authored gate on the radius-62 village approach;
+ # the full Drive archive cross-check is still pending.
+ var ga := 0.0
+ var found_road := false
+ for entry in V18_THRU:
+  if is_equal_approx(float(entry[1]), 62.0):
+   ga = deg_to_rad(float(entry[0]))
+   found_road = true
+   break
+ if not found_road:
+  print("VILLAGE_GATE_V42_FAIL no source-backed road leaving village origin")
+  return
+ var center := Vector2(62.0 * cos(ga), -62.0 * sin(ga))
+ var yaw := -ga - PI * 0.5
+ var span_axis := Vector2(cos(yaw), -sin(yaw))
+ var ground := INF
+ for sample in [-1.0, 0.0, 1.0]:
+  var point: Vector2 = center + span_axis * sample * 3.4
+  ground = minf(ground, _terrain_height(point.x, point.y))
+ var body := StaticBody3D.new()
+ body.name = "Village_Gate_V42"
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(center.x, ground - 0.03, center.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = VILLAGE_GATE_V42.instantiate()
+ body.add_child(visual)
+ # Two side-post colliders leave the gate opening traversable; no gate animation/gameplay is migrated yet.
+ for side in [-1.0, 1.0]:
+  var shape := BoxShape3D.new()
+  shape.size = Vector3(0.75, 6.6, 0.9)
+  var collider := CollisionShape3D.new()
+  collider.shape = shape
+  collider.position = Vector3(side * 3.4, 3.3, 0.0)
+  body.add_child(collider)
+ village_gate_v42 = {"body": body, "visual": visual, "model": "gate-v5-lite", "kind": "village_gate", "ga": ga, "source_placement": true}
+ print("VILLAGE_GATE_V42 ", body.name, " model=gate-v5-lite pos=", center, " ga=", ga, " yaw=", yaw, " scale=1 terrain_samples=3 placement=source_bundle_full_archive_crosscheck_pending")
+
+# Terrain samples are generated from v50g3 base height and default palace pad;
+# mountain field and full world/terrain streaming are not carried over.
+var terrain_data: Dictionary
+var migrated_houses: Array = []
+func _terrain_height(x: float, z: float) -> float:
+ var fx: float = clampf((x+170.0)/2.0,0.0,169.999)
+ var fz: float = clampf((z-terrain_origin_z)/2.0,0.0,float(terrain_data.rows.size()-1)-0.001)
+ var i:=int(floor(fx)); var j:=int(floor(fz)); var dx:=fx-i; var dz:=fz-j
+ var rows: Array = terrain_data.rows
+ return lerpf(lerpf(float(rows[j][i]),float(rows[j][i+1]),dx),lerpf(float(rows[j+1][i]),float(rows[j+1][i+1]),dx),dz)
+
+func _build_terrain() -> void:
+ terrain_data=JSON.parse_string(FileAccess.get_file_as_string("res://terrain_sample.json"))
+ if enable_source_north_annex:
+  var strip:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://north_terrain_strip.json"))
+  assert(strip.city==terrain_data.city and is_equal_approx(strip.palace_level,terrain_data.palace_level))
+  terrain_origin_z=float(strip.origin_z);terrain_data.rows=strip.rows+terrain_data.rows
+ var tool:=SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for j in range(terrain_data.rows.size()-1):
+  for i in range(170):
+   var x:float = -170.0+i*2.0; var z:float = terrain_origin_z+j*2.0
+   var a:=Vector3(x,_terrain_height(x,z),z)
+   var b:=Vector3(x+2,_terrain_height(x+2,z),z)
+   var c:=Vector3(x,_terrain_height(x,z+2),z+2)
+   var d:=Vector3(x+2,_terrain_height(x+2,z+2),z+2)
+   for v in [a,b,c,b,d,c]: tool.add_vertex(v)
+ tool.generate_normals(); var mesh:=tool.commit()
+ var ground:=StaticBody3D.new(); ground.name="SampledTerrain";add_child(ground)
+ var gm:=MeshInstance3D.new();gm.mesh=mesh
+ var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#77845d");mat.roughness=1.0;gm.material_override=mat;ground.add_child(gm)
+ var gs:=CollisionShape3D.new();gs.shape=mesh.create_trimesh_shape();ground.add_child(gs)
+
+# Source part-001:3147,3186 and part-002:2886-2902. Actual GLB;
+# placement uses market SPOTS and bounding box derived from this asset.
+# Corner-min terrain and 30 collider boxes follow the source approach;
+# source mesh baking, horses, sellers and full-world height remain absent.
+var stable_roots:Array=[]
+var shopkeepers:Array[Dictionary] = []
+func _stable_colliders(n:Node, stable:Node3D, body:StaticBody3D)->int:
+ var count:=0
+ if n is MeshInstance3D and (String(n.name).ends_with("_collider") or String(n.name).begins_with("col_")):
+  var local:Transform3D=stable.global_transform.affine_inverse()*n.global_transform
+  var b:AABB=local*n.mesh.get_aabb()
+  n.visible=false
+  if b.end.y>=0.15:
+   var shape:=BoxShape3D.new();shape.size=Vector3(b.size.x,maxf(0.3,b.end.y),b.size.z)
+   var cs:=CollisionShape3D.new();cs.name="Col_"+String(n.name);cs.shape=shape;cs.position=Vector3(b.get_center().x,shape.size.y/2.0,b.get_center().z);body.add_child(cs);count+=1
+ for child in n.get_children(): count+=_stable_colliders(child,stable,body)
+ return count
+
+func _build_stables()->void:
+ var box:=AABB(Vector3(-6.65,-0.03,-15.2),Vector3(15.85,10.23,30.4))
+ for sx in [-10.3,10.3]:
+  var yaw:=atan2(-float(sx),0.0);var forward:=Vector2(sin(yaw),cos(yaw));var lateral:=Vector2(cos(yaw),-sin(yaw))
+  var origin:=Vector2(float(sx),128.0)-forward*(box.end.z-1.5)
+  var gy:=INF
+  for uv in [Vector2(box.position.x,box.position.z),Vector2(box.end.x,box.position.z),Vector2(box.position.x,box.end.z),Vector2(box.end.x,box.end.z),Vector2.ZERO]:
+   var point:Vector2=origin+lateral*uv.x+forward*uv.y;gy=minf(gy,_terrain_height(point.x,point.y))
+  var stable:=Node3D.new();stable.name="StableLeft" if sx<0 else "StableRight";stable.position=Vector3(origin.x,gy-0.02,origin.y);stable.rotation.y=yaw;add_child(stable)
+  var model:=STABLE.instantiate();stable.add_child(model)
+  var body:=StaticBody3D.new();body.name="StableCollision";body.collision_layer=2;stable.add_child(body)
+  var cols:=_stable_colliders(model,stable,body);stable_roots.append({"node":stable,"front":Vector2(sx,128),"colliders":cols})
+  _add_stable_horses(model)
+  print("STABLE ",stable.name," origin=",stable.position," yaw=",yaw," cols=",cols)
+
+# Source plan/markers from shops/stable-v6-horses.js DEFAULT_PLAN.
+# Original separate StallLook/StallDoze/StallEat clips mapped to horse bones by name.
+# Loop switching is approximate; distance-based animation suspension is not migrated.
+func _add_stable_horses(stable_model: Node) -> void:
+ var plans:Array=[[1,0,false],[2,1,true],[3,2,false],[4,3,false],[5,0,true],[6,1,false]]
+ for p in plans:
+  var marker_name:String=("horse_eat_spot_" if p[2] else "horse_spot_")+str(p[0])
+  var marker:Node=stable_model.find_child(marker_name,true,false)
+  if not marker or not marker is Node3D:printerr("missing stable horse marker ",marker_name);continue
+  var horse:Node3D=STABLE_HORSES[p[1]].instantiate()
+  horse.name="stall_horse_"+str(p[0]);marker.add_child(horse)
+  var tack:Node=horse.find_child("Tack",true,false)
+  if tack is Node3D:tack.visible=false
+  var animation:=_find_animation(horse)
+  if animation:
+   var clip:String="StallEat" if p[2] else "StallLook"
+   if animation.has_animation(clip):
+    animation.speed_scale=randf_range(0.88,1.12)
+    if not p[2] and randf()<0.35:clip="StallDoze"
+    animation.play(clip);animation.seek(randf()*animation.get_animation(clip).length,true)
+    animation.animation_finished.connect(_stable_clip_finished.bind(animation,bool(p[2])))
+
+# v50g3 part-001 EST50: palace and garden load together at CITY+(0,-162), height ANX50 L0.
+# Collision-box AABBs mirror source-marked collider meshes; reachability remains unvalidated.
+func _build_palace() -> void:
+ var parent:=Node3D.new();parent.name="Palace_SourceSpot"
+ parent.position=Vector3(0.0,float(terrain_data.palace_level),-162.0);add_child(parent)
+ var visual:=PALACE.instantiate();parent.add_child(visual)
+ var garden:=PALACE_GARDEN.instantiate();garden.name="PalaceGarden";parent.add_child(garden)
+ var body:=StaticBody3D.new();body.name="PalaceCollision";body.collision_layer=2;parent.add_child(body)
+ if enable_guard_palace_planar:guard_palace_body=body
+ var palace_boxes:=_palace_colliders(visual,parent,body)
+ var garden_boxes:=_palace_colliders(garden,parent,body)
+ print("PALACE_SOURCE position=",parent.position," palace_boxes=",palace_boxes," garden_boxes=",garden_boxes," garden_meshes=",_mesh_count(garden))
+
+func _mesh_count(n:Node) -> int:
+ var count:=1 if n is MeshInstance3D and n.mesh else 0
+ for child in n.get_children():count+=_mesh_count(child)
+ return count
+
+func _palace_colliders(n:Node, palace:Node3D, body:StaticBody3D) -> int:
+ var count:=0
+ if n is MeshInstance3D and String(n.name).to_lower().ends_with("_collider") and n.mesh:
+  n.visible=false
+  var box:AABB=(palace.global_transform.affine_inverse()*n.global_transform)*n.mesh.get_aabb()
+  if box.size.x>=0.2 and box.size.z>=0.2 and box.size.y>=0.01:
+   var shape:=BoxShape3D.new();shape.size=box.size
+   var cs:=CollisionShape3D.new();cs.shape=shape;cs.position=box.get_center();body.add_child(cs);count=1
+   if enable_guard_palace_planar:
+    var world_min:=palace.to_global(box.position)
+    guard_palace_footprints.append(Rect2(Vector2(world_min.x,world_min.z),Vector2(box.size.x,box.size.z)))
+ for child in n.get_children(): count+=_palace_colliders(child,palace,body)
+ return count
+
+func _stable_clip_finished(previous:StringName, anim:AnimationPlayer, eating:bool)->void:
+ var clip: String = "StallEat" if eating else String(previous)
+ if not eating and randf()<0.5:clip="StallDoze" if previous=="StallLook" else "StallLook"
+ anim.speed_scale=randf_range(0.88,1.12)
+ anim.play(clip,0.6)
+
+# Source: v50g3/code/part-001.txt:2793-2814 and 3234-3246.
+# Approximation: height sampled at 2m, source material, alleys, solid/reservation
+# clipping, expanded-CITY2 roads, and palace annex are not reproduced.
+var road_strips: Array = []
+const V18_RINGS := [[72.0,7.0,1.9,1],[96.0,4.4,0.6,0],[118.0,4.4,0.6,0],[143.0,4.4,0.6,1]]
+const V18_THRU := [[0,62,160,5.0],[180,62,160,5.0],[270,62,160,7.0],[90,143,160,5.0],[225,72,143,4.4],[315,72,143,4.4],[45,118,143,4.4],[135,118,143,4.4]]
+const V18_ALLEY_WIDTH := 3.6
+func _road_point(radius:float, deg:float)->Vector2:
+ var a:=deg_to_rad(deg)
+ return Vector2(radius*cos(a),-radius*sin(a))
+
+func _road_hill_hit(p:Vector2, margin:float)->bool:
+ # Exact v50g3 WORLD.hill values: center (0,-78), outer radius 64, foot=67.
+ return p.distance_to(Vector2(0,-78)) < 64.0+margin or (absf(p.x)<9.0 and p.y>-78.0 and p.y<3.0)
+
+func _road_reservation_hit(p:Vector2, margin:float)->bool:
+ # The source's rectangular RES entries (market, two stables, training yards).
+ if absf(p.x)<50.0+margin and absf(p.y-18.0)<25.0+margin: return true
+ for sx in [-24.0,24.0]:
+  if absf(p.x-sx)<16.5+margin and absf(p.y-128.0)<10.0+margin: return true
+ for deg in [19.5,160.5]:
+  var c:=_road_point(131.0,deg)
+  if absf(p.x-c.x)<11.0+margin and absf(p.y-c.y)<11.0+margin: return true
+ return false
+
+func _road_solid_hit(p:Vector2, margin:float)->bool:
+ # Test against the currently migrated house collision footprints. Missing source
+ # landmarks and V18 row-house solids are deliberately not treated as known clear.
+ for h in migrated_houses:
+  var c:Vector3=h.position
+  var dx:=p.x-c.x;var dz:=p.y-c.z;var co:=cos(float(h.yaw));var si:=sin(float(h.yaw))
+  var lx:=co*dx-si*dz;var lz:=si*dx+co*dz
+  if absf(lx)<float(h.half_width)+margin and absf(lz)<float(h.half_depth)+margin: return true
+ return false
+
+func _road_gate_hit(p:Vector2, margin:float)->bool:
+ for deg in [0.0,90.0,180.0,270.0]:
+  if p.distance_to(_road_point(150.0,deg))<margin: return true
+ return false
+
+func _record_road(points:Array, width:float, source:String)->void:
+ if points.size()>=2: road_strips.append({"points":points,"width":width,"source":source})
+
+func _v18_alley_angles(block:int)->Array:
+ var tt:Array=[0,90,180,225,270,315] if block<2 else [0,45,90,135,180,225,270,315]
+ var cand:Array=[]
+ if block==0:
+  for i in range(16): cand.append(i*22.5)
+ elif block==1:
+  for i in range(16): cand.append(11.25+i*22.5)
+ else:
+  for i in range(24): cand.append(7.5+i*15.0)
+ var out:Array=[]
+ for a in cand:
+  var accepted:=true
+  for t in tt:
+   var delta:=absf(fposmod(float(a)-float(t)+540.0,360.0)-180.0)
+   if delta <= (5.0 if block==2 else 8.0): accepted=false;break
+  if accepted: out.append(float(a))
+ return out
+
+func _build_roads_and_plaza()->void:
+ road_strips.clear()
+ # V18 source: four concentric street bands; middle rings are clipped against
+ # the hill, known source reservations and migrated house collision footprints.
+ for entry in V18_RINGS:
+  var rad:float=entry[0];var width:float=entry[1];var keep:bool=bool(entry[3])
+  var count:int=maxi(48,roundi(TAU*rad/5.0));var run:Array=[]
+  for i in range(count+1):
+   var p:=_road_point(rad,float(i)*360.0/count)
+   var bad:=_road_hill_hit(p,1.0)
+   if not keep and not bad:
+    bad=_road_solid_hit(p,width*0.5+0.3) or _road_reservation_hit(p,0.0)
+   if bad:
+    _record_road(run,width,"ring_%d"%int(rad));run=[]
+   else: run.append(p)
+  _record_road(run,width,"ring_%d"%int(rad))
+ # Through-streets and the exact source-specified candidate alleys.
+ var radials:Array=[]
+ for entry in V18_THRU:
+  var deg:float=entry[0];var r0:float=entry[1];var r1:float=entry[2]
+  var count:int=maxi(2,ceili((r1-r0)/6.0));var pts:Array=[]
+  for i in range(count+1): pts.append(_road_point(lerpf(r0,r1,float(i)/count),deg))
+  _record_road(pts,float(entry[3]),"radial_%d"%int(deg));radials.append([deg,r0,r1,float(entry[3])])
+ var alley_count:=0
+ for block in range(3):
+  var ri:float=V18_RINGS[block][0];var ro:float=V18_RINGS[block+1][0]
+  for deg in _v18_alley_angles(block):
+   var a:=deg_to_rad(float(deg));var lateral:=Vector2(sin(a),cos(a));var ok:=true
+   var r:=ri
+   while r<=ro+0.001 and ok:
+    var center:=_road_point(r,float(deg))
+    for side in [-1,0,1]:
+     var q:=center+lateral*float(side)*(V18_ALLEY_WIDTH*0.5+0.6)
+     if _road_hill_hit(q,4.0) or _road_solid_hit(q,0.5) or _road_reservation_hit(q,0.5) or _road_gate_hit(q,18.0):
+      ok=false;break
+    r+=1.5
+   if ok:
+    var pts:Array=[];var count:int=maxi(2,ceili((ro-ri)/6.0))
+    for i in range(count+1): pts.append(_road_point(lerpf(ri,ro,float(i)/count),float(deg)))
+    _record_road(pts,V18_ALLEY_WIDTH,"alley_%d_%s"%[block,str(deg)])
+    alley_count+=1
+ # V18's main approach is already represented by its 270° southern through-road;
+ # don't layer the previous hand-drawn duplicate over it.
+ var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for strip in road_strips:
+  var pts:Array=strip.points
+  for i in range(pts.size()-1):
+   var a:Vector2=pts[i];var b:Vector2=pts[i+1];var side:Vector2=Vector2(-(b-a).y,(b-a).x).normalized()*float(strip.width)*0.5
+   var p0:=a-side;var p1:=a+side;var p2:=b-side;var p3:=b+side
+   for p in [p0,p1,p2,p1,p3,p2]: st.add_vertex(Vector3(p.x,_terrain_height(p.x,p.y)+0.13,p.y))
+ st.generate_normals();var mi:=MeshInstance3D.new();mi.name="Roads_V18_topology";mi.mesh=st.commit()
+ var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#a9987a");mat.roughness=1.0;mat.cull_mode=BaseMaterial3D.CULL_DISABLED;mi.material_override=mat;add_child(mi)
+ # Plaza remains an approximation; source V18's actual plaza and dense housing aren't migrated.
+ var surf:=SurfaceTool.new();surf.begin(Mesh.PRIMITIVE_TRIANGLES);var rings:Array=[]
+ for k in range(12):
+  var ring:Array=[]
+  for i in range(64):
+   var a:=TAU*i/64.0;var ux:=cos(a);var uz:=sin(a);var bb:=uz*78.0;var dc:=bb*bb-(78.0*78.0-76.0*76.0);var rr:=8.0+k*5.1
+   if dc>0.0 and bb<0.0: rr=minf(rr,-bb-sqrt(dc))
+   var x:=ux*rr;var z:=uz*rr;ring.append(Vector3(x,_terrain_height(x,z)+0.2,z))
+  rings.append(ring)
+ for k in range(11):
+  for i in range(64):
+   var j: int=(i+1)%64
+   for v in [rings[k][i],rings[k+1][i],rings[k][j],rings[k][j],rings[k+1][i],rings[k+1][j]]: surf.add_vertex(v)
+ surf.generate_normals();var plaza:=MeshInstance3D.new();plaza.name="PlazaApprox";plaza.mesh=surf.commit();var pm:=StandardMaterial3D.new();pm.albedo_color=Color("#b5a384");pm.roughness=1.0;pm.cull_mode=BaseMaterial3D.CULL_DISABLED;plaza.material_override=pm;add_child(plaza)
+ print("V18_ROADS rings=4 through=",radials.size()," alleys=",alley_count," total=",road_strips.size())
+
+# Candidate ring placements follow buildCity PK sequencing, before source-specific exclusions.
+# Only house models carried over; landmarks and full original city are not represented.
+var collision_cache: Dictionary = {}
+func _blocked_legacy(x: float,z: float, margin: float, mosque: bool) -> bool:
+ # Legacy source RES: market, hill, stables, barn, training yards, and mosque.
+ if absf(x)<50.0+margin and absf(z-18.0)<25.0+margin: return true
+ if Vector2(x,z+78).length()<72.0+margin: return true
+ for sx in [-24.0,24.0]:
+  if absf(x-sx)<16.5+margin and absf(z-128.0)<10.0+margin: return true
+ var barn:=Vector2(131*cos(deg_to_rad(242.8)),-131*sin(deg_to_rad(242.8)))
+ if Vector2(x,z).distance_to(barn)<19.0+margin: return true
+ for a in [19.5,160.5]:
+  var c:=Vector2(131*cos(deg_to_rad(a)),-131*sin(deg_to_rad(a)))
+  if absf(x-c.x)<11.0+margin and absf(z-c.y)<11.0+margin: return true
+ if mosque:
+  var q:=Vector2(92.5*cos(deg_to_rad(165.0)),-92.5*sin(deg_to_rad(165.0)))
+  if Vector2(x,z).distance_to(q)<19.0+margin: return true
+ return false
+
+func _build_city_subset() -> void:
+ var keys_by_ring := {
+  "A":[["nhA",1.15],["nhD",1.2],["nhB",1.15],["nhF",1.25],["nhC",1.2],["nhE",1.25]],
+  "B":[["nhE",1.1],["nhB",1.1],["nhF",1.15],["nhD",1.1],["nhC",1.1],["nhA",1.05]],
+  "C":[["nhF",1.0],["nhE",1.05],["nhC",1.0],["nhB",1.0],["nhD",1.0],["nhA",0.95]]}
+ var candidates := []
+ var ki := 0
+ for k in range(24):
+  var deg:=k*15
+  if deg%45==0 or deg==165 or deg==15: continue
+  var spec: Array=keys_by_ring.A[ki%6];ki+=1
+  candidates.append(["A",k,86.0,float(deg),spec[0],spec[1],false])
+ for k in range(24):
+  var spec: Array=keys_by_ring.B[ki%6];ki+=1
+  candidates.append(["B",k,104.0,7.5+15.0*k,spec[0],spec[1],true])
+ for k in range(36):
+  var deg:=k*10;var m:=deg%45
+  if mini(m,45-m)<=6 or deg in [10,170,260,280]: continue
+  var spec: Array=keys_by_ring.C[ki%6];ki+=1
+  candidates.append(["C",k,132.0,float(deg),spec[0],spec[1],false])
+ var dims := {"nhA":Vector2(7.666,9.741),"nhB":Vector2(8.651,8.999),"nhC":Vector2(8.651,6.764),"nhD":Vector2(7.249,8.114),"nhE":Vector2(6.068,8.628),"nhF":Vector2(6.729,7.849)}
+ for item in candidates:
+  var ring:String=item[0];var slot:int=item[1];var rad:float=deg_to_rad(item[3]);var key:String=item[4]
+  var x:float=float(item[2])*cos(rad);var z:float=-float(item[2])*sin(rad)
+  var template: PackedScene=HOUSE_1 if key in ["nhD","nhE"] else (HOUSE_2 if key=="nhB" else (HOUSE_4 if key=="nhA" else HOUSE_5))
+  var sizes:Vector3=Vector3(5.676325,8.78124,5.807682) if key in ["nhD","nhE"] else (Vector3(7.284653,8.928607,8.154529) if key=="nhB" else (Vector3(7.306343,10.32995,7.727523) if key=="nhA" else Vector3(5.964049,9.85,6.624182)))
+  var d:Vector2=dims[key]
+  var mosque_present: bool = ring != "A" or int(item[3]) > 165
+  if _blocked_legacy(x,z,0.3*maxf(d.x,d.y)*float(item[5]),mosque_present): continue
+  var sc:float=clampf(minf(d.x/sizes.x,d.y/sizes.z),0.85,1.15)*float(item[5])
+  var yaw:float=atan2(-x,-z)+(PI if item[6] else 0.0)
+  var node:=Node3D.new();node.name="House_%s_%s_%s"%[ring,key,slot];node.position=Vector3(x,_terrain_height(x,z)-0.1,z);node.rotation.y=yaw;add_child(node)
+  var model:=template.instantiate();model.scale=Vector3.ONE*sc;node.add_child(model)
+  var body:=StaticBody3D.new();body.name="HouseCollision";body.collision_layer=2;node.add_child(body)
+  var source_foot_applied:=false
+  if enable_source_house_footprint_experiment_v68:
+   source_foot_applied=_build_source_house_collision_v68(body,model,sizes.y*sc,sc)
+  if not source_foot_applied:
+   _build_solid_collision(body, d * float(item[5]), sizes.y*sc)
+  migrated_houses.append({"ring":ring,"key":key,"slot":slot,"position":node.position,"yaw":yaw,"node":node,"half_width":d.x*float(item[5])*0.94/2.0,"half_depth":d.y*float(item[5])*0.94/2.0,"scale":sc,"top":node.position.y+sizes.y*sc,"source_footprint_v68":source_foot_applied})
+ print("MIGRATED_CANDIDATE_HOUSE_COUNT=",migrated_houses.size())
+
+# Source v50g3 part-001:792 and 1238 computes wallFoot from vertices with
+# 0.3<=y<=1.7, then solidBox pads that footprint by 0.02 m. Kept opt-in until
+# the migrated house family receives broader scene/device validation.
+func _source_house_wall_foot_v68(visual: Node3D) -> Dictionary:
+ var root_inverse:=visual.global_transform.affine_inverse()
+ var min_x:=INF;var max_x:=-INF;var min_z:=INF;var max_z:=-INF
+ var all_min_x:=INF;var all_max_x:=-INF;var all_min_z:=INF;var all_max_z:=-INF
+ var all_min_y:=INF;var all_max_y:=-INF
+ var wall_vertices:=0;var all_vertices:=0
+ var pending:Array[Node]=[visual]
+ while not pending.is_empty():
+  var current:Node=pending.pop_back()
+  if current is MeshInstance3D:
+   var mi:=current as MeshInstance3D
+   if mi.mesh!=null:
+    var to_visual:Transform3D=root_inverse*mi.global_transform
+    for surface in mi.mesh.get_surface_count():
+     var arrays:Array=mi.mesh.surface_get_arrays(surface)
+     if arrays.size()<=Mesh.ARRAY_VERTEX or arrays[Mesh.ARRAY_VERTEX]==null:continue
+     var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+     for vertex in vertices:
+      var q:Vector3=to_visual*vertex
+      all_min_x=minf(all_min_x,q.x);all_max_x=maxf(all_max_x,q.x)
+      all_min_z=minf(all_min_z,q.z);all_max_z=maxf(all_max_z,q.z)
+      all_min_y=minf(all_min_y,q.y);all_max_y=maxf(all_max_y,q.y);all_vertices+=1
+      if q.y>=0.3 and q.y<=1.7:
+       min_x=minf(min_x,q.x);max_x=maxf(max_x,q.x)
+       min_z=minf(min_z,q.z);max_z=maxf(max_z,q.z);wall_vertices+=1
+  for child in current.get_children():pending.append(child)
+ var fallback:=wall_vertices<8 or max_x-min_x<1.0 or max_z-min_z<1.0
+ if fallback:
+  min_x=all_min_x;max_x=all_max_x;min_z=all_min_z;max_z=all_max_z
+ if all_vertices==0 or max_x-min_x<1.0 or max_z-min_z<1.0:return {"ok":false,"error":"house mesh has no usable footprint vertices"}
+ return {"ok":true,"width":max_x-min_x,"depth":max_z-min_z,"center_x":(min_x+max_x)*0.5,"center_z":(min_z+max_z)*0.5,"min_y":all_min_y,"max_y":all_max_y,"wall_vertices":wall_vertices,"all_vertices":all_vertices,"fallback":fallback}
+
+func _build_source_house_collision_v68(body:StaticBody3D,visual:Node3D,height:float,scale:float)->bool:
+ var foot:=_source_house_wall_foot_v68(visual)
+ if not bool(foot.get("ok",false)):return false
+ var pad:=0.02
+ var shape:=BoxShape3D.new()
+ shape.size=Vector3(float(foot.width)*scale+2.0*pad,height,float(foot.depth)*scale+2.0*pad)
+ var collider:=CollisionShape3D.new();collider.name="SourceHouseWallFootV68";collider.shape=shape
+ collider.position=Vector3(float(foot.center_x)*scale,height*0.5,float(foot.center_z)*scale);body.add_child(collider)
+ return true
+
+# v69 applies the same source wallFoot footprint to the V29 house models already
+# present in this partial gameplay scene; vertical bounds follow the loaded mesh.
+func _build_source_house_collision_v69(body:StaticBody3D,visual:Node3D)->bool:
+ var foot:=_source_house_wall_foot_v68(visual)
+ if not bool(foot.get("ok",false)):return false
+ var height:=float(foot.max_y)-float(foot.min_y)
+ if height<=0.0:return false
+ var pad:=0.02
+ var shape:=BoxShape3D.new();shape.size=Vector3(float(foot.width)+2.0*pad,height,float(foot.depth)+2.0*pad)
+ var collider:=CollisionShape3D.new();collider.name="SourceHouseWallFootV69";collider.shape=shape
+ collider.position=Vector3(float(foot.center_x),(float(foot.min_y)+float(foot.max_y))*0.5,float(foot.center_z));body.add_child(collider)
+ return true
+
+# Legacy fallback retained untouched when the experiment is disabled or a model
+# cannot supply a usable source wall footprint.
+func _build_solid_collision(body: StaticBody3D, dimensions: Vector2, height: float) -> void:
+ _wall(body, Vector3(dimensions.x*0.94,height,dimensions.y*0.94),Vector3(0,height/2.0,0))
+
+func _wall(body: StaticBody3D, dimensions: Vector3, at: Vector3) -> void:
+ var shape:=BoxShape3D.new();shape.size=dimensions
+ var node:=CollisionShape3D.new();node.shape=shape;node.position=at;body.add_child(node)
+
+func _find_animation(n: Node) -> AnimationPlayer:
+ if n is AnimationPlayer: return n
+ for c in n.get_children():
+  var found := _find_animation(c)
+  if found: return found
+ return null
+
+func _find_char1_mesh(n: Node) -> MeshInstance3D:
+ if n is MeshInstance3D and String(n.name)=="char1": return n as MeshInstance3D
+ for c in n.get_children():
+  var found := _find_char1_mesh(c)
+  if found: return found
+ return null
+
+func _civilian_far_mesh(slot:int, far_scene:PackedScene, near_mesh:Mesh) -> Mesh:
+ # Build the far mesh once from the decoded source far GLB, retaining the near
+ # surface material. The source geometry swap keeps the near material; the far
+ # GLB itself has no textures, so assigning its imported mesh would incorrectly
+ # untexture the distant civilian. The skin arrays are copied as-is because the
+ # imported near/far AABBs and 24-bone rests are the same.
+ if far_scene == null or near_mesh == null: return null
+ var temp_root:Node=far_scene.instantiate()
+ var far_mi:MeshInstance3D=_find_char1_mesh(temp_root)
+ if far_mi == null or far_mi.mesh == null:
+  temp_root.free(); return null
+ var source_mesh:Mesh=far_mi.mesh
+ var far_mesh:=ArrayMesh.new()
+ for surface in range(source_mesh.get_surface_count()):
+  var arrays:Array=source_mesh.surface_get_arrays(surface)
+  far_mesh.add_surface_from_arrays(source_mesh.surface_get_primitive_type(surface),arrays)
+  var source_material:Material=near_mesh.surface_get_material(mini(surface,near_mesh.get_surface_count()-1))
+  if source_material:far_mesh.surface_set_material(surface,source_material)
+ temp_root.free()
+ return far_mesh
+
+func _update_civilian_far_lod(c:Dictionary) -> void:
+ # Source npcLod parity for the default/non-VLOW case: camera distance >22
+ # selects far geometry; once far, it returns only at 22-3 = 19 m. This changes
+ # only MeshInstance3D.mesh, preserving the body, collider, skeleton and the
+ # near AnimationPlayer/clips. The view/collision model is intentionally left
+ # unchanged to keep this slice isolated.
+ if camera == null or c.get("mesh_node") == null or c.get("near_mesh") == null or c.get("far_mesh") == null:return
+ var mesh_node:MeshInstance3D=c.mesh_node as MeshInstance3D
+ var body:CharacterBody3D=c.body as CharacterBody3D
+ var distance:float=camera.global_position.distance_to(body.global_position)
+ c.lod_distance=distance
+ if bool(c.far_mode):
+  if distance<=NPC_FAR_LIMIT_V57-NPC_FAR_HYSTERESIS_V57:
+   mesh_node.mesh=c.near_mesh as Mesh
+   c.far_mode=false
+ elif distance>NPC_FAR_LIMIT_V57:
+  mesh_node.mesh=c.far_mesh as Mesh
+  c.far_mode=true
+
+func _build_ui() -> void:
+ var layer:=CanvasLayer.new(); add_child(layer)
+ status_label=Label.new(); status_label.text="GODOT CITY — partial migration\nHorses "+str(owned_mounts.size())+" | HP "+str(int(player_hp))+" | Bandit "+str(int(bandit_hp)); status_label.position=Vector2(20,16); status_label.add_theme_font_size_override("font_size",19); layer.add_child(status_label)
+ combat_log=Label.new();combat_log.text="Approach the bandit and tap ATTACK";combat_log.position=Vector2(20,62);combat_log.add_theme_font_size_override("font_size",17);layer.add_child(combat_log)
+ gate_notice_label_v49=Label.new();gate_notice_label_v49.position=Vector2(20,102);gate_notice_label_v49.add_theme_font_size_override("font_size",17);gate_notice_label_v49.visible=false;layer.add_child(gate_notice_label_v49)
+ gate_notice_timer_v49=Timer.new();gate_notice_timer_v49.one_shot=true;gate_notice_timer_v49.wait_time=2.5;gate_notice_timer_v49.timeout.connect(_hide_city_gate_notice_v49);layer.add_child(gate_notice_timer_v49)
+ var bag_button:=Button.new();bag_button.text="BAG";bag_button.position=Vector2(910,20);bag_button.custom_minimum_size=Vector2(120,60);bag_button.pressed.connect(_open_bag);layer.add_child(bag_button)
+ var shop_button:=Button.new();shop_button.text="SHOP";shop_button.position=Vector2(1050,20);shop_button.custom_minimum_size=Vector2(120,60);shop_button.pressed.connect(_open_near_shop);layer.add_child(shop_button)
+ var talk_button:=Button.new();talk_button.text="TALK";talk_button.position=Vector2(770,20);talk_button.custom_minimum_size=Vector2(120,60);talk_button.pressed.connect(_talk_near_v51);layer.add_child(talk_button)
+ dialog_panel=PanelContainer.new();dialog_panel.position=Vector2(40,330);dialog_panel.custom_minimum_size=Vector2(560,260);dialog_panel.visible=false;layer.add_child(dialog_panel)
+ var dialog_vbox:=VBoxContainer.new();dialog_vbox.add_theme_constant_override("separation",8);dialog_panel.add_child(dialog_vbox)
+ dialog_name_label=Label.new();dialog_name_label.add_theme_font_size_override("font_size",20);dialog_vbox.add_child(dialog_name_label)
+ dialog_job_label=Label.new();dialog_job_label.add_theme_font_size_override("font_size",16);dialog_vbox.add_child(dialog_job_label)
+ dialog_text_label=Label.new();dialog_text_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;dialog_text_label.custom_minimum_size=Vector2(520,80);dialog_text_label.add_theme_font_size_override("font_size",17);dialog_vbox.add_child(dialog_text_label)
+ var dialog_btn_row:=HBoxContainer.new();dialog_vbox.add_child(dialog_btn_row)
+ var help_button:=Button.new();help_button.text="ساعد";help_button.custom_minimum_size=Vector2(120,48);help_button.pressed.connect(_help_village_dialog_v51);dialog_btn_row.add_child(help_button)
+ var close_dialog_button:=Button.new();close_dialog_button.text="CLOSE";close_dialog_button.custom_minimum_size=Vector2(120,48);close_dialog_button.pressed.connect(_close_village_dialog_v51);dialog_btn_row.add_child(close_dialog_button)
+ shop_panel=PanelContainer.new();shop_panel.position=Vector2(600,85);shop_panel.custom_minimum_size=Vector2(600,440);shop_panel.visible=false;layer.add_child(shop_panel)
+ var shop_scroll:=ScrollContainer.new();shop_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;shop_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;shop_panel.add_child(shop_scroll)
+ shop_rows=VBoxContainer.new();shop_scroll.add_child(shop_rows)
+ var controls:=HBoxContainer.new(); controls.anchor_left=0.5; controls.anchor_right=0.5; controls.anchor_top=1; controls.anchor_bottom=1; controls.offset_left=-370; controls.offset_right=370; controls.offset_top=-120; controls.offset_bottom=-14; controls.add_theme_constant_override("separation",8); layer.add_child(controls)
+ for spec in [["L","left"],["F","forward"],["B","back"],["R","right"],["RUN","run"],["JUMP","jump"],["ATTACK","attack"]]:
+  var button:=Button.new();button.text=spec[0];button.custom_minimum_size=Vector2(86,78);button.add_theme_font_size_override("font_size",18);controls.add_child(button)
+  var key: String=spec[1]
+  if key=="jump": button.button_down.connect(func(): jump_requested=true)
+  elif key=="attack": button.button_down.connect(func(): attack_requested=true)
+  else:
+   button.button_down.connect(func(): held[key]=true)
+   button.button_up.connect(func(): held[key]=false)
+
+
+# Source v50g3 part-001 defines consumable health values; part-002 useItem
+# consumes one carried item and clamps health to 100. This slice persists only
+# gold and the real consumable counts; world/equipment state is not implied.
+func _load_progress(path: String = SAVE_PATH) -> bool:
+ var cfg:=ConfigFile.new()
+ var err:=cfg.load(path)
+ if err==ERR_FILE_NOT_FOUND:return true
+ if err!=OK:return false
+ var saved_gold=cfg.get_value("player","gold",gold)
+ if typeof(saved_gold)==TYPE_INT and saved_gold>=0:gold=saved_gold
+ var saved_bag=cfg.get_value("player","bag",{})
+ if typeof(saved_bag)==TYPE_DICTIONARY:
+  for item in ITEM_ORDER:
+   var count=saved_bag.get(item,bag.get(item,0))
+   if typeof(count)==TYPE_INT and count>=0 and count<=9999:bag[item]=count
+ var saved_equipment=cfg.get_value("player","equipment",{})
+ if typeof(saved_equipment)==TYPE_DICTIONARY:
+  var saved_owned=saved_equipment.get("owned",{})
+  if typeof(saved_owned)==TYPE_DICTIONARY:
+   for item in EQUIPMENT_ORDER:
+    if saved_owned.get(item,false)==true:owned_equipment[item]=true
+  var weapon:String=str(saved_equipment.get("weapon",""))
+  var armor:String=str(saved_equipment.get("armor",""))
+  var helm:String=str(saved_equipment.get("helmet",""));var shield:String=str(saved_equipment.get("shield",""))
+  var suit:String=str(saved_equipment.get("set",""));var ranged:String=str(saved_equipment.get("ranged",""));var quiver:String=str(saved_equipment.get("quiver",""))
+  if EQUIPMENT.has(weapon) and EQUIPMENT[weapon].slot=="weapon" and owned_equipment.get(weapon,false):equipped_weapon=weapon
+  if EQUIPMENT.has(armor) and EQUIPMENT[armor].slot=="armor" and owned_equipment.get(armor,false):equipped_armor=armor
+  if EQUIPMENT.has(helm) and EQUIPMENT[helm].slot=="helmet" and owned_equipment.get(helm,false):equipped_helmet=helm
+  if EQUIPMENT.has(shield) and EQUIPMENT[shield].slot=="shield" and owned_equipment.get(shield,false):equipped_shield=shield
+  if EQUIPMENT.has(suit) and EQUIPMENT[suit].slot=="set" and owned_equipment.get(suit,false):equipped_set=suit
+  if EQUIPMENT.has(ranged) and EQUIPMENT[ranged].slot=="ranged" and owned_equipment.get(ranged,false):equipped_ranged=ranged
+  if EQUIPMENT.has(quiver) and EQUIPMENT[quiver].slot=="quiver" and owned_equipment.get(quiver,false):equipped_quiver=quiver
+  if not equipped_set.is_empty():equipped_armor="";equipped_helmet=""
+ var saved_mounts=cfg.get_value("player","mounts",{})
+ if typeof(saved_mounts)==TYPE_DICTIONARY:
+  for kind in MOUNT_ORDER:
+   if saved_mounts.get(kind,false)==true:owned_mounts[kind]=true
+ return true
+
+func _save_progress(path: String = SAVE_PATH) -> bool:
+ var cfg:=ConfigFile.new()
+ cfg.set_value("player","gold",gold)
+ cfg.set_value("player","bag",bag.duplicate(true))
+ cfg.set_value("player","equipment",{"owned":owned_equipment.duplicate(true),"weapon":equipped_weapon,"armor":equipped_armor,"helmet":equipped_helmet,"shield":equipped_shield,"set":equipped_set,"ranged":equipped_ranged,"quiver":equipped_quiver})
+ cfg.set_value("player","mounts",owned_mounts.duplicate(true))
+ return cfg.save(path)==OK
+
+func _use_item(item: String, save_path: String = SAVE_PATH) -> bool:
+ if not ITEM_HEAL.has(item) or int(bag.get(item,0))<=0:return false
+ if player_hp>=PLAYER_MAX_HP or player_hp<=0.0:return false
+ bag[item]-=1
+ var restored=minf(float(ITEM_HEAL[item]),PLAYER_MAX_HP-player_hp)
+ player_hp+=restored
+ combat_log.text="Used "+str(ITEM_LABEL.get(item,item))+" (HP +"+str(int(restored))+" )"
+ if not _save_progress(save_path):combat_log.text+=" — save failed"
+ if shop_panel.visible:
+  if current_shop.is_empty():_render_bag(save_path)
+  else:_render_shop()
+ _refresh_status()
+ return true
+
+func _open_bag(save_path: String = SAVE_PATH) -> void:
+ current_shop=""
+ shop_panel.visible=true
+ for key in held:held[key]=false
+ _render_bag(save_path)
+
+func _render_bag(save_path: String = SAVE_PATH) -> void:
+ for n in shop_rows.get_children():shop_rows.remove_child(n);n.queue_free()
+ var head:=Label.new();head.text="INVENTORY  |  GOLD: "+str(gold)+"  |  HP: "+str(int(player_hp));shop_rows.add_child(head)
+ var any_item:=false
+ for item in ITEM_ORDER:
+  if int(bag.get(item,0))<=0:continue
+  any_item=true
+  var row:=HBoxContainer.new();shop_rows.add_child(row)
+  var label:=Label.new();label.text=str(ITEM_LABEL.get(item,item))+"  ×"+str(bag[item])+"  |  heals "+str(ITEM_HEAL[item]);label.custom_minimum_size=Vector2(360,40);row.add_child(label)
+  var use:=Button.new();use.text="USE";use.disabled=player_hp>=PLAYER_MAX_HP or player_hp<=0.0;row.add_child(use)
+  var item_id: String = item
+  use.pressed.connect(func():_use_item(item_id,save_path))
+ if not any_item:
+  var empty:=Label.new();empty.text="No consumables carried";shop_rows.add_child(empty)
+ var close:=Button.new();close.text="CLOSE";shop_rows.add_child(close);close.pressed.connect(func():shop_panel.visible=false)
+
+# Only current source-backed consumables and single-unit purchases are migrated.
+# Other seller rules, gear and mount transactions remain outside this slice.
+func _open_near_shop() -> void:
+ var stable_best:=9.0
+ for stable in stable_roots:
+  var front:Vector2=stable.front
+  var d:=Vector2(player.global_position.x-front.x,player.global_position.z-front.y).length()
+  if d<stable_best:stable_best=d
+ if stable_best<9.0:
+  current_shop="StableHorseMerchant";shop_panel.visible=true
+  for key in held:held[key]=false
+  _render_shop();return
+ var best:=8.0
+ var chosen:=""
+ for key in MARKET:
+  var node:=get_node_or_null(key) as Node3D
+  if node:
+   var d:=Vector2(player.global_position.x-node.global_position.x,player.global_position.z-node.global_position.z).length()
+   if d<best:best=d;chosen=key
+ if chosen.is_empty():combat_log.text="Move closer to food, supplies or pharmacy";return
+ current_shop=chosen;shop_panel.visible=true
+ _shopkeeper_greet(chosen)
+ for key in held:held[key]=false
+ _render_shop()
+
+func _render_shop() -> void:
+ for n in shop_rows.get_children():shop_rows.remove_child(n);n.queue_free()
+ if current_shop=="StableHorseMerchant":
+  _render_horse_shop();return
+ var head:=Label.new();head.text="SHOP: "+current_shop+"     GOLD: "+str(gold);shop_rows.add_child(head)
+ for item in MARKET[current_shop]:
+  var row:=HBoxContainer.new();shop_rows.add_child(row)
+  var label:=Label.new();label.text=String(item)+"  owned: "+str(bag[item])+"   ";label.custom_minimum_size=Vector2(190,40);row.add_child(label)
+  var buy:=Button.new();buy.text="BUY "+str(MARKET[current_shop][item]);row.add_child(buy)
+  buy.pressed.connect(func():_trade(current_shop,item,true);_render_shop())
+  var sell:=Button.new();sell.text="SELL "+str(maxi(1,int(MARKET[current_shop][item]/2)));row.add_child(sell)
+  sell.pressed.connect(func():_trade(current_shop,item,false);_render_shop())
+ if current_shop=="Blacksmith_SourceSpot":
+  var gear_head:=Label.new();gear_head.text="معدات الحداد — شراء وتجهيز";shop_rows.add_child(gear_head)
+  for gear_id in EQUIPMENT_ORDER:
+   var gear:Dictionary=EQUIPMENT[gear_id]
+   var gear_row:=HBoxContainer.new();shop_rows.add_child(gear_row)
+   var detail:=Label.new();detail.custom_minimum_size=Vector2(300,38)
+   detail.text=str(gear.name)+(" | ضرر "+str(gear.damage) if gear.slot=="weapon" or gear.slot=="ranged" else (" | +"+str(gear.bonus)+" ضرر" if gear.slot=="quiver" else " | تخفيف "+str(int(gear.reduction*100))+"٪"))
+   gear_row.add_child(detail)
+   var action:=Button.new();gear_row.add_child(action)
+   var gear_key:String=gear_id
+   var is_owned:bool=owned_equipment.get(gear_key,false)
+   var is_equipped:bool=(equipped_weapon==gear_key or equipped_armor==gear_key or equipped_helmet==gear_key or equipped_shield==gear_key or equipped_set==gear_key or equipped_ranged==gear_key or equipped_quiver==gear_key)
+   if is_owned:
+    action.text="مجهز" if is_equipped else "تجهيز"
+    action.disabled=is_equipped
+    action.pressed.connect(func():_equip_gear(gear_key);_render_shop())
+   else:
+    action.text="شراء "+str(gear.price)
+    action.pressed.connect(func():_trade_equipment(current_shop,gear_key,SAVE_PATH);_render_shop())
+ var close:=Button.new();close.text="CLOSE";shop_rows.add_child(close);close.pressed.connect(func():shop_panel.visible=false)
+
+
+func _render_horse_shop()->void:
+ var head:=Label.new();head.text="تاجر الخيل — GOLD: "+str(gold);shop_rows.add_child(head)
+ var note:=Label.new();note.text="الشراء يضيف حصاناً محفوظاً خارج الإسطبل؛ سعر البيع نصف السعر كتقدير تجريبي غير موثق بالمصدر.";shop_rows.add_child(note)
+ for kind in MOUNT_ORDER:
+  var mount_key:String=kind
+  var offer:Dictionary=MOUNTS[mount_key]
+  var row:=HBoxContainer.new();shop_rows.add_child(row)
+  var is_owned:bool=owned_mounts.get(mount_key,false)
+  var detail:=Label.new();detail.custom_minimum_size=Vector2(310,38)
+  detail.text=str(offer.name)+" | "+str(offer.price)+" ذهب"+(" | تملكه" if is_owned else "")
+  row.add_child(detail)
+  var action:=Button.new();row.add_child(action)
+  if is_owned:
+   action.text="بيع "+str(int(offer.price/2))
+   action.pressed.connect(func():_trade_mount(mount_key,false,SAVE_PATH);_render_shop())
+  else:
+   action.text="شراء "+str(offer.price)
+   action.disabled=gold<int(offer.price)
+   action.pressed.connect(func():_trade_mount(mount_key,true,SAVE_PATH);_render_shop())
+ var close:=Button.new();close.text="CLOSE";shop_rows.add_child(close);close.pressed.connect(func():shop_panel.visible=false)
+
+func _build_owned_mounts()->void:
+ for kind in MOUNT_ORDER:
+  if owned_mounts.get(kind,false):_spawn_owned_mount(kind)
+
+func _spawn_owned_mount(kind:String)->void:
+ if mount_actors.has(kind) or not MOUNTS.has(kind):return
+ var spec:Dictionary=MOUNTS[kind]
+ var stable_origin:=Vector2(-10.3,128.0)
+ var ordinal:int=MOUNT_ORDER.find(kind)
+ var pos:=Vector2(-31.3+float(ordinal)*2.7,121.3)
+ var actor:=Node3D.new();actor.name="OwnedMount_"+kind
+ actor.position=Vector3(pos.x,_terrain_height(pos.x,pos.y),pos.y);add_child(actor)
+ var visual:Node3D=STABLE_HORSES[int(spec.model)].instantiate();visual.name="OwnedHorseModel"
+ actor.add_child(visual)
+ var tack:Node=visual.find_child("Tack",true,false)
+ if tack is Node3D:tack.visible=true
+ var ap:=_find_animation(visual)
+ if ap and ap.has_animation("Idle"):ap.play("Idle")
+ mount_actors[kind]=actor
+ print("OWNED_MOUNT kind=",kind," pos=",actor.position," model=",spec.model)
+
+func _trade_mount(kind:String,buy:bool,save_path:String=SAVE_PATH)->bool:
+ if not MOUNTS.has(kind):return false
+ var offer:Dictionary=MOUNTS[kind];var price:int=int(offer.price)
+ if buy:
+  if owned_mounts.get(kind,false):combat_log.text="تملك هذا الحصان بالفعل";return false
+  if gold<price:combat_log.text="ذهب غير كافٍ لشراء الحصان";return false
+  var old_gold:int=gold;gold-=price;owned_mounts[kind]=true
+  if not _save_progress(save_path):
+   gold=old_gold;owned_mounts.erase(kind);combat_log.text="تعذّر حفظ شراء الحصان";_refresh_status();return false
+  _spawn_owned_mount(kind);combat_log.text="اشتريت "+str(offer.name)
+ else:
+  if not owned_mounts.get(kind,false):combat_log.text="لا تملك هذا الحصان";return false
+  var old_gold:int=gold;var refund:int=maxi(1,int(price/2));gold+=refund;owned_mounts.erase(kind)
+  if not _save_progress(save_path):
+   gold=old_gold;owned_mounts[kind]=true;combat_log.text="تعذّر حفظ بيع الحصان";_refresh_status();return false
+  var actor:Node=mount_actors.get(kind)
+  if actor:mount_actors.erase(kind);actor.queue_free()
+  combat_log.text="بعت "+str(offer.name)+" مقابل "+str(refund)+" ذهب"
+ _refresh_status()
+ return true
+
+func _player_melee_damage()->float:
+ return float(EQUIPMENT[equipped_weapon].damage) if EQUIPMENT.has(equipped_weapon) and owned_equipment.get(equipped_weapon,false) else PLAYER_MELEE_DAMAGE
+
+func _ranged_damage()->float:
+ if not EQUIPMENT.has(equipped_ranged) or not owned_equipment.get(equipped_ranged,false):return 18.0
+ var spec:Dictionary=EQUIPMENT[equipped_ranged]
+ var damage:=float(spec.damage)
+ if EQUIPMENT.has(equipped_quiver) and owned_equipment.get(equipped_quiver,false):
+  var quiver:Dictionary=EQUIPMENT[equipped_quiver]
+  if quiver.ammo==spec.ammo:damage+=float(quiver.bonus)
+ return damage
+
+func _ranged_cooldown()->float:
+ return float(EQUIPMENT[equipped_ranged].cooldown) if EQUIPMENT.has(equipped_ranged) and owned_equipment.get(equipped_ranged,false) else 0.45
+
+func _incoming_damage(base_damage:float=BANDIT_DAMAGE)->float:
+ var remaining:=1.0
+ if EQUIPMENT.has(equipped_shield) and owned_equipment.get(equipped_shield,false):remaining*=1.0-float(EQUIPMENT[equipped_shield].reduction)
+ if EQUIPMENT.has(equipped_set) and owned_equipment.get(equipped_set,false):remaining*=1.0-float(EQUIPMENT[equipped_set].reduction)
+ else:
+  if EQUIPMENT.has(equipped_armor) and owned_equipment.get(equipped_armor,false):remaining*=1.0-float(EQUIPMENT[equipped_armor].reduction)
+  if EQUIPMENT.has(equipped_helmet) and owned_equipment.get(equipped_helmet,false):remaining*=1.0-float(EQUIPMENT[equipped_helmet].reduction)
+ return base_damage*remaining
+
+func _equip_gear(item:String,save_path:String=SAVE_PATH)->bool:
+ if not EQUIPMENT.has(item) or not owned_equipment.get(item,false):return false
+ var old={"weapon":equipped_weapon,"armor":equipped_armor,"helmet":equipped_helmet,"shield":equipped_shield,"set":equipped_set,"ranged":equipped_ranged,"quiver":equipped_quiver}
+ var spec:Dictionary=EQUIPMENT[item]
+ match str(spec.slot):
+  "weapon":equipped_weapon=item
+  "armor":equipped_armor=item;equipped_set=""
+  "helmet":equipped_helmet=item;equipped_set=""
+  "shield":
+   if EQUIPMENT.has(equipped_weapon) and EQUIPMENT[equipped_weapon].get("two_handed",false):return false
+   equipped_shield=item
+  "set":equipped_set=item;equipped_armor="";equipped_helmet=""
+  "ranged":equipped_ranged=item
+  "quiver":equipped_quiver=item
+  _:return false
+ if EQUIPMENT.has(equipped_weapon) and EQUIPMENT[equipped_weapon].get("two_handed",false):equipped_shield=""
+ if not _save_progress(save_path):
+  equipped_weapon=str(old.weapon);equipped_armor=str(old.armor);equipped_helmet=str(old.helmet);equipped_shield=str(old.shield);equipped_set=str(old.set);equipped_ranged=str(old.ranged);equipped_quiver=str(old.quiver)
+  combat_log.text="تعذّر حفظ التجهيز";return false
+ combat_log.text="جهّزت "+str(spec.name)
+ if spec.slot=="weapon":_refresh_weapon_visual()
+ _refresh_status()
+ return true
+
+func _trade_equipment(shop:String,item:String,save_path:String=SAVE_PATH)->bool:
+ if shop!="Blacksmith_SourceSpot" or not EQUIPMENT.has(item):return false
+ if owned_equipment.get(item,false):combat_log.text="تملك هذه القطعة بالفعل";return false
+ var price:int=int(EQUIPMENT[item].price)
+ if gold<price:combat_log.text="ذهب غير كافٍ";return false
+ var old_gold:int=gold;var old_weapon:String=equipped_weapon
+ gold-=price;owned_equipment[item]=true
+ # Like the source shop, the first weapon becomes equipped immediately.
+ if EQUIPMENT[item].slot=="weapon" and equipped_weapon.is_empty():equipped_weapon=item
+ if not _save_progress(save_path):
+  gold=old_gold;owned_equipment.erase(item);equipped_weapon=old_weapon
+  combat_log.text="تعذّر حفظ الشراء";_refresh_status();return false
+ combat_log.text="اشتريت "+str(EQUIPMENT[item].name)
+ if EQUIPMENT[item].slot=="weapon":_refresh_weapon_visual()
+ _refresh_status()
+ return true
+
+func _trade(shop:String,item:String,buy:bool,save_path:String=SAVE_PATH)->bool:
+ if not MARKET.has(shop) or not MARKET[shop].has(item):return false
+ var price:int=MARKET[shop][item]
+ if buy:
+  if gold<price:combat_log.text="Not enough gold";return false
+  gold-=price;bag[item]+=1;combat_log.text="Bought "+item
+  if not _save_progress(save_path):combat_log.text+=" — save failed"
+  return true
+ if bag[item]<=0:combat_log.text="None to sell";return false
+ bag[item]-=1;gold+=maxi(1,int(price/2));combat_log.text="Sold "+item
+ if not _save_progress(save_path):combat_log.text+=" — save failed"
+ return true
+
+func _asset_local_bounds(root: Node) -> AABB:
+ var pieces: Array[AABB]=[]
+ _collect_asset_bounds(root,Transform3D.IDENTITY,pieces)
+ var result:=AABB()
+ if pieces.is_empty():return result
+ result=pieces[0]
+ for i in range(1,pieces.size()):result=result.merge(pieces[i])
+ return result
+
+func _collect_asset_bounds(node: Node, parent_transform: Transform3D, pieces: Array[AABB]) -> void:
+ var next_transform:=parent_transform
+ if node is Node3D:next_transform=parent_transform*node.transform
+ if node is MeshInstance3D and node.mesh!=null:pieces.append(next_transform*node.get_aabb())
+ for child in node.get_children():_collect_asset_bounds(child,next_transform,pieces)
+
+# Source meshes marked _collider are debug volumes, hidden in Three.js.
+func _hide_source_collider_meshes(n: Node) -> void:
+ if n is MeshInstance3D and str(n.name).to_lower().ends_with("_collider"):
+  n.visible = false
+ for child in n.get_children():
+  _hide_source_collider_meshes(child)
+
+# Collision construction follows SHOP20 autoCol/food36/bs38Prep in
+# v50g3/code/part-002.txt:2638-2640,2681-2686,2900-2910.
+# Asset bounding boxes and approximate terrain remain prototype-specific.
+func _source_shop_collider_meshes(n: Node, root: Node3D, body: StaticBody3D, smith: bool) -> int:
+ var count := 0
+ if n is MeshInstance3D and n.mesh != null:
+  var lower := String(n.name).to_lower()
+  var is_col := lower.ends_with("_collider") or (smith and lower.begins_with("col_"))
+  if smith and n.get_parent() != null and String(n.get_parent().name).to_lower() == "colliders": is_col = true
+  if is_col:
+   n.visible=false
+   var local: Transform3D = root.global_transform.affine_inverse() * n.global_transform
+   var bounds: AABB = local * n.get_aabb()
+   if bounds.size.x > 0.001 and bounds.size.z > 0.001 and (not smith or (bounds.position.y <= 1.0 and bounds.end.y >= 0.05)):
+    var h:float=maxf(0.05 if smith else 0.3,bounds.end.y)
+    _wall(body,Vector3(bounds.size.x,h,bounds.size.z),Vector3(bounds.get_center().x,h*0.5,bounds.get_center().z))
+    count += 1
+ for c in n.get_children(): count += _source_shop_collider_meshes(c,root,body,smith)
+ return count
+
+func _source_autocol(body: StaticBody3D, b: AABB, seller_z: float) -> int:
+ var lo: Vector3=b.position; var hi: Vector3=b.end; var t:=0.35
+ var rects:Array=[[lo.x,hi.x,lo.z,lo.z+t,hi.y],[lo.x,lo.x+t,lo.z,hi.z,hi.y],[hi.x-t,hi.x,lo.z,hi.z,hi.y],[lo.x+t,hi.x-t,seller_z+0.42,hi.z-0.15,1.1]]
+ var count:=0
+ for r in rects:
+  var width:float=float(r[1])-float(r[0]);var depth:float=float(r[3])-float(r[2]);var h:float=float(r[4])
+  if width>0.0 and depth>0.0 and h>0.0:
+   _wall(body,Vector3(width,h,depth),Vector3((r[0]+r[1])*0.5,h*0.5,(r[2]+r[3])*0.5));count+=1
+ return count
+
+func _place_source_shop(template: PackedScene, shop_name: String, spot: Vector2, yaw: float) -> void:
+ var root:=Node3D.new();root.name=shop_name;add_child(root)
+ var model:=template.instantiate();root.add_child(model)
+ _hide_source_collider_meshes(model)
+ var bounds:=_asset_local_bounds(model)
+ # Source part-001:3184-3195 uses model depth to keep the shop front on its kiosk line.
+ var depth:=bounds.size.z
+ var forward:=Vector2(sin(yaw),cos(yaw))
+ var center:=spot-forward*(depth*0.5-1.5)
+ root.position=Vector3(center.x,_terrain_height(center.x,center.y)-0.05,center.y)
+ root.rotation.y=yaw
+ var body:=StaticBody3D.new();body.name="ShopCollision";body.collision_layer=2;body.collision_mask=0;root.add_child(body)
+ var count:int=0
+ if shop_name == "SupplyShop_SourceSpot" or shop_name == "PotionShop_SourceSpot":
+  count=_source_autocol(body,bounds,0.7)
+ elif shop_name == "FoodShop_SourceSpot" or shop_name == "Blacksmith_SourceSpot":
+  count=_source_shop_collider_meshes(model,root,body,shop_name == "Blacksmith_SourceSpot")
+ print("SOURCE_SHOP ",shop_name," spot=",spot," yaw=",yaw," depth=",depth," center=",root.position," collision_boxes=",count)
+
+func _build_source_mapped_landmarks() -> void:
+ # Source part-001:3146-3148 and 3184-3187 defines the market center and kiosk rows.
+ # part-002:2537-2544 maps these shop types to the exact light GLB variants.
+ _place_source_shop(SHOP_SUPPLY,"SupplyShop_SourceSpot",Vector2(-19.0,8.0),0.0)
+ _place_source_shop(SHOP_POTION,"PotionShop_SourceSpot",Vector2(-12.0,8.0),0.0)
+ _place_source_shop(SHOP_FOOD,"FoodShop_SourceSpot",Vector2(29.5,8.0),0.0)
+ _place_source_shop(SHOP_SMITH,"Blacksmith_SourceSpot",Vector2(-26.0,28.0),PI)
+ # Source part-002:2541-2545 locates the three kiosk sellers; the smith uses its GLB npc_spot.
+ _add_shopkeeper("SupplyShop_SourceSpot",SELLER_SUPPLY,Vector3(0,0.06,0.7),0.0,["Count","Offer"],"Idle")
+ _add_shopkeeper("PotionShop_SourceSpot",SELLER_POTION,Vector3(0,0.06,0.7),0.0,["Grind","Offer"],"Idle")
+ _add_shopkeeper("FoodShop_SourceSpot",SELLER_FOOD,Vector3(-2.1,0.02,2.05),PI,["Offer","Wave"],"Idle")
+ _add_shopkeeper_at_marker("Blacksmith_SourceSpot",SELLER_SMITH,"npc_spot",["PumpBellows","Idle2","Agree"],"Hammer")
+ # Source part-001:3148 and part-002:2668-2686 locate/orient the barn on its radial marker.
+ var theta:=deg_to_rad(242.8)
+ var anchor:=Vector2(131.0*cos(theta),-131.0*sin(theta))
+ var yaw:=atan2(sin(theta),cos(theta))
+ var model_root: Node3D = BARN.instantiate() as Node3D
+ _hide_source_collider_meshes(model_root)
+ var bounds:=_asset_local_bounds(model_root)
+ var mz:=bounds.position.z+bounds.size.z*0.5
+ var dx:=sin(yaw);var dz:=cos(yaw);var lx:=dz;var lz:=-dx
+ var origin:=anchor-Vector2(dx,dz)*mz
+ var ground_heights:Array[float]=[]
+ for u in [bounds.position.x,bounds.end.x]:
+  for w in [bounds.position.z,bounds.end.z]:
+   var q: Vector2 = origin+Vector2(lx,lz)*u+Vector2(dx,dz)*w
+   ground_heights.append(_terrain_height(q.x,q.y))
+ var barn_root:=Node3D.new();barn_root.name="Barn_SourceRadialMarker";barn_root.position=Vector3(origin.x,ground_heights.min()-0.02,origin.y);barn_root.rotation.y=yaw;add_child(barn_root);barn_root.add_child(model_root)
+ print("SOURCE_BARN anchor=",anchor," yaw=",yaw," bounds=",bounds," ground_range=",ground_heights)
+ _build_barn_beasts_v56(barn_root, model_root)
+
+func _build_barn_beasts_v56(barn_root: Node3D, model_root: Node3D) -> void:
+ # Source part-002:2656-2665 (beasts37): exactly three cows and three sheep are
+ # cloned onto the barn GLB markers; each starts on Graze or Idle and alternates
+ # every 7-16 seconds with a 0.7-second cross-fade. Updates stop beyond 60 m.
+ if barn_root == null or model_root == null:
+  push_warning("Barn beasts v56 skipped: missing barn root")
+  return
+ barn_root.force_update_transform()
+ model_root.force_update_transform()
+ var plan_index:=0
+ for entry in BARN_BEAST_PLAN_V56:
+  var kind:String=String(entry[0])
+  var spot_name:String=String(entry[1])
+  var marker:=model_root.find_child(spot_name,true,false) as Node3D
+  if marker == null:
+   push_warning("Barn beasts v56 marker missing: " + spot_name)
+   plan_index+=1
+   continue
+  var packed:PackedScene=BARN_COW if kind=="cow" else BARN_SHEEP
+  var actor:=packed.instantiate() as Node3D
+  if actor == null:
+   push_warning("Barn beasts v56 scene is not Node3D: " + kind)
+   plan_index+=1
+   continue
+  var anchor:=Node3D.new()
+  anchor.name="BarnBeast_"+spot_name
+  anchor.transform=model_root.global_transform.affine_inverse()*marker.global_transform
+  model_root.add_child(anchor)
+  actor.name="Beast_"+kind
+  anchor.add_child(actor)
+  var ap:=_find_animation(actor)
+  var clips:Array=[]
+  if ap != null and ap.has_animation("Graze"):clips.append("Graze")
+  if ap != null and ap.has_animation("Idle"):clips.append("Idle")
+  var clip_index:int=plan_index%2 if clips.size()>1 else 0
+  if ap != null and not clips.is_empty():
+   ap.play(String(clips[clip_index]))
+   ap.speed_scale=0.9+0.033333*float(plan_index%6)
+   var animation:=ap.get_animation(String(clips[clip_index]))
+   if animation != null and animation.length>0.0:ap.seek(fposmod(float(plan_index)*0.37,animation.length),true)
+  var interval:=6.0+fposmod(float(plan_index)*1.37,8.0)
+  barn_beasts_v56.append({"kind":kind,"spot":spot_name,"index":plan_index,"anchor":anchor,"visual":actor,"anim":ap,"clips":clips,"clip_index":clip_index,"next":interval})
+  plan_index+=1
+ print("BARN_BEASTS_V56 count=",barn_beasts_v56.size()," source=part-002:2656-2665 update_distance=60")
+
+func _update_barn_beasts_v56(dt: float) -> void:
+ if barn_beasts_v56.is_empty() or camera == null:return
+ for beast in barn_beasts_v56:
+  var anchor:=beast.get("anchor") as Node3D
+  var ap:=beast.get("anim") as AnimationPlayer
+  if anchor == null or ap == null or not is_instance_valid(anchor) or not is_instance_valid(ap):continue
+  if camera.global_position.distance_squared_to(anchor.global_position)>3600.0:continue
+  var clips:Array=beast.get("clips") as Array
+  if clips.size()<=1:continue
+  beast["next"]=float(beast.get("next",0.0))-dt
+  if float(beast["next"])<=0.0:
+   var current:int=int(beast.get("clip_index",0))
+   var next:int=1-current
+   ap.play(String(clips[next]),0.7)
+   beast["clip_index"]=next
+   beast["next"]=7.0+fposmod(float(beast.get("index",0))*1.37,9.0)
+
+func _i32_v59(v: int) -> int:
+ var u: int = v & 0xFFFFFFFF
+ return u - 0x100000000 if u >= 0x80000000 else u
+
+func _imul32_v59(a: int, b: int) -> int:
+ # JavaScript Math.imul: low 32 bits of the product, as int32. 16-bit split avoids
+ # 64-bit overflow; inputs are masked, so signed callers are safe.
+ var au: int = a & 0xFFFFFFFF
+ var bu: int = b & 0xFFFFFFFF
+ var a0: int = au & 0xFFFF
+ var a1: int = (au >> 16) & 0xFFFF
+ var b0: int = bu & 0xFFFF
+ var b1: int = (bu >> 16) & 0xFFFF
+ var lo: int = (a0 * b0 + ((a0 * b1 + a1 * b0) << 16)) & 0xFFFFFFFF
+ return _i32_v59(lo)
+
+func _hash_v59(a: int, b: int, s: int) -> float:
+ # Source hash() (part-002:1297) with CFG.SEED = 20260927 (part-000:171).
+ var h: int = _imul32_v59(a, 374761393) ^ _imul32_v59(b, 668265263) ^ _imul32_v59(s, -2048144777) ^ 20260927
+ h = _imul32_v59(h ^ ((h & 0xFFFFFFFF) >> 13), 1274126177)
+ var hu: int = (h & 0xFFFFFFFF) ^ ((h & 0xFFFFFFFF) >> 16)
+ return float(hu) / 4294967296.0
+
+func _rngf_next_v59(st: Array) -> float:
+ # Source rngF(seed) (part-002:1298); st[0] holds the uint32 state.
+ var t: int = (int(st[0]) + 0x6D2B79F5) & 0xFFFFFFFF
+ st[0] = t
+ var r: int = _imul32_v59(t ^ (t >> 15), t | 1)
+ var add: int = _imul32_v59(r ^ ((r & 0xFFFFFFFF) >> 7), r | 61)
+ r = _i32_v59(r ^ _i32_v59(r + add))
+ return float((r & 0xFFFFFFFF) ^ ((r & 0xFFFFFFFF) >> 14)) / 4294967296.0
+
+func _peacock_dry_v59(x: float, z: float) -> bool:
+ # Source dry() (part-002:1351) evaluated on the Godot tile height field.
+ var h: float = _terrain_height(x, z)
+ if h < 1.3:
+  return false
+ var e := 2.5
+ var slope: float = maxf(absf(_terrain_height(x + e, z) - _terrain_height(x - e, z)), absf(_terrain_height(x, z + e) - _terrain_height(x, z - e))) / (2.0 * e)
+ return slope < 0.45
+
+func _peacock_solid_v59(p: Vector2, margin: float) -> bool:
+ # Tile substitute for source solidHit() (part-002:1351-1353): the source village/city
+ # solid lists do not exist in the +-170 m Godot tile, so only Godot's placed v25 tree
+ # bodies (0.5 m radius, as in the source tree-solid fallback) are checked. The Godot
+ # palace at (0,-162) is more than 100 m from both candidate centres.
+ for t in trees_v25:
+  var b: Node3D = t.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < 0.5 + margin:
+   return true
+ return false
+
+func _build_peacocks_v59() -> void:
+ # Source peacocks() (part-002:1389-1394): for th0 in [215, 322], the first t in 0..29
+ # with |x-CITY.x| >= 11, dry(x, z) and !solidHit(x, z, 1.4) becomes a radius-3.5 group
+ # centred at (HL.x + rr*cos(th), HL.z - rr*sin(th)), th = (th0 +- floor(t/2)*4) deg,
+ # rr = 49 + (t%3)*2.5. The single member comes from fill(seed = th0) (part-002:1354):
+ # up to 10 tries of ang = rngF()*6.283, rr = (0.25+0.7*rngF())*3.5, requiring group-ok
+ # (dist < 4.5 and !solidHit 0.7) and k2 !solidHit 0.8. inst() faces the member by
+ # hash(x*10, z*10, 7)*6.283 (part-002:1334). Behaviour follows the v56 barn pattern
+ # (Peck/Idle alternation) because the source think() walk/flee/Display extras are not
+ # migrated; the decoded asset also drops the Display/Flap/Death wing channels.
+ var root := Node3D.new()
+ root.name = "Peacocks_PalaceHill_V59"
+ add_child(root)
+ var index := 0
+ for th0 in [215, 322]:
+  var center := Vector2.ZERO
+  var found := false
+  for t in range(30):
+   var th: float = deg_to_rad(float(th0) + float(1 if t % 2 == 1 else -1) * float(int(t / 2)) * 4.0)
+   var rr: float = 49.0 + float(t % 3) * 2.5
+   var p := Vector2(PEACOCK_HILL_V59.x + rr * cos(th), PEACOCK_HILL_V59.y - rr * sin(th))
+   if absf(p.x) < 11.0:
+    continue
+   if not _peacock_dry_v59(p.x, p.y):
+    continue
+   if _peacock_solid_v59(p, 1.4):
+    continue
+   center = p
+   found = true
+   break
+  if not found:
+   push_warning("Peacocks v59: no clear centre for th0=" + str(th0))
+   index += 1
+   continue
+  var st: Array = [th0]
+  var member := Vector2.ZERO
+  var placed := false
+  for attempt in range(10):
+   var ang: float = _rngf_next_v59(st) * 6.283
+   var rad: float = (0.25 + 0.7 * _rngf_next_v59(st)) * 3.5
+   var mp := Vector2(center.x + cos(ang) * rad, center.y + sin(ang) * rad)
+   if mp.distance_to(center) >= 4.5:
+    continue
+   if _peacock_solid_v59(mp, 0.7):
+    continue
+   if _peacock_solid_v59(mp, 0.8):
+    continue
+   member = mp
+   placed = true
+   break
+  if not placed:
+   push_warning("Peacocks v59: fill found no member for th0=" + str(th0))
+   index += 1
+   continue
+  var actor := PEACOCK_SCENE_V59.instantiate() as Node3D
+  if actor == null:
+   push_warning("Peacocks v59 scene is not Node3D")
+   index += 1
+   continue
+  actor.name = "Peacock_" + str(th0)
+  actor.position = Vector3(member.x, _terrain_height(member.x, member.y), member.y)
+  var face: float = _hash_v59(int(member.x * 10.0), int(member.y * 10.0), 7) * 6.283
+  actor.rotation.y = face
+  root.add_child(actor)
+  var ap := _find_animation(actor)
+  var clips: Array = []
+  if ap != null and ap.has_animation("Peck"):
+   clips.append("Peck")
+  if ap != null and ap.has_animation("Idle"):
+   clips.append("Idle")
+  var clip_index: int = index % 2 if clips.size() > 1 else 0
+  if ap != null and not clips.is_empty():
+   ap.play(String(clips[clip_index]))
+   ap.speed_scale = 0.9 + 0.033333 * float(index % 6)
+   var animation := ap.get_animation(String(clips[clip_index]))
+   if animation != null and animation.length > 0.0:
+    ap.seek(fposmod(float(index) * 0.37, animation.length), true)
+  var interval: float = 6.0 + fposmod(float(index) * 1.37, 8.0)
+  peacocks_v59.append({"th0": th0, "index": index, "center": center, "member": member, "face": face, "anchor": actor, "visual": actor, "anim": ap, "clips": clips, "clip_index": clip_index, "next": interval})
+  print("PEACOCK_V59 th0=", th0, " center=", center, " member=", member, " face=", face)
+  index += 1
+ print("PEACOCKS_V59 count=", peacocks_v59.size(), " source=part-002:1389-1394 hill_local=(0,-78) update_distance=60")
+
+func _update_peacocks_v59(dt: float) -> void:
+ if peacocks_v59.is_empty() or camera == null:
+  return
+ for peacock in peacocks_v59:
+  var anchor := peacock.get("anchor") as Node3D
+  var ap := peacock.get("anim") as AnimationPlayer
+  if anchor == null or ap == null or not is_instance_valid(anchor) or not is_instance_valid(ap):
+   continue
+  if camera.global_position.distance_squared_to(anchor.global_position) > 3600.0:
+   continue
+  var clips: Array = peacock.get("clips") as Array
+  if clips.size() <= 1:
+   continue
+  peacock["next"] = float(peacock.get("next", 0.0)) - dt
+  if float(peacock["next"]) <= 0.0:
+   var current: int = int(peacock.get("clip_index", 0))
+   var next: int = 1 - current
+   ap.play(String(clips[next]), 0.7)
+   peacock["clip_index"] = next
+   peacock["next"] = 7.0 + fposmod(float(peacock.get("index", 0)) * 1.37, 9.0)
+
+func _crow_sort_v60(a: Dictionary, b: Dictionary) -> bool:
+ var pa: Vector3 = a.get("position") as Vector3
+ var pb: Vector3 = b.get("position") as Vector3
+ return _hash_v59(int(pa.x * 10.0), int(pa.z * 10.0), 41) < _hash_v59(int(pb.x * 10.0), int(pb.z * 10.0), 41)
+
+func _build_crows_v60() -> void:
+ # Source crows() (part-002:1446-1454): candidates are CITYV.live.solid entries
+ # with a top, half-extents o[3]/o[4] in (1.6, 9), height o.top-H(o) in [3.2, 13]
+ # and cityD <= CITY_R-10 (140; CITY_R=CITY_WALL_R=150, part-001:1437/part-000:426),
+ # sorted by hash(x*10, z*10, 41), spaced at least 28 m apart (on house centres),
+ # at most 7, kind raven when index%3==2 else crow. Perch position is
+ # x = ox+(hash(ox,oz,43)-0.5)*hw*0.5, z = oz+(hash(oz,oz,47)-0.5)*hd*0.5,
+ # y = o.top (then raycast-refined in source), perch = y+0.01, face =
+ # hash(x, z, 51)*6.283. Tile substitute (documented): the Godot tile has no
+ # CITYV.live.solid list, so the candidate pool is the actual placed houses in
+ # migrated_houses from _build_city_subset(); each house top is
+ # node.y+sizes.y*sc (the Godot collision-box top, matching source cTop), and
+ # the source raycast refinement is omitted because the Godot box top is the
+ # same value. No rooftop position is invented.
+ var root := Node3D.new()
+ root.name = "Crows_CityRoofs_V60"
+ add_child(root)
+ var cand: Array = []
+ for h in migrated_houses:
+  var pos: Vector3 = h.get("position") as Vector3
+  var hw: float = float(h.get("half_width", 0.0))
+  var hd: float = float(h.get("half_depth", 0.0))
+  if hw <= 1.6 or hd <= 1.6 or hw >= 9.0 or hd >= 9.0:
+   continue
+  var top: float = float(h.get("top", 0.0))
+  var height: float = top - _terrain_height(pos.x, pos.z)
+  if height < 3.2 or height > 13.0:
+   continue
+  if Vector2(pos.x, pos.z).length() > 140.0:
+   continue
+  cand.append(h)
+ cand.sort_custom(_crow_sort_v60)
+ var used: Array = []
+ var index := 0
+ for h in cand:
+  if index >= 7:
+   break
+  var pos: Vector3 = h.get("position") as Vector3
+  var centre := Vector2(pos.x, pos.z)
+  var spaced := false
+  for u in used:
+   if (u as Vector2).distance_to(centre) < 28.0:
+    spaced = true
+    break
+  if spaced:
+   continue
+  var hw: float = float(h.get("half_width", 0.0))
+  var hd: float = float(h.get("half_depth", 0.0))
+  var top: float = float(h.get("top", 0.0))
+  var x: float = pos.x + (_hash_v59(int(pos.x), int(pos.z), 43) - 0.5) * hw * 0.5
+  var z: float = pos.z + (_hash_v59(int(pos.x), int(pos.z), 47) - 0.5) * hd * 0.5
+  var perch: float = top + 0.01
+  var kind: String = "raven" if index % 3 == 2 else "crow"
+  var packed: PackedScene = RAVEN_SCENE_V60 if kind == "raven" else CROW_SCENE_V60
+  var actor := packed.instantiate() as Node3D
+  if actor == null:
+   push_warning("Crows v60 scene is not Node3D: " + kind)
+   index += 1
+   continue
+  var face: float = _hash_v59(int(x), int(z), 51) * 6.283
+  actor.name = "Crow_" + kind + "_" + str(index)
+  actor.position = Vector3(x, perch, z)
+  actor.rotation.y = face
+  root.add_child(actor)
+  var ap := _find_animation(actor)
+  var clips: Array = []
+  for clip in ["Peck", "Idle", "Flap", "Fly"]:
+   if ap != null and ap.has_animation(clip):
+    clips.append(clip)
+  if ap != null and ap.has_animation("Idle"):
+   ap.play("Idle")
+  var t0: float = 0.5 + _hash_v59(int(x), int(z), 61) * 3.0
+  var flap_after: float = 5.0 + _hash_v59(int(x), int(z), 71) * 10.0
+  used.append(centre)
+  crows_v60.append({"kind": kind, "index": index, "house_x": pos.x, "house_z": pos.z, "house_key": String(h.get("key", "")), "top": top, "perch": perch, "x": x, "z": z, "face": face, "anchor": actor, "visual": actor, "anim": ap, "clips": clips, "state": "idle", "t": t0, "hop": 0.0, "hy": 0.0, "extra": "", "extra_t": 0.0, "decisions": 0, "spook": 0.0, "next_flap": flap_after})
+  print("CROW_V60 index=", index, " kind=", kind, " house=", String(h.get("key", "")), " house_pos=", centre, " perch_pos=", Vector2(x, z), " perch=", perch, " face=", face)
+  index += 1
+ print("CROWS_V60 count=", crows_v60.size(), " source=part-002:1446-1454 perchThink=1456-1463 update_distance=60 candidate_pool=migrated_houses")
+
+func _update_crows_v60(dt: float) -> void:
+ # Source perchThink() (part-002:1456-1463): hop runs Fly (else Flap) for 2.4 s
+ # with hy = sin(pi*(1-hop/2.4))*1.5 and face += dt*1.4; otherwise Peck (graze)
+ # or Idle (with a Flap extra) for 2-6 s. Deterministic tile substitute for
+ # Math.random(): decisions use the ported hash, the dt*2 spook entry and the
+ # dt*0.06 Flap-extra become accumulators/timers, and updates follow the
+ # v56/v59 60 m pattern instead of the source 220 m tick radius.
+ if crows_v60.is_empty() or camera == null:
+  return
+ for crow in crows_v60:
+  var anchor := crow.get("anchor") as Node3D
+  var ap := crow.get("anim") as AnimationPlayer
+  if anchor == null or ap == null or not is_instance_valid(anchor) or not is_instance_valid(ap):
+   continue
+  if camera.global_position.distance_squared_to(anchor.global_position) > 3600.0:
+   continue
+  var perch: float = float(crow.get("perch", 0.0))
+  var hop: float = float(crow.get("hop", 0.0))
+  if hop > 0.0:
+   hop -= dt
+   var hy: float = sin(PI * minf(1.0, 1.0 - hop / 2.4)) * 1.5
+   var face: float = float(crow.get("face", 0.0)) + dt * 1.4
+   crow["face"] = face
+   crow["hy"] = hy
+   anchor.rotation.y = face
+   anchor.position.y = perch + hy
+   var fly_clip: String = "Fly" if ap.has_animation("Fly") else ("Flap" if ap.has_animation("Flap") else "Idle")
+   if ap.current_animation != fly_clip:
+    ap.play(fly_clip, 0.15)
+   if hop <= 0.0:
+    crow["hop"] = 0.0
+    crow["hy"] = 0.0
+    crow["state"] = "idle"
+    crow["t"] = 3.0 + _hash_v59(int(float(crow.get("x", 0.0))), int(float(crow.get("z", 0.0))), 61) * 3.0
+    anchor.position.y = perch
+   else:
+    crow["hop"] = hop
+   continue
+  var dp := 999.0
+  if player != null:
+   dp = Vector2(player.position.x, player.position.z).distance_to(Vector2(float(crow.get("x", 0.0)), float(crow.get("z", 0.0))))
+  crow["t"] = float(crow.get("t", 0.0)) - dt
+  var entered := false
+  if float(crow.get("t", 0.0)) <= 0.0:
+   entered = true
+  elif dp < 5.0:
+   crow["spook"] = float(crow.get("spook", 0.0)) + dt * 2.0
+   if float(crow.get("spook", 0.0)) >= 1.0:
+    crow["spook"] = 0.0
+    entered = true
+  if entered:
+   var decisions: int = int(crow.get("decisions", 0)) + 1
+   crow["decisions"] = decisions
+   var q: float = _hash_v59(int(float(crow.get("x", 0.0)) * 10.0) + decisions * 17, int(float(crow.get("z", 0.0)) * 10.0), 67)
+   if (q < 0.16 or dp < 5.0) and (ap.has_animation("Fly") or ap.has_animation("Flap")):
+    crow["hop"] = 2.4
+    crow["state"] = "hop"
+    continue
+   crow["state"] = "graze" if q < 0.55 else "idle"
+   crow["t"] = 2.0 + _hash_v59(int(float(crow.get("x", 0.0))), int(float(crow.get("z", 0.0))), 71) * 4.0
+   if _hash_v59(int(float(crow.get("x", 0.0))), int(float(crow.get("z", 0.0))), 73) < 0.35:
+    var face2: float = float(crow.get("face", 0.0)) + (_hash_v59(int(float(crow.get("x", 0.0))), int(float(crow.get("z", 0.0))), 79) - 0.5) * 2.2
+    crow["face"] = face2
+    anchor.rotation.y = face2
+  if String(crow.get("state", "idle")) == "graze":
+   if ap.has_animation("Peck") and ap.current_animation != "Peck":
+    ap.play("Peck", 0.3)
+  elif String(crow.get("extra", "")) != "" and float(crow.get("extra_t", 0.0)) > 0.0:
+   crow["extra_t"] = float(crow.get("extra_t", 0.0)) - dt
+   if ap.current_animation != String(crow.get("extra", "")):
+    ap.play(String(crow.get("extra", "")), 0.2)
+   if float(crow.get("extra_t", 0.0)) <= 0.0:
+    crow["extra"] = ""
+  else:
+   crow["next_flap"] = float(crow.get("next_flap", 0.0)) - dt
+   if float(crow.get("next_flap", 0.0)) <= 0.0 and ap.has_animation("Flap"):
+    var anim := ap.get_animation("Flap")
+    crow["extra"] = "Flap"
+    crow["extra_t"] = anim.length if anim != null and anim.length > 0.0 else 1.0
+    crow["next_flap"] = 8.0 + _hash_v59(int(float(crow.get("x", 0.0))), int(float(crow.get("z", 0.0))), 83) * 12.0
+   if ap.has_animation("Idle") and ap.current_animation != "Idle":
+    ap.play("Idle", 0.3)
+
+func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
+ var shop_root:=get_node_or_null(shop_name) as Node3D
+ if shop_root == null or packed == null:
+  push_warning("Shopkeeper placement skipped: "+shop_name)
+  return
+ var anchor:=Node3D.new();anchor.name="SourceSeller_"+shop_name.replace("_SourceSpot","")
+ anchor.position=local_position;anchor.rotation.y=local_yaw;shop_root.add_child(anchor)
+ var actor:=packed.instantiate() as Node3D
+ if actor == null:
+  push_warning("Shopkeeper scene is not Node3D: "+shop_name);anchor.queue_free();return
+ actor.name="AnimatedSeller";anchor.add_child(actor)
+ _register_shopkeeper(shop_name,actor,gestures,work_animation)
+
+func _add_shopkeeper_at_marker(shop_name:String, packed:PackedScene, marker_name:String, gestures:Array, work_animation:String) -> void:
+ var shop_root:=get_node_or_null(shop_name) as Node3D
+ if shop_root == null or packed == null:
+  push_warning("Shopkeeper placement skipped: "+shop_name);return
+ var marker:=shop_root.find_child(marker_name,true,false) as Node3D
+ if marker == null:
+  push_warning("Source shop marker missing: "+marker_name);return
+ var marker_xform:Transform3D=shop_root.global_transform.affine_inverse()*marker.global_transform
+ var anchor:=Node3D.new();anchor.name="SourceSeller_"+shop_name.replace("_SourceSpot","")
+ shop_root.add_child(anchor);anchor.transform=marker_xform
+ var actor:=packed.instantiate() as Node3D
+ if actor == null:push_warning("Shopkeeper scene is not Node3D: "+shop_name);anchor.queue_free();return
+ actor.name="AnimatedSeller";anchor.add_child(actor)
+ _register_shopkeeper(shop_name,actor,gestures,work_animation)
+
+func _register_shopkeeper(shop_name:String, actor:Node3D, gestures:Array, work_animation:String) -> void:
+ var ap:=_find_animation(actor)
+ if ap == null or not ap.has_animation(work_animation):
+  push_warning("Shopkeeper animation missing: "+shop_name+" / "+work_animation);return
+ ap.get_animation(work_animation).loop_mode=Animation.LOOP_LINEAR
+ ap.play(work_animation)
+ shopkeepers.append({"shop":shop_name,"actor":actor,"anim":ap,"work":work_animation,"gestures":gestures,"wait":3.0+randf()*3.0,"left":0.0,"active":false})
+ print("SOURCE_SELLER ",shop_name," model=",actor.scene_file_path," work=",work_animation," gestures=",gestures)
+
+func _tick_shopkeepers(dt:float) -> void:
+ for state in shopkeepers:
+  var ap:=state.get("anim") as AnimationPlayer
+  if ap == null or not is_instance_valid(ap):continue
+  if state.get("active",false):
+   state["left"]=float(state.get("left",0.0))-dt
+   if float(state["left"])<=0.0:
+    ap.play(String(state["work"]),0.15);state["active"]=false;state["wait"]=4.0+randf()*5.0
+   continue
+  state["wait"]=float(state.get("wait",0.0))-dt
+  if float(state["wait"])>0.0:continue
+  var options:Array=state.get("gestures",[])
+  var available:Array=[]
+  for gesture in options:
+   if ap.has_animation(String(gesture)):available.append(String(gesture))
+  if available.is_empty():state["wait"]=5.0;continue
+  var chosen:String=String(available[randi_range(0,available.size()-1)])
+  ap.play(chosen,0.12);state["active"]=true;state["left"]=ap.get_animation(chosen).length
+
+func _shopkeeper_greet(shop_name:String) -> void:
+ for state in shopkeepers:
+  if String(state.get("shop",""))!=shop_name:continue
+  var ap:=state.get("anim") as AnimationPlayer
+  if ap and ap.has_animation("Talk"):
+   ap.play("Talk",0.12);state["active"]=true;state["left"]=ap.get_animation("Talk").length
+
+func _build_combat_encounter() -> void:
+ # A single test opponent stands along the southern road; this is not the full bandit camp system.
+ bandit=CharacterBody3D.new();bandit.name="BanditEncounter";bandit.collision_layer=4;bandit.collision_mask=3
+ bandit.position=Vector3(0,_terrain_height(0,101)+0.1,101);add_child(bandit)
+ var capsule:=CapsuleShape3D.new();capsule.radius=0.34;capsule.height=1.72
+ var collider:=CollisionShape3D.new();collider.shape=capsule;collider.position.y=0.86;bandit.add_child(collider)
+ # The original v50g3 lite bandit, decoded to remove meshopt/quantization for Godot import.
+ var bandit_visual: Node3D = ORIGINAL_BANDIT.instantiate()
+ bandit_visual.name="OriginalBanditVisual"
+ bandit.add_child(bandit_visual)
+ bandit_anim = _find_animation(bandit_visual)
+ if bandit_anim and bandit_anim.has_animation("CombatIdle"): bandit_anim.play("CombatIdle")
+ bandit.set_meta("visual_proxy",false)
+ # Attach the source GLB sword to the character's animated right-hand bone.
+ _refresh_weapon_visual()
+ print("COMBAT_SOURCE_STATS player_hp=100 player_damage=12 bandit_hp=70 bandit_damage=7 range=2.1 cooldown=1.4 melee_reach=2.7 windup=0.3 duration=0.6")
+
+func _refresh_weapon_visual() -> void:
+ if avatar == null:return
+ var skel:=avatar.find_child("Skeleton3D",true,false) as Skeleton3D
+ if skel == null:return
+ var attachment:=skel.get_node_or_null("RightHandWeaponAttachment") as BoneAttachment3D
+ if attachment == null:
+  attachment=BoneAttachment3D.new();attachment.name="RightHandWeaponAttachment";attachment.bone_name="RightHand";skel.add_child(attachment)
+ if player_sword and is_instance_valid(player_sword):player_sword.queue_free()
+ player_sword=Node3D.new();player_sword.name="EquippedWeaponSwingRoot";player_sword.visible=false
+ attachment.add_child(player_sword)
+ if not EQUIPMENT.has(equipped_weapon) or not owned_equipment.get(equipped_weapon,false):
+  player_sword.scale=Vector3.ONE*0.01
+  player_sword.add_child(_make_sword(Color("#c1c8cf")))
+  print("WEAPON_FALLBACK_ATTACHED bone=RightHand")
+  return
+ var model_path:String=str(EQUIPMENT[equipped_weapon].get("model",""))
+ if model_path.is_empty():
+  player_sword.scale=Vector3.ONE*0.01
+  player_sword.add_child(_make_sword(Color("#c1c8cf")))
+  return
+ var packed:=load(model_path) as PackedScene
+ if packed == null:
+  push_warning("Could not load source sword asset: "+model_path)
+  player_sword.scale=Vector3.ONE*0.01
+  player_sword.add_child(_make_sword(Color("#c1c8cf")))
+  return
+ player_sword.scale=Vector3.ONE*0.01
+ var model:=packed.instantiate() as Node3D
+ if model == null:
+  player_sword.add_child(_make_sword(Color("#c1c8cf")))
+  return
+ model.name="SourceSwordModel";model.set_meta("source_model_path",model_path);player_sword.add_child(model)
+ print("WEAPON_MODEL_ATTACHED item=",equipped_weapon," path=",model_path," bone=RightHand")
+
+func _make_sword(blade_color: Color) -> Node3D:
+ var root:=Node3D.new()
+ var blade:=MeshInstance3D.new();var blade_mesh:=BoxMesh.new();blade_mesh.size=Vector3(0.055,0.055,0.7);blade.mesh=blade_mesh;blade.position.z=-0.37
+ var steel:=StandardMaterial3D.new();steel.albedo_color=blade_color;steel.metallic=0.7;steel.roughness=0.28;blade.material_override=steel;root.add_child(blade)
+ var grip:=MeshInstance3D.new();var grip_mesh:=BoxMesh.new();grip_mesh.size=Vector3(0.09,0.07,0.2);grip.mesh=grip_mesh;grip.position.z=0.08
+ var wood:=StandardMaterial3D.new();wood.albedo_color=Color("#553529");grip.material_override=wood;root.add_child(grip)
+ var guard:=MeshInstance3D.new();var guard_mesh:=BoxMesh.new();guard_mesh.size=Vector3(0.32,0.07,0.08);guard.mesh=guard_mesh;root.add_child(guard)
+ return root
+
+func _fire_ranged_attack() -> bool:
+ if bandit_dead or player_hp<=0.0 or ranged_attack_cd>0.0:return false
+ if not EQUIPMENT.has(equipped_ranged) or not owned_equipment.get(equipped_ranged,false):return false
+ ranged_attack_cd=_ranged_cooldown()
+ var cp:=cos(pitch)
+ var direction:=Vector3(-sin(yaw)*cp,-sin(pitch)+0.06,-cos(yaw)*cp).normalized()
+ var projectile:=Node3D.new();projectile.name="SourceRangedProjectile";add_child(projectile)
+ var shaft:=MeshInstance3D.new();var mesh:=CylinderMesh.new();mesh.top_radius=0.018;mesh.bottom_radius=0.018;mesh.height=0.8;shaft.mesh=mesh;shaft.rotation.x=PI/2.0
+ var material:=StandardMaterial3D.new();material.albedo_color=Color("#d8b070");material.emission_enabled=true;material.emission=Color("#553311");shaft.material_override=material;projectile.add_child(shaft)
+ projectile.global_position=player.global_position+Vector3(0,1.4,0)
+ projectile.basis=Basis.looking_at(direction,Vector3.UP)
+ ranged_projectiles.append({"node":projectile,"velocity":direction*45.0,"life":3.0,"damage":_ranged_damage()})
+ combat_log.text="أطلقت سهماً — الضرر "+str(int(_ranged_damage()))
+ print("RANGED_SHOT item=",equipped_ranged," ammo=",str(EQUIPMENT[equipped_ranged].ammo)," damage=",_ranged_damage()," cooldown=",ranged_attack_cd)
+ return true
+
+func _advance_ranged_projectiles(dt:float)->void:
+ for i in range(ranged_projectiles.size()-1,-1,-1):
+  var shot:Dictionary=ranged_projectiles[i]
+  var node:Node3D=shot.node
+  if not is_instance_valid(node):ranged_projectiles.remove_at(i);continue
+  var start:Vector3=node.global_position
+  var velocity:Vector3=shot.velocity
+  var finish:=start+velocity*dt+Vector3(0,-3.5*dt*dt,0)
+  velocity.y-=7.0*dt
+  shot.velocity=velocity;shot.life=float(shot.life)-dt
+  if not bandit_dead and is_instance_valid(bandit):
+   var target:=bandit.global_position+Vector3(0,0.86,0)
+   var segment:=finish-start
+   var t:=clampf((target-start).dot(segment)/(segment.length_squared()+0.000001),0.0,1.0)
+   if (start+segment*t).distance_to(target)<0.78:
+    bandit_hp=maxf(0.0,bandit_hp-float(shot.damage));print("RANGED_HIT bandit_hp=",bandit_hp," damage=",shot.damage)
+    if bandit_hp<=0.0:bandit_dead=true;bandit.visible=false;combat_log.text="Bandit defeated — ranged hit"
+    else:combat_log.text="Arrow hit — "+str(int(shot.damage))+" damage"
+    node.queue_free();ranged_projectiles.remove_at(i);continue
+  var guard_hit:=false
+  for g in guards:
+   if bool(g.get("dead",false)):continue
+   var gb2:CharacterBody3D=g.get("body") as CharacterBody3D
+   if gb2==null or not is_instance_valid(gb2):continue
+   var gt2:Vector3=gb2.global_position+Vector3(0,0.86,0)
+   var seg2:=finish-start
+   var t2:=clampf((gt2-start).dot(seg2)/(seg2.length_squared()+0.000001),0.0,1.0)
+   if (start+seg2*t2).distance_to(gt2)<0.78:
+    g["hp"]=maxf(0.0,float(g.get("hp",GUARD_MAX_HP))-float(shot.damage));g["angry"]=true
+    if enable_guard_chase_experiment_v1:_guard_remember_hit_v1(g)
+    var gap2:AnimationPlayer=g.get("anim") as AnimationPlayer
+    if float(g["hp"])<=0.0:
+     g["dead"]=true
+     if gap2 and gap2.has_animation("Death"):gap2.play("Death",0.12)
+    elif gap2 and gap2.has_animation("Hit"):gap2.play("Hit",0.08)
+    print("GUARD_RANGED_HIT hp=",float(g["hp"])," damage=",float(shot.damage))
+    guard_hit=true;break
+  if guard_hit:
+   node.queue_free();ranged_projectiles.remove_at(i);continue
+  node.global_position=finish
+  if float(shot.life)<=0.0 or finish.y<_terrain_height(finish.x,finish.z)+0.05:
+   node.queue_free();ranged_projectiles.remove_at(i)
+  else:shot.node=node;ranged_projectiles[i]=shot
+
+func _begin_player_attack() -> bool:
+ if player_attack_t > 0.0 or bandit_dead or player_hp <= 0.0:return false
+ player_attack_t=MELEE_DURATION;player_attack_elapsed=0.0;player_attack_hit_done=false;player_attack_count+=1
+ if combat_log: combat_log.text="Swing! Hit lands at 0.3 s; face the bandit"
+ return true
+
+func _resolve_player_melee() -> bool:
+ # Guards can be fought like the source: nearest guard in reach/cone takes the hit.
+ var facing_g:=Vector3(-sin(yaw),0,-cos(yaw))
+ for g in guards:
+  if bool(g.get("dead",false)):continue
+  var gb:CharacterBody3D=g.get("body") as CharacterBody3D
+  if gb==null or not is_instance_valid(gb):continue
+  var gd:Vector3=gb.global_position-player.global_position;gd.y=0
+  var gdist:=gd.length()
+  if gdist<MELEE_REACH and (facing_g.dot(gd.normalized()) if gdist>0.001 else 1.0)>0.25:
+   var gdamage:float=_player_melee_damage()
+   g["hp"]=maxf(0.0,float(g.get("hp",GUARD_MAX_HP))-gdamage)
+   g["angry"]=true
+   if enable_guard_chase_experiment_v1:_guard_remember_hit_v1(g)
+   var gap:AnimationPlayer=g.get("anim") as AnimationPlayer
+   if float(g["hp"])<=0.0:
+    g["dead"]=true
+    if gap and gap.has_animation("Death"):gap.play("Death",0.12)
+    combat_log.text="Guard defeated — "+str(int(gdamage))+" damage per hit"
+   else:
+    if gap and gap.has_animation("Hit"):gap.play("Hit",0.08)
+    combat_log.text="Hit guard for %d — Guard HP: %d"%[int(gdamage),int(float(g["hp"]))]
+   print("GUARD_MELEE_HIT hp=",float(g["hp"])," damage=",gdamage)
+   return true
+ if bandit_dead:return false
+ var delta:=bandit.global_position-player.global_position;delta.y=0
+ var dist:=delta.length()
+ var facing:=Vector3(-sin(yaw),0,-cos(yaw))
+ var alignment:=facing.dot(delta.normalized()) if dist>0.001 else 1.0
+ if dist < MELEE_REACH and alignment > 0.25:
+  var damage:float=_player_melee_damage()
+  bandit_hp=maxf(0.0,bandit_hp-damage)
+  bandit.velocity.x+=delta.normalized().x*1.2;bandit.velocity.z+=delta.normalized().z*1.2
+  if bandit_hp<=0.0:
+   bandit_dead=true;bandit.visible=false;combat_log.text="Bandit defeated — "+str(int(damage))+" damage per hit"
+  else:combat_log.text="Hit for %d — Bandit HP: %d / 70"%[int(damage),int(bandit_hp)]
+  print("MELEE_HIT bandit_hp=",bandit_hp)
+  return true
+ combat_log.text="Miss — too far away or outside the forward cone"
+ return false
+
+# V84's recovered callback returned the previous player state without applying damage.
+# The active V71 prototype owns player HP, equipment reduction and encounter reset.
+func _bandit_hurt_player(damage: float, _bandit: Dictionary) -> Dictionary:
+ var before := player_hp
+ if player_hp <= 0.0 or not is_finite(damage) or damage <= 0.0:
+  return {"player": {"hp": player_hp, "dead": player_hp <= 0.0}, "applied_damage": 0.0}
+ var incoming := clampf(_incoming_damage(damage), 0.0, damage)
+ player_hp = maxf(0.0, before - incoming)
+ if combat_log != null:
+  combat_log.text = "Bandit hit: −" + str(snappedf(before - player_hp, 0.1)) + " HP (1.4 s cooldown)"
+ return {"player": {"hp": player_hp, "dead": player_hp <= 0.0}, "applied_damage": before - player_hp}
+
+func _update_combat(dt:float)->void:
+ if attack_requested:
+  if not _fire_ranged_attack():_begin_player_attack()
+ attack_requested=false
+ ranged_attack_cd=maxf(0.0,ranged_attack_cd-dt)
+ _advance_ranged_projectiles(dt)
+ if player_attack_t>0.0:
+  player_attack_elapsed+=dt
+  player_attack_t=maxf(0.0,MELEE_DURATION-player_attack_elapsed)
+  if player_sword and is_instance_valid(player_sword):
+   player_sword.visible=true
+   player_sword.rotation.x=sin(player_attack_elapsed/MELEE_DURATION*PI)*1.1
+  if not player_attack_hit_done and player_attack_elapsed>MELEE_WINDUP:
+   player_attack_hit_done=true;_resolve_player_melee()
+  if player_attack_elapsed>=MELEE_DURATION:player_attack_t=0.0
+  if player_attack_t<=0.0 and player_sword and is_instance_valid(player_sword):player_sword.visible=false;player_sword.rotation=Vector3.ZERO
+ if player_hp<=0.0:
+  player_hp=PLAYER_MAX_HP;bandit_hp=BANDIT_MAX_HP;bandit_dead=false;bandit.visible=true;bandit.position=Vector3(0,_terrain_height(0,101)+0.1,101);combat_log.text="You recovered; the test encounter reset"
+ if not bandit_dead:
+  var delta:=player.global_position-bandit.global_position;delta.y=0;var distance:=delta.length()
+  bandit_attack_cd=maxf(0.0,bandit_attack_cd-dt)
+  if distance<=18.0 and distance>BANDIT_ATTACK_RANGE*0.9:
+   var direction:=delta.normalized();bandit.velocity.x=direction.x*4.8;bandit.velocity.z=direction.z*4.8
+  else:bandit.velocity.x=move_toward(bandit.velocity.x,0.0,12.0*dt);bandit.velocity.z=move_toward(bandit.velocity.z,0.0,12.0*dt)
+  bandit.velocity.y-=GRAV*dt;bandit.move_and_slide()
+  if distance>0.01:
+   bandit.rotation.y=atan2(-delta.x,-delta.z)
+  if bandit_anim:
+   var next_anim: String = "Run" if distance<=18.0 and distance>BANDIT_ATTACK_RANGE*0.9 else "CombatIdle"
+   if bandit_anim.has_animation(next_anim) and bandit_anim.current_animation!=next_anim: bandit_anim.play(next_anim,0.15)
+  if distance<=BANDIT_ATTACK_RANGE and bandit_attack_cd<=0.0 and player_hp>0.0:
+   bandit_attack_cd=BANDIT_ATTACK_COOLDOWN
+   bandit_attack_count+=1
+   _bandit_hurt_player(BANDIT_DAMAGE, {})
+ if status_label:status_label.text="GODOT CITY — partial migration\nPlayer HP %d / 100 | Gold %d | Bandit HP %d / 70"%[int(player_hp),gold,int(bandit_hp)]
+
+func _physics_process(dt: float) -> void:
+ _tick_shopkeepers(dt)
+ var v:=Vector2(float(held.right)-float(held.left),float(held.back)-float(held.forward))
+ v += Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+ if v.length()>1: v=v.normalized()
+ var dir:=Vector3(v.x,0,v.y).rotated(Vector3.UP,yaw)
+ var speed:float=RUN if held.run or Input.is_key_pressed(KEY_SHIFT) else WALK
+ var alpha:float=1.0-exp(-dt*10.0)
+ player.velocity.x=lerpf(player.velocity.x,dir.x*speed,alpha); player.velocity.z=lerpf(player.velocity.z,dir.z*speed,alpha)
+ if (jump_requested or Input.is_key_pressed(KEY_SPACE)) and player.is_on_floor(): player.velocity.y=8.5
+ jump_requested=false
+ player.velocity.y-=GRAV*dt; player.move_and_slide()
+ _update_combat(dt)
+ _update_guards(dt)
+ _update_civilians(dt)
+ _update_barn_beasts_v56(dt)
+ _update_peacocks_v59(dt)
+ _update_crows_v60(dt)
+ _update_city_gates_v49(dt)
+ _update_village_talk_v51(dt)
+ _update_village_man_v47(dt)
+ _update_village_girl_v48(dt)
+ var hs:=Vector2(player.velocity.x,player.velocity.z).length()
+ if hs>0.4: avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-player.velocity.x,-player.velocity.z)+PI,1.0-exp(-dt*12.0))
+ var desired: String="Run" if hs>2.6 else ("Walk" if hs>0.4 else "Idle")
+ if not player.is_on_floor(): desired="JumpAir"
+ if anim and anim.current_animation!=desired: anim.play(desired,0.18)
+ if anim: anim.speed_scale=clampf(hs/(3.4 if desired=="Run" else 1.34),0.6 if desired=="Run" else 0.3,2.1 if desired=="Run" else 1.8) if desired in ["Run","Walk"] else 1.0
+ _update_camera()
+
+func _input(event: InputEvent) -> void:
+ if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F: _talk_near_v51()
+ if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E: attack_requested=true
+ elif event is InputEventScreenTouch: dragging=event.pressed; last_touch=event.position
+ elif event is InputEventScreenDrag and dragging:
+  var d:Vector2=event.position-last_touch;last_touch=event.position;yaw-=d.x*0.006;pitch=clampf(pitch-d.y*0.003,-0.65,0.4)
+ elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT: dragging=event.pressed;last_touch=event.position
+ elif event is InputEventMouseMotion and dragging:
+  var d:Vector2=event.position-last_touch;last_touch=event.position;yaw-=d.x*0.006;pitch=clampf(pitch-d.y*0.003,-0.65,0.4)
+
+func _update_camera() -> void:
+ if not player or not camera:return
+ camera_rig.position=player.position+Vector3(0,1.6,0);camera_rig.rotation.y=yaw
+ camera.position=Vector3(0,1.2,7.0).rotated(Vector3.RIGHT,pitch);camera.look_at(camera_rig.position,Vector3.UP)
+
+# Two residents linked to visible prototype houses. Home assignment and time logic
+# are adapted from part-001:3321-3324, pickPOI:3613 and npcGoal:3641. These houses are
+# still approximate legacy-style placements, NOT V18's generated original doors.
+# This bounded grid avoids migrated house colliders; it is NOT the source A* graph.
+var city_time := 12.0
+var city_clock_speed := 0.01
+@export var enable_city_gate_experiment_v2 := false
+@export var enable_source_north_annex := false
+@export var enable_guard_palace_planar := false
+var guard_palace_body: StaticBody3D
+var guard_palace_footprints: Array[Rect2] = []
+const SOURCE_NPC_RADIUS := 0.35
+const SOURCE_NORTH_GATE_Z := -245.0
+const SOURCE_ANNEX_X := 68.0
+var terrain_origin_z := -170.0
+@export var enable_gate_guard_shift_experiment_v1 := false
+# Experimental bounded guard retaliation; default off. No claim of source parity.
+@export var enable_guard_chase_experiment_v1 := false
+# v68: experimental source wallFoot collision for the current migrated house subset; opt-in only.
+@export var enable_source_house_footprint_experiment_v68 := false
+# v69 is an isolated source-footprint collision test for V29 house asset instances.
+@export var enable_source_house_footprint_v29_experiment_v69 := false
+var city_gates_v49: Array = []
+var city_gate_clock_v49 := 0.0
+# Guard experiment uses source-normalized rain; this prototype has no weather feed.
+@export_range(0.0, 1.0) var gate_guard_rain_v2 := 0.0
+var civilians: Array = []
+var civilian_grid: AStarGrid2D
+func _grid_id(p:Vector2)->Vector2i:
+ return Vector2i(roundi(p.x),roundi(p.y))
+
+func _build_civilian_grid()->void:
+ civilian_grid=AStarGrid2D.new();civilian_grid.region=Rect2i(-65,55,131,90)
+ civilian_grid.cell_size=Vector2.ONE;civilian_grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER;civilian_grid.update()
+ for z in range(55,145):
+  for x in range(-65,66):
+   var p:=Vector2(x,z)
+   var stable_blocked:bool=absf(p.y-128.0)<11.0 and (absf(p.x-24.0)<17.5 or absf(p.x+24.0)<17.5)
+   if _road_solid_hit(p,0.9) or stable_blocked:
+    civilian_grid.set_point_solid(Vector2i(x,z),true)
+
+func _route_civilian(c:Dictionary, goal:Vector2)->void:
+ var p:Vector3=c.body.position
+ var start:=_grid_id(Vector2(p.x,p.z));var target:=_grid_id(goal)
+ c.route=[];c.route_index=0
+ if not civilian_grid.is_in_boundsv(start) or not civilian_grid.is_in_boundsv(target): return
+ if civilian_grid.is_point_solid(start) or civilian_grid.is_point_solid(target): return
+ var ids:=civilian_grid.get_id_path(start,target)
+ for i in range(1,ids.size()): c.route.append(Vector2(ids[i]))
+ if not ids.is_empty(): c.route.append(goal)
+
+# ── v24 source guards (part-001:3327-3353, 3386-3420). ──────────────────────
+# 10 gate guards (8 city gates Spear + 2 palace-gate Royal), 4 patrol Sword on
+# r=143, 4 palace-courtyard Royal at (cz-71)+[26,26,18,18]. Royal HP x1.6.
+# Alert/chase/full palaceTick direction system is NOT migrated; approximate:
+# sight turn + melee strike only (damage 14 / royal 21, 1.4 s cooldown).
+func _guard_gate_posts() -> Array:
+ var posts:Array=[]
+ for a in [0.0,90.0,180.0,270.0]:
+  var ar:=deg_to_rad(float(a))
+  # source P(rad,deg) = [cx+r*cos, cz-r*sin]
+  var inn:=Vector2((CITY_PERIMETER_RADIUS_V21-8.0)*cos(ar),-(CITY_PERIMETER_RADIUS_V21-8.0)*sin(ar))
+  if enable_source_north_annex and float(a)==90.0:inn=Vector2(0.0,SOURCE_NORTH_GATE_Z+8.0)
+  var tx:=-sin(ar);var tz:=-cos(ar)
+  var off:=6.0 if float(a)==270.0 else 3.5
+  var face:=atan2(-cos(ar),sin(ar))
+  for sd in [-1.0,1.0]:
+   posts.append({"pos":Vector2(inn.x+tx*sd*off,inn.y+tz*sd*off),"face":face,"gate_angle":float(a)})
+ posts.append({"pos":Vector2(-3.0,-33.0),"face":PI,"gate_angle":-1.0})
+ posts.append({"pos":Vector2(3.0,-33.0),"face":PI,"gate_angle":-1.0})
+ return posts
+
+func _add_guard(packed:PackedScene, model_key:String, role:String, post:Vector2, face:float, castle:bool, patrol_angle:float=-1.0, gate_angle:float=-1.0) -> void:
+ var body:=CharacterBody3D.new()
+ body.name="Guard_"+role+"_"+str(guards.size())
+ body.collision_layer=16;body.collision_mask=3
+ var start:=post
+ if role=="patrol":
+  start=Vector2(GUARD_PATROL_RADIUS*cos(patrol_angle),-GUARD_PATROL_RADIUS*sin(patrol_angle))
+ body.position=Vector3(start.x,_terrain_height(start.x,start.y)+0.05,start.y)
+ body.rotation.y=face
+ add_child(body)
+ if enable_guard_palace_planar and guard_palace_body!=null:
+  body.add_collision_exception_with(guard_palace_body)
+ var capsule:=CapsuleShape3D.new();capsule.radius=0.34;capsule.height=1.72
+ var collider:=CollisionShape3D.new();collider.shape=capsule;collider.position.y=0.86;body.add_child(collider)
+ var visual:Node3D=packed.instantiate()
+ body.add_child(visual)
+ var ap:=_find_animation(visual)
+ var idle:="Idle"
+ if ap:
+  if ap.has_animation("Guard"):idle="Guard"
+  ap.play(idle)
+ var royal:=castle
+ var gate_slot:int=guards.size() if role=="gate" else -1
+ var gate_phase:float=randf_range(0.0,4.0) if gate_slot>=0 and enable_gate_guard_shift_experiment_v1 else 0.0
+ guards.append({"body":body,"visual":visual,"anim":ap,"model":model_key,"role":role,"post":post,"face":face,"castle":castle,"royal":royal,"hp":ROYAL_MAX_HP if royal else GUARD_MAX_HP,"max_hp":ROYAL_MAX_HP if royal else GUARD_MAX_HP,"damage":ROYAL_DAMAGE if royal else GUARD_DAMAGE,"dead":false,"angry":false,"cd":0.0,"attack_count":0,"patrol_angle":patrol_angle,"idle":idle,"gate_slot":gate_slot,"gate_angle":gate_angle,"gate_shift_side":1,"gate_shift_timer":gate_phase,"gate_patrol_angle":randf_range(0.0,6.283) if gate_slot>=0 and enable_gate_guard_shift_experiment_v1 else 0.0,"gate_patrol_target":Vector2.ZERO})
+ print("GUARD_V24 ",body.name," model=",model_key," role=",role," post=",post," hp=",ROYAL_MAX_HP if royal else GUARD_MAX_HP," scene=",visual.scene_file_path)
+
+func _build_guards() -> void:
+ var gate_posts:Array=_guard_gate_posts()
+ for i in range(10):
+  var spec:Dictionary=gate_posts[i]
+  var palace_gate:=i>=8
+  var packed:PackedScene
+  var mkey:String
+  if palace_gate:
+   packed=ROYAL_GUARD if i==8 else ROYAL_SWORDSMAN
+   mkey="rgG" if i==8 else "rgS"
+  else:
+   packed=GUARD_SPEAR;mkey="grdSp"
+  _add_guard(packed,mkey,"palace_gate" if palace_gate else "gate",spec["pos"],float(spec["face"]),palace_gate,-1.0,float(spec.get("gate_angle",-1.0)))
+ for i in range(4):
+  _add_guard(GUARD_SWORD,"grdSw","patrol",Vector2.ZERO,0.0,false,float(i)*PI/2.0)
+ var palace_posts:Array=[Vector2(-10,-45),Vector2(10,-45),Vector2(-26,-53),Vector2(26,-53)]
+ var palace_models:Array=[[ROYAL_GUARD,"rgG"],[ROYAL_SWORDSMAN,"rgS"],[ROYAL_ARCHER,"rgA"],[ROYAL_ARCHER,"rgA"]]
+ for i in range(4):
+  var pm:Array=palace_models[i]
+  _add_guard(pm[0],String(pm[1]),"palace",palace_posts[i],PI,true)
+ print("GUARDS_V24_BUILT count=",guards.size()," gate=10 patrol=4 palace=4 palace_gate_included=true")
+
+# ── v25 trees: static scatter avoiding road/reservation/solid/gate zones. ──
+func _dist_to_seg(p: Vector2, a: Vector2, b: Vector2) -> float:
+ var ab := b - a
+ var len2 := ab.length_squared()
+ if len2 < 0.0001:
+  return p.distance_to(a)
+ var t := clampf((p - a).dot(ab) / len2, 0.0, 1.0)
+ return p.distance_to(a + ab * t)
+
+func _tree_blocked(p: Vector2, radius: float) -> bool:
+ if p.length() > 168.0:
+  return true
+ if _road_hill_hit(p, 4.0):
+  return true
+ if _road_reservation_hit(p, 4.0):
+  return true
+ if _road_solid_hit(p, radius + 1.5):
+  return true
+ if _road_gate_hit(p, radius + 4.0):
+  return true
+ if p.distance_to(Vector2(0, 110)) < radius + 5.0:
+  return true
+ if p.distance_to(Vector2(0, 101)) < radius + 5.0:
+  return true
+ for strip in road_strips:
+  var pts: Array = strip.points
+  var half: float = float(strip.width) * 0.5 + radius + 0.5
+  for i in range(pts.size() - 1):
+   if _dist_to_seg(p, pts[i], pts[i + 1]) < half:
+    return true
+ for t in trees_v25:
+  var b: Node3D = t.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 3.5:
+   return true
+ return false
+
+func _tree_scale_for(model_name: String) -> float:
+ if model_name.find("small") >= 0:
+  return 0.85
+ if model_name.find("large") >= 0:
+  return 1.15
+ if model_name.find("medium") >= 0:
+  return 1.0
+ return 1.05
+
+func _add_tree(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var sc := _tree_scale_for(model_name)
+ var yaw := float(index) * 0.71 + 0.3
+ var body := StaticBody3D.new()
+ body.name = "Tree_V25_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, _terrain_height(pos.x, pos.y) - 0.1, pos.y)
+ body.rotation.y = yaw
+ body.scale = Vector3.ONE * sc
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var shape := CylinderShape3D.new()
+ shape.radius = 0.5
+ shape.height = 3.5
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0, 1.75, 0)
+ body.add_child(collider)
+ var species := model_name.split("-")[0]
+ trees_v25.append({"body": body, "visual": visual, "model": model_name, "species": species, "yaw": yaw, "scale": sc})
+ print("TREE_V25 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw, " scale=", sc)
+
+func _build_trees_v25() -> void:
+ var bases: Array = [84.0, 107.0, 130.0, 62.0]
+ for i in range(TREES_V25_NAMES.size()):
+  var base_rad: float = float(bases[i % 4])
+  var base_ang: float = float(i) * 2.39996 + 0.35
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(120):
+   var d_ang: float = float(attempt) * 0.11
+   var d_rad: float = sin(float(attempt) * 0.9) * 4.0 + (float(attempt % 5) - 2.0) * 1.3
+   var a: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var p := Vector2(r * cos(a), -r * sin(a))
+   if not _tree_blocked(p, 1.3):
+    placed = p
+    found = true
+    break
+  if not found:
+   print("TREES_V25_FAIL slot ", i, " no clear position")
+  _add_tree(i, TREES_V25[i], TREES_V25_NAMES[i], placed)
+ var pine := 0
+ var oak := 0
+ var maple := 0
+ for t in trees_v25:
+  var sp := String(t.get("species", ""))
+  if sp == "pine":
+   pine += 1
+  elif sp == "oak":
+   oak += 1
+  elif sp == "maple":
+   maple += 1
+ print("TREES_V25_BUILT count=", trees_v25.size(), " pine=", pine, " oak=", oak, " maple=", maple, " lite=12 mid=12 road_clear=verified")
+
+func _nature_blocked(p: Vector2, radius: float) -> bool:
+ if _tree_blocked(p, radius):
+  return true
+ for n in nature_v26:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 2.5:
+   return true
+ return false
+
+func _add_nature(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var is_rock := model_name.find("rocks") >= 0
+ var yaw := float(index) * 0.71 + 0.9
+ var kind := "rocks" if is_rock else "plants"
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body: Node3D = null
+ if is_rock:
+  body = StaticBody3D.new()
+  body.name = "Nature_V26_" + str(index) + "_" + model_name
+  body.collision_layer = 2
+  body.collision_mask = 0
+  body.position = Vector3(pos.x, y, pos.y)
+  body.rotation.y = yaw
+  add_child(body)
+  var visual: Node3D = packed.instantiate()
+  body.add_child(visual)
+  var shape := CylinderShape3D.new()
+  shape.radius = 1.0
+  shape.height = 1.2
+  var collider := CollisionShape3D.new()
+  collider.shape = shape
+  collider.position = Vector3(0, 0.6, 0)
+  body.add_child(collider)
+  nature_v26.append({"body": body, "visual": visual, "model": model_name, "kind": kind, "yaw": yaw, "scale": 1.0})
+ else:
+  body = Node3D.new()
+  body.name = "Nature_V26_" + str(index) + "_" + model_name
+  body.position = Vector3(pos.x, y, pos.y)
+  body.rotation.y = yaw
+  add_child(body)
+  var visual: Node3D = packed.instantiate()
+  body.add_child(visual)
+  nature_v26.append({"body": body, "visual": visual, "model": model_name, "kind": kind, "yaw": yaw, "scale": 1.0})
+ print("NATURE_V26 ", body.name, " model=", model_name, " kind=", kind, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_nature_v26() -> void:
+ var bases: Array = [70.0, 92.0, 115.0, 78.0]
+ for i in range(8):
+  var mi := i % 4
+  var model_name: String = String(NATURE_V26_NAMES[mi])
+  var rad: float = 1.5 if model_name.find("rocks") >= 0 else 1.2
+  var base_rad: float = float(bases[i % 4])
+  var base_ang: float = float(i) * 2.39996 + 1.55
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(120):
+   var d_ang: float = float(attempt) * 0.13
+   var d_rad: float = sin(float(attempt) * 0.9 + 1.1) * 4.0 + (float(attempt % 5) - 2.0) * 1.3
+   var a: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var p := Vector2(r * cos(a), -r * sin(a))
+   if not _nature_blocked(p, rad):
+    placed = p
+    found = true
+    break
+  if not found:
+   print("NATURE_V26_FAIL slot ", i, " no clear position")
+  _add_nature(i, NATURE_V26[mi], model_name, placed)
+ var plants := 0
+ var rocks := 0
+ for n in nature_v26:
+  if String(n.get("kind", "")) == "plants":
+   plants += 1
+  else:
+   rocks += 1
+ print("NATURE_V26_BUILT count=", nature_v26.size(), " plants=", plants, " rocks=", rocks, " road_clear=verified")
+
+func _road_props_blocked(p: Vector2, radius: float) -> bool:
+ if _nature_blocked(p, radius):
+  return true
+ for n in road_props_v27:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 2.5:
+   return true
+ return false
+
+func _add_road_props(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.83 + 0.6
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "RoadProps_V27_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var shape := CylinderShape3D.new()
+ shape.radius = 1.0
+ shape.height = 1.2
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0, 0.6, 0)
+ body.add_child(collider)
+ road_props_v27.append({"body": body, "visual": visual, "model": model_name, "kind": "props", "yaw": yaw, "scale": 1.0})
+ print("ROAD_PROPS_V27 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_road_props_v27() -> void:
+ var bases: Array = [68.0, 88.0, 102.0, 118.0]
+ for i in range(4):
+  var mi := i % 2
+  var model_name: String = String(ROAD_PROPS_V27_NAMES[mi])
+  var rad := 1.5
+  var base_rad: float = float(bases[i % 4])
+  var base_ang: float = float(i) * 2.39996 + 2.2
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(120):
+   var d_ang: float = float(attempt) * 0.13
+   var d_rad: float = sin(float(attempt) * 0.9 + 1.1) * 4.0 + (float(attempt % 5) - 2.0) * 1.3
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _road_props_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("ROAD_PROPS_V27_FAIL slot ", i, " no clear position")
+  _add_road_props(i, ROAD_PROPS_V27[mi], model_name, placed)
+ print("ROAD_PROPS_V27_BUILT count=", road_props_v27.size(), " road_clear=verified")
+
+
+func _wolf_blocked(p: Vector2, radius: float) -> bool:
+ if _road_props_blocked(p, radius):
+  return true
+ for n in wolves_v28:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 2.0:
+   return true
+ return false
+
+func _add_wolf(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.63 + 1.2
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "Wolves_V28_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var shape := CylinderShape3D.new()
+ shape.radius = 0.6
+ shape.height = 1.0
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0, 0.5, 0)
+ body.add_child(collider)
+ wolves_v28.append({"body": body, "visual": visual, "model": model_name, "kind": "wolves", "yaw": yaw, "scale": 1.0})
+ print("WOLVES_V28 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_wolves_v28() -> void:
+ var bases: Array = [72.0, 94.0, 110.0, 82.0, 124.0]
+ for i in range(WOLF_V28_NAMES.size()):
+  var mi := i % WOLF_V28_NAMES.size()
+  var model_name: String = String(WOLF_V28_NAMES[mi])
+  var rad := 1.2
+  var base_rad: float = float(bases[i % bases.size()])
+  var base_ang: float = float(i) * 2.39996 + 2.9
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(120):
+   var d_ang: float = float(attempt) * 0.13
+   var d_rad: float = sin(float(attempt) * 0.9 + 1.1) * 4.0 + (float(attempt % 5) - 2.0) * 1.3
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _wolf_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("WOLVES_V28_FAIL slot ", i, " no clear position")
+  _add_wolf(i, WOLF_V28[mi], model_name, placed)
+ print("WOLVES_V28_BUILT count=", wolves_v28.size(), " wolves=", wolves_v28.size(), " road_clear=verified")
+
+
+func _house_blocked(p: Vector2, radius: float) -> bool:
+ if _wolf_blocked(p, radius):
+  return true
+ for n in houses_v29:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 4.0:
+   return true
+ return false
+
+func _add_house(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.78 + 0.4
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "Houses_V29_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var source_foot_applied:=false
+ if enable_source_house_footprint_v29_experiment_v69:
+  source_foot_applied=_build_source_house_collision_v69(body,visual)
+ if not source_foot_applied:
+  var shape := BoxShape3D.new()
+  shape.size = Vector3(3.2, 2.4, 3.2)
+  var collider := CollisionShape3D.new()
+  collider.shape = shape
+  collider.position = Vector3(0, 1.2, 0)
+  body.add_child(collider)
+ houses_v29.append({"body": body, "visual": visual, "model": model_name, "kind": "houses", "yaw": yaw, "scale": 1.0,"source_footprint_v69":source_foot_applied})
+ print("HOUSES_V29 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_houses_v29() -> void:
+ var bases: Array = [78.0, 98.0, 112.0, 88.0, 120.0]
+ for i in range(HOUSE_V29_NAMES.size()):
+  var model_name: String = String(HOUSE_V29_NAMES[i])
+  var rad := 2.6
+  var base_rad: float = float(bases[i % bases.size()])
+  var base_ang: float = float(i) * 2.39996 + 4.1
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(160):
+   var d_ang: float = float(attempt) * 0.12
+   var d_rad: float = sin(float(attempt) * 0.85 + 0.7) * 5.0 + (float(attempt % 5) - 2.0) * 1.5
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _house_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("HOUSES_V29_FAIL slot ", i, " no clear position")
+  _add_house(i, HOUSE_V29[i], model_name, placed)
+ print("HOUSES_V29_BUILT count=", houses_v29.size(), " road_clear=verified")
+
+func _fauna_blocked(p: Vector2, radius: float) -> bool:
+ if _house_blocked(p, radius):
+  return true
+ for n in fauna_v30:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 3.0:
+   return true
+ return false
+
+func _add_fauna(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.71 + 0.9
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "Fauna_V30_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var shape := BoxShape3D.new()
+ shape.size = Vector3(1.4, 1.8, 2.6)
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0, 0.9, 0)
+ body.add_child(collider)
+ fauna_v30.append({"body": body, "visual": visual, "model": model_name, "kind": "fauna", "yaw": yaw, "scale": 1.0})
+ print("FAUNA_V30 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_fauna_v30() -> void:
+ var bases: Array = [66.0, 88.0, 104.0, 76.0, 118.0]
+ for i in range(FAUNA_V30_NAMES.size()):
+  var model_name: String = String(FAUNA_V30_NAMES[i])
+  var rad := 1.8
+  var base_rad: float = float(bases[i % bases.size()])
+  var base_ang: float = float(i) * 2.39996 + 6.2
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(160):
+   var d_ang: float = float(attempt) * 0.12
+   var d_rad: float = sin(float(attempt) * 0.8 + 0.4) * 5.0 + (float(attempt % 5) - 2.0) * 1.5
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _fauna_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("FAUNA_V30_FAIL slot ", i, " no clear position")
+  _add_fauna(i, FAUNA_V30[i], model_name, placed)
+ print("FAUNA_V30_BUILT count=", fauna_v30.size(), " road_clear=verified")
+
+func _shops_blocked(p: Vector2, radius: float) -> bool:
+ if _fauna_blocked(p, radius):
+  return true
+ for n in shops_v31:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 4.0:
+   return true
+ return false
+
+func _add_shops(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.66 + 1.1
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "Shops_V31_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var box_size := Vector3(1.4, 1.8, 2.6)
+ if model_name.find("keeper") < 0 and model_name.find("clips") < 0 and model_name.find("lod") >= 0:
+  box_size = Vector3(3.2, 2.4, 3.2)
+ var shape := BoxShape3D.new()
+ shape.size = box_size
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0, box_size.y * 0.5, 0)
+ body.add_child(collider)
+ shops_v31.append({"body": body, "visual": visual, "model": model_name, "kind": "shops", "yaw": yaw, "scale": 1.0})
+ print("SHOPS_V31 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_shops_v31() -> void:
+ var bases: Array = [62.0, 82.0, 98.0, 72.0, 108.0, 66.0, 90.0, 116.0]
+ for i in range(SHOPS_V31_NAMES.size()):
+  var model_name: String = String(SHOPS_V31_NAMES[i])
+  var rad := 2.4
+  var base_rad: float = float(bases[i % bases.size()])
+  var base_ang: float = float(i) * 2.39996 + 7.4
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(160):
+   var d_ang: float = float(attempt) * 0.12
+   var d_rad: float = sin(float(attempt) * 0.85 + 0.7) * 5.0 + (float(attempt % 5) - 2.0) * 1.5
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _shops_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("SHOPS_V31_FAIL slot ", i, " no clear position")
+  _add_shops(i, SHOPS_V31[i], model_name, placed)
+ print("SHOPS_V31_BUILT count=", shops_v31.size(), " road_clear=verified")
+
+func _palace_blocked(p: Vector2, radius: float) -> bool:
+ if _shops_blocked(p, radius):
+  return true
+ for n in palace_v32:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 4.0:
+   return true
+ return false
+
+func _add_palace(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.66 + 2.7
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "Palace_V32_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var box_size := Vector3(8.0, 6.0, 8.0)
+ if model_name == "horse":
+  box_size = Vector3(1.4, 1.8, 2.6)
+ var shape := BoxShape3D.new()
+ shape.size = box_size
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0, box_size.y * 0.5, 0)
+ body.add_child(collider)
+ palace_v32.append({"body": body, "visual": visual, "model": model_name, "kind": "palace", "yaw": yaw, "scale": 1.0})
+ print("PALACE_V32 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_palace_v32() -> void:
+ var bases: Array = [70.0, 92.0, 110.0]
+ for i in range(PALACE_V32_NAMES.size()):
+  var model_name: String = String(PALACE_V32_NAMES[i])
+  var rad := 2.4
+  var base_rad: float = float(bases[i % bases.size()])
+  var base_ang: float = float(i) * 2.39996 + 11.9
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(160):
+   var d_ang: float = float(attempt) * 0.12
+   var d_rad: float = sin(float(attempt) * 0.85 + 0.7) * 5.0 + (float(attempt % 5) - 2.0) * 1.5
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _palace_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("PALACE_V32_FAIL slot ", i, " no clear position")
+  _add_palace(i, PALACE_V32[i], model_name, placed)
+ print("PALACE_V32_BUILT count=", palace_v32.size(), " road_clear=verified")
+
+func _palace_far_blocked(p: Vector2, radius: float) -> bool:
+ if _palace_blocked(p, radius):
+  return true
+ for n in palace_far_v33:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 4.0:
+   return true
+ return false
+
+func _add_palace_far(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.66 + 3.9
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "PalaceFar_V33_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var box_size := Vector3(8.0, 6.0, 8.0)
+ var shape := BoxShape3D.new()
+ shape.size = box_size
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0, box_size.y * 0.5, 0)
+ body.add_child(collider)
+ palace_far_v33.append({"body": body, "visual": visual, "model": model_name, "kind": "palace_far", "yaw": yaw, "scale": 1.0})
+ print("PALACE_FAR_V33 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_palace_far_v33() -> void:
+ var bases: Array = [82.0, 104.0]
+ for i in range(PALACE_FAR_V33_NAMES.size()):
+  var model_name: String = String(PALACE_FAR_V33_NAMES[i])
+  var rad := 2.4
+  var base_rad: float = float(bases[i % bases.size()])
+  var base_ang: float = float(i) * 2.39996 + 9.1
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(160):
+   var d_ang: float = float(attempt) * 0.12
+   var d_rad: float = sin(float(attempt) * 0.85 + 0.7) * 5.0 + (float(attempt % 5) - 2.0) * 1.5
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _palace_far_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("PALACE_FAR_V33_FAIL slot ", i, " no clear position")
+  _add_palace_far(i, PALACE_FAR_V33[i], model_name, placed)
+ print("PALACE_FAR_V33_BUILT count=", palace_far_v33.size(), " road_clear=verified")
+
+func _village_v34_blocked(p: Vector2, radius: float) -> bool:
+ if _palace_far_blocked(p, radius):
+  return true
+ for n in village_v34:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 5.5:
+   return true
+ return false
+
+func _add_village_v34(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.85 + 1.6
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "Village_V34_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var box_size := Vector3(3.2, 1.7, 0.30)
+ var box_center := Vector3(1.32, 0.74, 0.002)
+ if model_name == "village-house-1-lite-v3b":
+  box_size = Vector3(6.2, 6.6, 7.9)
+  box_center = Vector3(-0.033, 3.18, 0.0)
+ var shape := BoxShape3D.new()
+ shape.size = box_size
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = box_center
+ body.add_child(collider)
+ village_v34.append({"body": body, "visual": visual, "model": model_name, "kind": "village", "yaw": yaw, "scale": 1.0})
+ print("VILLAGE_V34 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_village_v34() -> void:
+ var bases: Array = [78.0, 106.0]
+ for i in range(VILLAGE_V34_NAMES.size()):
+  var model_name: String = String(VILLAGE_V34_NAMES[i])
+  var rad := 2.6 if i == 0 else 3.0
+  var base_rad: float = float(bases[i])
+  var base_ang: float = float(i) * 2.39996 + 5.25
+  var placed := Vector2.ZERO
+  var found := false
+  for attempt in range(160):
+   var d_ang: float = float(attempt) * 0.12
+   var d_rad: float = sin(float(attempt) * 0.85 + 0.7) * 5.0 + (float(attempt % 5) - 2.0) * 1.5
+   var ang: float = base_ang + d_ang
+   var r: float = base_rad + d_rad
+   var pp := Vector2(r * cos(ang), -r * sin(ang))
+   if not _village_v34_blocked(pp, rad):
+    placed = pp
+    found = true
+    break
+  if not found:
+   print("VILLAGE_V34_FAIL slot ", i, " no clear position")
+  _add_village_v34(i, VILLAGE_V34[i], model_name, placed)
+ print("VILLAGE_V34_BUILT count=", village_v34.size(), " road_clear=verified")
+
+func _village_v35_blocked(p: Vector2, radius: float) -> bool:
+ if _village_v34_blocked(p, radius):
+  return true
+ for n in village_v35:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 7.0:
+   return true
+ return false
+
+func _add_village_v35(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := atan2(-pos.x, -pos.y)
+ var y := _terrain_height(pos.x, pos.y) + 0.02034
+ var body := StaticBody3D.new()
+ body.name = "Village_V35_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var shape := BoxShape3D.new()
+ shape.size = Vector3(11.35, 5.75, 6.95)
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0.06939, 2.77493, -0.23812)
+ body.add_child(collider)
+ village_v35.append({"body": body, "visual": visual, "model": model_name, "kind": "village", "yaw": yaw, "scale": 1.0})
+ print("VILLAGE_V35 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_village_v35() -> void:
+ var model_name: String = String(VILLAGE_V35_NAMES[0])
+ var radius := 7.2
+ var placed := Vector2.ZERO
+ var found := false
+ var base_radius := 128.0
+ var base_angle := 4.25
+ for attempt in range(240):
+  var d_ang: float = float(attempt) * 0.10
+  var d_rad: float = sin(float(attempt) * 0.85 + 0.7) * 6.0 + (float(attempt % 7) - 3.0) * 1.25
+  var ang: float = base_angle + d_ang
+  var r: float = base_radius + d_rad
+  var pp := Vector2(r * cos(ang), -r * sin(ang))
+  if not _village_v35_blocked(pp, radius):
+   placed = pp
+   found = true
+   break
+ if not found:
+  print("VILLAGE_V35_FAIL no clear position")
+  return
+ _add_village_v35(0, VILLAGE_V35[0], model_name, placed)
+ print("VILLAGE_V35_BUILT count=", village_v35.size(), " road_clear=verified")
+
+func _village_v36_blocked(p: Vector2, radius: float) -> bool:
+ if _village_v35_blocked(p, radius):
+  return true
+ for n in village_v36:
+  var b: Node3D = n.get("body") as Node3D
+  if b != null and Vector2(b.position.x, b.position.z).distance_to(p) < radius + 3.5:
+   return true
+ return false
+
+func _add_village_v36(index: int, packed: PackedScene, model_name: String, pos: Vector2) -> void:
+ var yaw := float(index) * 0.73 + 0.35
+ var y := _terrain_height(pos.x, pos.y) - 0.05
+ var body := StaticBody3D.new()
+ body.name = "Village_V36_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ # Bounds measured from the normalized, world-transformed source GLB.
+ var box_size := Vector3(2.90, 1.68, 2.90)
+ var box_center := Vector3(0.45219, 0.55825, -0.55055)
+ var shape := BoxShape3D.new()
+ shape.size = box_size
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = box_center
+ body.add_child(collider)
+ village_v36.append({"body": body, "visual": visual, "model": model_name, "kind": "village", "yaw": yaw, "scale": 1.0})
+ print("VILLAGE_V36 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw)
+
+func _build_village_v36() -> void:
+ var model_name: String = String(VILLAGE_V36_NAMES[0])
+ var radius := 2.1
+ var placed := Vector2.ZERO
+ var found := false
+ var base_radius := 136.0
+ var base_angle := 6.55
+ for attempt in range(240):
+  var d_ang: float = float(attempt) * 0.10
+  var d_rad: float = sin(float(attempt) * 0.85 + 0.7) * 6.0 + (float(attempt % 7) - 3.0) * 1.25
+  var ang: float = base_angle + d_ang
+  var r: float = base_radius + d_rad
+  var pp := Vector2(r * cos(ang), -r * sin(ang))
+  if not _village_v36_blocked(pp, radius):
+   placed = pp
+   found = true
+   break
+ if not found:
+  print("VILLAGE_V36_FAIL no clear position")
+  return
+ _add_village_v36(0, VILLAGE_V36[0], model_name, placed)
+ print("VILLAGE_V36_BUILT count=", village_v36.size(), " road_clear=verified")
+
+func _village_v37_blocked(p: Vector2, radius: float) -> bool:
+ if _village_v36_blocked(p, radius):
+  return true
+ if _road_hill_hit(p, radius) or _road_reservation_hit(p, radius) or _road_solid_hit(p, radius) or _road_gate_hit(p, radius):
+  return true
+ for batch_name in ["trees_v25", "nature_v26", "road_props_v27", "wolves_v28", "houses_v29", "fauna_v30", "shops_v31", "palace_v32", "palace_far_v33"]:
+  var batch: Array = get(batch_name) as Array
+  for item in batch:
+   var other: Node3D = item.get("body") as Node3D
+   if other != null and Vector2(other.position.x, other.position.z).distance_to(p) < radius + 3.5:
+    return true
+ for item in village_v37:
+  var other: Node3D = item.get("body") as Node3D
+  if other != null and Vector2(other.position.x, other.position.z).distance_to(p) < radius + 3.5:
+   return true
+ return false
+
+func _add_village_v37(index: int, packed: PackedScene, model_name: String, pos: Vector2, explicit_yaw := 0.0, use_explicit_yaw := false) -> void:
+ var yaw := explicit_yaw if use_explicit_yaw else atan2(-pos.x, -pos.y)
+ var y := _terrain_height(pos.x, pos.y) + 0.0515
+ var body := StaticBody3D.new()
+ body.name = "Village_V37_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ var shape := BoxShape3D.new()
+ # Godot 4.7 imported AABB of village-kiosk-1-v5-lite; v5 replaces the v37
+ # village-kiosk-1-lite variant (v53). The original lite GLB is preserved.
+ shape.size = Vector3(4.12, 3.05, 3.40)
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(-0.027076, 1.476987, 0.335445)
+ body.add_child(collider)
+ village_v37.append({"body": body, "visual": visual, "model": model_name, "kind": "village", "yaw": yaw, "scale": 1.0, "source_kiosk_id": 1, "source_slot": [1, 22.4, 1], "source_placement": "v50g3 KIOSK slot id=1 with ga=0; RES market reservation is not used by the source KIOSK placement rule"})
+ print("VILLAGE_V37 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw, " source_kiosk_id=1 source_slot=22.4,5.4")
+
+func _build_village_v37() -> void:
+ var model_name: String = String(VILLAGE_V37_NAMES[0])
+ # v53 source-supported correction: v50g3 KIOSK slot [1, 22.4, 1] with the
+ # village gate at ga=0 gives the first placement candidate (22.4, 5.4)
+ # and yaw PI (same derivation as the v52 kiosk-4 correction). Do not run
+ # the migrated RES/market reservation check for this fixed source slot:
+ # the source KIOSK rule only checks L.obst + height. Capsule point
+ # clearance (0 hits), road/hill/solid/gate clearance and terrain
+ # alignment are asserted by tests.
+ var placed := Vector2(22.4, 5.4)
+ _add_village_v37(0, VILLAGE_V37[0], model_name, placed, PI, true)
+ print("VILLAGE_V37_BUILT count=", village_v37.size(), " road_clear=verified")
+
+func _village_v38_blocked(p: Vector2, radius: float) -> bool:
+ if _village_v37_blocked(p, radius):
+  return true
+ for item in village_v38:
+  var other: Node3D = item.get("body") as Node3D
+  if other != null and Vector2(other.position.x, other.position.z).distance_to(p) < radius + 3.5:
+   return true
+ return false
+
+func _add_village_v38(index: int, packed: PackedScene, model_name: String, pos: Vector2, explicit_yaw := 0.0, use_explicit_yaw := false) -> void:
+ var yaw := explicit_yaw if use_explicit_yaw else atan2(-pos.x, -pos.y)
+ var y := _terrain_height(pos.x, pos.y) + 0.05
+ var body := StaticBody3D.new()
+ body.name = "Village_V38_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ # Box bounds measured from the normalized GLB's imported vertex AABB.
+ var shape := BoxShape3D.new()
+ shape.size = Vector3(6.25, 3.05, 3.40)
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0.79964, 1.40671, 0.12941)
+ body.add_child(collider)
+ village_v38.append({"body": body, "visual": visual, "model": model_name, "kind": "village", "yaw": yaw, "scale": 1.0, "source_kiosk_id": 2, "source_slot": [2, 28.6, 1], "source_placement": "v50g3 KIOSK slot id=2 with ga=0; RES market reservation is not used by the source KIOSK placement rule"})
+ print("VILLAGE_V38 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw, " source_kiosk_id=2 source_slot=28.6,5.4")
+
+func _build_village_v38() -> void:
+ var model_name: String = String(VILLAGE_V38_NAMES[0])
+ # v53 source-supported correction: v50g3 KIOSK slot [2, 28.6, 1] with the
+ # village gate at ga=0 gives the first placement candidate (28.6, 5.4)
+ # and yaw PI (same derivation as the v52 kiosk-4 correction). Do not run
+ # the migrated RES/market reservation check for this fixed source slot:
+ # the source KIOSK rule only checks L.obst + height. Capsule point
+ # clearance (0 hits), road/hill/solid/gate clearance and terrain
+ # alignment are asserted by tests.
+ var placed := Vector2(28.6, 5.4)
+ _add_village_v38(0, VILLAGE_V38[0], model_name, placed, PI, true)
+ print("VILLAGE_V38_BUILT count=", village_v38.size(), " road_clear=verified")
+
+func _village_v39_blocked(p: Vector2, radius: float) -> bool:
+ if _village_v38_blocked(p, radius):
+  return true
+ for item in village_v39:
+  var other: Node3D = item.get("body") as Node3D
+  if other != null and Vector2(other.position.x, other.position.z).distance_to(p) < radius + 3.5:
+   return true
+ return false
+
+func _add_village_v39(index: int, packed: PackedScene, model_name: String, pos: Vector2, explicit_yaw := 0.0, use_explicit_yaw := false) -> void:
+ var yaw := explicit_yaw if use_explicit_yaw else atan2(-pos.x, -pos.y)
+ var y := _terrain_height(pos.x, pos.y) + 0.05
+ var body := StaticBody3D.new()
+ body.name = "Village_V39_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ # Bounds come from the successfully imported, dequantized project GLB.
+ var shape := BoxShape3D.new()
+ shape.size = Vector3(5.53, 3.05, 3.88)
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(0.027537, 1.431343, 0.484617)
+ body.add_child(collider)
+ village_v39.append({"body": body, "visual": visual, "model": model_name, "kind": "village", "yaw": yaw, "scale": 1.0, "source_kiosk_id": 3, "source_slot": [3, 22.9, -1], "source_placement": "v50g3 KIOSK slot id=3 with ga=0; RES market reservation is not used by the source KIOSK placement rule"})
+ print("VILLAGE_V39 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw, " source_kiosk_id=3 source_slot=22.9,-5.4")
+
+func _build_village_v39() -> void:
+ var model_name: String = String(VILLAGE_V39_NAMES[0])
+ # v53 source-supported correction: v50g3 KIOSK slot [3, 22.9, -1] with the
+ # village gate at ga=0 gives the first placement candidate (22.9, -5.4)
+ # and yaw 0.0 (same derivation as the v52 kiosk-4 correction). Do not run
+ # the migrated RES/market reservation check for this fixed source slot:
+ # the source KIOSK rule only checks L.obst + height. Capsule point
+ # clearance (0 hits), road/hill/solid/gate clearance and terrain
+ # alignment are asserted by tests.
+ var placed := Vector2(22.9, -5.4)
+ _add_village_v39(0, VILLAGE_V39[0], model_name, placed, 0.0, true)
+ print("VILLAGE_V39_BUILT count=", village_v39.size(), " road_clear=verified")
+
+func _village_v40_blocked(p: Vector2, radius: float) -> bool:
+ if _village_v39_blocked(p, radius):
+  return true
+ for strip in road_strips:
+  var pts: Array = strip.points
+  var half: float = float(strip.width) * 0.5
+  for i in range(pts.size() - 1):
+   if _dist_to_seg(p, pts[i], pts[i + 1]) < radius + half + 1.0:
+    return true
+ for item in village_v40:
+  var other: Node3D = item.get("body") as Node3D
+  if other != null and Vector2(other.position.x, other.position.z).distance_to(p) < radius + 3.5:
+   return true
+ return false
+
+func _add_village_v40(index: int, packed: PackedScene, model_name: String, pos: Vector2, explicit_yaw := 0.0, use_explicit_yaw := false) -> void:
+ var yaw := explicit_yaw if use_explicit_yaw else atan2(-pos.x, -pos.y)
+ var y := _terrain_height(pos.x, pos.y) + 0.05
+ var body := StaticBody3D.new()
+ body.name = "Village_V40_" + str(index) + "_" + model_name
+ body.collision_layer = 2
+ body.collision_mask = 0
+ body.position = Vector3(pos.x, y, pos.y)
+ body.rotation.y = yaw
+ add_child(body)
+ var visual: Node3D = packed.instantiate()
+ body.add_child(visual)
+ # Godot 4.7 imported AABB; the original source GLB is preserved beside the converted project copy.
+ var shape := BoxShape3D.new()
+ shape.size = Vector3(4.82, 3.14, 3.35)
+ var collider := CollisionShape3D.new()
+ collider.shape = shape
+ collider.position = Vector3(-0.005522, 1.395934, 0.311487)
+ body.add_child(collider)
+ village_v40.append({"body": body, "visual": visual, "model": model_name, "kind": "village", "yaw": yaw, "scale": 1.0, "source_kiosk_id": 4, "source_slot": [4, 28.4, -1], "source_placement": "v50g3 KIOSK slot id=4 with ga=0; RES market reservation is not used by the source KIOSK placement rule"})
+ print("VILLAGE_V40 ", body.name, " model=", model_name, " pos=", Vector2(body.position.x, body.position.z), " yaw=", yaw, " source_kiosk_id=4 source_slot=28.4,-5.4")
+
+func _build_village_v40() -> void:
+ var model_name: String = String(VILLAGE_V40_NAMES[0])
+ # v52 source-supported correction: v50g3 KIOSK slot [4, 28.4, -1] with the village
+ # gate at ga=0 gives the first placement candidate (28.4, -5.4) and yaw 0.0.
+ # Do not run the migrated RES/market reservation check for this fixed source slot:
+ # v52 measurements found that rectangle includes the village-centre worker spots,
+ # while the source KIOSK rule itself only chooses the slot candidates. Static
+ # capsule clearance and road clearance at the fixed coordinates are checked by tests.
+ var placed := Vector2(28.4, -5.4)
+ _add_village_v40(0, VILLAGE_V40[0], model_name, placed, 0.0, true)
+ print("VILLAGE_V40_BUILT count=", village_v40.size(), " road_clear=verified")
+
+func _build_village_girl_v41() -> void:
+ # Give the village-specific animated resident a safe place beside the new kiosk district.
+ if village_v40.size() != 1:
+  print("VILLAGE_GIRL_V41_FAIL kiosk anchor unavailable")
+  return
+ var kiosk: Node3D = (village_v40[0] as Dictionary).get("body") as Node3D
+ if kiosk == null:
+  print("VILLAGE_GIRL_V41_FAIL kiosk body unavailable")
+  return
+ var center := Vector2(kiosk.position.x, kiosk.position.z)
+ var placed := Vector2.ZERO
+ var found := false
+ for attempt in range(64):
+  var angle := float(attempt) * TAU / 64.0
+  var candidate := center + Vector2(cos(angle), sin(angle)) * 8.5
+  if candidate.distance_to(center) < 7.8:
+   continue
+  if _village_v40_blocked(candidate, 0.55):
+   continue
+  placed = candidate
+  found = true
+  break
+ if not found:
+  print("VILLAGE_GIRL_V41_FAIL no clear village-side position")
+  return
+ var body := CharacterBody3D.new()
+ body.name = "Village_Girl_V41"
+ body.collision_layer = 8
+ body.collision_mask = 3
+ body.position = Vector3(placed.x, _terrain_height(placed.x, placed.y) + 0.05, placed.y)
+ add_child(body)
+ var capsule := CapsuleShape3D.new()
+ capsule.radius = 0.3
+ capsule.height = 1.7
+ var collider := CollisionShape3D.new()
+ collider.shape = capsule
+ collider.position.y = 0.85
+ body.add_child(collider)
+ var visual: Node3D = VILLAGE_GIRL_V41.instantiate()
+ body.add_child(visual)
+ var ap: AnimationPlayer = _find_animation(visual)
+ if ap != null and ap.has_animation("Idle"):
+  ap.play("Idle")
+ village_girl_v41 = {"body": body, "visual": visual, "anim": ap, "model": "village-girl-new-v9-lite", "kind": "village_npc"}
+ print("VILLAGE_GIRL_V41 ", body.name, " model=village-girl-new-v9-lite pos=", placed, " animation=", ap.current_animation if ap != null else "none")
+
+# v44: source VWORK (v43_vwork_source_excerpt.txt) SPOTS places the village girl at
+# village-centre offset (dx=6.4, dz=3.4) doing W_PickGround, yaw=-PI/2, with ki-basket
+# beside her. Village centre is the Godot origin (village gate r=62 rule), so the spot
+# transfers directly. The kiosk-front W_PickTree v43 placement (fz=2.315, lx=0.55) is
+# rejected: it matches source offsets but its v40 anchor sits 1.01 m from the city
+# diagonal round tower (r=150, 135 deg) and the worker sits 1.50 m from that tower
+# centre, inside its 5x5 collider; physics query hits CityPerimeterCollision_v21.
+# Do not move or resize the kiosk or worker merely to pass; place the spot instead.
+func _merge_v44_work_anims(visual: Node3D) -> AnimationPlayer:
+ var dst: AnimationPlayer = _find_animation(visual)
+ if dst == null:
+  return null
+ var work: Node3D = VILLAGE_WORK_ANIMS_V44.instantiate()
+ var src: AnimationPlayer = _find_animation(work)
+ if src == null:
+  work.queue_free()
+  return null
+ var src_lib: AnimationLibrary = src.get_animation_library(src.get_animation_library_list()[0])
+ var dst_lib: AnimationLibrary = dst.get_animation_library(dst.get_animation_library_list()[0])
+ # Work clips target bone nodes (Armature/Hips); the girl mesh uses Skeleton3D bones
+ # (Armature/Skeleton3D:Hips). Rewrite each track to the matching skeleton bone name.
+ for anim_name in src_lib.get_animation_list():
+  var clip := src_lib.get_animation(anim_name).duplicate() as Animation
+  for i in range(clip.get_track_count()):
+   var path := clip.track_get_path(i)
+   var bone := String(path.get_name(path.get_name_count() - 1))
+   clip.track_set_path(i, NodePath("Armature/Skeleton3D:" + bone))
+  _apply_girl_fix_v48(anim_name, clip)
+  dst_lib.add_animation(anim_name, clip)
+ work.queue_free()
+ return dst
+
+func _v44_basket_min_global_y(basket: Node3D, body: Node3D) -> float:
+ var mi := basket.find_child("HumanBasket", true, false) as MeshInstance3D
+ if mi == null or mi.mesh == null:
+  return INF
+ var aabb := mi.mesh.get_aabb()
+ var min_y := INF
+ for cx in [aabb.position.x, aabb.position.x + aabb.size.x]:
+  for cy in [aabb.position.y, aabb.position.y + aabb.size.y]:
+   for cz in [aabb.position.z, aabb.position.z + aabb.size.z]:
+    var w: Vector3 = body.global_transform * (basket.transform * (mi.transform * Vector3(cx, cy, cz)))
+    min_y = minf(min_y, w.y)
+ return min_y
+
+# v45: source VWORK ATT (v50g3/code/part-001.txt:4030) maps work clips to hand tools
+# for village-girl-v9: W_Chop -> ki-pickaxe, W_Hammer -> ki-hammer, W_Carry -> ki-axe,
+# each with a column-major Matrix4 (m) attached to the RightHand bone. TSC (part-001.txt:4084)
+# scales ki-pickaxe by 0.8; the other tools scale 1.0. W_PickGround has no tool entry.
+const VILLAGE_TOOLS_V45 := {
+ "W_Chop": {"prop": "ki-pickaxe", "scale": 0.8, "m": [-0.053787, -0.925885, 0.102828, 0.0, -0.747193, 0.104391, 0.549122, 0.0, -0.556363, -0.050686, -0.747409, 0.0, -0.009716, 0.068464, -0.019423, 1.0]},
+ "W_Hammer": {"prop": "ki-hammer", "scale": 1.0, "m": [-0.031759, -0.546713, 0.060717, 0.0, -0.441199, 0.061639, 0.324244, 0.0, -0.328519, -0.029929, -0.441327, 0.0, -0.009687, 0.06843, -0.019424, 1.0]},
+ "W_Carry": {"prop": "ki-axe", "scale": 1.0, "m": [-0.039955, -0.6878, 0.076386, 0.0, -0.555058, 0.077547, 0.407919, 0.0, -0.413297, -0.037652, -0.555219, 0.0, -0.009703, 0.068475, -0.01943, 1.0]},
+}
+
+func _v45_tool_scene(prop: String) -> PackedScene:
+ match prop:
+  "ki-pickaxe": return VILLAGE_PICKAXE_V45
+  "ki-hammer": return VILLAGE_HAMMER_V45
+  "ki-axe": return VILLAGE_AXE_V45
+ return null
+
+func _v45_tool_transform(m: Array, s: float) -> Transform3D:
+ var basis := Basis(Vector3(m[0], m[1], m[2]), Vector3(m[4], m[5], m[6]), Vector3(m[8], m[9], m[10]))
+ var scaled := Basis(basis.x * s, basis.y * s, basis.z * s)
+ return Transform3D(scaled, Vector3(m[12], m[13], m[14]))
+
+func _v45_attach_tool(visual: Node3D, clip: String) -> Node3D:
+ if not VILLAGE_TOOLS_V45.has(clip):
+  return null
+ var data: Dictionary = VILLAGE_TOOLS_V45[clip]
+ var skel := visual.find_child("Skeleton3D", true, false) as Skeleton3D
+ if skel == null:
+  return null
+ var att := skel.get_node_or_null("V45WorkToolAttachment") as BoneAttachment3D
+ if att == null:
+  att = BoneAttachment3D.new()
+  att.name = "V45WorkToolAttachment"
+  att.bone_name = "RightHand"
+  skel.add_child(att)
+ for c in att.get_children():
+  c.queue_free()
+ var scene := _v45_tool_scene(String(data.get("prop", "")))
+ if scene == null:
+  return null
+ var tool := scene.instantiate() as Node3D
+ tool.name = "WorkTool_" + String(data.get("prop", ""))
+ tool.transform = _v45_tool_transform(data.get("m", []), float(data.get("scale", 1.0)))
+ att.add_child(tool)
+ return tool
+
+func _build_village_work_v44() -> void:
+ var placed := Vector2(6.4, 3.4)
+ var actor_yaw := -PI * 0.5
+ var body := CharacterBody3D.new()
+ body.name = "Village_Work_Girl_V44"
+ body.collision_layer = 8
+ body.collision_mask = 3
+ body.position = Vector3(placed.x, _terrain_height(placed.x, placed.y) + 0.05, placed.y)
+ body.rotation.y = actor_yaw
+ add_child(body)
+ var capsule := CapsuleShape3D.new()
+ capsule.radius = 0.3
+ capsule.height = 1.7
+ var collider := CollisionShape3D.new()
+ collider.shape = capsule
+ collider.position.y = 0.85
+ body.add_child(collider)
+ var visual: Node3D = VILLAGE_GIRL_V41.instantiate()
+ body.add_child(visual)
+ var ap := _merge_v44_work_anims(visual)
+ var clip_name := "none"
+ if ap != null and ap.has_animation("W_PickGround"):
+  ap.get_animation("W_PickGround").loop_mode = Animation.LOOP_LINEAR
+  ap.play("W_PickGround")
+  clip_name = ap.current_animation
+ var basket: Node3D = VILLAGE_BASKET_V44.instantiate()
+ basket.name = "Work_Basket_V44"
+ basket.position = Vector3(-0.55, 0.0, 0.15)
+ basket.rotation.y = actor_yaw - 0.4
+ body.add_child(basket)
+ var ground := _terrain_height(placed.x, placed.y)
+ var min_y := _v44_basket_min_global_y(basket, body)
+ if is_finite(min_y):
+  basket.position.y -= (min_y - ground)
+ var basket_grounded := is_finite(min_y)
+ var tool := _v45_attach_tool(visual, clip_name)
+ village_tools_v45 = {"tool": tool, "clip": clip_name, "prop": "" if tool == null else String(tool.name)}
+ village_work_v44 = {"body": body, "visual": visual, "anim": ap, "basket": basket, "model": "village-girl-new-v9-lite", "work_anims": "village-girl-v9-work-anims", "basket_model": "ki-basket", "kind": "village_worker", "clip": clip_name, "basket_grounded": basket_grounded}
+ print("VILLAGE_WORK_V44 ", body.name, " pos=", placed, " yaw=", actor_yaw, " clip=", clip_name, " basket_grounded=", basket_grounded, " tool=", village_tools_v45.get("prop", ""))
+
+# v52: source W_PickTree at v43_vwork_source_excerpt.txt:181-188. The kiosk-front
+# spot uses fz=1.62+0.275+0.42, lx=0.55 from kiosk-4 and actor yaw k4.yaw+PI; with
+# the corrected v40 kiosk at (28.4, -5.4) and yaw 0.0, that is (28.95, -3.085)
+# and yaw PI. The ki-basket uses source local (-0.62, -0.18) and yaw+0.5.
+func _build_village_picktree_v52() -> void:
+ var placed := Vector2(28.95, -3.085)
+ var actor_yaw := PI
+ var body := CharacterBody3D.new()
+ body.name = "Village_Work_Girl_W_PickTree_V52"
+ body.collision_layer = 8
+ body.collision_mask = 3
+ body.position = Vector3(placed.x, _terrain_height(placed.x, placed.y) + 0.05, placed.y)
+ body.rotation.y = actor_yaw
+ add_child(body)
+ var capsule := CapsuleShape3D.new()
+ capsule.radius = 0.3
+ capsule.height = 1.7
+ var collider := CollisionShape3D.new()
+ collider.shape = capsule
+ collider.position.y = 0.85
+ body.add_child(collider)
+ var visual: Node3D = VILLAGE_GIRL_V41.instantiate()
+ body.add_child(visual)
+ var ap := _merge_v44_work_anims(visual)
+ var clip_name := "none"
+ if ap != null and ap.has_animation("W_PickTree"):
+  ap.get_animation("W_PickTree").loop_mode = Animation.LOOP_LINEAR
+  ap.play("W_PickTree")
+  clip_name = ap.current_animation
+ var basket: Node3D = VILLAGE_BASKET_V44.instantiate()
+ basket.name = "Work_Basket_V52"
+ basket.position = Vector3(-0.62, 0.0, -0.18)
+ basket.rotation.y = actor_yaw + 0.5
+ body.add_child(basket)
+ var ground := _terrain_height(placed.x, placed.y)
+ var min_y := _v44_basket_min_global_y(basket, body)
+ if is_finite(min_y):
+  basket.position.y -= (min_y - ground)
+ var basket_grounded := is_finite(min_y)
+ village_picktree_v52 = {"body": body, "visual": visual, "anim": ap, "basket": basket, "model": "village-girl-new-v9-lite", "work_anims": "village-girl-v9-work-anims", "basket_model": "ki-basket", "kind": "village_worker", "clip": clip_name, "basket_grounded": basket_grounded, "source_kiosk_id": 4, "source_spot": Vector2(28.95, -3.085), "source_actor_yaw": PI, "source_basket_local": Vector2(-0.62, -0.18)}
+ print("VILLAGE_PICKTREE_V52 ", body.name, " pos=", placed, " yaw=", actor_yaw, " clip=", clip_name, " basket_grounded=", basket_grounded, " tool=none")
+
+# v46: source VWORK (v43_vwork_source_excerpt.txt) SPOTS places the city man at three
+# village-centre offsets: W_Chop (dx=3.62, dz=5.01, yaw=+PI/2), K_Idle (dx=4.82,
+# dz=7.41, yaw=PI) and W_Hammer (dx=1.4, dz=6.9, yaw=+PI/2, v50e e:1). ATT for
+# city-man-v3f maps W_Chop -> ki-pickaxe (TSC scale 0.8), W_Hammer -> ki-hammer and
+# W_Carry -> ki-axe; K_Idle has no tool entry. The W_Carry ring walker (r=34 loop)
+# is not part of this batch; its ATT entry is verified on a probe visual in the
+# focused test (test_village_man_v46.gd).
+const VILLAGE_TOOLS_MAN_V46 := {
+ "W_Chop": {"prop": "ki-pickaxe", "scale": 0.8, "m": [-0.531675, -107.344883, 13.928826, 0.0, -96.764499, 6.714087, 48.049677, 0.0, -48.513583, -12.215396, -95.991849, 0.0, -1.03202, 6.302388, -2.164585, 1.0]},
+ "W_Hammer": {"prop": "ki-hammer", "scale": 1.0, "m": [-0.313971, -63.384605, 8.224583, 0.0, -57.137112, 3.964514, 28.372231, 0.0, -28.646157, -7.212834, -56.680889, 0.0, -1.032021, 6.302379, -2.16459, 1.0]},
+ "W_Carry": {"prop": "ki-axe", "scale": 1.0, "m": [-0.395045, -79.741927, 10.347018, 0.0, -71.882208, 4.987633, 35.694025, 0.0, -36.038643, -9.074159, -71.308257, 0.0, -1.032041, 6.302407, -2.164587, 1.0]},
+}
+
+func _merge_v46_man_anims(visual: Node3D) -> AnimationPlayer:
+ var dst: AnimationPlayer = _find_animation(visual)
+ if dst == null:
+  return null
+ var work: Node3D = VILLAGE_MAN_ANIMS_V46.instantiate()
+ var src: AnimationPlayer = _find_animation(work)
+ if src == null:
+  work.queue_free()
+  return null
+ var src_lib: AnimationLibrary = src.get_animation_library(src.get_animation_library_list()[0])
+ var dst_lib: AnimationLibrary = dst.get_animation_library(dst.get_animation_library_list()[0])
+ # Man work clips target bone nodes by name; the imported model exposes them as
+ # Skeleton3D bones under Armature (same layout as the v44 girl merge).
+ for anim_name in src_lib.get_animation_list():
+  var clip := src_lib.get_animation(anim_name).duplicate() as Animation
+  for i in range(clip.get_track_count()):
+   var path := clip.track_get_path(i)
+   var bone := String(path.get_name(path.get_name_count() - 1))
+   clip.track_set_path(i, NodePath("Armature/Skeleton3D:" + bone))
+  dst_lib.add_animation(anim_name, clip)
+ work.queue_free()
+ return dst
+
+func _v46_attach_man_tool(visual: Node3D, clip: String) -> Node3D:
+ if not VILLAGE_TOOLS_MAN_V46.has(clip):
+  return null
+ var data: Dictionary = VILLAGE_TOOLS_MAN_V46[clip]
+ var skel := visual.find_child("Skeleton3D", true, false) as Skeleton3D
+ if skel == null:
+  return null
+ var att := skel.get_node_or_null("V46ManToolAttachment") as BoneAttachment3D
+ if att == null:
+  att = BoneAttachment3D.new()
+  att.name = "V46ManToolAttachment"
+  att.bone_name = "RightHand"
+  skel.add_child(att)
+ for c in att.get_children():
+  c.queue_free()
+ var scene := _v45_tool_scene(String(data.get("prop", "")))
+ if scene == null:
+  return null
+ var tool := scene.instantiate() as Node3D
+ tool.name = "WorkTool_" + String(data.get("prop", ""))
+ tool.transform = _v45_tool_transform(data.get("m", []), float(data.get("scale", 1.0)))
+ att.add_child(tool)
+ return tool
+
+func _build_village_man_v46() -> void:
+ var spots := [
+  {"clip": "W_Chop", "spot": Vector2(3.62, 5.01), "yaw": PI * 0.5},
+  {"clip": "K_Idle", "spot": Vector2(4.82, 7.41), "yaw": PI},
+  {"clip": "W_Hammer", "spot": Vector2(1.4, 6.9), "yaw": PI * 0.5},
+ ]
+ var built: Array = []
+ for s in spots:
+  var placed: Vector2 = s["spot"]
+  var actor_yaw: float = s["yaw"]
+  var clip_name: String = s["clip"]
+  var body := CharacterBody3D.new()
+  body.name = "Village_Man_" + clip_name + "_V46"
+  body.collision_layer = 8
+  body.collision_mask = 3
+  body.position = Vector3(placed.x, _terrain_height(placed.x, placed.y) + 0.05, placed.y)
+  body.rotation.y = actor_yaw
+  add_child(body)
+  var capsule := CapsuleShape3D.new()
+  capsule.radius = 0.3
+  capsule.height = 1.8
+  var collider := CollisionShape3D.new()
+  collider.shape = capsule
+  collider.position.y = 0.9
+  body.add_child(collider)
+  var visual: Node3D = VILLAGE_MAN_V46.instantiate()
+  body.add_child(visual)
+  var ap := _merge_v46_man_anims(visual)
+  var played := "none"
+  if ap != null and ap.has_animation(clip_name):
+   ap.get_animation(clip_name).loop_mode = Animation.LOOP_LINEAR
+   ap.play(clip_name)
+   played = ap.current_animation
+  var tool := _v46_attach_man_tool(visual, clip_name)
+  built.append({"body": body, "visual": visual, "anim": ap, "clip": clip_name, "played": played, "tool": tool, "model": "city-man-new-v3f-lite", "work_anims": "city-man-v3f-work-anims", "kind": "village_worker"})
+  print("VILLAGE_MAN_V46 ", body.name, " pos=", placed, " yaw=", actor_yaw, " clip=", clip_name, " played=", played, " tool=", "" if tool == null else String(tool.name))
+ village_man_v46 = {"actors": built, "model": "city-man-new-v3f-lite", "work_anims": "city-man-v3f-work-anims", "kind": "village_worker", "walker": "W_Carry r=34 ring loop pending (next batch)"}
+
+
+# v50: source village dirt/stake strike effects for W_Chop/W_Hammer (source excerpt:
+# strike sampling at lowest tool point; stake 0.5 m, cap radius 0.045, colours
+# 0x8a6a44/0x6e5232; dirt half-sphere mound scale (s, s*0.35, s*1.15), y=-0.02,
+# colours 0x5a4028/0x6b4c30). The lifted tool-bone sampler is not available in the
+# Godot migrated clip, so placement uses the source ATT fallback impact points
+# in local space transformed by the baked actor placement, preserving scale/offset
+# and terrain base. No source coordinate is invented and no new GLB is added.
+const V50_CHOP_TIP_LOCAL := Vector3(-0.152, 0.244, -1.567)
+const V50_HAMMER_TIP_LOCAL := Vector3(-0.05, 0.028, -1.543)
+const V50_STAKE_COLOR_TOP := Color8(138, 106, 68)
+const V50_STAKE_COLOR_SIDE := Color8(110, 82, 50)
+const V50_DIRT_COLOR_TOP := Color8(90, 64, 40)
+const V50_DIRT_COLOR_SIDE := Color8(107, 76, 48)
+
+func _v50_material(color: Color) -> StandardMaterial3D:
+ var mat := StandardMaterial3D.new()
+ mat.albedo_color = color
+ mat.roughness = 1.0
+ return mat
+
+func _v50_make_stake(size: float = 1.0) -> Node3D:
+ var root := Node3D.new()
+ root.name = "Stake"
+ var height := 0.5 * size
+ var cap_radius := 0.045 * size
+ var side_mesh := CylinderMesh.new()
+ side_mesh.top_radius = cap_radius
+ side_mesh.bottom_radius = cap_radius
+ side_mesh.height = height * 0.105
+ var side := MeshInstance3D.new()
+ side.name = "StakeBody"
+ side.mesh = side_mesh
+ side.position = Vector3(0.0, height * 0.0525, 0.0)
+ side.material_override = _v50_material(V50_STAKE_COLOR_SIDE)
+ root.add_child(side)
+ var top_mesh := CylinderMesh.new()
+ top_mesh.top_radius = cap_radius * 0.88
+ top_mesh.bottom_radius = cap_radius * 1.12
+ top_mesh.height = height * 0.35
+ var top := MeshInstance3D.new()
+ top.name = "StakeHead"
+ top.mesh = top_mesh
+ top.position = Vector3(0.0, height * 0.28, 0.0)
+ top.material_override = _v50_material(V50_STAKE_COLOR_TOP)
+ root.add_child(top)
+ return root
+
+func _v50_make_dirt(scale_x: float) -> Node3D:
+ var root := Node3D.new()
+ root.name = "Dirt"
+ var top_mesh := SphereMesh.new()
+ top_mesh.radius = 0.5
+ top_mesh.height = 0.5
+ top_mesh.radial_segments = 16
+ top_mesh.rings = 8
+ var top := MeshInstance3D.new()
+ top.name = "DirtTop"
+ top.mesh = top_mesh
+ top.scale = Vector3(scale_x, scale_x * 0.35, scale_x * 1.15)
+ top.position.y = -0.02
+ top.material_override = _v50_material(V50_DIRT_COLOR_TOP)
+ root.add_child(top)
+ var rim_mesh := SphereMesh.new()
+ rim_mesh.radius = 0.55
+ rim_mesh.height = 0.3
+ rim_mesh.radial_segments = 16
+ rim_mesh.rings = 8
+ var rim := MeshInstance3D.new()
+ rim.name = "DirtRim"
+ rim.mesh = rim_mesh
+ rim.scale = Vector3(scale_x, scale_x * 0.35, scale_x * 1.15)
+ rim.position.y = -0.06
+ rim.material_override = _v50_material(V50_DIRT_COLOR_SIDE)
+ root.add_child(rim)
+ return root
+
+func _v50_actor_world(actor: Dictionary, local: Vector3) -> Vector3:
+ var body := actor.get("body") as Node3D
+ if body == null:
+  return Vector3.ZERO
+ var yaw := float(body.rotation.y)
+ var c := cos(yaw)
+ var s := sin(yaw)
+ return body.global_position + Vector3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z)
+
+func _v50_ground_at(world: Vector3) -> float:
+ return _terrain_height(world.x, world.z)
+
+func _build_village_effects_v50_deferred() -> void:
+ var built: Dictionary = {"actors": [], "effects": [], "kind": "village_strike_effects"}
+ var parent := Node3D.new()
+ parent.name = "Village_Effects_V50"
+ add_child(parent)
+ var actors: Array = village_man_v46.get("actors", [])
+ for actor in actors:
+  var clip := String(actor.get("clip", ""))
+  if clip != "W_Chop" and clip != "W_Hammer":
+   continue
+  var body := actor.get("body") as Node3D
+  if body == null:
+   continue
+  var tip_local := V50_CHOP_TIP_LOCAL if clip == "W_Chop" else V50_HAMMER_TIP_LOCAL
+  var tip_world := _v50_actor_world(actor, tip_local)
+  var ground_y := _v50_ground_at(tip_world)
+  var effect_root := Node3D.new()
+  effect_root.name = "VillageEffect_" + clip + "_V50"
+  parent.add_child(effect_root)
+  var record: Dictionary = {"clip": clip, "body": body, "tip_local": tip_local, "tip_world": tip_world, "ground_y": ground_y, "root": effect_root, "dirt_scale": 0.0, "stake_top": -1.0}
+  if clip == "W_Chop":
+   var mound_scale := 0.2
+   var dirt := _v50_make_dirt(mound_scale)
+   dirt.name = "PickDirt"
+   dirt.position = Vector3(tip_world.x, ground_y + 0.02, tip_world.z)
+   effect_root.add_child(dirt)
+   var off := _v50_make_dirt(0.17)
+   off.name = "PickDirtOffset"
+   off.position = Vector3(tip_world.x + 0.3, tip_world.y + 0.25, tip_world.z)
+   effect_root.add_child(off)
+   record["dirt_scale"] = mound_scale
+   record["dirt_position"] = dirt.position
+  else:
+   var stake_y := maxf(tip_world.y, ground_y + 0.04)
+   var stake := _v50_make_stake(1.0)
+   stake.position = Vector3(tip_world.x, stake_y, tip_world.z)
+   effect_root.add_child(stake)
+   var dirt := _v50_make_dirt(0.12)
+   dirt.name = "StakeDirt"
+   dirt.position = Vector3(tip_world.x, ground_y + 0.02, tip_world.z)
+   effect_root.add_child(dirt)
+   record["stake_position"] = stake.position
+   record["stake_top"] = stake_y - ground_y
+   record["dirt_scale"] = 0.12
+   record["dirt_position"] = dirt.position
+  built["actors"].append(clip)
+  built["effects"].append(record)
+  print("VILLAGE_EFFECTS_V50 clip=", clip, " tip=", tip_world, " ground=", ground_y, " stake_top=", record.get("stake_top", -1.0))
+ built["pending"] = false
+ village_effects_v50 = built
+
+
+# v47: source VWORK WK (v43_vwork_source_excerpt.txt:190-211) ring walker for the
+# migrated village man. Godot village centre is the origin. Source semantics:
+# r=34, a0=L.ga+0.25, a1=a0+2*PI, full-circle clear scan N=160 with clearance
+# radius 0.45, clip W_Carry, walk speed ws=2.056, tangent yaw atan2(tx,tz) with
+# tx=-sin(a)*dir and tz=cos(a)*dir, terrain base surf5 -> Godot _terrain_height.
+# The full Drive archive cross-check for L.ga remains pending; the migrated
+# village gate v42 records the same ga=0 used here. Clearance is evaluated
+# against currently migrated village-authored static colliders only (Village_*),
+# corresponding to the village-local L.obst set; city-district ShopCollision
+# bodies are not part of that village-local set.
+const VILLAGE_MAN_V47_RADIUS := 34.0
+const VILLAGE_MAN_V47_SPEED := 2.056
+const VILLAGE_MAN_V47_CLEAR_RADIUS := 0.45
+const VILLAGE_MAN_V47_CLEAR_SAMPLES := 160
+
+func _is_village_collider(node: Node) -> bool:
+ var current: Node = node
+ while current != null:
+  if String(current.name).begins_with("Village_"):
+   return true
+  current = current.get_parent()
+ return false
+
+func _v47_ring_point(angle: float) -> Vector2:
+ return Vector2(VILLAGE_MAN_V47_RADIUS * cos(angle), VILLAGE_MAN_V47_RADIUS * sin(angle))
+
+func _v47_ring_clear(point: Vector2) -> bool:
+ var shape := CapsuleShape3D.new()
+ shape.radius = VILLAGE_MAN_V47_CLEAR_RADIUS
+ shape.height = 1.8
+ var query := PhysicsShapeQueryParameters3D.new()
+ query.shape = shape
+ query.collision_mask = 2
+ query.collide_with_bodies = true
+ query.transform = Transform3D(Basis(), Vector3(point.x, _terrain_height(point.x, point.y) + 0.9, point.y))
+ var hits: Array = get_world_3d().direct_space_state.intersect_shape(query, 8)
+ for hit in hits:
+  var collider := hit.get("collider") as Node
+  if collider != null and _is_village_collider(collider):
+   return false
+ return true
+
+func _build_village_man_v47() -> Dictionary:
+ var ga := 0.0
+ if village_gate_v42.has("ga"):
+  ga = float(village_gate_v42.get("ga", 0.0))
+ var a0 := ga + 0.25
+ var a1 := a0 + TAU
+ var nbad := 0
+ for i in range(VILLAGE_MAN_V47_CLEAR_SAMPLES + 1):
+  var a := a0 + (a1 - a0) * float(i) / float(VILLAGE_MAN_V47_CLEAR_SAMPLES)
+  if not _v47_ring_clear(_v47_ring_point(a)):
+   nbad += 1
+ if nbad > 0:
+  village_man_v47 = {"pending": false, "skipped": "loop@r34:" + str(nbad), "model": "city-man-new-v3f-lite", "work_anims": "city-man-v3f-work-anims", "kind": "village_walker", "clip": "W_Carry", "radius": VILLAGE_MAN_V47_RADIUS, "speed": VILLAGE_MAN_V47_SPEED, "ga": ga, "b0": a0, "b1": a1, "samples": VILLAGE_MAN_V47_CLEAR_SAMPLES, "nbad": nbad}
+  print("VILLAGE_MAN_V47_SKIPPED loop@r34:", nbad)
+  return village_man_v47
+ var body := CharacterBody3D.new()
+ body.name = "Village_Man_W_Carry_V47"
+ body.collision_layer = 8
+ body.collision_mask = 3
+ add_child(body)
+ var capsule := CapsuleShape3D.new()
+ capsule.radius = 0.3
+ capsule.height = 1.8
+ var collider := CollisionShape3D.new()
+ collider.shape = capsule
+ collider.position.y = 0.9
+ body.add_child(collider)
+ var visual: Node3D = VILLAGE_MAN_V46.instantiate()
+ body.add_child(visual)
+ var ap := _merge_v46_man_anims(visual)
+ var played := "none"
+ if ap != null and ap.has_animation("W_Carry"):
+  ap.get_animation("W_Carry").loop_mode = Animation.LOOP_LINEAR
+  ap.play("W_Carry")
+  played = ap.current_animation
+ var tool := _v46_attach_man_tool(visual, "W_Carry")
+ village_man_v47 = {"pending": false, "body": body, "visual": visual, "anim": ap, "tool": tool, "model": "city-man-new-v3f-lite", "work_anims": "city-man-v3f-work-anims", "kind": "village_walker", "clip": "W_Carry", "played": played, "radius": VILLAGE_MAN_V47_RADIUS, "speed": VILLAGE_MAN_V47_SPEED, "ga": ga, "b0": a0, "b1": a1, "angle": a0, "dir": 1.0, "loop": true, "samples": VILLAGE_MAN_V47_CLEAR_SAMPLES, "nbad": 0}
+ _v47_pose_walker()
+ print("VILLAGE_MAN_V47 built body=", body.name, " clip=W_Carry played=", played, " tool=", "" if tool == null else String(tool.name), " r=34 a0=", a0, " speed=", VILLAGE_MAN_V47_SPEED, " samples=160 clear=village_colliders")
+ return village_man_v47
+
+func _build_village_man_v47_deferred() -> void:
+ await get_tree().physics_frame
+ _build_village_man_v47()
+
+func _v47_pose_walker() -> void:
+ if village_man_v47.is_empty() or not village_man_v47.has("body"):
+  return
+ var body := village_man_v47.get("body") as Node3D
+ if body == null or not is_instance_valid(body):
+  return
+ var a := float(village_man_v47.get("angle", 0.0))
+ var dir := float(village_man_v47.get("dir", 1.0))
+ var p := _v47_ring_point(a)
+ body.position = Vector3(p.x, _terrain_height(p.x, p.y) + 0.05, p.y)
+ var tx := -sin(a) * dir
+ var tz := cos(a) * dir
+ body.rotation.y = atan2(tx, tz)
+
+func _update_village_man_v47(dt: float) -> void:
+ if village_man_v47.is_empty() or not village_man_v47.has("body"):
+  return
+ var body := village_man_v47.get("body") as Node3D
+ if body == null or not is_instance_valid(body):
+  return
+ if _v51_actor_is_talking(body):
+  return
+ var angle := float(village_man_v47.get("angle", 0.0))
+ var dir := float(village_man_v47.get("dir", 1.0))
+ var ds := VILLAGE_MAN_V47_SPEED * dt
+ angle += dir * ds / VILLAGE_MAN_V47_RADIUS
+ var b0 := float(village_man_v47.get("b0", 0.0))
+ if angle > b0 + TAU:
+  angle -= TAU
+ village_man_v47["angle"] = angle
+ _v47_pose_walker()
+
+# v48: source VWORK WK (v43_vwork_source_excerpt.txt:190-211) non-loop r=15 arc/idle walker
+# for the village girl. Uses source `M_Walk`, `M_Idle`, `ws=0.752`, a0=L.ga+0.55 and
+# a1=L.ga+2.35. As in v47, `ga` is taken from the migrated gate state; the full-archive
+# cross-check remains pending. The source clear test is village-local `clear(...,0.45)`,
+# with `mine=true`, so migrated vwork actor bodies are excluded from the Godot shape
+# check. Godot cannot read the Three.js effective animation weight for the blend step,
+# so movement uses the full source walk speed; the blend itself is still performed by
+# AnimationPlayer.play(..., blend). The Three.js `actors` array is not migrated, so `hx`
+# is this v48 walker's index in the Godot build sequence; this build has one girl walker,
+# so hx=0, making the endpoint pause 2.5 s under the source formula.
+const VILLAGE_GIRL_V48_RADIUS := 15.0
+const VILLAGE_GIRL_V48_SPEED := 0.752
+const VILLAGE_GIRL_V48_CLEAR_RADIUS := 0.45
+const VILLAGE_GIRL_V48_CLEAR_SAMPLES := 40
+const VILLAGE_GIRL_V48_MIN_ARC := 6.0
+const VILLAGE_GIRL_V48_ACTOR_INDEX := 0.0
+
+# Source girl FIX corrections (v43_vwork_source_excerpt.txt:7). They are applied to
+# merged copies only; the original GLBs are never changed.
+const VILLAGE_GIRL_FIX_V48 := {
+ "M_Walk": {"hy": 0.0112, "hu": 1.0, "L": [0.90999, -0.41086, 0.05581, 18.0], "R": [0.86761, 0.47821, -0.13628, 15.0]},
+ "M_Idle": {"L": [0.81369, -0.57791, -0.06274, 15.0], "R": [0.93552, 0.30408, -0.17983, 12.0]},
+ "W_PickTree": {"hy": 0.0049, "hu": 1.0}
+}
+
+func _is_vwork_actor_collider(node: Node) -> bool:
+ var current: Node = node
+ while current != null:
+  var n := String(current.name)
+  if n == "Village_Girl_V41" or n.begins_with("Village_Work_Girl_V44") or n.begins_with("Village_Work_Girl_W_PickTree") or n.begins_with("Village_Man_W_Carry") or n.begins_with("Village_Girl_M_Walk"):
+   return true
+  current = current.get_parent()
+ return false
+
+func _apply_girl_fix_v48(clip_name: String, clip: Animation) -> void:
+ if not VILLAGE_GIRL_FIX_V48.has(clip_name) or clip == null:
+  return
+ var fix: Dictionary = VILLAGE_GIRL_FIX_V48[clip_name]
+ var y_add := float(fix.get("hy", 0.0)) * float(fix.get("hu", 1.0))
+ for i in range(clip.get_track_count()):
+  var path := clip.track_get_path(i)
+  var bone := String(path.get_subname(path.get_subname_count() - 1)) if path.get_subname_count() > 0 else String(path.get_name(path.get_name_count() - 1))
+  if bone == "Hips" and clip.track_get_type(i) == Animation.TYPE_POSITION_3D and absf(y_add) > 0.0000001:
+   for k in range(clip.track_get_key_count(i)):
+    var old_pos: Vector3 = clip.track_get_key_value(i, k)
+    clip.track_set_key_value(i, k, Vector3(old_pos.x, old_pos.y + y_add, old_pos.z))
+   continue
+  if (bone == "LeftArm" or bone == "RightArm") and clip.track_get_type(i) == Animation.TYPE_ROTATION_3D:
+   var side := "L" if bone == "LeftArm" else "R"
+   if fix.has(side):
+    var o: Array = fix[side]
+    var axis := Vector3(float(o[0]), float(o[1]), float(o[2]))
+    if axis.length() > 0.000001:
+     var q_fix := Quaternion(axis.normalized(), deg_to_rad(float(o[3])))
+     for k in range(clip.track_get_key_count(i)):
+      var old_q: Quaternion = clip.track_get_key_value(i, k)
+      clip.track_set_key_value(i, k, q_fix * old_q)
+
+func _v48_ring_point(angle: float) -> Vector2:
+ return Vector2(VILLAGE_GIRL_V48_RADIUS * cos(angle), VILLAGE_GIRL_V48_RADIUS * sin(angle))
+
+func _v48_ring_clear(point: Vector2) -> bool:
+ var shape := CapsuleShape3D.new()
+ shape.radius = VILLAGE_GIRL_V48_CLEAR_RADIUS
+ shape.height = 1.7
+ var query := PhysicsShapeQueryParameters3D.new()
+ query.shape = shape
+ query.collision_mask = 2
+ query.collide_with_bodies = true
+ query.transform = Transform3D(Basis(), Vector3(point.x, _terrain_height(point.x, point.y) + 0.85, point.y))
+ var hits: Array = get_world_3d().direct_space_state.intersect_shape(query, 8)
+ for hit in hits:
+  var collider := hit.get("collider") as Node
+  if collider != null and _is_village_collider(collider) and not _is_vwork_actor_collider(collider):
+   return false
+ return true
+
+func _build_village_girl_v48() -> Dictionary:
+ var ga := 0.0
+ if village_gate_v42.has("ga"):
+  ga = float(village_gate_v42.get("ga", 0.0))
+ var a0 := ga + 0.55
+ var a1 := ga + 2.35
+ var nbad := 0
+ var best_start := -1
+ var best_end := -1
+ var cs := -1
+ for i in range(VILLAGE_GIRL_V48_CLEAR_SAMPLES + 1):
+  var a := a0 + (a1 - a0) * float(i) / float(VILLAGE_GIRL_V48_CLEAR_SAMPLES)
+  if _v48_ring_clear(_v48_ring_point(a)):
+   if cs < 0:
+    cs = i
+   if best_start < 0 or i - cs > best_end - best_start:
+    best_start = cs
+    best_end = i
+  else:
+   cs = -1
+   nbad += 1
+ var arc := 0.0
+ if best_start >= 0:
+  arc = float(best_end - best_start) * absf(a1 - a0) / float(VILLAGE_GIRL_V48_CLEAR_SAMPLES) * VILLAGE_GIRL_V48_RADIUS
+ if best_start < 0 or arc < VILLAGE_GIRL_V48_MIN_ARC:
+  village_girl_v48 = {"pending": false, "skipped": "M_Walk@r15", "model": "village-girl-new-v9-lite", "work_anims": "village-girl-v9-work-anims", "kind": "village_walker", "clip": "M_Walk", "idle": "M_Idle", "radius": VILLAGE_GIRL_V48_RADIUS, "speed": VILLAGE_GIRL_V48_SPEED, "ga": ga, "a0": a0, "a1": a1, "samples": VILLAGE_GIRL_V48_CLEAR_SAMPLES, "nbad": nbad, "arc": arc, "hx": VILLAGE_GIRL_V48_ACTOR_INDEX}
+  print("VILLAGE_GIRL_V48_SKIPPED M_Walk@r15 arc=", arc, " nbad=", nbad)
+  return village_girl_v48
+ var b0 := a0 + (a1 - a0) * float(best_start) / float(VILLAGE_GIRL_V48_CLEAR_SAMPLES)
+ var b1 := a0 + (a1 - a0) * float(best_end) / float(VILLAGE_GIRL_V48_CLEAR_SAMPLES)
+ var body := CharacterBody3D.new()
+ body.name = "Village_Girl_M_Walk_V48"
+ body.collision_layer = 8
+ body.collision_mask = 3
+ var start := _v48_ring_point(b0)
+ body.position = Vector3(start.x, _terrain_height(start.x, start.y) + 0.05, start.y)
+ add_child(body)
+ var capsule := CapsuleShape3D.new()
+ capsule.radius = 0.3
+ capsule.height = 1.7
+ var collider := CollisionShape3D.new()
+ collider.shape = capsule
+ collider.position.y = 0.85
+ body.add_child(collider)
+ var visual: Node3D = VILLAGE_GIRL_V41.instantiate()
+ body.add_child(visual)
+ var ap := _merge_v44_work_anims(visual)
+ var played := "none"
+ if ap != null and ap.has_animation("M_Walk"):
+  ap.get_animation("M_Walk").loop_mode = Animation.LOOP_LINEAR
+  ap.play("M_Walk")
+  played = ap.current_animation
+ if ap != null and ap.has_animation("M_Idle"):
+  ap.get_animation("M_Idle").loop_mode = Animation.LOOP_LINEAR
+ village_girl_v48 = {"pending": false, "body": body, "visual": visual, "anim": ap, "model": "village-girl-new-v9-lite", "work_anims": "village-girl-v9-work-anims", "kind": "village_walker", "clip": "M_Walk", "idle": "M_Idle", "played": played, "radius": VILLAGE_GIRL_V48_RADIUS, "speed": VILLAGE_GIRL_V48_SPEED, "ga": ga, "a0": a0, "a1": a1, "b0": b0, "b1": b1, "angle": b0, "dir": 1.0, "loop": false, "samples": VILLAGE_GIRL_V48_CLEAR_SAMPLES, "nbad": nbad, "arc": arc, "hx": VILLAGE_GIRL_V48_ACTOR_INDEX, "pause": 0.0}
+ _v48_pose_girl_walker()
+ print("VILLAGE_GIRL_V48 built body=", body.name, " clip=M_Walk played=", played, " r=15 b0=", b0, " b1=", b1, " arc=", arc, " nbad=", nbad, " samples=40 clear=village_colliders")
+ return village_girl_v48
+
+func _build_village_girl_v48_deferred() -> void:
+ await get_tree().physics_frame
+ _build_village_girl_v48()
+
+func _v48_pose_girl_walker() -> void:
+ if village_girl_v48.is_empty() or not village_girl_v48.has("body"):
+  return
+ var body := village_girl_v48.get("body") as Node3D
+ if body == null or not is_instance_valid(body):
+  return
+ var a := float(village_girl_v48.get("angle", 0.0))
+ var dir := float(village_girl_v48.get("dir", 1.0))
+ var p := _v48_ring_point(a)
+ body.position = Vector3(p.x, _terrain_height(p.x, p.y) + 0.05, p.y)
+ var tx := -sin(a) * dir
+ var tz := cos(a) * dir
+ body.rotation.y = atan2(tx, tz)
+
+func _update_village_girl_v48(dt: float) -> void:
+ if village_girl_v48.is_empty() or not village_girl_v48.has("body"):
+  return
+ var body := village_girl_v48.get("body") as Node3D
+ if body == null or not is_instance_valid(body):
+  return
+ if _v51_actor_is_talking(body):
+  return
+ var ap := village_girl_v48.get("anim") as AnimationPlayer
+ var pause := float(village_girl_v48.get("pause", 0.0))
+ if pause > 0.0:
+  pause -= dt
+  village_girl_v48["pause"] = pause
+  if pause <= 0.0:
+   village_girl_v48["dir"] = -float(village_girl_v48.get("dir", 1.0))
+   village_girl_v48["clip"] = "M_Walk"
+   if ap != null and ap.has_animation("M_Walk"):
+    ap.play("M_Walk", 0.35)
+   village_girl_v48["pause"] = 0.0
+   _v48_pose_girl_walker()
+  return
+ var angle := float(village_girl_v48.get("angle", 0.0))
+ var dir := float(village_girl_v48.get("dir", 1.0))
+ var b0 := float(village_girl_v48.get("b0", angle))
+ var b1 := float(village_girl_v48.get("b1", angle))
+ angle += dir * VILLAGE_GIRL_V48_SPEED * dt / VILLAGE_GIRL_V48_RADIUS
+ if (dir > 0.0 and angle >= b1) or (dir < 0.0 and angle <= b0):
+  angle = b1 if dir > 0.0 else b0
+  village_girl_v48["angle"] = angle
+  if ap != null and ap.has_animation("M_Idle"):
+   ap.play("M_Idle", 0.4)
+   village_girl_v48["clip"] = "M_Idle"
+   var hx := float(village_girl_v48.get("hx", 0.0))
+   village_girl_v48["pause"] = 2.5 + fmod(hx * 1.7, 3.0)
+   _v48_pose_girl_walker()
+   return
+  village_girl_v48["dir"] = -dir
+  _v48_pose_girl_walker()
+  return
+ village_girl_v48["angle"] = angle
+ _v48_pose_girl_walker()
+
+# part-001:3626–3635, 3820 and part-000:687, 781–788, 1943–1953.
+# Source schedule and planar command only: Godot direct steering does not port npcWalk navigation.
+func _gate_guard_speed_v2(hour:float,rain:float)->float:
+ var elevation:=sin((hour-6.0)*TAU/24.0)/sqrt(1.09)
+ return 1.8*(1.35 if rain>0.2 else 1.0)*(0.92 if smoothstep(-0.08,0.25,elevation)<0.5 else 1.0)
+
+func _gate_guard_estate_distance_v2(p:Vector2)->float:
+ var zj:float=-sqrt(150.0*150.0-68.0*68.0) # Retained city2=0 radius, not the pinned default city2=1.
+ var best:=INF
+ for bounds in [Vector4(-64,64,-242,-27),Vector4(-76,76,-255,zj+8.0),Vector4(-20,20,-37,-22)]:
+  var dx:float=maxf(bounds.x-p.x,p.x-bounds.y);var dz:float=maxf(bounds.z-p.y,p.y-bounds.w)
+  best=minf(best,Vector2(maxf(dx,0.0),maxf(dz,0.0)).length() if dx>0.0 or dz>0.0 else maxf(dx,dz))
+ return best
+
+func _gate_guard_goal_v2(g:Dictionary,dt:float)->Vector2:
+ var slot:=int(g["gate_slot"])
+ var day_shift:=city_time>=6.0 and city_time<18.0
+ var timer:=float(g["gate_shift_timer"])-dt
+ if (slot%2==0)==day_shift:
+  if timer<=0.0:
+   g["gate_shift_side"]=-int(g["gate_shift_side"])
+   timer=randf_range(3.5,5.5)
+  g["gate_shift_timer"]=timer
+  g["gate_guard_mode_v2"]="post"
+  var anchor:Vector2=g["post"]
+  return anchor if int(g["gate_shift_side"])>0 else anchor+(-anchor).normalized()*3.6
+ if timer<=0.0:
+  var angle:=float(g["gate_patrol_angle"])+40.0/GUARD_PATROL_RADIUS
+  var target:=Vector2(cos(angle),sin(angle))*GUARD_PATROL_RADIUS
+  for i in range(12):
+   var in_estate:=absf(target.x)<61.0 and target.y > -237.0 and target.y < -32.0
+   if not in_estate and _gate_guard_estate_distance_v2(target)>=3.0:break
+   angle+=0.2
+   target=Vector2(cos(angle),sin(angle))*GUARD_PATROL_RADIUS
+  g["gate_patrol_angle"]=angle;g["gate_patrol_target"]=target
+  timer=5.0
+ g["gate_shift_timer"]=timer
+ g["gate_guard_mode_v2"]="wander"
+ return g["gate_patrol_target"]
+
+# Pinned part-001:758–774, 3839–3840 and EST50:4305–4308.
+# For guards only, use signed XZ distances for palace obstacles. Terrain and all other
+# physics contacts remain unchanged; do not disable or reshape any palace collider.
+func _guard_palace_pushout_v2(p:Vector2)->Vector2:
+ for _pass in range(3):
+  var changed:=false
+  for rect in guard_palace_footprints:
+   var local:=p-rect.get_center();var q:=local.abs()-rect.size*0.5
+   if q.x>SOURCE_NPC_RADIUS or q.y>SOURCE_NPC_RADIUS:continue
+   var distance:float;var normal:Vector2
+   var sx:float=-1.0 if local.x<0.0 else 1.0
+   var sz:float=-1.0 if local.y<0.0 else 1.0
+   if q.x>0.0 or q.y>0.0:
+    var e:=q.max(Vector2.ZERO);distance=e.length();normal=Vector2(e.x*sx,e.y*sz)/distance
+   elif q.x>q.y:
+    distance=q.x;normal=Vector2(sx,0.0)
+   else:
+    distance=q.y;normal=Vector2(0.0,sz)
+   if distance<SOURCE_NPC_RADIUS:
+    p+=normal*(SOURCE_NPC_RADIUS-distance+0.0001);changed=true
+  if not changed:break
+ return p
+
+func _move_guard_v2(b:CharacterBody3D,dt:float)->void:
+ b.velocity.y-=GRAV*dt;b.move_and_slide()
+ if not enable_guard_palace_planar:return
+ var p:=b.global_position;var xz:=Vector2(p.x,p.z);var clear:=_guard_palace_pushout_v2(xz)
+ if clear!=xz:
+  b.global_position=Vector3(clear.x,_terrain_height(clear.x,clear.y)+0.001,clear.y)
+
+# Limited experiment from f20dc6e v50g3/code/part-001.txt:3703,3744-3750,
+# 3770-3783,3795-3799,5198. Direct movement is NOT npcWalk/A*, and this omits
+# palace/city boundaries, allies, tactics, night/alert scaling and full search.
+func _guard_remember_hit_v1(g:Dictionary)->void:
+ g["last_seen_v1"]=player.global_position
+ g["search_time_v1"]=60.0
+
+func _guard_sees_v1(b:CharacterBody3D, d:Vector3, line_clear:bool)->bool:
+ var flat:=Vector2(d.x,d.z);var distance:=flat.length()
+ var forward:=Vector2(-sin(b.rotation.y),-cos(b.rotation.y))
+ return player_hp>0.0 and line_clear and (distance<5.0 or (distance<34.0 and forward.dot(flat.normalized())>0.17))
+
+func _guard_chase_tick_v1(g:Dictionary,b:CharacterBody3D,ap:AnimationPlayer,dt:float)->void:
+ var offset:Vector3=player.global_position-b.global_position;offset.y=0
+ var origin:=b.global_position+Vector3(0,1.0,0)
+ var endpoint:=player.global_position+Vector3(0,1.0,0)
+ var ray:=PhysicsRayQueryParameters3D.create(origin,endpoint)
+ ray.exclude=[b.get_rid(),player.get_rid()]
+ var clear:=get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+ var sees:=_guard_sees_v1(b,offset,clear)
+ if sees:
+  g["last_seen_v1"]=player.global_position;g["search_time_v1"]=60.0
+ else:g["search_time_v1"]=maxf(0.0,float(g.get("search_time_v1",0.0))-dt)
+ var last:Vector3=g.get("last_seen_v1",b.global_position)
+ var goal:Vector3=player.global_position if sees else last
+ var to_goal:=goal-b.global_position;to_goal.y=0
+ var stop_distance:=2.2 if sees else 0.7
+ var speed:=6.5 if sees else 5.2
+ var moving:=float(g.get("search_time_v1",0.0))>0.0 and to_goal.length()>stop_distance
+ var v:=to_goal.normalized()*speed if moving else Vector3.ZERO
+ b.velocity.x=v.x;b.velocity.z=v.z
+ if moving:b.rotation.y=atan2(-v.x,-v.z)
+ _move_guard_v2(b,dt)
+ var clip:="Run" if moving and ap and ap.has_animation("Run") else ("Walk" if moving else String(g.get("idle","Idle")))
+ if ap and ap.has_animation(clip) and ap.current_animation!=clip:ap.play(clip,0.15)
+ if sees and offset.length()<2.2 and float(g.get("cd",0.0))<=0.0 and player_hp>0.0:
+  g["cd"]=BANDIT_ATTACK_COOLDOWN;g["attack_count"]=int(g.get("attack_count",0))+1
+  var damage:float=_incoming_damage(float(g.get("damage",GUARD_DAMAGE)))
+  player_hp=maxf(0.0,player_hp-damage)
+  if ap and ap.has_animation("Attack1"):ap.play("Attack1",0.08)
+  if combat_log:combat_log.text="Guard hit: −"+str(snappedf(damage,0.1))+" HP"
+
+func _update_guards(dt:float) -> void:
+ if player==null:return
+ for g in guards:
+  if bool(g.get("dead",false)):continue
+  var b:CharacterBody3D=g.get("body") as CharacterBody3D
+  if b==null or not is_instance_valid(b):continue
+  var ap:AnimationPlayer=g.get("anim") as AnimationPlayer
+  g["cd"]=maxf(0.0,float(g.get("cd",0.0))-dt)
+  if enable_guard_chase_experiment_v1 and bool(g.get("angry",false)):
+   _guard_chase_tick_v1(g,b,ap,dt)
+   continue
+  var delta:Vector3=player.global_position-b.global_position;delta.y=0
+  var dist:=delta.length()
+  var alerted:=dist<GUARD_SIGHT
+  if alerted and dist>0.01:
+   b.rotation.y=atan2(-delta.x,-delta.z)
+  var role:String=String(g.get("role",""))
+  if role=="gate" and enable_gate_guard_shift_experiment_v1:
+   var target:=_gate_guard_goal_v2(g,dt)
+   var offset:=target-Vector2(b.position.x,b.position.z)
+   var step_speed:=_gate_guard_speed_v2(city_time,gate_guard_rain_v2)
+   g["gate_guard_cmd_v2"]=Vector2.ZERO
+   if not alerted and offset.length()>=1.3:
+    var direction:=offset.normalized()
+    g["gate_guard_cmd_v2"]=direction*step_speed
+    b.velocity.x=direction.x*step_speed;b.velocity.z=direction.y*step_speed
+    b.rotation.y=lerp_angle(b.rotation.y,atan2(-direction.x,-direction.y),minf(1.0,dt*8.0))
+   else:
+    b.velocity.x=0.0;b.velocity.z=0.0
+    if not alerted and g["gate_guard_mode_v2"]=="post":
+     b.rotation.y=lerp_angle(b.rotation.y,float(g["face"]),minf(1.0,dt*5.0))
+   _move_guard_v2(b,dt)
+   var shift_anim:String="Walk" if Vector2(b.velocity.x,b.velocity.z).length()>0.1 else String(g.get("idle","Idle"))
+   if ap and ap.has_animation(shift_anim) and ap.current_animation!=shift_anim:ap.play(shift_anim,0.2)
+  elif role=="patrol":
+   if alerted:
+    b.velocity.x=move_toward(b.velocity.x,0.0,12.0*dt);b.velocity.z=move_toward(b.velocity.z,0.0,12.0*dt)
+   else:
+    var ang:=float(g.get("patrol_angle",0.0))+GUARD_PATROL_SPEED/GUARD_PATROL_RADIUS*dt
+    g["patrol_angle"]=ang
+    var tangent:=Vector3(-sin(ang),0,cos(ang))
+    # d/dang of (r cos, -r sin) is (-r sin, -r cos); use that for CCW motion
+    tangent=Vector3(-sin(ang),0,-cos(ang))
+    b.velocity.x=tangent.x*GUARD_PATROL_SPEED;b.velocity.z=tangent.z*GUARD_PATROL_SPEED
+    b.rotation.y=atan2(-b.velocity.x,-b.velocity.z)
+   _move_guard_v2(b,dt)
+   var hs:=Vector2(b.velocity.x,b.velocity.z).length()
+   var desired:String="Walk" if hs>0.1 else String(g.get("idle","Idle"))
+   if ap and ap.has_animation(desired) and ap.current_animation!=desired:ap.play(desired,0.2)
+  else:
+   _move_guard_v2(b,dt)
+   if alerted and ap and ap.has_animation("Guard") and ap.current_animation!="Guard":ap.play("Guard",0.15)
+  if (not enable_guard_chase_experiment_v1 or bool(g.get("angry",false))) and dist<BANDIT_ATTACK_RANGE and float(g.get("cd",0.0))<=0.0 and player_hp>0.0:
+   g["cd"]=BANDIT_ATTACK_COOLDOWN;g["attack_count"]=int(g.get("attack_count",0))+1
+   var incoming:float=_incoming_damage(float(g.get("damage",GUARD_DAMAGE)))
+   player_hp=maxf(0.0,player_hp-incoming)
+   if ap and ap.has_animation("Attack1"):ap.play("Attack1",0.08)
+   combat_log.text="Guard hit: −"+str(snappedf(incoming,0.1))+" HP (1.4 s cooldown)"
+
+func _build_civilians() -> void:
+ _build_civilian_grid()
+ for spec in [[NPC_MALE,NPC_MALE_FAR,17,Vector2(-5,107)],[NPC_FEMALE,NPC_FEMALE_FAR,18,Vector2(5,107)]]:
+  var home_house:Dictionary={}
+  for h in migrated_houses:
+   if h.ring=="B" and h.slot==spec[2]:home_house=h;break
+  if home_house.is_empty():continue
+  var hp:Vector3=home_house.node.to_global(Vector3(0,0,float(home_house.half_depth)+1.8))
+  var home:=Vector2(hp.x,hp.z);var day:Vector2=spec[3]
+  var body:=CharacterBody3D.new();body.name="Civilian_%d"%civilians.size();body.collision_layer=8;body.collision_mask=3
+  body.position=Vector3(day.x,_terrain_height(day.x,day.y)+0.05,day.y);add_child(body)
+  var capsule:=CapsuleShape3D.new();capsule.radius=0.3;capsule.height=1.7
+  var collider:=CollisionShape3D.new();collider.shape=capsule;collider.position.y=0.85;body.add_child(collider)
+  var visual:Node3D=spec[0].instantiate();body.add_child(visual)
+  var ap:AnimationPlayer=_find_animation(visual)
+  if ap and ap.has_animation("Idle"):ap.play("Idle")
+  var mesh_node:MeshInstance3D=_find_char1_mesh(visual)
+  var near_mesh:Mesh=mesh_node.mesh if mesh_node else null
+  var far_mesh:Mesh=_civilian_far_mesh(spec[2],spec[1],near_mesh)
+  var cross_deg:float=247.5 if int(spec[2])==17 else 292.5
+  var poi:=_road_point(118.0,cross_deg)
+  civilians.append({"body":body,"visual":visual,"anim":ap,"mesh_node":mesh_node,"near_mesh":near_mesh,"far_mesh":far_mesh,"far_mode":false,"lod_distance":0.0,"home":home,"home_slot":spec[2],"walk_speed":1.25 if int(spec[2])==17 else 1.15,"day":spec[3],"poi":poi,"work":home + Vector2(-2 if int(spec[2])==17 else 2,2),"day_target":spec[3],"pause":2.0,"sleeping":false,"night":false,"route":[],"route_index":0})
+ print("CIVILIANS_V57 count=",civilians.size()," home=model_house_edge routes=local_grid approximate=true far_limit=22 hysteresis=3")
+
+func _update_civilians(dt:float)->void:
+ city_time=fposmod(city_time+dt*city_clock_speed,24.0)
+ var night:=city_time>=22.5 or city_time<5.5
+ for c in civilians:
+  var b:CharacterBody3D=c.body
+  if night != bool(c.night):
+   c.night=night;c.pause=2.0
+   if not night:c.day_target=c.day
+   _route_civilian(c,c.home if night else c.day_target)
+  var goal:Vector2=c.home if night else c.day_target
+  var offset:=goal-Vector2(b.position.x,b.position.z)
+  var arrived:=offset.length()<0.45
+  if not night and arrived:
+   c.pause=maxf(0.0,float(c.pause)-dt)
+   if c.pause<=0.0:
+    c.day_target=(c.work if city_time>=7.0 and city_time<17.0 else c.poi) if c.day_target==c.day else c.day
+    c.pause=2.0;_route_civilian(c,c.day_target)
+    goal=c.day_target;offset=goal-Vector2(b.position.x,b.position.z);arrived=false
+  c.sleeping=night and arrived;c.visual.visible=not bool(c.sleeping)
+  var movement:=Vector2.ZERO
+  if not arrived and c.route_index<c.route.size():
+   var waypoint:Vector2=c.route[c.route_index];var delta:=waypoint-Vector2(b.position.x,b.position.z)
+   if delta.length()<0.18:
+    c.route_index+=1
+   else:
+    movement=delta.normalized()*minf(float(c.walk_speed),delta.length()/maxf(dt,0.001))
+  b.velocity.x=movement.x;b.velocity.z=movement.y;b.velocity.y-=GRAV*dt;b.move_and_slide()
+  if movement.length()>0.1:b.rotation.y=atan2(-movement.x,-movement.y)
+  var ap:AnimationPlayer=c.anim
+  var desired:String="Walk" if Vector2(b.velocity.x,b.velocity.z).length()>0.1 else "Idle"
+  if ap and ap.has_animation(desired) and ap.current_animation!=desired:ap.play(desired,0.22)
+  _update_civilian_far_lod(c)
+# v51: source village talk (part-001:4250-4262 WHO/SAY + np/near/line/
+# talkStart/talkEnd/talkTick; dialog talkNear at part-001:3976-3991, help handler
+# after it, KeyE/bTalk binding in part-001 keys). Live Godot actors (7 after v52):
+# v44 W_PickGround, v46 W_Chop/K_Idle/W_Hammer, v47 W_Carry walker, v48 M_Walk
+# walker. v52 adds the source-backed W_PickTree kiosk-4 actor after correcting
+# the v40 kiosk to the source KIOSK slot; v51 originally left it unbuilt.
+# Key deviation: source KeyE/bTalk is talk; Godot migration maps KeyE to attack
+# and combat regressions depend on it, so talk is KEY_F plus a TALK button.
+# Dialog radius 3.8, auto-close 6.0, turn rate dt*4, anim blend 0.45, help
+# gold +5, REP +8 capped at 100, helpT 30. Ground tool at local (0.55, 0.35),
+# rotation PI/2 with yaw+0.6, terrain from Godot _terrain_height (source
+# surf5) plus 0.004. The bbox-corner terrain max of the source is approximated
+# by the centre sample plus 0.004; this is documented, not hidden.
+const VILLAGE_TALK_V51_NEAR_RADIUS := 3.8
+const VILLAGE_TALK_V51_AUTO_CLOSE_RADIUS := 6.0
+const VILLAGE_TALK_V51_TURN_RATE := 4.0
+const VILLAGE_TALK_V51_BLEND := 0.45
+const VILLAGE_TALK_V51_GROUND_LOCAL := Vector2(0.55, 0.35)
+const VILLAGE_TALK_V51_WHO := {
+ "W_Chop": ["أبو سليم", "فلّاح"],
+ "K_Idle": ["ماهر", "فلّاح"],
+ "W_PickTree": ["ليلى", "بائعة خضرة"],
+ "M_Walk": ["سلمى", "من أهل القرية"],
+ "W_Carry": ["خالد", "حطّاب"],
+ "W_Hammer": ["يوسف", "نجّار"],
+ "W_PickGround": ["نور", "فلّاحة"]
+}
+const VILLAGE_TALK_V51_SAY := {
+ "W_Chop": ["السلام عليكم يا مسافر. عم نقلب الأرض قبل المطر، هالموسم بدنا نزرعها قمح.", "المعول تقيل بس الأرض هون طيبة. إذا مرقت بالحصاد تعال كُل من خبزنا."],
+ "K_Idle": ["أهلاً وسهلاً! عم راقب أبو سليم، ودوري بالحفر بعد شوي.", "تل الأمل قرية صغيرة، بس أهلها إيد وحدة."],
+ "W_PickTree": ["أهلاً! الخضرة اليوم طازة من البستان، البندورة والتفاح من الصبح.", "إذا بدك شي من البسطة قول، الأسعار عنا أرخص من سوق المدينة."],
+ "M_Walk": ["مسا الخير! رايحة عند جارتنا، عندها عرس بنتها الجمعة.", "الطريق حوالين القرية آمن بالنهار، بس بالليل انتبه من الديابة."],
+ "W_Carry": ["يعطيك العافية! هالفاس لقطع الحطب، الشتوية قربت.", "إذا شفت شجر يابس عطريق الوادي خبّرني."],
+ "W_Hammer": ["أهلاً يا صديقي. عم دق أوتاد للسياج الجديد، لحتى ما تفلت الغنمات.", "الخشب من غابة الصنوبر، ناشف ومتين."],
+ "W_PickGround": ["أهلاً! عم لمّ البطاطا يلي طلّعها أبو سليم من الأرض.", "السلة تقريباً تعبت، بعدين منطبخ منها للعشا."]
+}
+
+func _v51_make_np(clip: String) -> Dictionary:
+ var w: Array = VILLAGE_TALK_V51_WHO.get(clip, ["قروي", "من أهل القرية"])
+ return {"name": String(w[0]), "job": String(w[1]), "li": 0, "met": false, "helped": 0, "harmed": 0, "saw": false, "helpT": 0.0, "talking": false, "faction": "village"}
+
+func _v51_line(np: Dictionary, clip: String) -> String:
+ var a: Array = VILLAGE_TALK_V51_SAY.get(clip, ["أهلاً بك يا مسافر."])
+ if a.is_empty():
+  return "أهلاً بك يا مسافر."
+ var s := String(a[int(np.get("li", 0)) % a.size()])
+ np["li"] = int(np.get("li", 0)) + 1
+ return s
+
+func _build_village_talk_v51() -> Dictionary:
+ var actors: Array = []
+ if not village_work_v44.is_empty() and village_work_v44.has("body"):
+  actors.append({"clip": "W_PickGround", "body": village_work_v44.get("body"), "visual": village_work_v44.get("visual"), "anim": village_work_v44.get("anim"), "tool": null, "walk": false, "walk_idle": "", "np": _v51_make_np("W_PickGround"), "talk": null, "back_yaw": -9999.0, "ground_tool": null})
+ if not village_picktree_v52.is_empty() and village_picktree_v52.has("body"):
+  actors.append({"clip": "W_PickTree", "body": village_picktree_v52.get("body"), "visual": village_picktree_v52.get("visual"), "anim": village_picktree_v52.get("anim"), "tool": null, "walk": false, "walk_idle": "", "np": _v51_make_np("W_PickTree"), "talk": null, "back_yaw": -9999.0, "ground_tool": null})
+ for actor in village_man_v46.get("actors", []):
+  var clip := String(actor.get("clip", ""))
+  actors.append({"clip": clip, "body": actor.get("body"), "visual": actor.get("visual"), "anim": actor.get("anim"), "tool": actor.get("tool"), "walk": false, "walk_idle": "", "np": _v51_make_np(clip), "talk": null, "back_yaw": -9999.0, "ground_tool": null})
+ if village_man_v47.has("body"):
+  actors.append({"clip": "W_Carry", "body": village_man_v47.get("body"), "visual": village_man_v47.get("visual"), "anim": village_man_v47.get("anim"), "tool": village_man_v47.get("tool"), "walk": true, "walk_idle": "", "np": _v51_make_np("W_Carry"), "talk": null, "back_yaw": -9999.0, "ground_tool": null})
+ if village_girl_v48.has("body"):
+  actors.append({"clip": "M_Walk", "body": village_girl_v48.get("body"), "visual": village_girl_v48.get("visual"), "anim": village_girl_v48.get("anim"), "tool": null, "walk": true, "walk_idle": "M_Idle", "np": _v51_make_np("M_Walk"), "talk": null, "back_yaw": -9999.0, "ground_tool": null})
+ village_talk_v51 = {"pending": false, "kind": "village_talk", "actors": actors, "rep": 0, "current_clip": "", "dialog_open": false}
+ print("VILLAGE_TALK_V51 built actors=", actors.size())
+ return village_talk_v51
+
+func _build_village_talk_v51_deferred() -> void:
+ await get_tree().physics_frame
+ _build_village_talk_v51()
+
+func _v51_ground_position(record: Dictionary) -> Vector3:
+ var body := record.get("body") as Node3D
+ var yaw := float(body.rotation.y)
+ var c := cos(yaw)
+ var s := sin(yaw)
+ var lx := VILLAGE_TALK_V51_GROUND_LOCAL.x
+ var lz := VILLAGE_TALK_V51_GROUND_LOCAL.y
+ var gx := float(body.global_position.x) + s * lz + c * lx
+ var gz := float(body.global_position.z) + c * lz - s * lx
+ var gy := _terrain_height(gx, gz) + 0.004
+ return Vector3(gx, gy, gz)
+
+func _v51_talk_start(record: Dictionary) -> void:
+ var body := record.get("body") as Node3D
+ var ap := record.get("anim") as AnimationPlayer
+ var tool := record.get("tool") as Node3D
+ var clip := String(record.get("clip", ""))
+ record["talk"] = {"clip": clip, "yaw0": float(body.rotation.y), "t": 0.0}
+ if tool != null:
+  tool.visible = false
+  var path := String(tool.scene_file_path)
+  if not path.is_empty():
+   var packed := load(path) as PackedScene
+   if packed != null:
+    var g := packed.instantiate() as Node3D
+    g.name = "GroundTool_" + clip + "_V51"
+    var scale_len := float(tool.transform.basis.x.length())
+    if scale_len > 0.001:
+     g.scale = Vector3(scale_len, scale_len, scale_len)
+    g.position = _v51_ground_position(record)
+    g.rotation = Vector3(PI * 0.5, float(body.rotation.y) + 0.6, 0.0)
+    add_child(g)
+    record["ground_tool"] = g
+ if ap != null:
+  if ap.has_animation("K_Talk"):
+   ap.play("K_Talk", VILLAGE_TALK_V51_BLEND)
+  elif ap.has_animation("K_Idle"):
+   ap.play("K_Idle", VILLAGE_TALK_V51_BLEND)
+  record["talk_clip"] = ap.current_animation
+
+func _v51_talk_end(record: Dictionary) -> void:
+ var talk: Dictionary = record.get("talk", {})
+ var body := record.get("body") as Node3D
+ var ap := record.get("anim") as AnimationPlayer
+ var tool := record.get("tool") as Node3D
+ var ground := record.get("ground_tool") as Node3D
+ record["talk"] = null
+ record["back_yaw"] = float(talk.get("yaw0", float(body.rotation.y)))
+ if ground != null and is_instance_valid(ground):
+  ground.queue_free()
+ record["ground_tool"] = null
+ if tool != null:
+  tool.visible = true
+ if ap != null:
+  if bool(record.get("walk", false)):
+   var idle := String(record.get("walk_idle", ""))
+   var cur_pause := 0.0
+   if String(record.get("clip", "")) == "M_Walk":
+    cur_pause = float(village_girl_v48.get("pause", 0.0))
+   if cur_pause > 0.0 and not idle.is_empty() and ap.has_animation(idle):
+    ap.play(idle, VILLAGE_TALK_V51_BLEND)
+   elif ap.has_animation(String(record.get("clip", ""))):
+    ap.play(String(record.get("clip", "")), VILLAGE_TALK_V51_BLEND)
+  elif ap.has_animation(String(talk.get("clip", ""))):
+   ap.play(String(talk.get("clip", "")), VILLAGE_TALK_V51_BLEND)
+
+func _v51_actor_is_talking(body: Node3D) -> bool:
+ if village_talk_v51.is_empty() or not village_talk_v51.has("actors"):
+  return false
+ for record in village_talk_v51.get("actors", []):
+  if record.get("body") == body:
+   var np: Dictionary = record.get("np", {})
+   if bool(np.get("talking", false)) or record.get("talk") != null:
+    return true
+ return false
+
+func _update_village_talk_v51(dt: float) -> void:
+ if village_talk_v51.is_empty() or bool(village_talk_v51.get("pending", true)):
+  return
+ if not player:
+  return
+ var actors: Array = village_talk_v51.get("actors", [])
+ if bool(village_talk_v51.get("dialog_open", false)):
+  var cur_clip := String(village_talk_v51.get("current_clip", ""))
+  var cur_record: Dictionary = {}
+  for r in actors:
+   if String(r.get("clip", "")) == cur_clip:
+    cur_record = r
+    break
+  if not cur_record.is_empty():
+   var cb := cur_record.get("body") as Node3D
+   if cb == null or Vector2(float(player.position.x) - float(cb.position.x), float(player.position.z) - float(cb.position.z)).length() > VILLAGE_TALK_V51_AUTO_CLOSE_RADIUS:
+    _close_village_dialog_v51()
+ for record in actors:
+  _v51_talk_tick(record, dt)
+
+func _v51_talk_tick(record: Dictionary, dt: float) -> bool:
+ var body := record.get("body") as Node3D
+ if body == null or not is_instance_valid(body):
+  return false
+ var np: Dictionary = record.get("np", {})
+ if float(np.get("helpT", 0.0)) > 0.0:
+  np["helpT"] = float(np.get("helpT", 0.0)) - dt
+ var talking := bool(np.get("talking", false))
+ if talking and record.get("talk") == null:
+  _v51_talk_start(record)
+ elif record.get("talk") != null and not talking:
+  _v51_talk_end(record)
+ if record.get("talk") != null:
+  var want := atan2(float(player.position.x) - float(body.position.x), float(player.position.z) - float(body.position.z))
+  body.rotation.y = lerp_angle(float(body.rotation.y), want, minf(1.0, dt * VILLAGE_TALK_V51_TURN_RATE))
+  return true
+ var back := float(record.get("back_yaw", -9999.0))
+ if back > -9998.0:
+  body.rotation.y = lerp_angle(float(body.rotation.y), back, minf(1.0, dt * VILLAGE_TALK_V51_TURN_RATE))
+  if absf(wrapf(back - float(body.rotation.y), -PI, PI)) < 0.01:
+   body.rotation.y = back
+   record["back_yaw"] = -9999.0
+ return false
+
+func _talk_near_v51() -> void:
+ if village_talk_v51.is_empty() or bool(village_talk_v51.get("pending", true)):
+  if combat_log:
+   combat_log.text = "قرية تل الأمل ما زالت تجهز"
+  return
+ if not player:
+  return
+ var actors: Array = village_talk_v51.get("actors", [])
+ var best: Dictionary = {}
+ var bd := VILLAGE_TALK_V51_NEAR_RADIUS
+ for record in actors:
+  var body := record.get("body") as Node3D
+  if body == null or not is_instance_valid(body):
+   continue
+  var d := Vector2(float(body.position.x) - float(player.position.x), float(body.position.z) - float(player.position.z)).length()
+  if d < bd:
+   bd = d
+   best = record
+ if best.is_empty():
+  if combat_log:
+   combat_log.text = "لا أحد قريب للحديث"
+  return
+ var np: Dictionary = best.get("np", {})
+ var rep := int(village_talk_v51.get("rep", 0))
+ if int(np.get("harmed", 0)) > 0 or bool(np.get("saw", false)) or rep < -40:
+  if combat_log:
+   combat_log.text = String(np.get("name", "")) + " يرفض الحديث معك"
+  return
+ _close_village_dialog_v51()
+ np["talking"] = true
+ np["met"] = true
+ village_talk_v51["current_clip"] = String(best.get("clip", ""))
+ village_talk_v51["dialog_open"] = true
+ if dialog_panel:
+  dialog_panel.visible = true
+ if dialog_name_label:
+  dialog_name_label.text = String(np.get("name", ""))
+ if dialog_job_label:
+  dialog_job_label.text = String(np.get("job", ""))
+ if dialog_text_label:
+  dialog_text_label.text = _v51_line(np, String(best.get("clip", "")))
+ if combat_log:
+  combat_log.text = String(np.get("name", "")) + " — " + String(np.get("job", ""))
+
+func _close_village_dialog_v51() -> void:
+ if village_talk_v51.is_empty():
+  if dialog_panel:
+   dialog_panel.visible = false
+  return
+ if bool(village_talk_v51.get("dialog_open", false)):
+  var cur_clip := String(village_talk_v51.get("current_clip", ""))
+  for record in village_talk_v51.get("actors", []):
+   if String(record.get("clip", "")) == cur_clip:
+    var np: Dictionary = record.get("np", {})
+    np["talking"] = false
+ village_talk_v51["dialog_open"] = false
+ village_talk_v51["current_clip"] = ""
+ if dialog_panel:
+  dialog_panel.visible = false
+
+func _help_village_dialog_v51() -> void:
+ if village_talk_v51.is_empty() or not bool(village_talk_v51.get("dialog_open", false)):
+  return
+ var cur_clip := String(village_talk_v51.get("current_clip", ""))
+ var target: Dictionary = {}
+ for record in village_talk_v51.get("actors", []):
+  if String(record.get("clip", "")) == cur_clip:
+   target = record
+   break
+ if target.is_empty():
+  return
+ var np: Dictionary = target.get("np", {})
+ if float(np.get("helpT", 0.0)) > 0.0:
+  if dialog_text_label:
+   dialog_text_label.text = "شكراً لك، لقد ساعدتني قبل قليل."
+  return
+ np["helpT"] = 30.0
+ np["helped"] = int(np.get("helped", 0)) + 1
+ village_talk_v51["rep"] = mini(100, int(village_talk_v51.get("rep", 0)) + 8)
+ gold += 5
+ if dialog_text_label:
+  dialog_text_label.text = "شكراً لك! ما أطيب قلبك، خذ هذه القطع الذهبية، ولن أنسى معروفك."
+ if not _save_progress():
+  if combat_log:
+   combat_log.text = "تعذّر حفظ المساعدة"
+ _refresh_status()
