@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "source_reference": "mustafashqair/open-world-game @ tab/v50g3 (584c75e) — v40/steps.mp3 & v42/sfx/*.mp3 (SFX42)",
+  "license_note": "Original project SFX assets from open-world-game repo (v40/steps.mp3 synthesized footstep sprite + v42/sfx/*.mp3 clips). No third-party proprietary restrictions noted in CREDITS.txt; verify before commercial store release.",
+  "events": {
+    "footstep_grass": {
+      "description_ar": "خطوات اللاعب على العشب والتراب",
+      "volume_linear": 0.3,
+      "pitch_min": 0.92,
+      "pitch_max": 1.08,
+      "cooldown_ms": 35,
+      "pool_size": 6,
+      "spatial_max_distance_m": 24.0,
+      "clips": [
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/grass-1.mp3",
+          "source_repo_path": "v42/sfx/grass-1.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "73bbef42704da795914dd02d7e42947ce486155cc2502b469f079b61f92f5d4a"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/grass-2.mp3",
+          "source_repo_path": "v42/sfx/grass-2.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "7a8a1096fba3341f729e00e831724e7e778ac378ae4304ab80bea4e262d7e98c"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/grass-3.mp3",
+          "source_repo_path": "v42/sfx/grass-3.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "4b90b7b0874e71b6760aa67c046fc71dab1ae025bb8d4d72bbc1793a0f8d9bdf"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/grass-4.mp3",
+          "source_repo_path": "v42/sfx/grass-4.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "1f2e19539e9419534628e109418fb4e7f3e241bc8c2fd451f737e4a7f50f8972"
+        }
+      ]
+    },
+    "footstep_stone": {
+      "description_ar": "خطوات اللاعب على الحجر والطرق داخل المدينة",
+      "volume_linear": 0.35,
+      "pitch_min": 0.92,
+      "pitch_max": 1.08,
+      "cooldown_ms": 35,
+      "pool_size": 6,
+      "spatial_max_distance_m": 24.0,
+      "clips": [
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/stone-1.mp3",
+          "source_repo_path": "v42/sfx/stone-1.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "3f19295524a4bb7ae651caea83cf4b011d23337457856a15b8ba30a9679addf6"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/stone-2.mp3",
+          "source_repo_path": "v42/sfx/stone-2.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "711d5695e0a69999ebd199a1680b1e6d3c4406ef3d6796203427fad1248de1b0"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/stone-3.mp3",
+          "source_repo_path": "v42/sfx/stone-3.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "dfe0eff99646188d12134f2e773106cd719d62522ac21ec48b8622e736a7d701"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/stone-4.mp3",
+          "source_repo_path": "v42/sfx/stone-4.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "dc3c5d41c3af7ef4e710e069dd896721733583faed9d59bc200105da1fb35bcf"
+        }
+      ]
+    },
+    "footstep_sand": {
+      "description_ar": "خطوات اللاعب على الرمل (مقتطعة من v40/steps.mp3)",
+      "volume_linear": 0.32,
+      "pitch_min": 0.92,
+      "pitch_max": 1.08,
+      "cooldown_ms": 35,
+      "pool_size": 6,
+      "spatial_max_distance_m": 24.0,
+      "clips": [
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/sand-1.mp3",
+          "source_repo_path": "v40/steps.mp3 (2600ms..2880ms)",
+          "bytes": 2760,
+          "duration_sec": 0.313,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "44e0f376551c460d06a9afbf5f9a5047b3de0818c1f088f72b34935c254397f0"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/sand-2.mp3",
+          "source_repo_path": "v40/steps.mp3 (2950ms..3230ms)",
+          "bytes": 2760,
+          "duration_sec": 0.313,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "e2b0b31b3f42d15b00739e5ad380dc98020abc83c51df300e22b55935f520c64"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/sand-3.mp3",
+          "source_repo_path": "v40/steps.mp3 (3300ms..3580ms)",
+          "bytes": 2760,
+          "duration_sec": 0.313,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "dc41f19c9d977e0937847ab746e28822c55dd6efb203c48fd07b5531612aa68d"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/sand-4.mp3",
+          "source_repo_path": "v40/steps.mp3 (3650ms..3929ms)",
+          "bytes": 2760,
+          "duration_sec": 0.313,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "f98799734c3c4124626d5fbdb9b58c3aaf6ec06e6c4e38d89e95a30ceb9e9810"
+        }
+      ]
+    },
+    "sword_swing": {
+      "description_ar": "تلويح السيف عند الهجوم",
+      "volume_linear": 0.45,
+      "pitch_min": 0.92,
+      "pitch_max": 1.08,
+      "cooldown_ms": 35,
+      "pool_size": 4,
+      "spatial_max_distance_m": 24.0,
+      "clips": [
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/swing-1.mp3",
+          "source_repo_path": "v42/sfx/swing-1.mp3",
+          "bytes": 4433,
+          "duration_sec": 0.34,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "67527be0ad459333f1dfd0481ac6cc105e23a87c4a16bcd88f8202f9094be700"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/swing-2.mp3",
+          "source_repo_path": "v42/sfx/swing-2.mp3",
+          "bytes": 4433,
+          "duration_sec": 0.34,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "8c2205f0cbdd852db905ea4fc3f9be35a6fd068932f1267654cb78e52bbc46c5"
+        }
+      ]
+    },
+    "sword_hit": {
+      "description_ar": "إصابة ضربة السيف (عدو/ذئب/لص)",
+      "volume_linear": 0.8,
+      "pitch_min": 0.92,
+      "pitch_max": 1.08,
+      "cooldown_ms": 35,
+      "pool_size": 4,
+      "spatial_max_distance_m": 32.0,
+      "clips": [
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/hit-1.mp3",
+          "source_repo_path": "v42/sfx/hit-1.mp3",
+          "bytes": 9762,
+          "duration_sec": 0.784,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "8dd8500ae60c987935c8459f3f1c455822be53503f97aec60e4cf9543d261bd7"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/hit-2.mp3",
+          "source_repo_path": "v42/sfx/hit-2.mp3",
+          "bytes": 9762,
+          "duration_sec": 0.784,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "6e97d1318c7c52601271cba42554ddc1a0733caf720453388077f31968817054"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/hit-3.mp3",
+          "source_repo_path": "v42/sfx/hit-3.mp3",
+          "bytes": 9762,
+          "duration_sec": 0.784,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "dac953533900b77b4afac6527d359810288c2c3f65d493a646f89a0e0b008513"
+        }
+      ]
+    },
+    "horse_hoof": {
+      "description_ar": "وقع حوافر الحصان أثناء الركوب",
+      "volume_linear": 0.5,
+      "pitch_min": 0.92,
+      "pitch_max": 1.08,
+      "cooldown_ms": 35,
+      "pool_size": 6,
+      "spatial_max_distance_m": 32.0,
+      "clips": [
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/hoof-1.mp3",
+          "source_repo_path": "v42/sfx/hoof-1.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "8fba723fb000df33a3af168b7af463da4c97b212078b16c954c77b3a3835fb6d"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/hoof-2.mp3",
+          "source_repo_path": "v42/sfx/hoof-2.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "c901478fef83e151ae45e9569d14f2a23f97f6cf50a69ce553a4c71ea92f2aa0"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/hoof-3.mp3",
+          "source_repo_path": "v42/sfx/hoof-3.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "15bd0f315ae3e45f53eb7fdaa6b066056851b29e7450425576261cd1ccb3c487"
+        },
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/hoof-4.mp3",
+          "source_repo_path": "v42/sfx/hoof-4.mp3",
+          "bytes": 2866,
+          "duration_sec": 0.209,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "6f602259c6f4c5b8ce6b165432105c54a8e0be83fff4f5d351eb1314dab9f953"
+        }
+      ]
+    },
+    "horse_snort": {
+      "description_ar": "نخرة/صهيل خفيف للحصان بشكل دوري",
+      "volume_linear": 0.35,
+      "pitch_min": 0.94,
+      "pitch_max": 1.06,
+      "cooldown_ms": 2000,
+      "pool_size": 2,
+      "spatial_max_distance_m": 32.0,
+      "clips": [
+        {
+          "file": "res://godot_ui_audio_kit/audio/sfx/snort-1.mp3",
+          "source_repo_path": "v42/sfx/snort-1.mp3",
+          "bytes": 9135,
+          "duration_sec": 0.731,
+          "sample_rate": 44100,
+          "channels": 1,
+          "sha256": "42dac8516b38cc61349e88dab5fbf4a2a8747c5af0826cb3bbb9125db2d3630a"
+        }
+      ]
+    }
+  },
+  "legacy_sprite_archive": {
+    "source_repo_path": "v40/steps.mp3",
+    "bytes": 48946,
+    "duration_sec": 4.049,
+    "sha256": "a7210e2e8ce085054651450910973904e9655961e598912a9288ba9a47838851",
+    "sprites_ms": {
+      "stone": [
+        [
+          0,
+          260
+        ],
+        [
+          300,
+          260
+        ],
+        [
+          600,
+          260
+        ],
+        [
+          900,
+          260
+        ]
+      ],
+      "grass": [
+        [
+          1200,
+          300
+        ],
+        [
+          1550,
+          300
+        ],
+        [
+          1900,
+          300
+        ],
+        [
+          2250,
+          300
+        ]
+      ],
+      "sand": [
+        [
+          2600,
+          280
+        ],
+        [
+          2950,
+          280
+        ],
+        [
+          3300,
+          280
+        ],
+        [
+          3650,
+          280
+        ]
+      ]
+    }
+  }
+}
