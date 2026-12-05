@@ -22,6 +22,8 @@ func run():
  if script == null or not script.can_instantiate():
   push_error("main scene script unavailable; check import and parse errors above"); quit(1); return
  var detail_mode := "--world-detail" in OS.get_cmdline_user_args()
+ var tab_mode := "--tab-kit" in OS.get_cmdline_user_args()
+ game.enable_tab_kit=tab_mode
  if detail_mode:
   game.enable_source_chunk_stream_v84=true
   game.enable_source_world_detail_v84=true
@@ -70,24 +72,64 @@ func run():
    var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(query)
    expect(hit.get("collider") == collider, "physics ray hits exact city house collider")
  print("TEST_START player=",game.player.global_position," bandit=",game.bandit.global_position)
- var forward=find_button(game,"F")
- var attack=find_button(game,"ATTACK")
- var jump=find_button(game,"JUMP")
- if not forward or not attack or not jump:
-  push_error("missing required controls");quit(1);return
- forward.emit_signal("button_down")
- expect(game.held.forward, "move button down")
- forward.emit_signal("button_up")
- expect(not game.held.forward, "move button up")
- jump.emit_signal("button_down")
- expect(game.jump_requested, "jump button")
- game.jump_requested=false
- attack.emit_signal("button_down")
- expect(game.attack_requested, "attack button")
- game.attack_requested=false
- var t=InputEventScreenTouch.new();t.pressed=true;t.position=Vector2(400,300);game._input(t)
- var d=InputEventScreenDrag.new();d.position=Vector2(450,320);game._input(d)
- expect(not is_zero_approx(game.yaw), "synthetic touch drag moves camera")
+ if tab_mode:
+  var hud: GameHUD = game.tab_hud
+  expect(hud != null and not hud.demo_mode and hud.root_control.layout_direction==Control.LAYOUT_DIRECTION_RTL,"Tab HUD mounts in gameplay with RTL and no demo")
+  var stats: Dictionary = game.tab_audio.get_stats()
+  expect(stats.catalog_events==7 and stats.loaded_clips==22,"Tab audio loads 7 events and all 22 clips")
+  expect(hud.minimap.player_xz.is_equal_approx(Vector2(game.player.position.x,game.player.position.z)+Vector2(float(game.terrain_data.city[0]),float(game.terrain_data.city[1]))),"minimap uses translated source coordinates")
+  var move_touch := InputEventScreenTouch.new()
+  move_touch.index=1; move_touch.position=hud.joystick.size*0.5+Vector2(40,0); move_touch.pressed=true
+  hud.joystick._gui_input(move_touch)
+  expect(hud.get_move_vector().x>0.5,"Tab joystick sets positive x")
+  var move_drag := InputEventScreenDrag.new()
+  move_drag.index=1; move_drag.relative=Vector2(22,4)
+  game._unhandled_input(move_drag)
+  expect(is_zero_approx(game.yaw),"joystick finger does not move camera")
+  var camera_touch := InputEventScreenTouch.new()
+  camera_touch.index=2; camera_touch.pressed=true
+  game._unhandled_input(camera_touch)
+  var camera_drag := InputEventScreenDrag.new()
+  camera_drag.index=2; camera_drag.relative=Vector2(50,20)
+  game._unhandled_input(camera_drag)
+  expect(not is_zero_approx(game.yaw) and hud.get_move_vector().x>0.5,"second touch moves camera while joystick remains active")
+  move_touch.pressed=false;hud.joystick._gui_input(move_touch)
+  camera_touch.pressed=false;game._input(camera_touch)
+  expect(hud.get_move_vector()==Vector2.ZERO and game.tab_camera_finger==-1,"joystick and camera release independently")
+  hud.btn_jump.pressed.emit()
+  expect(game.jump_requested,"Tab jump maps to game")
+  game.jump_requested=false
+  hud.btn_attack.pressed.emit()
+  expect(game.attack_requested,"Tab attack maps to game")
+  game.attack_requested=false
+  var initial_zoom := hud.minimap.view_radius_meters
+  hud.btn_map.pressed.emit()
+  expect(hud.minimap.view_radius_meters!=initial_zoom,"Tab map button changes minimap zoom")
+  hud.btn_bag.pressed.emit()
+  expect(game.shop_panel.visible,"Tab bag opens existing inventory")
+  game.shop_panel.hide()
+  game.player_hp=73.0
+  game._tick_tab_kit(0.0)
+  expect(hud.hp_value_label.text=="73 / 100","Tab HUD reads real health")
+ else:
+  var forward=find_button(game,"F")
+  var attack=find_button(game,"ATTACK")
+  var jump=find_button(game,"JUMP")
+  if not forward or not attack or not jump:
+   push_error("missing required controls");quit(1);return
+  forward.emit_signal("button_down")
+  expect(game.held.forward, "move button down")
+  forward.emit_signal("button_up")
+  expect(not game.held.forward, "move button up")
+  jump.emit_signal("button_down")
+  expect(game.jump_requested, "jump button")
+  game.jump_requested=false
+  attack.emit_signal("button_down")
+  expect(game.attack_requested, "attack button")
+  game.attack_requested=false
+  var t=InputEventScreenTouch.new();t.pressed=true;t.position=Vector2(400,300);game._input(t)
+  var d=InputEventScreenDrag.new();d.position=Vector2(450,320);game._input(d)
+  expect(not is_zero_approx(game.yaw), "synthetic touch drag moves camera")
  game.bandit.global_position=game.player.global_position+Vector3(0,0,-1)
  game.bandit_attack_cd=0;game.player_hp=100
  game._update_combat(0.01)

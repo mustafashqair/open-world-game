@@ -1142,6 +1142,43 @@ func _update_civilian_far_lod(c:Dictionary) -> void:
   mesh_node.mesh=c.far_mesh as Mesh
   c.far_mode=true
 
+@export var enable_tab_kit := OS.has_feature("tab_kit")
+var tab_hud: GameHUD
+var tab_audio: OpenWorldAudioManager
+var tab_camera_finger := -1
+
+func _mount_tab_kit() -> void:
+ var packed := load("res://godot_ui_audio_kit/ui/game_hud.tscn") as PackedScene
+ tab_hud=packed.instantiate() as GameHUD
+ tab_hud.auto_demo_when_standalone=false
+ tab_hud.layer=0 # Keep existing shop/dialog panels above the HUD.
+ add_child(tab_hud)
+ tab_hud.stamina_bar.get_parent().hide() # This slice has no stamina state.
+ tab_hud.zone_time_label.hide() # Do not show the kit's demo date/time.
+ tab_hud.btn_interact.hide() # No generic interaction action is mapped.
+ tab_hud.btn_horse.hide() # No equivalent whistle action is mapped.
+ tab_hud.attack_pressed.connect(func(): attack_requested=true)
+ tab_hud.jump_pressed.connect(func(): jump_requested=true)
+ tab_hud.panel_requested.connect(func(panel: String):
+  match panel:
+   "bag": _open_bag()
+   "shop": _open_near_shop()
+   "talk": _talk_near_v51()
+   "map": tab_hud.minimap.cycle_zoom()
+ )
+ tab_audio=OpenWorldAudioManager.new()
+ add_child(tab_audio)
+ _tick_tab_kit(0.0)
+
+func _tick_tab_kit(dt: float) -> void:
+ tab_hud.set_hp(player_hp,PLAYER_MAX_HP)
+ tab_hud.set_gold(gold)
+ var source_pos := player.global_position + Vector3(float(terrain_data.city[0]),0,float(terrain_data.city[1]))
+ tab_hud.update_minimap(source_pos,yaw)
+ # The currently mapped slice uses the existing city footprint; no weather/biome integration.
+ var surface := "stone" if absf(player.position.x)<130.0 and absf(player.position.z)<130.0 else "grass"
+ tab_audio.tick_movement_audio(dt,player.global_position,false,not player.is_on_floor(),surface)
+
 func _build_ui() -> void:
  var layer:=CanvasLayer.new(); add_child(layer)
  status_label=Label.new(); status_label.text="GODOT CITY — partial migration\nHorses "+str(owned_mounts.size())+" | HP "+str(int(player_hp))+" | Bandit "+str(int(bandit_hp)); status_label.position=Vector2(20,16); status_label.add_theme_font_size_override("font_size",19); layer.add_child(status_label)
@@ -1171,6 +1208,10 @@ func _build_ui() -> void:
   else:
    button.button_down.connect(func(): held[key]=true)
    button.button_up.connect(func(): held[key]=false)
+ if enable_tab_kit:
+  for old_control in [status_label,combat_log,bag_button,shop_button,talk_button,controls]:
+   old_control.hide()
+  _mount_tab_kit()
 
 
 # Source v50g3 part-001 defines consumable health values; part-002 useItem
@@ -2168,6 +2209,7 @@ func _resolve_player_melee() -> bool:
   if bandit_hp<=0.0:
    bandit_dead=true;bandit.visible=false;combat_log.text="Bandit defeated — "+str(int(damage))+" damage per hit"
   else:combat_log.text="Hit for %d — Bandit HP: %d / 70"%[int(damage),int(bandit_hp)]
+  if tab_audio:tab_audio.play_sfx("sword_hit")
   print("MELEE_HIT bandit_hp=",bandit_hp)
   return true
  combat_log.text="Miss — too far away or outside the forward cone"
@@ -2187,7 +2229,8 @@ func _bandit_hurt_player(damage: float, _bandit: Dictionary) -> Dictionary:
 
 func _update_combat(dt:float)->void:
  if attack_requested:
-  if not _fire_ranged_attack():_begin_player_attack()
+  if not _fire_ranged_attack() and _begin_player_attack() and tab_audio:
+   tab_audio.play_sfx("sword_swing")
  attack_requested=false
  ranged_attack_cd=maxf(0.0,ranged_attack_cd-dt)
  _advance_ranged_projectiles(dt)
@@ -2226,9 +2269,11 @@ func _physics_process(dt: float) -> void:
  _tick_shopkeepers(dt)
  var v:=Vector2(float(held.right)-float(held.left),float(held.back)-float(held.forward))
  v += Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+ if tab_hud and not shop_panel.visible and not dialog_panel.visible:
+  v += tab_hud.get_move_vector()
  if v.length()>1: v=v.normalized()
  var dir:=Vector3(v.x,0,v.y).rotated(Vector3.UP,yaw)
- var speed:float=RUN if held.run or Input.is_key_pressed(KEY_SHIFT) else WALK
+ var speed:float=RUN if held.run or Input.is_key_pressed(KEY_SHIFT) or (tab_hud and tab_hud.is_sprinting()) else WALK
  var alpha:float=1.0-exp(-dt*10.0)
  player.velocity.x=lerpf(player.velocity.x,dir.x*speed,alpha); player.velocity.z=lerpf(player.velocity.z,dir.z*speed,alpha)
  if (jump_requested or Input.is_key_pressed(KEY_SPACE)) and player.is_on_floor(): player.velocity.y=8.5
@@ -2251,8 +2296,24 @@ func _physics_process(dt: float) -> void:
  if anim and anim.current_animation!=desired: anim.play(desired,0.18)
  if anim: anim.speed_scale=clampf(hs/(3.4 if desired=="Run" else 1.34),0.6 if desired=="Run" else 0.3,2.1 if desired=="Run" else 1.8) if desired in ["Run","Walk"] else 1.0
  _update_camera()
+ if tab_hud:_tick_tab_kit(dt)
+
+func _unhandled_input(event: InputEvent) -> void:
+ if not tab_hud:return
+ if event is InputEventScreenTouch:
+  if event.pressed and tab_camera_finger<0:
+   tab_camera_finger=event.index
+  elif not event.pressed and event.index==tab_camera_finger:
+   tab_camera_finger=-1
+ elif event is InputEventScreenDrag and event.index==tab_camera_finger:
+  yaw-=event.relative.x*0.006
+  pitch=clampf(pitch-event.relative.y*0.003,-0.65,0.4)
 
 func _input(event: InputEvent) -> void:
+ if tab_hud and (event is InputEventScreenTouch or event is InputEventScreenDrag or (OS.has_feature("mobile") and (event is InputEventMouseButton or event is InputEventMouseMotion))):
+  # Release even if GUI consumes the final touch event.
+  if event is InputEventScreenTouch and not event.pressed and event.index==tab_camera_finger:tab_camera_finger=-1
+  return
  if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F: _talk_near_v51()
  if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E: attack_requested=true
  elif event is InputEventScreenTouch: dragging=event.pressed; last_touch=event.position

@@ -1,0 +1,265 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://godot_ui_audio_kit/ui/game_hud.gd" id="1_hud_script"]
+[ext_resource type="Theme" path="res://godot_ui_audio_kit/ui/arabic_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://godot_ui_audio_kit/ui/minimap_hud.gd" id="3_minimap_script"]
+[ext_resource type="Script" path="res://godot_ui_audio_kit/ui/virtual_joystick.gd" id="4_joy_script"]
+[ext_resource type="FontFile" path="res://godot_ui_audio_kit/fonts/ArefRuqaa-Bold.ttf" id="5_title_font"]
+
+[node name="GameHUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud_script")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+layout_direction = 3
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="TopRightStatus" type="PanelContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -286.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = 132.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/TopRightStatus"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ZoneTimeLabel" type="Label" parent="RootControl/TopRightStatus/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("5_title_font")
+theme_override_font_sizes/font_size = 17
+text = "المدينة  ·  اليوم 1  ·  08:30"
+horizontal_alignment = 2
+autowrap_mode = 2
+
+[node name="HpRow" type="HBoxContainer" parent="RootControl/TopRightStatus/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HpTitle" type="Label" parent="RootControl/TopRightStatus/VBox/HpRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 0)
+text = "الصحة"
+
+[node name="HpBar" type="ProgressBar" parent="RootControl/TopRightStatus/VBox/HpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 18)
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="HpValueLabel" type="Label" parent="RootControl/TopRightStatus/VBox/HpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 0)
+theme_override_font_sizes/font_size = 13
+text = "100 / 100"
+horizontal_alignment = 1
+
+[node name="StaminaRow" type="HBoxContainer" parent="RootControl/TopRightStatus/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StaminaTitle" type="Label" parent="RootControl/TopRightStatus/VBox/StaminaRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 0)
+text = "الطاقة"
+
+[node name="StaminaBar" type="ProgressBar" parent="RootControl/TopRightStatus/VBox/StaminaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 16)
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="StaminaValueLabel" type="Label" parent="RootControl/TopRightStatus/VBox/StaminaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 0)
+theme_override_font_sizes/font_size = 13
+text = "100%"
+horizontal_alignment = 1
+
+[node name="GoldLabel" type="Label" parent="RootControl/TopRightStatus/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+text = "الذهب: 125"
+
+[node name="TopLeftMinimapBox" type="VBoxContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 166.0
+offset_bottom = 196.0
+theme_override_constants/separation = 6
+
+[node name="MinimapHUD" type="Control" parent="RootControl/TopLeftMinimapBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(146, 146)
+script = ExtResource("3_minimap_script")
+
+[node name="BtnMap" type="Button" parent="RootControl/TopLeftMinimapBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(146, 34)
+text = "خريطة"
+
+[node name="ToastPanel" type="PanelContainer" parent="RootControl"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -180.0
+offset_top = 18.0
+offset_right = 180.0
+offset_bottom = 62.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="ToastLabel" type="Label" parent="RootControl/ToastPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "إشعار"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="InteractHintPanel" type="PanelContainer" parent="RootControl"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -190.0
+offset_top = -120.0
+offset_right = 190.0
+offset_bottom = -74.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="InteractHintLabel" type="Label" parent="RootControl/InteractHintPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "اضغط للتفاعل"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="VirtualJoystick" type="Control" parent="RootControl"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -176.0
+offset_right = 176.0
+offset_bottom = -24.0
+grow_vertical = 0
+script = ExtResource("4_joy_script")
+
+[node name="BottomRightControls" type="VBoxContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -286.0
+offset_top = -222.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="UtilityRow" type="HBoxContainer" parent="RootControl/BottomRightControls"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="BtnHorse" type="Button" parent="RootControl/BottomRightControls/UtilityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 42)
+text = "حصان"
+
+[node name="BtnBag" type="Button" parent="RootControl/BottomRightControls/UtilityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 42)
+text = "حقيبة"
+
+[node name="BtnShop" type="Button" parent="RootControl/BottomRightControls/UtilityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 42)
+text = "متجر"
+
+[node name="BtnTalk" type="Button" parent="RootControl/BottomRightControls/UtilityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 42)
+text = "حديث"
+
+[node name="ActionGrid" type="GridContainer" parent="RootControl/BottomRightControls"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="BtnSprint" type="Button" parent="RootControl/BottomRightControls/ActionGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(124, 56)
+toggle_mode = true
+text = "ركض"
+
+[node name="BtnInteract" type="Button" parent="RootControl/BottomRightControls/ActionGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(124, 56)
+text = "تفاعل"
+
+[node name="BtnJump" type="Button" parent="RootControl/BottomRightControls/ActionGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(124, 68)
+text = "قفز"
+
+[node name="BtnAttack" type="Button" parent="RootControl/BottomRightControls/ActionGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(124, 68)
+theme_override_font_sizes/font_size = 18
+text = "هجوم"
