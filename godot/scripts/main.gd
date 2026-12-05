@@ -532,6 +532,10 @@ func _update_city_gates_v49(dt: float) -> void:
 # Opt-in integration point for the recovered source-world query and trunk-road field.
 # The current rendered terrain, collisions and placements remain unchanged.
 @export var enable_source_world_query_v71 := false
+@export var enable_source_chunk_stream_v84 := false
+const SourceChunkStreamV84 = preload("res://scripts/source_chunk_stream_v84.gd")
+var _source_chunk_stream_v84: Node3D
+var _source_origin_v84 := Vector2.ZERO
 const SourceWorldAdapterV71 = preload("res://scripts/source_world_adapter_v71.gd")
 var _source_world_adapter_v71 := SourceWorldAdapterV71.new()
 
@@ -678,6 +682,16 @@ func _build_village_gate_v42() -> void:
 var terrain_data: Dictionary
 var migrated_houses: Array = []
 func _terrain_height(x: float, z: float) -> float:
+ if _source_chunk_stream_v84 != null:
+  var dz:float=maxf(terrain_origin_z-z, z-(terrain_origin_z+2.0*float(terrain_data.rows.size()-1)))
+  var outside:float=maxf(absf(x)-170.0,dz)
+  if outside>0.0:
+   var sample:Dictionary=_source_world_adapter_v71.source_world_sample_v71(x+_source_origin_v84.x,z+_source_origin_v84.y,true)
+   if sample.get("ok",false):
+    return lerpf(_sampled_city_height(x,z),float(sample.base_height_m),smoothstep(0.0,32.0,outside))
+ return _sampled_city_height(x,z)
+
+func _sampled_city_height(x: float, z: float) -> float:
  var fx: float = clampf((x+170.0)/2.0,0.0,169.999)
  var fz: float = clampf((z-terrain_origin_z)/2.0,0.0,float(terrain_data.rows.size()-1)-0.001)
  var i:=int(floor(fx)); var j:=int(floor(fz)); var dx:=fx-i; var dz:=fz-j
@@ -690,6 +704,15 @@ func _build_terrain() -> void:
   var strip:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://north_terrain_strip.json"))
   assert(strip.city==terrain_data.city and is_equal_approx(strip.palace_level,terrain_data.palace_level))
   terrain_origin_z=float(strip.origin_z);terrain_data.rows=strip.rows+terrain_data.rows
+ if enable_source_chunk_stream_v84:
+  _source_origin_v84=Vector2(float(terrain_data.city[0]),float(terrain_data.city[1]))
+  if _source_world_adapter_v71.source_world_sample_v71(_source_origin_v84.x,_source_origin_v84.y,true).get("ok",false):
+   _source_chunk_stream_v84=SourceChunkStreamV84.new()
+   _source_chunk_stream_v84.name="SourceChunkStreamV84"
+   add_child(_source_chunk_stream_v84)
+   _source_chunk_stream_v84.begin(Vector3(0,0,110),_source_origin_v84,_terrain_height)
+   return
+  push_warning("Source terrain unavailable; retaining sampled city terrain.")
  var tool:=SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)
  for j in range(terrain_data.rows.size()-1):
   for i in range(170):
@@ -2189,6 +2212,7 @@ func _update_combat(dt:float)->void:
  if status_label:status_label.text="GODOT CITY — partial migration\nPlayer HP %d / 100 | Gold %d | Bandit HP %d / 70"%[int(player_hp),gold,int(bandit_hp)]
 
 func _physics_process(dt: float) -> void:
+ if _source_chunk_stream_v84 != null: _source_chunk_stream_v84.tick(dt,player.position)
  _tick_shopkeepers(dt)
  var v:=Vector2(float(held.right)-float(held.left),float(held.back)-float(held.forward))
  v += Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
