@@ -506,6 +506,7 @@ func _hide_city_gate_notice_v49() -> void:
  if gate_notice_label_v49:gate_notice_label_v49.visible=false
 
 func _show_city_gate_notice_v49(text:String) -> void:
+ _notify_tab_toast(text)
  if not gate_notice_label_v49:return
  gate_notice_label_v49.text=text
  gate_notice_label_v49.visible=true
@@ -591,7 +592,9 @@ func _build_world() -> void:
  env.background_mode=Environment.BG_COLOR;env.background_color=Color("#91a8b8")
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#e5e1d4");env.ambient_light_energy=0.70
  world_env.environment=env;add_child(world_env)
+ world_env_node=world_env
  var sun := DirectionalLight3D.new(); sun.rotation_degrees=Vector3(-54,-32,0); sun.light_energy=1.25; add_child(sun)
+ sun_light_node=sun
  _build_city_subset()
  _build_city_perimeter_v21()
  _build_source_mapped_landmarks()
@@ -1143,9 +1146,35 @@ func _update_civilian_far_lod(c:Dictionary) -> void:
   c.far_mode=true
 
 @export var enable_tab_kit := OS.has_feature("tab_kit")
+@export var enable_tab_day_cycle := false
+@export var enable_tab_sky_exr := false
+var world_env_node: WorldEnvironment
+var sun_light_node: DirectionalLight3D
 var tab_hud: GameHUD
 var tab_audio: OpenWorldAudioManager
+var tab_atmosphere: WorldAtmosphereTab
 var tab_camera_finger := -1
+var dialog_help_button: Button
+var dialog_close_button: Button
+var _tab_atmo_orig_clock_speed := 0.01
+var tab_day_number := 1
+var _tab_prev_city_time := 12.0
+
+func _notify_tab_toast(message: String) -> void:
+ if tab_hud != null and not message.is_empty():
+  tab_hud.show_toast(message)
+
+func _resolve_footstep_surface(source_pos: Vector3) -> String:
+ if absf(player.position.x) < 130.0 and absf(player.position.z) < 130.0:
+  return "stone"
+ if enable_source_world_query_v71:
+  var sample := source_world_sample_v71(source_pos.x, source_pos.z)
+  if bool(sample.get("ok", false)):
+   var reg: Dictionary = sample.get("region", {})
+   var weights: Array = reg.get("region_weights", [])
+   if weights.size() > 2 and float(weights[2]) >= 0.45:
+    return "sand"
+ return "grass"
 
 func _mount_tab_kit() -> void:
  var packed := load("res://godot_ui_audio_kit/ui/game_hud.tscn") as PackedScene
@@ -1154,9 +1183,9 @@ func _mount_tab_kit() -> void:
  tab_hud.layer=0 # Keep existing shop/dialog panels above the HUD.
  add_child(tab_hud)
  tab_hud.stamina_bar.get_parent().hide() # This slice has no stamina state.
- tab_hud.zone_time_label.hide() # Do not show the kit's demo date/time.
+ tab_hud.zone_time_label.hide() # Shown only when enable_tab_day_cycle supplies real clock/zone data.
  tab_hud.btn_interact.hide() # No generic interaction action is mapped.
- tab_hud.btn_horse.hide() # No equivalent whistle action is mapped.
+ tab_hud.btn_horse.hide() # No mounted whistle action is implemented in this slice yet.
  tab_hud.attack_pressed.connect(func(): attack_requested=true)
  tab_hud.jump_pressed.connect(func(): jump_requested=true)
  tab_hud.panel_requested.connect(func(panel: String):
@@ -1166,17 +1195,69 @@ func _mount_tab_kit() -> void:
    "talk": _talk_near_v51()
    "map": tab_hud.minimap.cycle_zoom()
  )
+ ArabicPanelsTab.configure_panels(shop_panel, dialog_panel, dialog_name_label, dialog_job_label, dialog_text_label, dialog_help_button, dialog_close_button)
  tab_audio=OpenWorldAudioManager.new()
  add_child(tab_audio)
  _tick_tab_kit(0.0)
+
+func _mount_tab_atmosphere() -> void:
+ if not enable_tab_day_cycle and not enable_tab_sky_exr:
+  return
+ _tab_atmo_orig_clock_speed = city_clock_speed
+ if enable_tab_day_cycle:
+  city_clock_speed = WorldAtmosphereTab.HOURS_PER_SEC
+ tab_atmosphere = WorldAtmosphereTab.new()
+ tab_atmosphere.name = "WorldAtmosphereTab"
+ add_child(tab_atmosphere)
+ tab_atmosphere.attach(world_env_node, sun_light_node, enable_tab_day_cycle, enable_tab_sky_exr)
+ if tab_hud != null and enable_tab_day_cycle:
+  tab_hud.zone_time_label.show()
+ _tick_tab_atmosphere(0.0)
+
+func set_tab_atmosphere_enabled(day_cycle_on: bool, sky_exr_on: bool) -> void:
+ enable_tab_day_cycle = day_cycle_on
+ enable_tab_sky_exr = sky_exr_on
+ if not enable_tab_day_cycle and not enable_tab_sky_exr:
+  if tab_atmosphere != null:
+   tab_atmosphere.restore_defaults()
+   tab_atmosphere.queue_free()
+   tab_atmosphere = null
+  city_clock_speed = _tab_atmo_orig_clock_speed
+  if tab_hud != null:
+   tab_hud.zone_time_label.hide()
+  return
+ if tab_atmosphere == null:
+  _mount_tab_atmosphere()
+ else:
+  city_clock_speed = WorldAtmosphereTab.HOURS_PER_SEC if enable_tab_day_cycle else _tab_atmo_orig_clock_speed
+  tab_atmosphere.attach(world_env_node, sun_light_node, enable_tab_day_cycle, enable_tab_sky_exr)
+  if tab_hud != null:
+   tab_hud.zone_time_label.visible = enable_tab_day_cycle
+  _tick_tab_atmosphere(0.0)
+
+func _tick_tab_atmosphere(_dt: float) -> Dictionary:
+ if tab_atmosphere == null or player == null or terrain_data.is_empty():
+  return {}
+ var source_pos := player.global_position + Vector3(float(terrain_data.city[0]), 0.0, float(terrain_data.city[1]))
+ var weights: Array = []
+ if enable_source_world_query_v71:
+  var sample := source_world_sample_v71(source_pos.x, source_pos.z)
+  if bool(sample.get("ok", false)):
+   weights = sample.get("region", {}).get("region_weights", [])
+ if enable_tab_day_cycle and city_time < _tab_prev_city_time - 12.0:
+  tab_day_number += 1
+ _tab_prev_city_time = city_time
+ var snap := tab_atmosphere.apply_hour(city_time, source_pos, weights)
+ if tab_hud != null and enable_tab_day_cycle:
+  tab_hud.set_zone_and_time(String(snap.get("zone_ar", "")), tab_day_number, String(snap.get("clock_text", "")))
+ return snap
 
 func _tick_tab_kit(dt: float) -> void:
  tab_hud.set_hp(player_hp,PLAYER_MAX_HP)
  tab_hud.set_gold(gold)
  var source_pos := player.global_position + Vector3(float(terrain_data.city[0]),0,float(terrain_data.city[1]))
  tab_hud.update_minimap(source_pos,yaw)
- # The currently mapped slice uses the existing city footprint; no weather/biome integration.
- var surface := "stone" if absf(player.position.x)<130.0 and absf(player.position.z)<130.0 else "grass"
+ var surface := _resolve_footstep_surface(source_pos)
  tab_audio.tick_movement_audio(dt,player.global_position,false,not player.is_on_floor(),surface)
 
 func _build_ui() -> void:
@@ -1194,8 +1275,8 @@ func _build_ui() -> void:
  dialog_job_label=Label.new();dialog_job_label.add_theme_font_size_override("font_size",16);dialog_vbox.add_child(dialog_job_label)
  dialog_text_label=Label.new();dialog_text_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;dialog_text_label.custom_minimum_size=Vector2(520,80);dialog_text_label.add_theme_font_size_override("font_size",17);dialog_vbox.add_child(dialog_text_label)
  var dialog_btn_row:=HBoxContainer.new();dialog_vbox.add_child(dialog_btn_row)
- var help_button:=Button.new();help_button.text="ساعد";help_button.custom_minimum_size=Vector2(120,48);help_button.pressed.connect(_help_village_dialog_v51);dialog_btn_row.add_child(help_button)
- var close_dialog_button:=Button.new();close_dialog_button.text="CLOSE";close_dialog_button.custom_minimum_size=Vector2(120,48);close_dialog_button.pressed.connect(_close_village_dialog_v51);dialog_btn_row.add_child(close_dialog_button)
+ dialog_help_button=Button.new();dialog_help_button.text="ساعد";dialog_help_button.custom_minimum_size=Vector2(120,48);dialog_help_button.pressed.connect(_help_village_dialog_v51);dialog_btn_row.add_child(dialog_help_button)
+ dialog_close_button=Button.new();dialog_close_button.text="CLOSE";dialog_close_button.custom_minimum_size=Vector2(120,48);dialog_close_button.pressed.connect(_close_village_dialog_v51);dialog_btn_row.add_child(dialog_close_button)
  shop_panel=PanelContainer.new();shop_panel.position=Vector2(600,85);shop_panel.custom_minimum_size=Vector2(600,440);shop_panel.visible=false;layer.add_child(shop_panel)
  var shop_scroll:=ScrollContainer.new();shop_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;shop_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;shop_panel.add_child(shop_scroll)
  shop_rows=VBoxContainer.new();shop_scroll.add_child(shop_rows)
@@ -1212,6 +1293,8 @@ func _build_ui() -> void:
   for old_control in [status_label,combat_log,bag_button,shop_button,talk_button,controls]:
    old_control.hide()
   _mount_tab_kit()
+ if enable_tab_day_cycle or enable_tab_sky_exr:
+  _mount_tab_atmosphere()
 
 
 # Source v50g3 part-001 defines consumable health values; part-002 useItem
@@ -1268,7 +1351,9 @@ func _use_item(item: String, save_path: String = SAVE_PATH) -> bool:
  var restored=minf(float(ITEM_HEAL[item]),PLAYER_MAX_HP-player_hp)
  player_hp+=restored
  combat_log.text="Used "+str(ITEM_LABEL.get(item,item))+" (HP +"+str(int(restored))+" )"
- if not _save_progress(save_path):combat_log.text+=" — save failed"
+ var save_ok_use := _save_progress(save_path)
+ if not save_ok_use:combat_log.text+=" — save failed"
+ _notify_tab_toast("استخدمت %s (+%d صحة)%s" % [ArabicPanelsTab.item_name_ar(item), int(restored), "" if save_ok_use else " — تعذّر الحفظ"])
  if shop_panel.visible:
   if current_shop.is_empty():_render_bag(save_path)
   else:_render_shop()
@@ -1282,6 +1367,9 @@ func _open_bag(save_path: String = SAVE_PATH) -> void:
  _render_bag(save_path)
 
 func _render_bag(save_path: String = SAVE_PATH) -> void:
+ if enable_tab_kit:
+  ArabicPanelsTab.render_bag(self, shop_rows, save_path)
+  return
  for n in shop_rows.get_children():shop_rows.remove_child(n);n.queue_free()
  var head:=Label.new();head.text="INVENTORY  |  GOLD: "+str(gold)+"  |  HP: "+str(int(player_hp));shop_rows.add_child(head)
  var any_item:=false
@@ -1316,13 +1404,19 @@ func _open_near_shop() -> void:
   if node:
    var d:=Vector2(player.global_position.x-node.global_position.x,player.global_position.z-node.global_position.z).length()
    if d<best:best=d;chosen=key
- if chosen.is_empty():combat_log.text="Move closer to food, supplies or pharmacy";return
+ if chosen.is_empty():
+  combat_log.text="Move closer to food, supplies or pharmacy"
+  _notify_tab_toast("اقترب من أحد المتاجر أو الإسطبل أولاً")
+  return
  current_shop=chosen;shop_panel.visible=true
  _shopkeeper_greet(chosen)
  for key in held:held[key]=false
  _render_shop()
 
 func _render_shop() -> void:
+ if enable_tab_kit:
+  ArabicPanelsTab.render_shop(self, shop_rows, SAVE_PATH)
+  return
  for n in shop_rows.get_children():shop_rows.remove_child(n);n.queue_free()
  if current_shop=="StableHorseMerchant":
   _render_horse_shop();return
@@ -1408,6 +1502,8 @@ func _trade_mount(kind:String,buy:bool,save_path:String=SAVE_PATH)->bool:
   if not _save_progress(save_path):
    gold=old_gold;owned_mounts.erase(kind);combat_log.text="تعذّر حفظ شراء الحصان";_refresh_status();return false
   _spawn_owned_mount(kind);combat_log.text="اشتريت "+str(offer.name)
+  _notify_tab_toast("اشتريت "+str(offer.name))
+  if tab_audio != null: tab_audio.play_sfx("horse_snort")
  else:
   if not owned_mounts.get(kind,false):combat_log.text="لا تملك هذا الحصان";return false
   var old_gold:int=gold;var refund:int=maxi(1,int(price/2));gold+=refund;owned_mounts.erase(kind)
@@ -1416,6 +1512,7 @@ func _trade_mount(kind:String,buy:bool,save_path:String=SAVE_PATH)->bool:
   var actor:Node=mount_actors.get(kind)
   if actor:mount_actors.erase(kind);actor.queue_free()
   combat_log.text="بعت "+str(offer.name)+" مقابل "+str(refund)+" ذهب"
+  _notify_tab_toast("بعت "+str(offer.name)+" مقابل "+str(refund)+" ذهب")
  _refresh_status()
  return true
 
@@ -1463,6 +1560,7 @@ func _equip_gear(item:String,save_path:String=SAVE_PATH)->bool:
   equipped_weapon=str(old.weapon);equipped_armor=str(old.armor);equipped_helmet=str(old.helmet);equipped_shield=str(old.shield);equipped_set=str(old.set);equipped_ranged=str(old.ranged);equipped_quiver=str(old.quiver)
   combat_log.text="تعذّر حفظ التجهيز";return false
  combat_log.text="جهّزت "+str(spec.name)
+ _notify_tab_toast("جهّزت "+str(spec.name))
  if spec.slot=="weapon":_refresh_weapon_visual()
  _refresh_status()
  return true
@@ -1480,6 +1578,7 @@ func _trade_equipment(shop:String,item:String,save_path:String=SAVE_PATH)->bool:
   gold=old_gold;owned_equipment.erase(item);equipped_weapon=old_weapon
   combat_log.text="تعذّر حفظ الشراء";_refresh_status();return false
  combat_log.text="اشتريت "+str(EQUIPMENT[item].name)
+ _notify_tab_toast("اشتريت "+str(EQUIPMENT[item].name))
  if EQUIPMENT[item].slot=="weapon":_refresh_weapon_visual()
  _refresh_status()
  return true
@@ -1488,13 +1587,26 @@ func _trade(shop:String,item:String,buy:bool,save_path:String=SAVE_PATH)->bool:
  if not MARKET.has(shop) or not MARKET[shop].has(item):return false
  var price:int=MARKET[shop][item]
  if buy:
-  if gold<price:combat_log.text="Not enough gold";return false
+  if gold<price:
+   combat_log.text="Not enough gold"
+   _notify_tab_toast("ذهب غير كافٍ للشراء")
+   return false
   gold-=price;bag[item]+=1;combat_log.text="Bought "+item
-  if not _save_progress(save_path):combat_log.text+=" — save failed"
+  var buy_saved := _save_progress(save_path)
+  if not buy_saved:combat_log.text+=" — save failed"
+  _notify_tab_toast("اشتريت %s%s" % [ArabicPanelsTab.item_name_ar(item), "" if buy_saved else " — تعذّر الحفظ"])
+  _refresh_status()
   return true
- if bag[item]<=0:combat_log.text="None to sell";return false
- bag[item]-=1;gold+=maxi(1,int(price/2));combat_log.text="Sold "+item
- if not _save_progress(save_path):combat_log.text+=" — save failed"
+ if bag[item]<=0:
+  combat_log.text="None to sell"
+  _notify_tab_toast("لا تملك شيئاً لبيعه")
+  return false
+ var sell_gain := maxi(1,int(price/2))
+ bag[item]-=1;gold+=sell_gain;combat_log.text="Sold "+item
+ var sell_saved := _save_progress(save_path)
+ if not sell_saved:combat_log.text+=" — save failed"
+ _notify_tab_toast("بعت %s (+%d ذهب)%s" % [ArabicPanelsTab.item_name_ar(item), sell_gain, "" if sell_saved else " — تعذّر الحفظ"])
+ _refresh_status()
  return true
 
 func _asset_local_bounds(root: Node) -> AABB:
@@ -2195,6 +2307,7 @@ func _resolve_player_melee() -> bool:
    else:
     if gap and gap.has_animation("Hit"):gap.play("Hit",0.08)
     combat_log.text="Hit guard for %d — Guard HP: %d"%[int(gdamage),int(float(g["hp"]))]
+   if tab_audio != null: tab_audio.play_sfx("sword_hit")
    print("GUARD_MELEE_HIT hp=",float(g["hp"])," damage=",gdamage)
    return true
  if bandit_dead:return false
@@ -2297,6 +2410,7 @@ func _physics_process(dt: float) -> void:
  if anim: anim.speed_scale=clampf(hs/(3.4 if desired=="Run" else 1.34),0.6 if desired=="Run" else 0.3,2.1 if desired=="Run" else 1.8) if desired in ["Run","Walk"] else 1.0
  _update_camera()
  if tab_hud:_tick_tab_kit(dt)
+ if tab_atmosphere != null:_tick_tab_atmosphere(dt)
 
 func _unhandled_input(event: InputEvent) -> void:
  if not tab_hud:return
@@ -4591,12 +4705,15 @@ func _talk_near_v51() -> void:
  if best.is_empty():
   if combat_log:
    combat_log.text = "لا أحد قريب للحديث"
+  _notify_tab_toast("لا أحد قريب للحديث")
   return
  var np: Dictionary = best.get("np", {})
  var rep := int(village_talk_v51.get("rep", 0))
  if int(np.get("harmed", 0)) > 0 or bool(np.get("saw", false)) or rep < -40:
+  var refuse_msg := String(np.get("name", "")) + " يرفض الحديث معك"
   if combat_log:
-   combat_log.text = String(np.get("name", "")) + " يرفض الحديث معك"
+   combat_log.text = refuse_msg
+  _notify_tab_toast(refuse_msg)
   return
  _close_village_dialog_v51()
  np["talking"] = true
@@ -4650,6 +4767,7 @@ func _help_village_dialog_v51() -> void:
  np["helped"] = int(np.get("helped", 0)) + 1
  village_talk_v51["rep"] = mini(100, int(village_talk_v51.get("rep", 0)) + 8)
  gold += 5
+ _notify_tab_toast("+5 ذهب (سمعة القرية +8)")
  if dialog_text_label:
   dialog_text_label.text = "شكراً لك! ما أطيب قلبك، خذ هذه القطع الذهبية، ولن أنسى معروفك."
  if not _save_progress():
