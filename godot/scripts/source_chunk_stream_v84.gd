@@ -6,15 +6,17 @@ const INTERVAL := 0.25
 const BUDGET := 2
 var source_origin: Vector2
 var height_at: Callable
+var details: RefCounted
 var live: Dictionary = {}
 var queue: Array[Dictionary] = []
 var center := Vector2i.ZERO
 var timer := 0.0
 var material := StandardMaterial3D.new()
 
-func begin(local_player: Vector3, origin: Vector2, sampler: Callable) -> void:
+func begin(local_player: Vector3, origin: Vector2, sampler: Callable, source_details: RefCounted = null) -> void:
 	source_origin = origin
 	height_at = sampler
+	details = source_details
 	material.albedo_color = Color("#77845d")
 	material.roughness = 1.0
 	reschedule(cell_at(local_player))
@@ -109,5 +111,6 @@ func build_chunk(cell: Vector2i, n: int) -> StaticBody3D:
 	var ground := CollisionShape3D.new()
 	ground.shape = mesh.create_trimesh_shape()
 	chunk.add_child(ground)
+	if details != null: details.append_decor(chunk, cell, tile, lo, hi, grid, n, SIZE)
 	add_child(chunk, true)
 	return chunk

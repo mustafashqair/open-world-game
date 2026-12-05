@@ -13,7 +13,19 @@ func find_button(node:Node, label:String)->Button:
 func _initialize(): call_deferred("run")
 func run():
  game=load("res://scenes/main.tscn").instantiate()
+ var detail_mode := "--world-detail" in OS.get_cmdline_user_args()
+ if detail_mode:
+  game.enable_source_chunk_stream_v84=true
+  game.enable_source_world_detail_v84=true
+ else:
+  expect(not game.enable_source_chunk_stream_v84 and not game.enable_source_world_detail_v84, "world detail is off by default")
  root.add_child(game)
+ if detail_mode:
+  var stream: Node = game.get_node_or_null("SourceChunkStreamV84")
+  expect(stream != null and stream.details != null, "main scene initializes opted-in V84 detail")
+  expect(is_equal_approx(game._terrain_height(10.0,-20.0), game._sampled_city_height(10.0,-20.0)), "sampled city placement height unchanged")
+ else:
+  expect(game.has_node("SampledTerrain") and not game.has_node("SourceChunkStreamV84"), "default still uses sampled city")
  await physics_frame
  await physics_frame
  game.set_physics_process(false)

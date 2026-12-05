@@ -533,6 +533,9 @@ func _update_city_gates_v49(dt: float) -> void:
 # The current rendered terrain, collisions and placements remain unchanged.
 @export var enable_source_world_query_v71 := false
 @export var enable_source_chunk_stream_v84 := false
+@export var enable_source_world_detail_v84 := false
+const SourceChunkDetailV84 = preload("res://scripts/source_chunk_detail_v84.gd")
+var _source_chunk_detail_v84: RefCounted
 const SourceChunkStreamV84 = preload("res://scripts/source_chunk_stream_v84.gd")
 var _source_chunk_stream_v84: Node3D
 var _source_origin_v84 := Vector2.ZERO
@@ -678,7 +681,7 @@ func _build_village_gate_v42() -> void:
  print("VILLAGE_GATE_V42 ", body.name, " model=gate-v5-lite pos=", center, " ga=", ga, " yaw=", yaw, " scale=1 terrain_samples=3 placement=source_bundle_full_archive_crosscheck_pending")
 
 # Terrain samples are generated from v50g3 base height and default palace pad;
-# mountain field and full world/terrain streaming are not carried over.
+# optional streamed terrain blends to the source field outside the sampled footprint.
 var terrain_data: Dictionary
 var migrated_houses: Array = []
 func _terrain_height(x: float, z: float) -> float:
@@ -686,6 +689,9 @@ func _terrain_height(x: float, z: float) -> float:
   var dz:float=maxf(terrain_origin_z-z, z-(terrain_origin_z+2.0*float(terrain_data.rows.size()-1)))
   var outside:float=maxf(absf(x)-170.0,dz)
   if outside>0.0:
+   if _source_chunk_detail_v84 != null:
+    var world := Vector2(x,z) + _source_origin_v84
+    return lerpf(_sampled_city_height(x,z),float(_source_chunk_detail_v84.fields.height(world.x,world.y)),smoothstep(0.0,32.0,outside))
    var sample:Dictionary=_source_world_adapter_v71.source_world_sample_v71(x+_source_origin_v84.x,z+_source_origin_v84.y,true)
    if sample.get("ok",false):
     return lerpf(_sampled_city_height(x,z),float(sample.base_height_m),smoothstep(0.0,32.0,outside))
@@ -707,10 +713,14 @@ func _build_terrain() -> void:
  if enable_source_chunk_stream_v84:
   _source_origin_v84=Vector2(float(terrain_data.city[0]),float(terrain_data.city[1]))
   if _source_world_adapter_v71.source_world_sample_v71(_source_origin_v84.x,_source_origin_v84.y,true).get("ok",false):
+   if enable_source_world_detail_v84:
+    var detail := SourceChunkDetailV84.new()
+    if detail.configure(_source_origin_v84): _source_chunk_detail_v84=detail
+    else: push_warning("Source world detail unavailable; retaining basic chunk stream.")
    _source_chunk_stream_v84=SourceChunkStreamV84.new()
    _source_chunk_stream_v84.name="SourceChunkStreamV84"
    add_child(_source_chunk_stream_v84)
-   _source_chunk_stream_v84.begin(Vector3(0,0,110),_source_origin_v84,_terrain_height)
+   _source_chunk_stream_v84.begin(Vector3(0,0,110),_source_origin_v84,_terrain_height,_source_chunk_detail_v84)
    return
   push_warning("Source terrain unavailable; retaining sampled city terrain.")
  var tool:=SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)

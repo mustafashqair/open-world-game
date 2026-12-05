@@ -1,0 +1,173 @@
+{
+ "schema": "godot-nature-rocks-v1",
+ "provenance": "Extracted from pinned source commit f20dc6e7ced35858c4fb9d0d330ca2acea20d3f3, v50g3/code/part-000.txt:2013-2014 (NATURE JSON + NATURE_BIN base64). Cenji Low-Poly Nature Forest Mega Pack rock/cliff models; see source comment at :2011 (use/modification allowed).",
+ "source_lines": "part-000.txt:2011-2028 (NATURE, NATURE_BIN, buildNature mk), :2030-2038 (bakeBatch), :2132-2135 (attachCliffs)",
+ "bin_file": "assets/nature_rocks.bin",
+ "bin_bytes": 326408,
+ "bin_sha256": "f06288151fd0e5be94fea4a36ff911971e7318ea55d004af6ac326367e7788c5",
+ "layout": "Per LOD (part-000.txt:2024): little-endian float32 positions n*3 at byte o, float32 normals n*3 at o+n*12, uint8 RGBA colors n*4 at o+n*24, uint16 indices m at o+n*28. mk() reads exactly these ranges; two 2-byte padding gaps exist before k12 LOD0 and arch LOD0 and are never read.",
+ "rocks": [
+  {
+   "id": "b3",
+   "h": 2.047,
+   "r": 1.603,
+   "lods": [
+    {
+     "o": 0,
+     "n": 98,
+     "m": 156
+    }
+   ]
+  },
+  {
+   "id": "b4",
+   "h": 2.625,
+   "r": 0.943,
+   "lods": [
+    {
+     "o": 3056,
+     "n": 98,
+     "m": 156
+    }
+   ]
+  },
+  {
+   "id": "b5",
+   "h": 0.701,
+   "r": 1.549,
+   "lods": [
+    {
+     "o": 6112,
+     "n": 98,
+     "m": 156
+    }
+   ]
+  },
+  {
+   "id": "b6",
+   "h": 1.471,
+   "r": 1.733,
+   "lods": [
+    {
+     "o": 9168,
+     "n": 98,
+     "m": 156
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "h": 0.677,
+   "r": 1.207,
+   "lods": [
+    {
+     "o": 12224,
+     "n": 392,
+     "m": 624
+    }
+   ]
+  },
+  {
+   "id": "c8",
+   "h": 1.024,
+   "r": 1.861,
+   "lods": [
+    {
+     "o": 24448,
+     "n": 784,
+     "m": 1248
+    },
+    {
+     "o": 48896,
+     "n": 450,
+     "m": 450
+    }
+   ]
+  },
+  {
+   "id": "k9",
+   "h": 2.923,
+   "r": 2.735,
+   "lods": [
+    {
+     "o": 62396,
+     "n": 784,
+     "m": 1248
+    },
+    {
+     "o": 86844,
+     "n": 450,
+     "m": 450
+    }
+   ]
+  },
+  {
+   "id": "k10",
+   "h": 4.711,
+   "r": 3.92,
+   "lods": [
+    {
+     "o": 100344,
+     "n": 980,
+     "m": 1560
+    },
+    {
+     "o": 130904,
+     "n": 540,
+     "m": 540
+    }
+   ]
+  },
+  {
+   "id": "k11",
+   "h": 6.506,
+   "r": 5.177,
+   "lods": [
+    {
+     "o": 147104,
+     "n": 1176,
+     "m": 1872
+    },
+    {
+     "o": 183776,
+     "n": 627,
+     "m": 627
+    }
+   ]
+  },
+  {
+   "id": "k12",
+   "h": 5.097,
+   "r": 4.424,
+   "lods": [
+    {
+     "o": 202588,
+     "n": 1666,
+     "m": 2652
+    },
+    {
+     "o": 254540,
+     "n": 897,
+     "m": 897
+    }
+   ]
+  },
+  {
+   "id": "arch",
+   "h": 4.728,
+   "r": 3.21,
+   "lods": [
+    {
+     "o": 281452,
+     "n": 952,
+     "m": 1500
+    },
+    {
+     "o": 311108,
+     "n": 510,
+     "m": 510
+    }
+   ]
+  }
+ ]
+}
