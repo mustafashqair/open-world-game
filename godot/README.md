@@ -10,4 +10,14 @@ godot --headless --path godot --import
 godot --headless --path godot --script res://tests/android_base_smoke.gd
 ```
 
-The smoke test exercises Godot collision and combat plus simulated touch input; it does not install on or measure an Android phone. `migration_inputs/` contains the retained V84 128 m chunk inputs only, ignored by Godot. The `source_world_*` query is still disabled by default; integration of the chunk streamer and actual terrain is deferred until after the first Android build. This directory does not contain a web export.
+The smoke test exercises Godot collision and combat plus simulated touch input; it does not install on or measure an Android phone. Run the import to completion before launching a test against the same checkout: missing `.godot/imported` resources can cause GDScript preload errors before the scene starts.
+
+The default scene uses the sampled city terrain. The optional V84 path streams 128 m ground tiles; adding the detail flag also enables source-derived mountains, road nets and rocky decor. Both flags are off by default. To validate both options separately after importing:
+
+```sh
+godot --headless --path godot --script res://tests/source_chunk_stream_smoke.gd
+godot --headless --path godot --script res://tests/android_base_smoke.gd -- --world-detail
+godot --headless --path godot --script res://tests/source_world_detail_smoke.gd
+```
+
+The first two commands exercise the main scene. The last isolates terrain, road and decor streaming from the game assets. Require the expected `failures=0` marker as well as a zero exit code, and check the log for engine errors. See [V84 detail scope](evidence/source-world-detail-v84.md) for differences from the original game. `migration_inputs/` retains source input material outside the running project. This directory does not contain a web export.

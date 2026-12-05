@@ -12,14 +12,24 @@ func find_button(node:Node, label:String)->Button:
  return null
 func _initialize(): call_deferred("run")
 func run():
- game=load("res://scenes/main.tscn").instantiate()
+ print("ANDROID_SMOKE_PHASE load_scene")
+ var scene := ResourceLoader.load("res://scenes/main.tscn", "PackedScene") as PackedScene
+ if scene == null:
+  push_error("main scene unavailable; import the project before running smoke tests"); quit(1); return
+ print("ANDROID_SMOKE_PHASE instantiate_scene")
+ game=scene.instantiate()
+ var script := (game.get_script() as Script) if game != null else null
+ if script == null or not script.can_instantiate():
+  push_error("main scene script unavailable; check import and parse errors above"); quit(1); return
  var detail_mode := "--world-detail" in OS.get_cmdline_user_args()
  if detail_mode:
   game.enable_source_chunk_stream_v84=true
   game.enable_source_world_detail_v84=true
  else:
   expect(not game.enable_source_chunk_stream_v84 and not game.enable_source_world_detail_v84, "world detail is off by default")
+ print("ANDROID_SMOKE_PHASE enter_tree detail=", detail_mode)
  root.add_child(game)
+ print("ANDROID_SMOKE_PHASE scene_ready")
  if detail_mode:
   var stream: Node = game.get_node_or_null("SourceChunkStreamV84")
   expect(stream != null and stream.details != null, "main scene initializes opted-in V84 detail")
@@ -29,6 +39,18 @@ func run():
  await physics_frame
  await physics_frame
  game.set_physics_process(false)
+ if game.player == null or game.bandit == null:
+  push_error("main scene did not initialize player and bandit"); quit(1); return
+ if detail_mode:
+  var stream: Node = game.get_node_or_null("SourceChunkStreamV84")
+  if stream != null and stream.details != null:
+   var spawn := Vector3(0.0, game._sampled_city_height(0.0,110.0),110.0)
+   var ray := PhysicsRayQueryParameters3D.create(spawn+Vector3.UP*10.0,spawn-Vector3.UP*10.0,1,[game.player.get_rid()])
+   var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(ray)
+   var body := hit.get("collider") as Node
+   expect(body != null and body.get_parent()==stream, "player spawn ray hits detail stream terrain")
+   if body != null:
+    expect(absf(hit.position.y-spawn.y)<0.25, "streamed spawn remains within 25 cm of sampled city height")
  var house := game.get_node_or_null("House_A_nhA_2") as Node3D
  var collider: StaticBody3D = house.get_node_or_null("HouseCollision") as StaticBody3D if house else null
  expect(collider != null, "city house collider exists")
