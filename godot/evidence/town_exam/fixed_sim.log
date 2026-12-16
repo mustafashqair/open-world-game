@@ -1,0 +1,10 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+PASS fixed_sim.same_step_count a=1200 b=1200 frames_a=1200 frames_b=620
+PASS fixed_sim.determinism_same_seed_diff_fps pos_a=(-5.69639, 1.607821) pos_b=(-5.69639, 1.607821) diff=0.000000000000 tol=1e-9
+PASS fixed_sim.different_seed_differs diff=0.1919
+PASS fixed_sim.hitch_capped steps=5 acc=0.00000 dropped=1.9167 clamps=2
+PASS fixed_sim.overload_bounded max_acc=0.00000 steps=1505 dropped=36.917 s
+PASS fixed_sim.background_resume steps_run=5 dropped_total=66.833
+PASS fixed_sim.bad_dt_ignored acc=0.00000
+RESULT fixed_sim pass=7 fail=0

@@ -1,0 +1,23 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+  villager transitions=[[0.017, "IDLE", "WORK"], [60.017, "WORK", "RETURN"], [90.017, "RETURN", "IDLE"], [120.017, "IDLE", "WORK"], [180.0, "WORK", "RETURN"], [210.0, "RETURN", "IDLE"]]
+PASS npc.villager_work_dest_is_work_pos bad_steps=0
+PASS npc.villager_schedule_2_cycles ["WORK", "RETURN", "IDLE", "WORK", "RETURN", "IDLE"]
+PASS npc.villager_no_teleport max_step=0.02333 limit=0.02333
+PASS npc.villager_home_when_idle dist=0.0000
+EXPECT_WARN villager work_pos inside forbidden zone
+WARNING: villager work_pos inside forbidden zone: rejected
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _init (res://town_exam/villager.gd:26)
+         [1] run (res://tests/town_exam/cases/case_npc.gd:22)
+         [2] _initialize (res://tests/town_exam/test_npc.gd:5)
+PASS npc.villager_rejects_forbidden_work_pos valid=false
+  guard transitions=[[0.017, "WATCH", "CHASE", "spotted"], [7.017, "CHASE", "SEARCH", "los_lost"], [9.033, "SEARCH", "RETURN", "search_timeout"], [20.117, "RETURN", "WATCH", "at_post"]]
+PASS npc.guard_cycle ["CHASE", "SEARCH", "RETURN", "WATCH"]
+PASS npc.guard_no_teleport max_step=0.07500 limit=0.07500
+PASS npc.guard_back_at_post dist=0.050
+PASS npc.guard_returns_walking steps=999 expected~1000 max_step=0.03000
+PASS npc.guard_no_eternal_chase_target_gone chase_steps_after_gone=0 final=WATCH
+PASS npc.guard_needs_los WATCH
+RESULT npc pass=11 fail=0

@@ -1,0 +1,8 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+PASS work_queue.batch_120_in_15_steps steps=15 sim_time=0.250s per_step_max=8
+PASS work_queue.round_robin_fair [&"a", &"b", &"a", &"b", &"a", &"b", &"a", &"b"]
+PASS work_queue.priority_first [[0, &"hi", 0, 0.01666666666667], [0, &"hi", 1, 0.01666666666667], [0, &"hi", 2, 0.01666666666667], [2, &"low", 0, 0.01666666666667]]
+PASS work_queue.bounded_under_overload max_queue=256 per_step_max=8 dropped_age=0 dropped_overflow=12952
+PASS work_queue.high_priority_kept processed=50
+RESULT work_queue pass=5 fail=0

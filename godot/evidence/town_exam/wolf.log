@@ -1,0 +1,14 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+PASS wolf.spawned_active { "wolf_nodes_in_tree": 1, "visible_meshes": 1, "enabled_shapes": 1, "group_active": 1 }
+  wolf transitions=[[0.017, "IDLE", "CHASE", "aggro", 100.0], [2.65, "CHASE", "FLEE", "hurt", 40.0], [17.467, "FLEE", "DESPAWNED", "out_of_update_range", 40.0]]
+PASS wolf.chased_and_hit hp=40.0
+PASS wolf.state_order ["CHASE", "FLEE", "DESPAWNED"]
+PASS wolf.no_teleport max_step=0.13334
+PASS wolf.despawned_not_drawn_no_collision { "wolf_nodes_in_tree": 0, "visible_meshes": 0, "enabled_shapes": 0, "group_active": 0 }
+PASS wolf.damage_while_despawned_rejected accepted=false hp=40.0 rejected=1
+PASS wolf.frozen_while_despawned update_steps=1048 at_despawn=1048
+PASS wolf.respawn_full_hp_at_spawn_initial_state state=IDLE hp=100.0 pos=(20.0, 0.0, 0.0)
+PASS wolf.respawned_active { "wolf_nodes_in_tree": 1, "visible_meshes": 1, "enabled_shapes": 1, "group_active": 1 }
+PASS wolf.respawn_after_delay elapsed=30.02 delay=30.0
+RESULT wolf pass=10 fail=0

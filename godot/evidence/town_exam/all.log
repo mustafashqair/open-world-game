@@ -1,0 +1,119 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+root_inside_tree=true
+PASS fixed_sim.same_step_count a=1200 b=1200 frames_a=1200 frames_b=620
+PASS fixed_sim.determinism_same_seed_diff_fps pos_a=(-5.69639, 1.607821) pos_b=(-5.69639, 1.607821) diff=0.000000000000 tol=1e-9
+PASS fixed_sim.different_seed_differs diff=0.1919
+PASS fixed_sim.hitch_capped steps=5 acc=0.00000 dropped=1.9167 clamps=2
+PASS fixed_sim.overload_bounded max_acc=0.00000 steps=1505 dropped=36.917 s
+PASS fixed_sim.background_resume steps_run=5 dropped_total=66.833
+PASS fixed_sim.bad_dt_ignored acc=0.00000
+RESULT fixed_sim pass=7 fail=0
+  keyboard_flat_hills transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [33.45, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  keyboard_flat_hills dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[33.02, 6.61]
+PASS horse.keyboard_flat_hills_arrived state=ARRIVED dist=3.00 t=33.45
+PASS horse.keyboard_flat_hills_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.keyboard_flat_hills_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.keyboard_flat_hills_on_ground max|y-h|=0.000000
+PASS horse.keyboard_flat_hills_state_order ["COMING", "MOVING", "ARRIVED"]
+  touch_path transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [33.45, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  touch_path dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[33.02, 6.61]
+PASS horse.touch_path_arrived state=ARRIVED dist=3.00 t=33.45
+PASS horse.touch_path_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.touch_path_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.touch_path_on_ground max|y-h|=0.000000
+PASS horse.touch_path_state_order ["COMING", "MOVING", "ARRIVED"]
+  obstacle transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [34.317, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  obstacle dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[34.02, 5.53]
+PASS horse.obstacle_arrived state=ARRIVED dist=3.00 t=34.32
+PASS horse.obstacle_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.obstacle_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.obstacle_on_ground max|y-h|=0.000000
+PASS horse.obstacle_state_order ["COMING", "MOVING", "ARRIVED"]
+  player_moves transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [38.017, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  player_moves dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[38.02, 3.0]
+PASS horse.player_moves_arrived state=ARRIVED dist=3.00 t=38.02
+PASS horse.player_moves_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.player_moves_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.player_moves_on_ground max|y-h|=0.000000
+PASS horse.player_moves_state_order ["COMING", "MOVING", "ARRIVED"]
+PASS horse.touch_keyboard_same_path [[&"whistle", &"touch"], [&"mount", &"touch"], [&"whistle", &"keyboard"], [&"mount", &"keyboard"]]
+PASS horse.cancel_not_stuck state=IDLE moved_after=0.000
+PASS horse.rewhistle_after_cancel COMING
+PASS horse.target_lost_not_stuck [5.017, "MOVING", "IDLE", -1.0, "target_lost"]
+PASS horse.blocked_gives_up [4.933, "MOVING", "IDLE", 295.99, "stuck_gave_up"]
+  mount_after_arrive transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [33.45, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  mount_after_arrive dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[33.02, 6.61]
+PASS horse_tmp.mount_after_arrive_arrived state=ARRIVED dist=3.00 t=33.45
+PASS horse_tmp.mount_after_arrive_stop_dist dist=3.000 (2.5..3.5)
+PASS horse_tmp.mount_after_arrive_no_teleport max_step=0.1500 limit=0.1500
+PASS horse_tmp.mount_after_arrive_on_ground max|y-h|=0.000000
+PASS horse_tmp.mount_after_arrive_state_order ["COMING", "MOVING", "ARRIVED"]
+PASS horse.mount_after_arrive MOUNTED
+RESULT horse pass=26 fail=0
+  villager transitions=[[0.017, "IDLE", "WORK"], [60.017, "WORK", "RETURN"], [90.017, "RETURN", "IDLE"], [120.017, "IDLE", "WORK"], [180.0, "WORK", "RETURN"], [210.0, "RETURN", "IDLE"]]
+PASS npc.villager_work_dest_is_work_pos bad_steps=0
+PASS npc.villager_schedule_2_cycles ["WORK", "RETURN", "IDLE", "WORK", "RETURN", "IDLE"]
+PASS npc.villager_no_teleport max_step=0.02333 limit=0.02333
+PASS npc.villager_home_when_idle dist=0.0000
+EXPECT_WARN villager work_pos inside forbidden zone
+WARNING: villager work_pos inside forbidden zone: rejected
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _init (res://town_exam/villager.gd:26)
+         [1] run (res://tests/town_exam/cases/case_npc.gd:22)
+         [2] _initialize (res://tests/town_exam/test_all.gd:8)
+PASS npc.villager_rejects_forbidden_work_pos valid=false
+  guard transitions=[[0.017, "WATCH", "CHASE", "spotted"], [7.017, "CHASE", "SEARCH", "los_lost"], [9.033, "SEARCH", "RETURN", "search_timeout"], [20.117, "RETURN", "WATCH", "at_post"]]
+PASS npc.guard_cycle ["CHASE", "SEARCH", "RETURN", "WATCH"]
+PASS npc.guard_no_teleport max_step=0.07500 limit=0.07500
+PASS npc.guard_back_at_post dist=0.050
+PASS npc.guard_returns_walking steps=999 expected~1000 max_step=0.03000
+PASS npc.guard_no_eternal_chase_target_gone chase_steps_after_gone=0 final=WATCH
+PASS npc.guard_needs_los WATCH
+RESULT npc pass=11 fail=0
+PASS wolf.spawned_active { "wolf_nodes_in_tree": 1, "visible_meshes": 1, "enabled_shapes": 1, "group_active": 1 }
+  wolf transitions=[[0.017, "IDLE", "CHASE", "aggro", 100.0], [2.65, "CHASE", "FLEE", "hurt", 40.0], [17.467, "FLEE", "DESPAWNED", "out_of_update_range", 40.0]]
+PASS wolf.chased_and_hit hp=40.0
+PASS wolf.state_order ["CHASE", "FLEE", "DESPAWNED"]
+PASS wolf.no_teleport max_step=0.13334
+PASS wolf.despawned_not_drawn_no_collision { "wolf_nodes_in_tree": 0, "visible_meshes": 0, "enabled_shapes": 0, "group_active": 0 }
+PASS wolf.damage_while_despawned_rejected accepted=false hp=40.0 rejected=1
+PASS wolf.frozen_while_despawned update_steps=1048 at_despawn=1048
+PASS wolf.respawn_full_hp_at_spawn_initial_state state=IDLE hp=100.0 pos=(20.0, 0.0, 0.0)
+PASS wolf.respawned_active { "wolf_nodes_in_tree": 1, "visible_meshes": 1, "enabled_shapes": 1, "group_active": 1 }
+PASS wolf.respawn_after_delay elapsed=30.02 delay=30.0
+RESULT wolf pass=10 fail=0
+PASS save_daycycle.partial_accepted repairs=[] extra={ "weather": { "aurora_x": 5.0 }, "top": { "mystery": { "a": 1.0, "b": [1.0, 2.0] } } }
+PASS save_daycycle.merged_with_defaults { "weather": { "kind": "clear", "rain": 0.7, "fog": 0.2, "wind": 0.3, "cloud": 0.4 }, "time": { "day_fraction": 0.3, "day": 1 } }
+PASS save_daycycle.save1 
+PASS save_daycycle.save2 
+PASS save_daycycle.roundtrip_twice_byte_identical len=274 sha1=a8ade3663fcf sha2=a8ade3663fcf
+PASS save_daycycle.unknown_keys_preserved {"mystery":{"a":1.0,"b":[1.0,2.0]},"time":{"day":1.0,"day_fraction":0.3},"version":1.0,"weather":{"aurora_x":5.0,"cloud":0.4,"fog":0.2,"kind":"clear","rain":0.7,"wind":0.3}}
+PASS save_daycycle.invalid_values_repaired ["weather.rain", "weather.fog", "weather.kind", "time"]
+EXPECT_ERR Parse JSON failed
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:629)
+   GDScript backtrace (most recent call first):
+       [0] load_text (res://town_exam/weather_save.gd:38)
+       [1] load_file (res://town_exam/weather_save.gd:80)
+       [2] run (res://tests/town_exam/cases/case_save_daycycle.gd:32)
+       [3] _initialize (res://tests/town_exam/test_all.gd:10)
+PASS save_daycycle.garbage_not_overwritten load=false save=refuse_overwrite_unparsed_source
+PASS save_daycycle.newer_version_read_only refuse_overwrite_newer_version
+PASS save_daycycle.night_save_restore restored_fraction=0.920000 kind=storm rain=0.90
+PASS save_daycycle.off_no_drift_no_exr drift=0 exr_loader_calls=0
+PASS save_daycycle.on_loads_two_exr exr_loader_calls=2
+PASS save_daycycle.on_fraction_from_sim_time f(450)=0.8000 f(900)=0.3000
+PASS save_daycycle.on_noon_bright_midnight_dark E_noon=1.150 E_mid=0.092 pitch_noon=-75.00
+PASS save_daycycle.on_energy_smooth max_delta_per_step=0.000368
+  exr res://assets/sky/transmittance.exr exists=false size=-1
+  exr res://assets/sky/irradiance.exr exists=false size=-1
+RESULT save_daycycle pass=15 fail=0
+PASS work_queue.batch_120_in_15_steps steps=15 sim_time=0.250s per_step_max=8
+PASS work_queue.round_robin_fair [&"a", &"b", &"a", &"b", &"a", &"b", &"a", &"b"]
+PASS work_queue.priority_first [[0, &"hi", 0, 0.01666666666667], [0, &"hi", 1, 0.01666666666667], [0, &"hi", 2, 0.01666666666667], [2, &"low", 0, 0.01666666666667]]
+PASS work_queue.bounded_under_overload max_queue=256 per_step_max=8 dropped_age=0 dropped_overflow=12952
+PASS work_queue.high_priority_kept processed=50
+RESULT work_queue pass=5 fail=0
+SUITE failed_cases=0

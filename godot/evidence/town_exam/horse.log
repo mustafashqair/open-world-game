@@ -1,0 +1,44 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+  keyboard_flat_hills transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [33.45, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  keyboard_flat_hills dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[33.02, 6.61]
+PASS horse.keyboard_flat_hills_arrived state=ARRIVED dist=3.00 t=33.45
+PASS horse.keyboard_flat_hills_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.keyboard_flat_hills_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.keyboard_flat_hills_on_ground max|y-h|=0.000000
+PASS horse.keyboard_flat_hills_state_order ["COMING", "MOVING", "ARRIVED"]
+  touch_path transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [33.45, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  touch_path dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[33.02, 6.61]
+PASS horse.touch_path_arrived state=ARRIVED dist=3.00 t=33.45
+PASS horse.touch_path_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.touch_path_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.touch_path_on_ground max|y-h|=0.000000
+PASS horse.touch_path_state_order ["COMING", "MOVING", "ARRIVED"]
+  obstacle transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [34.317, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  obstacle dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[34.02, 5.53]
+PASS horse.obstacle_arrived state=ARRIVED dist=3.00 t=34.32
+PASS horse.obstacle_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.obstacle_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.obstacle_on_ground max|y-h|=0.000000
+PASS horse.obstacle_state_order ["COMING", "MOVING", "ARRIVED"]
+  player_moves transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [38.017, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  player_moves dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[38.02, 3.0]
+PASS horse.player_moves_arrived state=ARRIVED dist=3.00 t=38.02
+PASS horse.player_moves_stop_dist dist=3.000 (2.5..3.5)
+PASS horse.player_moves_no_teleport max_step=0.1500 limit=0.1500
+PASS horse.player_moves_on_ground max|y-h|=0.000000
+PASS horse.player_moves_state_order ["COMING", "MOVING", "ARRIVED"]
+PASS horse.touch_keyboard_same_path [[&"whistle", &"touch"], [&"mount", &"touch"], [&"whistle", &"keyboard"], [&"mount", &"keyboard"]]
+PASS horse.cancel_not_stuck state=IDLE moved_after=0.000
+PASS horse.rewhistle_after_cancel COMING
+PASS horse.target_lost_not_stuck [5.017, "MOVING", "IDLE", -1.0, "target_lost"]
+PASS horse.blocked_gives_up [4.933, "MOVING", "IDLE", 295.99, "stuck_gave_up"]
+  mount_after_arrive transitions=[[0.0, "IDLE", "COMING", 300.0, "whistle"], [0.417, "COMING", "MOVING", 300.0, "start_moving"], [33.45, "MOVING", "ARRIVED", 3.0, "arrived"]]
+  mount_after_arrive dist_samples(1Hz,first6)=[[0.02, 300.0], [1.02, 294.6], [2.02, 285.6], [3.02, 276.6], [4.02, 267.6], [5.02, 258.6]] ... last=[33.02, 6.61]
+PASS horse_tmp.mount_after_arrive_arrived state=ARRIVED dist=3.00 t=33.45
+PASS horse_tmp.mount_after_arrive_stop_dist dist=3.000 (2.5..3.5)
+PASS horse_tmp.mount_after_arrive_no_teleport max_step=0.1500 limit=0.1500
+PASS horse_tmp.mount_after_arrive_on_ground max|y-h|=0.000000
+PASS horse_tmp.mount_after_arrive_state_order ["COMING", "MOVING", "ARRIVED"]
+PASS horse.mount_after_arrive MOUNTED
+RESULT horse pass=26 fail=0
