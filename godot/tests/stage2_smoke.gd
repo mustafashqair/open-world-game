@@ -1,0 +1,168 @@
+extends SceneTree
+## Stage 2 headless smoke suite. Run:
+##   godot --headless --path godot --script res://tests/stage2_smoke.gd
+## NOTE: headless logic checks only — NOT a Galaxy A14 device test.
+
+var failures := 0
+const TMP := "user://stage2_smoke_save.cfg"
+
+func expect(ok: bool, msg: String) -> void:
+	if ok:
+		print("PASS ", msg)
+	else:
+		failures += 1
+		push_error("FAIL " + msg)
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	print("=== STAGE 2 SMOKE ===")
+	var real := ProjectSettings.globalize_path("user://open_world_migration_save_v17.cfg")
+	var had := FileAccess.file_exists(real)
+	var backup := FileAccess.get_file_as_bytes(real) if had else PackedByteArray()
+	# Stage-2 fix (defect 6a, determinism): remove any real save left from
+	# prior runs before instantiating the game. Base _load_progress() only
+	# ADDs owned mounts, so a leftover save could add unexpected mounts and
+	# break mounts.size()==2. The preset hbay+hgrey below then yields exactly
+	# two. Cleanup at the end restores the backup bytes.
+	if had:
+		DirAccess.remove_absolute(real)
+
+	# 1. NPCK keep-out geometry (pure, no scene).
+	var ko = load("res://scripts/stage2/npc_keepout.gd").new()
+	expect(ko.sd(0.0, -197.0) < 0.0, "keepout: palace centre is inside (negative sd)")
+	expect(ko.sd(0.0, 110.0) > 0.0, "keepout: spawn south is outside")
+	expect(ko.in_band(0.0, -10.0), "keepout: (0,-10) is on the palace approach band")
+	expect(ko.bad_goal(0.0, -10.0), "keepout: band goal is rejected")
+	var e = ko.exit(0.0, -197.0, 2.5)
+	expect(e != null and ko.sd(e[0], e[1]) >= 2.4, "keepout: exit pushes outside with pad")
+
+	# 2. Instantiate the game with every stage-2 switch ON.
+	var packed := ResourceLoader.load("res://scenes/main.tscn", "PackedScene") as PackedScene
+	var game := packed.instantiate()
+	expect(not game.enable_guard_ai_v2 and not game.enable_wolf_ai and not game.enable_horse_ride and not game.enable_weather and not game.enable_civilian_schedule_v2, "all stage-2 switches OFF by default")
+	game.enable_tab_kit = true
+	game.enable_guard_ai_v2 = true
+	game.enable_wolf_ai = true
+	game.enable_horse_ride = true
+	game.enable_weather = true
+	game.enable_civilian_schedule_v2 = true
+	game.owned_mounts["hbay"] = true
+	game.owned_mounts["hgrey"] = true
+	root.add_child(game)
+	await physics_frame
+	await physics_frame
+	await physics_frame
+	game.set_physics_process(false)
+
+	expect(game.guard_ai_v2 != null and game.wolf_ai != null and game.horse_ride != null and game.weather_tab != null and game.civilian_schedule != null, "all stage-2 systems mounted when enabled")
+
+	# 3. Weather state machine + persistence.
+	var w = game.weather_tab
+	w.auto = false
+	w.set_weather("storm")
+	for i in range(200):
+		w.tick(0.1)
+	expect(w.storm > 0.9 and w.rain > 0.9, "weather: storm converges (storm/rain -> 1)")
+	w.set_weather("clear")
+	for i in range(200):
+		w.tick(0.1)
+	expect(w.rain < 0.1 and w.storm < 0.1, "weather: clear converges back to 0")
+	w.set_weather("rain")
+	for i in range(60):
+		w.tick(0.1)
+
+	# 4. Wolf AI: conversion + chase + melee kill reward.
+	expect(game.wolf_ai.data.size() == game.wolves_v28.size(), "wolf: every v28 prop converted to a hunter")
+	var wd = game.wolf_ai.data[0]
+	var wb: CharacterBody3D = wd["body"]
+	expect(wb is CharacterBody3D, "wolf: body is CharacterBody3D after enable")
+	wb.global_position = game.player.global_position + Vector3(0, 0, -8.0)
+	wd["state"] = "chase"
+	wd["tgt"] = {"k": "p", "x": game.player.global_position.x, "z": game.player.global_position.z}
+	game.wolf_ai.tick(0.016)
+	expect(String(wd["state"]) in ["chase", "stalk", "flee"], "wolf: tick keeps a valid behaviour state")
+	wb.global_position = game.player.global_position + Vector3(-sin(game.yaw) * 2.0, 0, -cos(game.yaw) * 2.0)
+	var gold0: int = game.gold
+	var hit: bool = game.wolf_ai.melee_hit()
+	expect(hit, "wolf: player melee connects inside reach/cone")
+	wd["hp"] = 1.0
+	wb.global_position = game.player.global_position + Vector3(-sin(game.yaw) * 2.0, 0, -cos(game.yaw) * 2.0)
+	game.wolf_ai.melee_hit()
+	expect(bool(wd["dead"]) and game.gold > gold0, "wolf: kill grants gold and marks dead")
+
+	# 5. Guard AI: search state + witness + calm.
+	var g: Dictionary = game.guards[0]
+	var gb: CharacterBody3D = g["body"]
+	gb.global_position = game.player.global_position + Vector3(120.0, 0, 120.0)
+	g["angry"] = true
+	g["last_seen"] = game.player.global_position + Vector3(20.0, 0, 0)
+	g["search_t"] = 60.0
+	g["los_ok"] = false
+	var handled: bool = game.guard_ai_v2.tick_guard(g, 0.016)
+	expect(handled and String(g["ai_state"]) == "search", "guard: hostile + lastSeen + no LOS -> search")
+	var g2: Dictionary = game.guards[1]
+	game.guard_ai_v2.on_guard_hit(g2)
+	expect(bool(g2["angry"]) and float(g2["search_t"]) > 0.0, "guard: struck guard becomes angry with search timer")
+	game.guard_ai_v2.castle["resp"] = [g2]
+	game.guard_ai_v2._calm()
+	expect(game.guard_ai_v2.castle["resp"].is_empty() and not bool(g2.get("pal_r", false)), "guard: calm clears responders")
+
+	# 6. Horse riding: mount state + whistle + persistence.
+	expect(game.horse_ride.mounts.size() == 2, "horse: owned mounts converted")
+	game.player.global_position = game.horse_ride.mounts["hbay"]["body"].global_position + Vector3(1.0, 0, 0)
+	game.horse_ride.toggle()
+	expect(game.horse_ride.mounted == "hbay" and game.horse_ride.mount_t >= 0.0, "horse: toggle begins mounting")
+	for i in range(160):
+		game.horse_ride.tick(0.016)
+	expect(game.horse_ride.mount_t < 0.0, "horse: mounting completes after MOUNT_DUR")
+	game.horse_ride.mounts["hgrey"]["called"] = false
+	game.horse_ride.active = "hgrey"
+	game.horse_ride.mounted = ""
+	game.horse_ride.whistle()
+	expect(bool(game.horse_ride.mounts["hgrey"]["called"]), "horse: whistle sets called on active mount")
+
+	# 7. Save round-trip + old-save tolerance.
+	game.city_time = 18.5
+	expect(game._save_progress(TMP), "save: stage-2 save writes")
+	var cfg := ConfigFile.new()
+	expect(cfg.load(TMP) == OK, "save: file reloads")
+	expect(cfg.has_section("horses") and cfg.has_section("wolves") and cfg.has_section("weather") and cfg.has_section("guards") and cfg.has_section("world"), "save: all stage-2 sections present")
+	var hp0: float = game.horse_ride.mounts["hbay"]["body"].global_position.x
+	game.horse_ride.mounts["hbay"]["body"].global_position.x += 25.0
+	game.horse_ride.load_section(cfg)
+	expect(absf(game.horse_ride.mounts["hbay"]["body"].global_position.x - hp0) < 0.2, "save/load: horse position restored")
+	# old (stage-1-only) save must load without losing player data or crashing.
+	var old := ConfigFile.new()
+	old.set_value("player", "gold", 77)
+	old.set_value("player", "mounts", {"hbay": true})
+	# Stage-2 fix (defect 6b): _stage2_load() hard-reads SAVE_PATH, not TMP,
+	# so the delivered test (old.save(TMP)) never fed the loader the old-save
+	# content it claimed to test. Write the identical old-save content to
+	# the real SAVE_PATH the loader actually reads; cleanup restores backup.
+	old.save(real)
+	var old_game := packed.instantiate()
+	old_game.enable_horse_ride = true
+	old_game.enable_weather = true
+	root.add_child(old_game)
+	await physics_frame
+	await physics_frame
+	old_game.set_physics_process(false)
+	expect(old_game.weather_tab != null and old_game.weather_tab.w_type == "clear", "old save: missing weather section defaults to clear")
+	old_game.queue_free()
+
+	# cleanup
+	var abs_tmp := ProjectSettings.globalize_path(TMP)
+	if FileAccess.file_exists(abs_tmp):
+		DirAccess.remove_absolute(abs_tmp)
+	if had:
+		var wf := FileAccess.open(real, FileAccess.WRITE)
+		if wf != null:
+			wf.store_buffer(backup)
+			wf.close()
+	elif FileAccess.file_exists(real):
+		DirAccess.remove_absolute(real)
+	game.queue_free()
+	print("STAGE2_SMOKE failures=", failures)
+	quit(1 if failures > 0 else 0)

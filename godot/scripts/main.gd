@@ -553,6 +553,7 @@ func _ready() -> void:
  _load_progress()
  _build_world()
  _build_ui()
+ _mount_stage2()
  _update_camera()
  call_deferred("_v71_full_scene_probe")
 
@@ -1148,6 +1149,26 @@ func _update_civilian_far_lod(c:Dictionary) -> void:
 @export var enable_tab_kit := OS.has_feature("tab_kit")
 @export var enable_tab_day_cycle := false
 @export var enable_tab_sky_exr := false
+# -- Stage 2 opt-in systems (all OFF by default; behaviour unchanged when off) --
+const NpcKeepoutS2 = preload("res://scripts/stage2/npc_keepout.gd")
+const GuardAIV2S2 = preload("res://scripts/stage2/guard_ai_v2.gd")
+const WolfAIS2 = preload("res://scripts/stage2/wolf_ai.gd")
+const HorseRideS2 = preload("res://scripts/stage2/horse_ride.gd")
+const WeatherTabS2 = preload("res://scripts/stage2/weather_tab.gd")
+const CivilianScheduleS2 = preload("res://scripts/stage2/civilian_schedule.gd")
+@export var enable_guard_ai_v2 := false
+@export var enable_wolf_ai := false
+@export var enable_horse_ride := false
+@export var enable_weather := false
+@export var enable_civilian_schedule_v2 := false
+# Untyped on purpose: the delivered patch typed these RefCounted/Node3D, which
+# makes GDScript reject system-only members (castle_tick, tick, apply_frame...).
+var stage2_keepout
+var guard_ai_v2
+var wolf_ai
+var horse_ride
+var weather_tab
+var civilian_schedule
 var world_env_node: WorldEnvironment
 var sun_light_node: DirectionalLight3D
 var tab_hud: GameHUD
@@ -1260,6 +1281,54 @@ func _tick_tab_kit(dt: float) -> void:
  var surface := _resolve_footstep_surface(source_pos)
  tab_audio.tick_movement_audio(dt,player.global_position,false,not player.is_on_floor(),surface)
 
+func _mount_stage2() -> void:
+ stage2_keepout = NpcKeepoutS2.new()
+ if enable_guard_ai_v2: guard_ai_v2 = GuardAIV2S2.new(self, stage2_keepout)
+ if enable_wolf_ai:
+  wolf_ai = WolfAIS2.new(self, stage2_keepout)
+  wolf_ai.enable()
+ if enable_horse_ride:
+  horse_ride = HorseRideS2.new(self)
+  horse_ride.enable()
+  if tab_hud != null:
+   tab_hud.btn_horse.show()
+   tab_hud.horse_whistle_pressed.connect(func(): horse_ride.whistle())
+   tab_hud.btn_interact.show()
+   tab_hud.interact_pressed.connect(func(): horse_ride.toggle())
+ if enable_weather:
+  weather_tab = WeatherTabS2.new()
+  weather_tab.name = "WeatherTab"
+  add_child(weather_tab)
+  weather_tab.attach(world_env_node, sun_light_node)
+ if enable_civilian_schedule_v2: civilian_schedule = CivilianScheduleS2.new(self, stage2_keepout)
+ _stage2_load()
+
+func _tick_stage2(dt: float) -> void:
+ if guard_ai_v2 != null: guard_ai_v2.castle_tick(dt)
+ if wolf_ai != null: wolf_ai.tick(dt)
+ if horse_ride != null: horse_ride.tick(dt)
+ if weather_tab != null: weather_tab.tick(dt)
+
+func _stage2_sun_base() -> float:
+ if tab_atmosphere != null and enable_tab_day_cycle and sun_light_node != null: return sun_light_node.light_energy
+ return 1.25
+
+func _stage2_save(cfg: ConfigFile) -> void:
+ if horse_ride != null: horse_ride.save_section(cfg)
+ if wolf_ai != null: wolf_ai.save_section(cfg)
+ if guard_ai_v2 != null: guard_ai_v2.save_section(cfg)
+ if weather_tab != null: weather_tab.save_section(cfg)
+ cfg.set_value("world", "city_time", city_time)
+
+func _stage2_load() -> void:
+ var cfg := ConfigFile.new()
+ if cfg.load(SAVE_PATH) != OK: return
+ city_time = fposmod(float(cfg.get_value("world", "city_time", city_time)), 24.0)
+ if horse_ride != null: horse_ride.load_section(cfg)
+ if wolf_ai != null: wolf_ai.load_section(cfg)
+ if guard_ai_v2 != null: guard_ai_v2.load_section(cfg)
+ if weather_tab != null: weather_tab.load_section(cfg)
+
 func _build_ui() -> void:
  var layer:=CanvasLayer.new(); add_child(layer)
  status_label=Label.new(); status_label.text="GODOT CITY — partial migration\nHorses "+str(owned_mounts.size())+" | HP "+str(int(player_hp))+" | Bandit "+str(int(bandit_hp)); status_label.position=Vector2(20,16); status_label.add_theme_font_size_override("font_size",19); layer.add_child(status_label)
@@ -1342,6 +1411,7 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
  cfg.set_value("player","bag",bag.duplicate(true))
  cfg.set_value("player","equipment",{"owned":owned_equipment.duplicate(true),"weapon":equipped_weapon,"armor":equipped_armor,"helmet":equipped_helmet,"shield":equipped_shield,"set":equipped_set,"ranged":equipped_ranged,"quiver":equipped_quiver})
  cfg.set_value("player","mounts",owned_mounts.duplicate(true))
+ _stage2_save(cfg)
  return cfg.save(path)==OK
 
 func _use_item(item: String, save_path: String = SAVE_PATH) -> bool:
@@ -1502,6 +1572,7 @@ func _trade_mount(kind:String,buy:bool,save_path:String=SAVE_PATH)->bool:
   if not _save_progress(save_path):
    gold=old_gold;owned_mounts.erase(kind);combat_log.text="تعذّر حفظ شراء الحصان";_refresh_status();return false
   _spawn_owned_mount(kind);combat_log.text="اشتريت "+str(offer.name)
+  if horse_ride != null: horse_ride.convert_kind(kind)
   _notify_tab_toast("اشتريت "+str(offer.name))
   if tab_audio != null: tab_audio.play_sfx("horse_snort")
  else:
@@ -1511,6 +1582,7 @@ func _trade_mount(kind:String,buy:bool,save_path:String=SAVE_PATH)->bool:
    gold=old_gold;owned_mounts[kind]=true;combat_log.text="تعذّر حفظ بيع الحصان";_refresh_status();return false
   var actor:Node=mount_actors.get(kind)
   if actor:mount_actors.erase(kind);actor.queue_free()
+  if horse_ride != null: horse_ride.unregister(kind)
   combat_log.text="بعت "+str(offer.name)+" مقابل "+str(refund)+" ذهب"
   _notify_tab_toast("بعت "+str(offer.name)+" مقابل "+str(refund)+" ذهب")
  _refresh_status()
@@ -2286,6 +2358,8 @@ func _begin_player_attack() -> bool:
  return true
 
 func _resolve_player_melee() -> bool:
+ # Stage 2: wolves can be struck like the source meleeHit (part-001:438-439).
+ if enable_wolf_ai and wolf_ai != null and wolf_ai.melee_hit(): return true
  # Guards can be fought like the source: nearest guard in reach/cone takes the hit.
  var facing_g:=Vector3(-sin(yaw),0,-cos(yaw))
  for g in guards:
@@ -2298,6 +2372,7 @@ func _resolve_player_melee() -> bool:
    var gdamage:float=_player_melee_damage()
    g["hp"]=maxf(0.0,float(g.get("hp",GUARD_MAX_HP))-gdamage)
    g["angry"]=true
+   if enable_guard_ai_v2 and guard_ai_v2 != null: guard_ai_v2.on_guard_hit(g)
    if enable_guard_chase_experiment_v1:_guard_remember_hit_v1(g)
    var gap:AnimationPlayer=g.get("anim") as AnimationPlayer
    if float(g["hp"])<=0.0:
@@ -2408,9 +2483,11 @@ func _physics_process(dt: float) -> void:
  if not player.is_on_floor(): desired="JumpAir"
  if anim and anim.current_animation!=desired: anim.play(desired,0.18)
  if anim: anim.speed_scale=clampf(hs/(3.4 if desired=="Run" else 1.34),0.6 if desired=="Run" else 0.3,2.1 if desired=="Run" else 1.8) if desired in ["Run","Walk"] else 1.0
+ _tick_stage2(dt)
  _update_camera()
  if tab_hud:_tick_tab_kit(dt)
  if tab_atmosphere != null:_tick_tab_atmosphere(dt)
+ if weather_tab != null: weather_tab.apply_frame(_stage2_sun_base(), camera.global_position if camera != null else Vector3.ZERO)
 
 func _unhandled_input(event: InputEvent) -> void:
  if not tab_hud:return
@@ -2428,6 +2505,9 @@ func _input(event: InputEvent) -> void:
   # Release even if GUI consumes the final touch event.
   if event is InputEventScreenTouch and not event.pressed and event.index==tab_camera_finger:tab_camera_finger=-1
   return
+ if enable_horse_ride and horse_ride != null and event is InputEventKey and event.pressed and not event.echo:
+  if event.keycode==KEY_R: horse_ride.toggle()
+  elif event.keycode==KEY_G: horse_ride.whistle()
  if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F: _talk_near_v51()
  if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E: attack_requested=true
  elif event is InputEventScreenTouch: dragging=event.pressed; last_touch=event.position
@@ -4387,6 +4467,7 @@ func _update_guards(dt:float) -> void:
   if b==null or not is_instance_valid(b):continue
   var ap:AnimationPlayer=g.get("anim") as AnimationPlayer
   g["cd"]=maxf(0.0,float(g.get("cd",0.0))-dt)
+  if enable_guard_ai_v2 and guard_ai_v2 != null and guard_ai_v2.tick_guard(g,dt): continue
   if enable_guard_chase_experiment_v1 and bool(g.get("angry",false)):
    _guard_chase_tick_v1(g,b,ap,dt)
    continue
@@ -4465,6 +4546,9 @@ func _build_civilians() -> void:
 func _update_civilians(dt:float)->void:
  city_time=fposmod(city_time+dt*city_clock_speed,24.0)
  var night:=city_time>=22.5 or city_time<5.5
+ if enable_civilian_schedule_v2 and civilian_schedule != null:
+  civilian_schedule.tick(dt, night)
+  return
  for c in civilians:
   var b:CharacterBody3D=c.body
   if night != bool(c.night):
