@@ -20,4 +20,6 @@ godot --headless --path godot --script res://tests/android_base_smoke.gd -- --wo
 godot --headless --path godot --script res://tests/source_world_detail_smoke.gd
 ```
 
+Stage 2 systems are validated by `tests/stage2_smoke.gd` (direct system checks) and `tests/stage2_main_scene_smoke.gd` (the same systems through the live `main.gd` entry points: horse keys/HUD buttons/trades, wolf and guard melee, guard routing, civilian schedule, weather). All Stage 2 switches remain off by default. See [Stage 2 main-scene smoke](evidence/stage2-main-scene-smoke.md).
+
 The first two commands exercise the main scene. The last isolates terrain, road and decor streaming from the game assets. Require the expected `failures=0` marker as well as a zero exit code, and check the log for engine errors. See [V84 detail scope](evidence/source-world-detail-v84.md) for differences from the original game. `migration_inputs/` retains source input material outside the running project. This directory does not contain a web export.
