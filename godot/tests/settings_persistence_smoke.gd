@@ -13,6 +13,7 @@ const TMP_FIELDS := "user://settings_smoke_fields.cfg"
 const TMP_FIELDS_BAD := "user://settings_smoke_fields_bad.cfg"
 const TMP_MARKERS := "user://settings_smoke_markers.cfg"
 const TMP_MARKERS_BAD := "user://settings_smoke_markers_bad.cfg"
+const TMP_LOW := "user://settings_smoke_lowauto.cfg"
 
 func expect(ok: bool, msg: String) -> void:
 	if ok:
@@ -63,6 +64,8 @@ func _run() -> void:
 	expect(game.v41_clouds_enabled == false, "default v41_clouds is false (on only if stored on)")
 	expect(game.lowauto_vlow_seen == false, "default lowauto_vlow_seen is false")
 	expect(game.lowauto_seen == false, "default lowauto_seen is false")
+	expect(game.lowauto_auto_enabled == false, "lowauto on-load switch defaults OFF (batch 23)")
+	expect(game.has_saved_settings_file == false, "fresh instance with the real save removed loaded no settings file")
 
 	# Round-trip through _save_progress/_load_progress on a temp path.
 	game.quality_preset = "vlow"
@@ -437,13 +440,81 @@ func _run() -> void:
 	game._source_chunk_detail_v84 = null
 	game.preset_veg = 0.6
 
+	
+	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
+	# ON runs the batch-3 decision once with collected/entered signals
+	# (source part-000.txt:187-199) and saves markers. Headless entered
+	# signals only; the collector GPU string is "" (no proven
+	# Godot/Android counterpart for the WebGL UNMASKED_RENDERER string),
+	# on-device behaviour is not tested. Prior state restored after.
+	game.lowauto_auto_enabled = false
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	var r_off: Dictionary = game._run_lowauto_once(true, false, 2.0, "Mali-G52", TMP_LOW)
+	expect(String(r_off.get("reason", "")) == "off" and String(r_off.get("apply_preset", "x")) == "" and game.quality_preset == "medium" and is_equal_approx(game.preset_pr, 1.5) and game.lowauto_vlow_seen == false and game.lowauto_seen == false, "lowauto OFF ignores entered weak signals and changes no preset or markers")
+	game.lowauto_auto_enabled = true
+	var r_unavail: Dictionary = game._run_lowauto_once(true, false, -1.0, "", TMP_LOW)
+	expect(String(r_unavail.get("reason", "")) == "signals_unavailable" and game.quality_preset == "medium" and game.lowauto_vlow_seen == false and game.lowauto_seen == false, "lowauto ON with unavailable signals is a no-op and burns no marker")
+	var r_mem: Dictionary = game._run_lowauto_once(true, false, 2.0, "", TMP_LOW)
+	expect(String(r_mem.get("apply_preset", "")) == "vlow" and game.quality_preset == "vlow" and is_equal_approx(game.preset_pr, 0.55) and game.preset_view == 3 and game.preset_shadow == 0 and is_equal_approx(game.preset_veg, 0.0) and game.lowauto_vlow_seen == true and game.lowauto_seen == true, "lowauto ON weak entered memory drops medium to vlow values and sets both markers")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	expect(game._load_progress(TMP_LOW), "load_progress of lowauto-once save succeeds")
+	expect(game.quality_preset == "vlow" and game.lowauto_vlow_seen == true and game.lowauto_seen == true, "lowauto once save persisted vlow preset and both markers")
+	var r_second: Dictionary = game._run_lowauto_once(true, false, 2.0, "", TMP_LOW)
+	expect(String(r_second.get("apply_preset", "x")) == "" and r_second.get("set_vlow_marker", true) == false and r_second.get("set_low_marker", true) == false and game.quality_preset == "vlow", "lowauto ON second run respects saved markers and applies nothing")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	var r_gpu: Dictionary = game._run_lowauto_once(true, false, 16.0, "Adreno 530", TMP_LOW)
+	expect(String(r_gpu.get("apply_preset", "")) == "vlow" and game.quality_preset == "vlow", "lowauto ON entered weak GPU alone drops medium to vlow (entered-signal headless proof)")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	var r_notweak: Dictionary = game._run_lowauto_once(true, false, 8.0, "Adreno 730", TMP_LOW)
+	expect(String(r_notweak.get("apply_preset", "x")) == "" and game.quality_preset == "medium" and game.lowauto_vlow_seen == true and game.lowauto_seen == true, "lowauto ON non-weak entered signals apply nothing and set both markers once")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	var r_opt: Dictionary = game._run_lowauto_once(true, true, 2.0, "", TMP_LOW)
+	expect(String(r_opt.get("apply_preset", "x")) == "" and game.quality_preset == "medium" and game.lowauto_vlow_seen == false and game.lowauto_seen == true, "lowauto ON opt-out applies nothing, skips vlow marker, sets low marker")
+	expect(game._lowauto_optout_from_user_args(["lowauto=0"]) == true and game._lowauto_optout_from_user_args(["--lowauto=0"]) == true and game._lowauto_optout_from_user_args(["lowauto=1"]) == false and game._lowauto_optout_from_user_args([]) == false, "lowauto opt-out parses user arg lowauto=0 forms only")
+	game.quality_preset = "low"
+	game.lowauto_vlow_seen = true
+	game.lowauto_seen = true
+	game.preset_pr = 9.9
+	game.preset_view = 99
+	var r_refresh: Dictionary = game._run_lowauto_once(true, false, 8.0, "", TMP_LOW)
+	expect(r_refresh.get("refresh_preset", false) == true and String(r_refresh.get("apply_preset", "x")) == "" and is_equal_approx(game.preset_pr, 0.75) and game.preset_view == 4, "lowauto ON refresh restores low preset values (source :185)")
+	var signals23: Dictionary = game._collect_lowauto_device_signals()
+	expect(signals23.has("memory_gb") and signals23.has("gpu_renderer") and typeof(signals23.get("memory_gb")) == TYPE_FLOAT and float(signals23.get("memory_gb", -1.0)) > 0.0 and String(signals23.get("gpu_renderer", "x")) == "", "lowauto collector returns headless physical memory GB float and empty GPU string")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	var r_load: Dictionary = game._lowauto_on_load_once(TMP_LOW)
+	var load_mem: float = float(signals23.get("memory_gb", -1.0))
+	expect(game.lowauto_vlow_seen == true and game.lowauto_seen == true and ((load_mem <= 4.0 and game.quality_preset == "vlow") or (load_mem > 4.0 and game.quality_preset == "medium")), "lowauto on-load ON applies the collected-signal decision exactly once")
+	game.lowauto_auto_enabled = false
+	var r_load_off: Dictionary = game._lowauto_on_load_once(TMP_LOW)
+	expect(String(r_load_off.get("reason", "")) == "off", "lowauto on-load OFF returns reason off without deciding")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
 		f.store_buffer(backup)
 		f.close()
 	game.queue_free()
-	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD]:
+	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW]:
 		var abs_p := ProjectSettings.globalize_path(p)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)

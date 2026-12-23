@@ -259,7 +259,8 @@ const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
 # render nodes (_apply_preset_to_render_nodes); batch 19 adds fx rain
 # density, batch 20 adds shadow-resolution mapping, batch 21 adds
 # chunk-stream radius following view, batch 22 veg scatter density, all
-# to the same gated path; wq/pop are still NOT applied.
+# to the same gated path; wq/pop are still NOT applied. Batch 23 adds
+# the gated lowAuto on-load decision (memory signal only, below).
 const QUALITY_PRESET_VALUES := {
  "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
  "low":{"pr":0.75,"view":4,"shadow":0,"veg":0.2,"wq":1,"fx":0.3,"pop":0.4},
@@ -305,11 +306,18 @@ var quality_prev := {}
 var quality_prev_has_snapshot := false
 var v41_clouds_enabled := false
 # lowAuto one-shot markers (part-000.txt:187 ow_vlow_v50d3, :192-193
-# ow_lowauto_v50d2): persisted so a future caller can pass the seen-flags
-# into _lowauto_decision across runs. Data only: the decision helper is
-# still never auto-called on load.
+# ow_lowauto_v50d2): persisted so the gated on-load wrapper below
+# (batch 23) can pass the seen-flags into _lowauto_decision across runs.
+# Batch 23 kill switch for that wrapper: default OFF, never set from
+# the save file; with it off _ready changes nothing (_lowauto_on_load_once
+# returns immediately and _lowauto_decision stays pure).
 var lowauto_vlow_seen := false
 var lowauto_seen := false
+var lowauto_auto_enabled := false
+# True only when _load_progress actually read the save file this run
+# (batch 23: Godot spelling of the source ow_settings2 presence check
+# at part-000.txt:192,199 for the custom-preset branch).
+var has_saved_settings_file := false
 var gold := 25
 var bag := {"potion":0,"bread":0,"fruit":0,"meat":0,"water":0,"stew":0,"cake":0}
 # Complete source-backed 37-item blacksmith catalog; prices/stats from v50g3 parts 000/001.
@@ -648,6 +656,10 @@ func _ready() -> void:
  _build_world()
  _build_ui()
  _mount_stage2()
+ # Batch 23 (#11 slice 6): gated lowAuto on load, AFTER _mount_stage2 so
+ # its save (when it runs with the switch ON) cannot drop Stage-2 save
+ # sections. Default OFF: no-op, nothing changes.
+ _lowauto_on_load_once()
  _update_camera()
  call_deferred("_v71_full_scene_probe")
 
@@ -1467,6 +1479,7 @@ func _build_ui() -> void:
 func _load_progress(path: String = SAVE_PATH) -> bool:
  var cfg:=ConfigFile.new()
  var err:=cfg.load(path)
+ has_saved_settings_file=false
  if err==ERR_FILE_NOT_FOUND:return true
  if err!=OK:return false
  var saved_gold=cfg.get_value("player","gold",gold)
@@ -1532,6 +1545,7 @@ func _load_progress(path: String = SAVE_PATH) -> bool:
  if typeof(saved_lowauto_vlow)==TYPE_BOOL:lowauto_vlow_seen=saved_lowauto_vlow
  var saved_lowauto=cfg.get_value("settings","lowauto_seen",lowauto_seen)
  if typeof(saved_lowauto)==TYPE_BOOL:lowauto_seen=saved_lowauto
+ has_saved_settings_file=true
  return true
 
 func _save_progress(path: String = SAVE_PATH) -> bool:
@@ -1566,8 +1580,9 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
 # restores the snapshot, or PRESETS.medium when no snapshot exists
 # (batch 12: presence is quality_prev_has_snapshot - a present-but-empty
 # snapshot restores as a no-op like JS Object.assign(S,{})). This is
-# NEVER called automatically on load (no weak-device auto-detect in Godot
-# yet, checklist #11), and applying values here changes no rendering.
+# NEVER called automatically on load (no production caller yet in Godot,
+# checklist #11; the batch-23 lowAuto wrapper is a separate gated path),
+# and applying values here changes no rendering.
 func _settings_snapshot() -> Dictionary:
  return {"preset":quality_preset,"auto":settings_auto,"fps":show_fps,"pr":preset_pr,"view":preset_view,"shadow":preset_shadow,"veg":preset_veg,"wq":preset_wq,"fx":preset_fx,"pop":preset_pop}
 
@@ -1695,11 +1710,14 @@ func _apply_quality_tier(q_tier: String) -> void:
 # pass drops medium (or custom with no saved settings) to low, sets the
 # low marker even on opt-out, and stops when that marker was already set.
 # Refreshing low/vlow preset values (source :185-186) is reported via
-# "refresh_preset" for the caller. This helper is NEVER called on load:
-# Godot/Android device signals are not wired to it and renderer preset
-# application is still missing (checklist #11), so it changes nothing by
-# itself. The seen-flags are persisted by _save_progress/_load_progress;
-# callers pass them into the decision.
+# "refresh_preset" for the caller. This helper itself stays pure and is
+# never called directly on load; batch 23 wires it behind the default-OFF
+# lowauto_auto_enabled switch through _run_lowauto_once (device signals:
+# memory via OS.get_memory_info physical bytes - the GPU renderer string
+# has no proven Godot/Android counterpart, see
+# _collect_lowauto_device_signals). The seen-flags are persisted by
+# _save_progress/_load_progress; the wrapper passes them into the
+# decision and saves them when they change.
 func _is_weak_device_signal(device_memory_gb: float, gpu_renderer: String) -> bool:
  if device_memory_gb > 0.0 and device_memory_gb <= 4.0:return true
  if gpu_renderer.is_empty():return false
@@ -1746,6 +1764,85 @@ func _lowauto_decision(current_preset: String, has_saved_settings: bool, vlow_ma
  if not lowauto_optout and weak and (current_preset == "medium" or (current_preset == "custom" and not has_saved_settings)):
   apply_preset="low"
  return {"apply_preset":apply_preset,"refresh_preset":refresh_preset,"set_vlow_marker":set_vlow_marker,"set_low_marker":set_low_marker,"weak":weak}
+
+# Batch 23 (#11 slice 6): gated on-load lowAuto wiring. Source runs
+# lowAuto once at settings load (part-000.txt:184-200): refreshes
+# low/vlow values (:185), one-shot vlow drop for weak medium/low (or
+# custom with no saved settings) setting both markers (:187-192), then
+# the older one-shot low drop for weak medium/custom-nosave (:193-199),
+# with ?lowauto=0 opt-out (:187,194). Godot counterparts probed headless
+# (probe_device23b.log / probe_device23c.log, Godot 4.7.stable):
+# OS.get_memory_info() returns {"physical": total usable physical bytes,
+# ...} with -1 for unknown entries, and project.godot uses
+# gl_compatibility so no RenderingDevice device-name path exists. The
+# GPU signal has NO proven counterpart: OS.get_video_adapter_driver_info()
+# is documented empty on platforms other than Linux/BSD/Windows
+# non-headless and returns a driver name (e.g. nvidia), not the WebGL
+# UNMASKED_RENDERER model string the source regex (:190,197) matches;
+# Performance MEMORY_STATIC is process use, not device total, so it is
+# deliberately NOT used as device memory. The collector therefore
+# returns the physical-memory signal only (bytes / 1073741824.0 = GB,
+# unknown = -1.0) and gpu_renderer "".
+func _collect_lowauto_device_signals() -> Dictionary:
+ var memory_gb := -1.0
+ if OS.has_method("get_memory_info"):
+  var info = OS.get_memory_info()
+  if typeof(info) == TYPE_DICTIONARY:
+   var physical = info.get("physical", -1)
+   if (typeof(physical) == TYPE_INT or typeof(physical) == TYPE_FLOAT) and float(physical) > 0.0:
+    memory_gb = float(physical) / 1073741824.0
+ return {"memory_gb": memory_gb, "gpu_renderer": ""}
+
+# Source opt-out is the ?lowauto=0 URL parameter (part-000.txt:187,194);
+# the Godot spelling is a user command-line argument lowauto=0.
+func _lowauto_optout_from_user_args(args) -> bool:
+ for a in args:
+  var s := str(a)
+  if s == "lowauto=0" or s == "--lowauto=0":return true
+ return false
+
+# Single gated application of _lowauto_decision to the live preset
+# state: OFF (lowauto_auto_enabled false) or unavailable signals
+# (memory unknown and no GPU string) change NOTHING - no preset change,
+# no marker burn, no save. Otherwise the decision's apply_preset (or
+# its low/vlow refresh) is applied in memory, newly set one-shot
+# markers are recorded on the seen-flags, and the whole progress is
+# saved to save_path exactly when a preset was applied or a marker
+# changed (source persists ow_settings2 on application at :192,199 and
+# keeps the markers in separate one-shot keys at :187,193). Tests pass
+# entered signals and a temp save_path; production goes through
+# _lowauto_on_load_once. No device measurement is claimed.
+func _run_lowauto_once(has_saved_settings: bool, lowauto_optout: bool, device_memory_gb: float, gpu_renderer: String, save_path: String = SAVE_PATH) -> Dictionary:
+ if not lowauto_auto_enabled:
+  return {"apply_preset":"","reason":"off","weak":false,"refresh_preset":false,"set_vlow_marker":false,"set_low_marker":false}
+ if device_memory_gb < 0.0 and gpu_renderer.is_empty():
+  return {"apply_preset":"","reason":"signals_unavailable","weak":false,"refresh_preset":false,"set_vlow_marker":false,"set_low_marker":false}
+ var decision: Dictionary = _lowauto_decision(quality_preset, has_saved_settings, lowauto_vlow_seen, lowauto_seen, lowauto_optout, device_memory_gb, gpu_renderer)
+ var applied := str(decision.get("apply_preset", ""))
+ if not applied.is_empty():
+  _apply_preset_values(applied)
+  quality_preset = applied
+ elif decision.get("refresh_preset", false) == true:
+  _apply_preset_values(quality_preset)
+ var marker_changed := false
+ if decision.get("set_vlow_marker", false) == true:
+  lowauto_vlow_seen = true
+  marker_changed = true
+ if decision.get("set_low_marker", false) == true:
+  lowauto_seen = true
+  marker_changed = true
+ decision["reason"] = "decided"
+ if marker_changed or not applied.is_empty():
+  _save_progress(save_path)
+ return decision
+
+# Production on-load entry (called once from _ready after Stage-2
+# mount): collected signals + user-arg opt-out + save-file presence.
+func _lowauto_on_load_once(save_path: String = SAVE_PATH) -> Dictionary:
+ if not lowauto_auto_enabled:
+  return {"apply_preset":"","reason":"off","weak":false,"refresh_preset":false,"set_vlow_marker":false,"set_low_marker":false}
+ var signals := _collect_lowauto_device_signals()
+ return _run_lowauto_once(has_saved_settings_file, _lowauto_optout_from_user_args(OS.get_cmdline_user_args()), float(signals.get("memory_gb", -1.0)), str(signals.get("gpu_renderer", "")), save_path)
 
 func _use_item(item: String, save_path: String = SAVE_PATH) -> bool:
  if not ITEM_HEAL.has(item) or int(bag.get(item,0))<=0:return false
