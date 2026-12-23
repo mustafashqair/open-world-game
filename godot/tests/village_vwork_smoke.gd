@@ -457,5 +457,116 @@ func _run() -> void:
         game.mount_actors.erase("hbay")
     game.owned_mounts.erase("hbay")
 
+    # Batch 18 (#7 slice 1): unified talkNear selection + VWORK.near
+    # guards. Source part-001.txt:3862-3863 lineFor vw priority,
+    # :3874-3877 talkNear (regular scan shrinks bd, VWORK.near override),
+    # :4083 ?v50e=0 (NOE), :4157-4158 np vw flag + near() guards.
+    # Godot: _talk_line_for_v51 (regular branch is an explicit blocked
+    # "" marker, no name/job/mem/shop counterpart), _v51_near extracted
+    # from _talk_near_v51, _talk_near_unified pure selection over the real
+    # civilian/guard arrays. Regular dialog-open stays blocked (below).
+    var npd18: Dictionary = game._v51_make_np("W_Carry")
+    expect(bool(npd18.get("vw", false)), "batch18 np factory marks vw true (part-001.txt:4157)")
+    var line18: String = game._talk_line_for_v51(npd18, "W_Carry")
+    expect(line18 == "يعطيك العافية! هالفاس لقطع الحطب، الشتوية قربت.", "batch18 lineFor vw returns first W_Carry SAY line (part-001.txt:3862-3863)")
+    expect(int(npd18.get("li", -1)) == 1, "batch18 lineFor vw advances li to 1")
+    npd18["vw"] = false
+    expect(game._talk_line_for_v51(npd18, "W_Carry") == "" and int(npd18.get("li", -1)) == 1, "batch18 lineFor non-vw returns blocked empty marker without advancing li (part-001.txt:3864-3872 no Godot equivalent)")
+    var ppos18 := Vector2(chop_pos.x, chop_pos.z + 1.0)
+    game.player.position = chop_pos + Vector3(0.0, 0.0, 1.0)
+    var near18: Dictionary = game._v51_near(ppos18.x, ppos18.y, 3.8)
+    expect(String(near18.get("clip", "")) == "W_Chop", "batch18 _v51_near within 3.8 returns W_Chop")
+    expect(game._v51_near(ppos18.x, ppos18.y, 0.5).is_empty(), "batch18 _v51_near within 0.5 returns empty")
+    expect(bool(game.enable_village_talk_v51_near), "batch18 near switch defaults true (source NOE absent)")
+    game.enable_village_talk_v51_near = false
+    expect(game._v51_near(ppos18.x, ppos18.y, 3.8).is_empty(), "batch18 near switch false returns empty (part-001.txt:4083 NOE)")
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "batch18 near switch false keeps production talkNear closed")
+    game.enable_village_talk_v51_near = true
+    var chop_vis18: Node3D = talk_rec.get("visual") as Node3D
+    if chop_vis18 != null:
+        chop_vis18.visible = false
+    expect(String(game._v51_near(ppos18.x, ppos18.y, 3.8).get("clip", "")) != "W_Chop", "batch18 invisible W_Chop visual skipped by _v51_near (part-001.txt:4158)")
+    game._talk_near_v51()
+    expect(bool(game.village_talk_v51.get("dialog_open", false)) and String(game.village_talk_v51.get("current_clip", "")) == "K_Idle", "batch18 production talkNear opens next visible K_Idle when W_Chop visual invisible")
+    game._close_village_dialog_v51()
+    if chop_vis18 != null:
+        chop_vis18.visible = true
+    chop_np["dead"] = true
+    expect(String(game._v51_near(ppos18.x, ppos18.y, 3.8).get("clip", "")) != "W_Chop", "batch18 dead W_Chop skipped by _v51_near")
+    chop_np["dead"] = false
+    chop_body.visible = false
+    expect(String(game._v51_near(ppos18.x, ppos18.y, 3.8).get("clip", "")) != "W_Chop", "batch18 invisible W_Chop body skipped by _v51_near (part-001.txt:4158)")
+    chop_body.visible = true
+    var chop_parent18: Node = chop_body.get_parent()
+    if chop_parent18 != null:
+        chop_parent18.remove_child(chop_body)
+    expect(String(game._v51_near(ppos18.x, ppos18.y, 3.8).get("clip", "")) != "W_Chop", "batch18 out-of-tree W_Chop body skipped by _v51_near")
+    if chop_parent18 != null:
+        chop_parent18.add_child(chop_body)
+    expect(chop_body != null and chop_body.is_inside_tree(), "batch18 W_Chop body re-added inside tree after out-of-tree guard test")
+    var civs18: Array = game.civilians
+    var grd18: Array = game.guards
+    var civ0_18: Dictionary = civs18[0] if civs18.size() > 0 else {}
+    var grd0_18: Dictionary = grd18[0] if grd18.size() > 0 else {}
+    var civ_b18: Node3D = _body_of(civ0_18)
+    var grd_b18: Node3D = _body_of(grd0_18)
+    expect(civs18.size() > 0 and grd18.size() > 0, "batch18 real civilian and guard registries are non-empty")
+    var civ_pos18: Vector3 = civ_b18.position if civ_b18 != null else Vector3.ZERO
+    var grd_pos18: Vector3 = grd_b18.position if grd_b18 != null else Vector3.ZERO
+    var civ_sleep18: bool = bool(civ0_18.get("sleeping", false))
+    var grd_dead18: bool = bool(grd0_18.get("dead", false))
+    var civ_vis18: Node3D = civ0_18.get("visual") as Node3D
+    var civ_vis_visible18: bool = civ_vis18.visible if civ_vis18 != null else true
+    if civ_b18 != null:
+        civ_b18.position = Vector3(ppos18.x + 2.0, civ_pos18.y, ppos18.y)
+    var u18: Dictionary = game._talk_near_unified(ppos18, civs18, "civilian")
+    expect(String(u18.get("kind", "")) == "v51", "batch18 unified: civilian at 2m loses to nearer VWORK (part-001.txt:3877)")
+    expect(String((u18.get("record", {}) as Dictionary).get("clip", "")) == "W_Chop" and is_equal_approx(float(u18.get("distance", -1.0)), 1.0), "batch18 unified: civilian at 2m returns W_Chop at 1m")
+    if civ_b18 != null:
+        civ_b18.position = Vector3(ppos18.x + 0.5, civ_pos18.y, ppos18.y)
+    u18 = game._talk_near_unified(ppos18, civs18, "civilian")
+    expect(String(u18.get("kind", "")) == "regular", "batch18 unified: civilian at 0.5m beats VWORK at 1m")
+    expect(String(u18.get("source", "")) == "civilian" and is_equal_approx(float(u18.get("distance", -1.0)), 0.5) and u18.get("record") == civ0_18, "batch18 unified: civilian winner source/record/distance")
+    if civ_b18 != null:
+        civ_b18.position = civ_pos18
+    if grd_b18 != null:
+        grd_b18.position = Vector3(ppos18.x + 0.5, grd_pos18.y, ppos18.y)
+    u18 = game._talk_near_unified(ppos18, grd18, "guard")
+    expect(String(u18.get("kind", "")) == "regular", "batch18 unified: guard at 0.5m beats VWORK at 1m")
+    expect(String(u18.get("source", "")) == "guard" and is_equal_approx(float(u18.get("distance", -1.0)), 0.5) and u18.get("record") == grd0_18, "batch18 unified: guard winner source/record/distance")
+    grd0_18["dead"] = true
+    u18 = game._talk_near_unified(ppos18, grd18, "guard")
+    expect(String(u18.get("kind", "")) == "v51" and String((u18.get("record", {}) as Dictionary).get("clip", "")) == "W_Chop", "batch18 unified: dead guard skipped, VWORK wins")
+    grd0_18["dead"] = grd_dead18
+    if grd_b18 != null:
+        grd_b18.position = grd_pos18
+    if civ_b18 != null:
+        civ_b18.position = Vector3(ppos18.x + 0.5, civ_pos18.y, ppos18.y)
+    civ0_18["sleeping"] = true
+    u18 = game._talk_near_unified(ppos18, civs18, "civilian")
+    expect(String(u18.get("kind", "")) == "v51", "batch18 unified: sleeping civilian skipped, VWORK wins (part-001.txt:3876)")
+    civ0_18["sleeping"] = civ_sleep18
+    if civ_vis18 != null:
+        civ_vis18.visible = false
+    u18 = game._talk_near_unified(ppos18, civs18, "civilian")
+    expect(String(u18.get("kind", "")) == "v51", "batch18 unified: invisible civilian visual skipped, VWORK wins")
+    if civ_vis18 != null:
+        civ_vis18.visible = civ_vis_visible18
+    if civ_b18 != null:
+        civ_b18.position = Vector3(ppos18.x + 2.0, civ_pos18.y, ppos18.y)
+    game.enable_village_talk_v51_near = false
+    u18 = game._talk_near_unified(ppos18, civs18, "civilian")
+    expect(String(u18.get("kind", "")) == "regular", "batch18 unified: near switch false makes VWORK override unavailable, civilian at 2m wins")
+    game.enable_village_talk_v51_near = true
+    expect(game._talk_near_unified(Vector2(1000.0, 1000.0), civs18, "civilian").is_empty(), "batch18 unified: far position returns empty")
+    u18 = game._talk_near_unified(ppos18, [], "civilian")
+    expect(String(u18.get("kind", "")) == "v51", "batch18 unified: empty regular array returns VWORK winner")
+    if civ_b18 != null:
+        civ_b18.position = civ_pos18
+    if grd_b18 != null:
+        grd_b18.position = grd_pos18
+    expect(bool(game.enable_village_talk_v51_near) and civ_b18 != null and civ_b18.position == civ_pos18 and grd_b18 != null and grd_b18.position == grd_pos18, "batch18 unified test state restored (switch on, civilian/guard positions restored)")
+
     print("VILLAGE_VWORK_SMOKE failures=", failures)
     quit(0 if failures == 0 else 1)

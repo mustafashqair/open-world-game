@@ -5445,7 +5445,7 @@ const VILLAGE_TALK_V51_SAY := {
 
 func _v51_make_np(clip: String) -> Dictionary:
  var w: Array = VILLAGE_TALK_V51_WHO.get(clip, ["قروي", "من أهل القرية"])
- return {"name": String(w[0]), "job": String(w[1]), "li": 0, "met": false, "helped": 0, "harmed": 0, "saw": false, "helpT": 0.0, "talking": false, "faction": "village", "dead": false, "sleeping": false}
+ return {"name": String(w[0]), "job": String(w[1]), "li": 0, "met": false, "helped": 0, "harmed": 0, "saw": false, "helpT": 0.0, "talking": false, "faction": "village", "vw": true, "dead": false, "sleeping": false}
 
 func _v51_line(np: Dictionary, clip: String) -> String:
  var a: Array = VILLAGE_TALK_V51_SAY.get(clip, ["أهلاً بك يا مسافر."])
@@ -5454,6 +5454,18 @@ func _v51_line(np: Dictionary, clip: String) -> String:
  var s := String(a[int(np.get("li", 0)) % a.size()])
  np["li"] = int(np.get("li", 0)) + 1
  return s
+
+func _talk_line_for_v51(np: Dictionary, clip: String) -> String:
+ # Source lineFor priority (part-001.txt:3862-3863): a VWORK np (n.vw set
+ # by the factory at part-001.txt:4157) always takes the VWORK line.
+ # Godot _v51_make_np marks vw=true instead of a record backref. The
+ # regular lineFor branch (part-001.txt:3864-3872) has no Godot
+ # equivalent yet (regular records carry no name/job/village/weather/
+ # shop data), so it returns "" here as an explicit blocked marker;
+ # only v51 np records reach this helper from _talk_near_v51 today.
+ if bool(np.get("vw", false)):
+  return _v51_line(np, clip)
+ return ""
 
 func _build_village_talk_v51() -> Dictionary:
  var actors: Array = []
@@ -5605,6 +5617,84 @@ func _mount_toggle_for_talk_v51() -> bool:
   return false
  return bool(horse_ride.toggle())
 
+
+# Batch 18 (#7 slice): source VWORK.near guards (part-001.txt:4158) and
+# the ?v50e=0 gate behind them (part-001.txt:4083 NOE). Godot has no URL
+# query, so this export is the equivalent switch for the near search
+# only; its default (true) preserves the current talk behaviour exactly.
+# The other v50e parts (hem shader at :4084+, tool rescale) are not
+# ported by this slice.
+@export var enable_village_talk_v51_near := true
+
+func _v51_near(px: float, pz: float, bd: float) -> Dictionary:
+ # Mirrors source near() (part-001.txt:4158) over the Godot v51 registry:
+ # NOE returns null, invisible actors are skipped, and the nearest
+ # actor strictly inside bd wins with bd shrinking per candidate.
+ # Godot adaptations: the source returns the np record, here the talk
+ # record is returned (np stays at record["np"]); the source live-chunk
+ # check (R.v.live !== R.L, :4158; tick removal :4242) has no Godot
+ # equivalent because v51 actors are built eagerly in the main scene
+ # with no live village identity, so body.is_inside_tree() is the
+ # proven closest check. The batch-7 dead/sleeping skip is kept here.
+ if not enable_village_talk_v51_near:
+  return {}
+ if village_talk_v51.is_empty() or bool(village_talk_v51.get("pending", true)):
+  return {}
+ var best: Dictionary = {}
+ for record in village_talk_v51.get("actors", []):
+  var body := record.get("body") as Node3D
+  if body == null or not is_instance_valid(body) or not body.is_inside_tree() or not body.visible:
+   continue
+  var vis := record.get("visual") as Node3D
+  if vis != null and is_instance_valid(vis) and not vis.visible:
+   continue
+  var np_rec: Dictionary = record.get("np", {})
+  if bool(np_rec.get("dead", false)) or bool(np_rec.get("sleeping", false)):
+   continue
+  var d := Vector2(float(body.position.x) - px, float(body.position.z) - pz).length()
+  if d < bd:
+   bd = d
+   best = record
+ return best
+
+
+func _talk_near_unified(player_pos: Vector2, regular_records: Array, regular_kind: String) -> Dictionary:
+ # Pure unified talkNear selection (source part-001.txt:3874-3884):
+ # regular NPCs scan first with bd starting at 3.8 and shrinking, then
+ # VWORK.near may override only with a strictly nearer actor.
+ # regular_records are the actual Godot civilian/guard arrays: only
+ # fields those records really carry are read (body position, dead on
+ # guards, sleeping on civilians, node visibility); missing fields
+ # default false, matching source makeNPC defaults (part-001.txt:3544).
+ # NOT wired into _talk_near_v51: opening a regular dialog has no Godot
+ # equivalent yet (no unified registry; regular records carry no
+ # name/job/mem/shop), so a regular winner returns as data only.
+ var bd := VILLAGE_TALK_V51_NEAR_RADIUS
+ var best: Dictionary = {}
+ for rec in regular_records:
+  if typeof(rec) != TYPE_DICTIONARY:
+   continue
+  var body := rec.get("body") as Node3D
+  if body == null or not is_instance_valid(body) or not body.is_inside_tree() or not body.visible:
+   continue
+  var vis := rec.get("visual") as Node3D
+  if vis != null and is_instance_valid(vis) and not vis.visible:
+   continue
+  if bool(rec.get("dead", false)) or bool(rec.get("sleeping", false)):
+   continue
+  var d := Vector2(float(body.position.x) - player_pos.x, float(body.position.z) - player_pos.y).length()
+  if d < bd:
+   bd = d
+   best = rec
+ var w: Dictionary = _v51_near(player_pos.x, player_pos.y, bd)
+ if not w.is_empty():
+  var wb := w.get("body") as Node3D
+  var wd := Vector2(float(wb.position.x) - player_pos.x, float(wb.position.z) - player_pos.y).length()
+  return {"kind": "v51", "record": w, "distance": wd, "source": regular_kind}
+ if not best.is_empty():
+  return {"kind": "regular", "record": best, "distance": bd, "source": regular_kind}
+ return {}
+
 func _talk_near_v51() -> void:
  if _mount_toggle_for_talk_v51():
   return
@@ -5614,20 +5704,7 @@ func _talk_near_v51() -> void:
   return
  if not player:
   return
- var actors: Array = village_talk_v51.get("actors", [])
- var best: Dictionary = {}
- var bd := VILLAGE_TALK_V51_NEAR_RADIUS
- for record in actors:
-  var body := record.get("body") as Node3D
-  if body == null or not is_instance_valid(body):
-   continue
-  var np_rec: Dictionary = record.get("np", {})
-  if bool(np_rec.get("dead", false)) or bool(np_rec.get("sleeping", false)):
-   continue
-  var d := Vector2(float(body.position.x) - float(player.position.x), float(body.position.z) - float(player.position.z)).length()
-  if d < bd:
-   bd = d
-   best = record
+ var best: Dictionary = _v51_near(float(player.position.x), float(player.position.z), VILLAGE_TALK_V51_NEAR_RADIUS)
  if best.is_empty():
   if combat_log:
    combat_log.text = "لا أحد قريب للحديث"
@@ -5653,7 +5730,7 @@ func _talk_near_v51() -> void:
  if dialog_job_label:
   dialog_job_label.text = String(np.get("job", ""))
  if dialog_text_label:
-  dialog_text_label.text = _v51_line(np, String(best.get("clip", "")))
+  dialog_text_label.text = _talk_line_for_v51(np, String(best.get("clip", "")))
  if combat_log:
   combat_log.text = String(np.get("name", "")) + " — " + String(np.get("job", ""))
 
