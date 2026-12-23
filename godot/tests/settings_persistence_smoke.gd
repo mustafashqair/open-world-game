@@ -404,6 +404,38 @@ func _run() -> void:
 	ProjectSettings.set_setting(ps_mobile_key, base_ps_mobile)
 	RenderingServer.directional_shadow_atlas_set_size(base_ps_size, true)
 	game.preset_shadow = 1024
+	# Batch 22 (#11 slice 5): preset veg drives the chunk-detail rock
+	# scatter density through the same default-OFF gated path (source
+	# pump part-001.txt:268,270 -> scatter part-000.txt:661
+	# floor(260*veg); Godot fields.rocks_for already carries the same
+	# formula/filter, production called it with hardcoded 1.0). Live
+	# count probe on cell (0,30): veg 1.0 -> 103 rocks, 0.6 -> 65, 0 -> 0
+	# (headless probe outside the counted runs). No visual/device claim.
+	var detail22 = load("res://scripts/source_chunk_detail_v84.gd").new()
+	game._source_chunk_detail_v84 = detail22
+	expect(is_equal_approx(detail22.vegetation_density, 1.0), "chunk detail vegetation density defaults to the pre-existing hardcoded 1.0")
+	game.preset_veg = 0.0
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(detail22.vegetation_density, 1.0), "renderer veg OFF leaves chunk detail vegetation density untouched at preset veg 0")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(detail22.vegetation_density, 0.0), "renderer veg ON applies preset veg 0 to chunk detail vegetation density")
+	game.preset_veg = 0.6
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(detail22.vegetation_density, 0.6), "renderer veg ON applies preset veg 0.6 to chunk detail vegetation density")
+	if detail22.configure(Vector2(28, -607)):
+		var rocks06: int = detail22.fields.rocks_for(0, 30, 128.0, detail22.vegetation_density).size() / 5
+		expect(rocks06 == 65, "veg 0.6 density yields 65 scatter rocks on probe cell (0,30)")
+		detail22.set_vegetation_density(1.0)
+		var rocks10: int = detail22.fields.rocks_for(0, 30, 128.0, detail22.vegetation_density).size() / 5
+		expect(rocks10 == 103, "veg 1.0 density yields 103 scatter rocks on probe cell (0,30)")
+		detail22.set_vegetation_density(0.0)
+		expect(detail22.fields.rocks_for(0, 30, 128.0, detail22.vegetation_density).size() == 0, "veg 0 density yields no scatter rocks")
+	else:
+		expect(false, "chunk detail configure for veg count probe")
+	game.renderer_preset_apply_enabled = false
+	game._source_chunk_detail_v84 = null
+	game.preset_veg = 0.6
 
 	# Restore any real save untouched.
 	if had:

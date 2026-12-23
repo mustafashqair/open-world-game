@@ -258,8 +258,8 @@ const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
 # adds a default-OFF gated application of pr/view/shadow to the stored
 # render nodes (_apply_preset_to_render_nodes); batch 19 adds fx rain
 # density, batch 20 adds shadow-resolution mapping, batch 21 adds
-# chunk-stream radius following view, all to the same gated path;
-# veg/wq/pop are still NOT applied.
+# chunk-stream radius following view, batch 22 veg scatter density, all
+# to the same gated path; wq/pop are still NOT applied.
 const QUALITY_PRESET_VALUES := {
  "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
  "low":{"pr":0.75,"view":4,"shadow":0,"veg":0.2,"wq":1,"fx":0.3,"pop":0.4},
@@ -1603,7 +1603,19 @@ func _apply_preset_values(preset_name: String) -> void:
 # RADIUS=3, so existing callers are unchanged until this gated call.
 # Deliberately NOT ported: camera far (source far is the constant
 # 4000 at part-000.txt:966, so no view-following far is justified),
-# veg/wq/pop (no proven counterparts yet).
+# wq/pop (no proven counterparts yet). Batch 22: veg scatter density
+# follows the source pump (part-001.txt:268 worker / :270 main-thread
+# pass S.veg into chunk generation; scatter part-000.txt:661 counts
+# floor(260*veg) candidates) via set_vegetation_density(preset_veg) on
+# the chunk-detail builder when present; its production default 1.0 is
+# the previous hardcoded rocks_for value, so nothing changes until this
+# gated call, and already-built chunks keep their rocks until rebuilt
+# (source instead rebuilds all chunks on veg change,
+# part-001.txt:4394-4395). The second source veg consumer, tree
+# quality clamp(.35..1,S.veg) at part-000.txt:2093 (plus the veg-keyed
+# rock-exclusion cache at :2079-2081), has no Godot counterpart (no
+# treeCandidate/TREESET here; trees_v25 is a static city scatter), so
+# it is NOT wired in this slice.
 # pr-cap decision: the source cap is the browser devicePixelRatio,
 # which has no verified Godot/Android equivalent in this slice, so the
 # preset value is applied directly as the viewport 3D scaling (the
@@ -1632,6 +1644,7 @@ func _apply_preset_to_render_nodes() -> void:
   ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size.mobile", preset_shadow)
  if weather_tab != null:weather_tab.set_fx_scale(preset_fx)
  if _source_chunk_stream_v84 != null and _source_chunk_stream_v84.has_method("set_radius_tiles"):_source_chunk_stream_v84.call("set_radius_tiles", preset_view)
+ if _source_chunk_detail_v84 != null and _source_chunk_detail_v84.has_method("set_vegetation_density"):_source_chunk_detail_v84.call("set_vegetation_density", preset_veg)
 
 func _restore_settings_snapshot(snap: Dictionary) -> void:
  var snap_preset=str(snap.get("preset",quality_preset))
