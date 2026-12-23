@@ -2749,7 +2749,7 @@ func _bandit_update_camp_alert(camp: Dictionary, player_pos: Vector2, player_dea
    camp["alert"] = false
    camp["robbed"] = false
 
-func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos: Vector2, player_dead: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0) -> Dictionary:
+func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos: Vector2, player_dead: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0, live_villages: Array = []) -> Dictionary:
  var camp: Dictionary = member["camp"]
  if bool(member["dead"]):
   member["deadT"] = float(member["deadT"]) + dt
@@ -2761,11 +2761,18 @@ func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos:
   var respawned := false
   if float(member["deadT"]) > BANDIT_CAMP_RESPAWN_TIME:
    respawned = _bandit_respawn(member, player_pos)
-  return {"mode": "dead", "mv": false, "sp": 0.0, "hit_player": false, "stolen_gold": 0, "gold_after": player_gold, "stolen_item": "", "corpse_visible": corpse_visible, "respawned": respawned, "anim": _bandit_anim_state(member, "dead", "", 0.0)}
+  return {"mode": "dead", "mv": false, "sp": 0.0, "hit_player": false, "stolen_gold": 0, "gold_after": player_gold, "stolen_item": "", "guard_dmg": 0.0, "corpse_visible": corpse_visible, "respawned": respawned, "anim": _bandit_anim_state(member, "dead", "", 0.0)}
  member["cd"] = float(member["cd"]) - dt
  member["atkT"] = float(member["atkT"]) - dt
  member["hitT"] = float(member["hitT"]) - dt
  member["flash"] = maxf(0.0, float(member["flash"]) - dt * 4.0)
+ var guard_dmg: float = _bandit_guard_damage(member, dt, live_villages)
+ if float(member["hp"]) <= 0.0:
+  member["hp"] = 0.0
+  member["dead"] = true
+  member["deadT"] = 0.0
+  member["y"] = float(height_at.call(float(member["x"]), float(member["z"])))
+  return {"mode": "dead", "mv": false, "sp": 0.0, "hit_player": false, "stolen_gold": 0, "gold_after": player_gold, "stolen_item": "", "guard_dmg": guard_dmg, "corpse_visible": player_pos.distance_to(Vector2(float(member["x"]), float(member["z"]))) < 200.0, "respawned": false, "anim": _bandit_anim_state(member, "dead", "", 0.0)}
  var mode := ""
  if float(member["fleeT"]) > 0.0:
   member["fleeT"] = float(member["fleeT"]) - dt
@@ -2831,9 +2838,9 @@ func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos:
    stolen_gold = int(rob["stolen_gold"])
    gold_after = int(rob["gold_after"])
    stolen_item = String(rob["item_id"])
- return {"mode": mode, "mv": moved, "sp": sp, "hit_player": hit_player, "stolen_gold": stolen_gold, "gold_after": gold_after, "stolen_item": stolen_item, "anim": _bandit_anim_state(member, mode, "", 0.0)}
+ return {"mode": mode, "mv": moved, "sp": sp, "hit_player": hit_player, "stolen_gold": stolen_gold, "gold_after": gold_after, "stolen_item": stolen_item, "guard_dmg": guard_dmg, "anim": _bandit_anim_state(member, mode, "", 0.0)}
 
-func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dead: bool, tree_ready: bool, tree_positions: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0) -> void:
+func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dead: bool, tree_ready: bool, tree_positions: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0, live_villages: Array = [], relocate_random: Array = [], relocate_roads: Array = [], region_w_at: Callable = Callable(), coast_at: Callable = Callable()) -> void:
  if not bandit_camp_tree_done and tree_ready:
   bandit_camp_tree_done = true
   for c_v in bandit_camps:
@@ -2842,10 +2849,13 @@ func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dea
  var is_day: bool = _bandit_is_day(env_t)
  for c_v in bandit_camps:
   var c2: Dictionary = c_v
+  var center2 := Vector2(float(c2["x"]), float(c2["z"]))
+  if bool(c2["pendingMove"]) and player_pos.distance_to(center2) > 170.0 and not relocate_random.is_empty() and region_w_at.is_valid() and coast_at.is_valid():
+   _bandit_relocate(c2, bandit_camps, relocate_random, city_pos, city_zone_radius, villages, relocate_roads, height_at, region_w_at, coast_at, tree_positions)
   _bandit_update_camp_alert(c2, player_pos, player_dead, is_day, dt)
  for m_v in bandit_camp_members:
   var m2: Dictionary = m_v
-  _bandit_update_one(m2, dt, is_day, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at, player_gold, bag, ordered_ids, rob_random)
+  _bandit_update_one(m2, dt, is_day, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at, player_gold, bag, ordered_ids, rob_random, live_villages)
 
 # Batch 15 (#2 slice 4): hit-alert / chase-hit / steal-once / flee, on the
 # pure records, still under default-off enable_bandit_camps and never
@@ -2956,6 +2966,85 @@ func _bandit_anim_state(member: Dictionary, mode: String, current_anim: String, 
   return "Walk"
  var camp: Dictionary = member["camp"]
  return "CombatIdle" if bool(camp["alert"]) else "Idle"
+
+# Batch 17 (#2 slice 6): guard DPS + banditsCalm + daily relocation on
+# the pure records, still under default-off enable_bandit_camps and
+# never called from production. Mirrors the guard loop in banUpdateOne
+# (part-001.txt:5115-5120, including its hp<=0 death transition),
+# banditsCalm (:5082; its caller resetGuardsAfterDeath :4897-4898 also
+# resets the guards' own Stage-2 state, which is not bandit-camp
+# scope), onNewDay (:5053; day-wrap caller part-000.txt:1938),
+# banRelocate (:5054-5059) and the pendingMove gate in updateBandits
+# (:5153, player more than 170m from the camp center).
+# Injected shapes mirror only the source fields used: live_villages
+# records carry village x/z plus live.npcs[] with guard/dead/x/z in
+# source-world coordinates; relocation samples, callables and the
+# finite random queue are injected like batch 13 (a fresh queue per
+# call is the caller's job; the source draws Math.random per try).
+# DEFERRED with env/spawn wiring: the ENV.day counter and ENV.T wrap
+# detection (ENV.day has no reader in parts 000-002 beyond the :5053
+# write), camp/member node position and visibility (:5154-5155),
+# and any live guard records. Tree pushout stays blocked (no tree
+# grid); prop meshes stay descriptors only (batch 13).
+func _bandit_guard_damage(member: Dictionary, dt: float, live_villages: Array) -> float:
+ var total := 0.0
+ var mpos := Vector2(float(member["x"]), float(member["z"]))
+ for v_v in live_villages:
+  var v: Dictionary = v_v
+  var live_v: Variant = v.get("live", null)
+  if not (live_v is Dictionary):
+   continue
+  var center := Vector2(float(v.get("x", 0.0)), float(v.get("z", 0.0)))
+  if mpos.distance_to(center) > 200.0:
+   continue
+  var live_d: Dictionary = live_v
+  for n_v in live_d.get("npcs", []):
+   var n: Dictionary = n_v
+   if not bool(n.get("guard", false)) or bool(n.get("dead", false)):
+    continue
+   if Vector2(float(n.get("x", 0.0)), float(n.get("z", 0.0))).distance_to(mpos) < BANDIT_CAMP_GUARD_R:
+    member["hp"] = float(member["hp"]) - BANDIT_CAMP_GUARD_DPS * dt
+    member["flash"] = 1.0
+    total += BANDIT_CAMP_GUARD_DPS * dt
+ return total
+
+func _bandit_calm(camps: Array, members: Array) -> void:
+ for c_v in camps:
+  var c: Dictionary = c_v
+  c["alert"] = false
+  c["robbed"] = false
+  c["lostT"] = 0.0
+ for m_v in members:
+  var m: Dictionary = m_v
+  m["fleeT"] = 0.0
+
+func _bandit_on_new_day(camps: Array) -> int:
+ var n := 0
+ for c_v in camps:
+  var c: Dictionary = c_v
+  c["pendingMove"] = true
+  n += 1
+ return n
+
+func _bandit_relocate(camp: Dictionary, all_camps: Array, random_values: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, roads: Array, height_at: Callable, region_w_at: Callable, coast_at: Callable, tree_positions: Array) -> bool:
+ var site: Variant = _bandit_find_camp_site(random_values, all_camps, camp, Vector2(float(camp["x"]), float(camp["z"])), BANDIT_CAMP_MOVE_MIN, city_pos, city_zone_radius, villages, roads, height_at, region_w_at, coast_at)
+ if site == null:
+  return false
+ var s: Dictionary = site
+ camp["x"] = float(s["x"])
+ camp["z"] = float(s["z"])
+ camp["amb"] = s["amb"]
+ camp["pendingMove"] = false
+ camp["alert"] = false
+ camp["robbed"] = false
+ camp["lostT"] = 0.0
+ _bandit_layout_camp(camp, tree_positions, false)
+ for m_v in camp["members"]:
+  var m: Dictionary = m_v
+  m["x"] = float(m["homeX"])
+  m["z"] = float(m["homeZ"])
+  m["fleeT"] = 0.0
+ return true
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.
