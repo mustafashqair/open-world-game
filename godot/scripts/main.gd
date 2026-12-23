@@ -106,6 +106,10 @@ const BANDIT_CAMP_FLEE_TIME := 12.0
 const BANDIT_CAMP_GUARD_DPS := 16.0
 const BANDIT_CAMP_GUARD_R := 20.0
 const BANDIT_CAMP_LOST_TIME := 6.0
+# Shared source NPC timers (part-001.txt:4871-4872), used by the bandit
+# death branch (:5106-5112) in slice 5.
+const BANDIT_CAMP_CORPSE_TIME := 5.0
+const BANDIT_CAMP_RESPAWN_TIME := 150.0
 # Source v15/v16 city guards: base HP 175, royal/castle x1.6; damage 14 / royal 21.
 const GUARD_MAX_HP := 175.0
 const ROYAL_MAX_HP := 280.0
@@ -2748,8 +2752,16 @@ func _bandit_update_camp_alert(camp: Dictionary, player_pos: Vector2, player_dea
 func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos: Vector2, player_dead: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0) -> Dictionary:
  var camp: Dictionary = member["camp"]
  if bool(member["dead"]):
+  member["deadT"] = float(member["deadT"]) + dt
   member["mv"] = false
-  return {"mode": "dead", "mv": false, "sp": 0.0, "hit_player": false, "stolen_gold": 0, "gold_after": player_gold, "stolen_item": ""}
+  var dead_px: float = float(member["x"])
+  var dead_pz: float = float(member["z"])
+  var corpse_visible: bool = player_pos.distance_to(Vector2(dead_px, dead_pz)) < 200.0 and float(member["deadT"]) <= BANDIT_CAMP_CORPSE_TIME
+  member["y"] = float(height_at.call(dead_px, dead_pz))
+  var respawned := false
+  if float(member["deadT"]) > BANDIT_CAMP_RESPAWN_TIME:
+   respawned = _bandit_respawn(member, player_pos)
+  return {"mode": "dead", "mv": false, "sp": 0.0, "hit_player": false, "stolen_gold": 0, "gold_after": player_gold, "stolen_item": "", "corpse_visible": corpse_visible, "respawned": respawned, "anim": _bandit_anim_state(member, "dead", "", 0.0)}
  member["cd"] = float(member["cd"]) - dt
  member["atkT"] = float(member["atkT"]) - dt
  member["hitT"] = float(member["hitT"]) - dt
@@ -2819,7 +2831,7 @@ func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos:
    stolen_gold = int(rob["stolen_gold"])
    gold_after = int(rob["gold_after"])
    stolen_item = String(rob["item_id"])
- return {"mode": mode, "mv": moved, "sp": sp, "hit_player": hit_player, "stolen_gold": stolen_gold, "gold_after": gold_after, "stolen_item": stolen_item}
+ return {"mode": mode, "mv": moved, "sp": sp, "hit_player": hit_player, "stolen_gold": stolen_gold, "gold_after": gold_after, "stolen_item": stolen_item, "anim": _bandit_anim_state(member, mode, "", 0.0)}
 
 func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dead: bool, tree_ready: bool, tree_positions: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0) -> void:
  if not bandit_camp_tree_done and tree_ready:
@@ -2849,7 +2861,7 @@ func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dea
 # equivalent and are deferred with FX/UI wiring. banditsCalm (:5082)
 # stays with slice 6. The hp<=0 transition inside banHit is included
 # here because it is banHit's own consequence; corpse visibility/timers
-# and respawn remain slice 5 (:5106-5112).
+# and respawn/animation selection are slice 5 below (:5106-5112, :5020-5028).
 func _bandit_rob(player_gold: int, bag: Dictionary, ordered_ids: Array, random_value: float) -> Dictionary:
  var have: Array = []
  for id_v in ordered_ids:
@@ -2900,6 +2912,50 @@ func _bandit_melee(members: Array, player_pos: Vector2, player_face: float, dama
    if _bandit_apply_hit(b, damage, dx / d * 1.2, dz / d * 1.2):
     hits += 1
  return hits
+
+# Batch 16 (#2 slice 5): corpse/respawn timers + pure animation-state
+# selection on the batch-10/13/14/15 records, still under default-off
+# enable_bandit_camps and never called from production. Mirrors the
+# shared NPC timers (part-001.txt:4871-4872), the death branch of
+# banUpdateOne (:5106-5112), banRespawn (:5099-5103) and the BAN36
+# state choice in banAnim36 (:5020-5026; clip names :5002).
+# DEFERRED with spawn/node wiring: member records have no g/piv/sk
+# fields (banMake :5031,:5035-5036), so piv rotation/position resets,
+# sk.cur clearing (:5102), actual clip playback/mixer updates and
+# node visibility/position writes have no pure-record equivalent and
+# are NOT claimed here; _bandit_anim_state only SELECTS a clip name
+# from member/mode/current state. Guard DPS/banditsCalm/relocation
+# stay slice 6; tree pushout stays blocked (no tree grid).
+func _bandit_respawn(member: Dictionary, player_pos: Vector2) -> bool:
+ if player_pos.distance_to(Vector2(float(member["homeX"]), float(member["homeZ"]))) < 4.0:
+  return false
+ member["dead"] = false
+ member["deadT"] = 0.0
+ member["deadA"] = 0.0
+ member["hp"] = float(member["maxHp"])
+ member["x"] = float(member["homeX"])
+ member["z"] = float(member["homeZ"])
+ member["fleeT"] = 0.0
+ return true
+
+func _bandit_anim_state(member: Dictionary, mode: String, current_anim: String, random_value: float) -> String:
+ if bool(member["dead"]) or mode == "dead":
+  return "Death"
+ if float(member["hitT"]) > 0.05 and current_anim != "Death":
+  return "Hit"
+ if float(member["atkT"]) > 0.0:
+  if current_anim.begins_with("Attack"):
+   return current_anim
+  var idx: int = int(clampf(random_value, 0.0, 0.999999) * 3.0)
+  return "Attack" + str(idx + 1)
+ if bool(member["mv"]):
+  if mode == "chase":
+   return "Run"
+  if mode == "hide":
+   return "Sneak"
+  return "Walk"
+ var camp: Dictionary = member["camp"]
+ return "CombatIdle" if bool(camp["alert"]) else "Idle"
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.

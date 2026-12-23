@@ -336,7 +336,7 @@ func run():
  memM_b14["dead"] = true
  memM_b14["x"] = 0.0
  res_b14 = game._bandit_update_one(memM_b14, 1.0, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14)
- expect(res_b14["mode"] == "dead" and is_equal_approx(float(memM_b14["x"]), 0.0) and memM_b14["mv"] == false, "bandit dead member is skipped, not moved (corpse slice deferred)")
+ expect(res_b14["mode"] == "dead" and is_equal_approx(float(memM_b14["x"]), 0.0) and memM_b14["mv"] == false, "bandit dead member is skipped, not moved")
  memM_b14["dead"] = false
  memM_b14["x"] = 9.0
  memM_b14["z"] = 0.0
@@ -462,5 +462,58 @@ func run():
  game.bandit_camp_members.clear()
  game.bandit_camp_tree_done = false
  expect(game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit registries cleaned after slice 4 checks")
+ # Batch 16 (#2 slice 5): corpse/respawn timers + pure anim-state selection.
+ var campC_b16: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memC_b16: Dictionary = game._make_bandit_member_record(campC_b16, 0, "viking")
+ campC_b16["members"].append(memC_b16)
+ memC_b16["homeX"] = 10.0
+ memC_b16["homeZ"] = 20.0
+ memC_b16["x"] = 12.0
+ memC_b16["z"] = 20.0
+ memC_b16["dead"] = true
+ memC_b16["deadT"] = 0.0
+ memC_b16["deadA"] = 0.7
+ memC_b16["hp"] = 0.0
+ memC_b16["fleeT"] = 12.0
+ memC_b16["mv"] = true
+ var res_b16: Dictionary = game._bandit_update_one(memC_b16, 5.0, true, Vector2(13.0, 20.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b16["mode"] == "dead" and is_equal_approx(float(memC_b16["deadT"]), 5.0) and res_b16["corpse_visible"] == true and res_b16["respawned"] == false and memC_b16["dead"] == true and memC_b16["mv"] == false and is_equal_approx(float(memC_b16["y"]), 10.0) and res_b16["anim"] == "Death", "bandit corpse visible at exactly CORPSE_T 5 near player and anim Death")
+ res_b16 = game._bandit_update_one(memC_b16, 0.1, true, Vector2(13.0, 20.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(absf(float(memC_b16["deadT"]) - 5.1) < 0.001 and res_b16["corpse_visible"] == false and memC_b16["dead"] == true, "bandit corpse invisible past CORPSE_T 5 while deadT keeps counting")
+ memC_b16["deadT"] = 150.0
+ res_b16 = game._bandit_update_one(memC_b16, 1.0, true, Vector2(13.0, 20.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b16["respawned"] == false and memC_b16["dead"] == true and is_equal_approx(float(memC_b16["hp"]), 0.0) and is_equal_approx(float(memC_b16["x"]), 12.0) and is_equal_approx(float(memC_b16["deadA"]), 0.7), "bandit respawn waits while player stands within 4m of home past RESPAWN_T")
+ res_b16 = game._bandit_update_one(memC_b16, 0.0, true, Vector2(100.0, 20.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b16["respawned"] == true and memC_b16["dead"] == false and is_equal_approx(float(memC_b16["deadT"]), 0.0) and is_equal_approx(float(memC_b16["deadA"]), 0.0) and is_equal_approx(float(memC_b16["hp"]), float(memC_b16["maxHp"])) and is_equal_approx(float(memC_b16["x"]), 10.0) and is_equal_approx(float(memC_b16["z"]), 20.0) and is_equal_approx(float(memC_b16["fleeT"]), 0.0), "bandit respawn restores source fields at home once player is away")
+ memC_b16["mv"] = false
+ memC_b16["hitT"] = 0.0
+ memC_b16["atkT"] = 0.0
+ campC_b16["alert"] = false
+ expect(game._bandit_anim_state(memC_b16, "camp", "", 0.0) == "Idle", "bandit anim idle when still and camp calm")
+ campC_b16["alert"] = true
+ expect(game._bandit_anim_state(memC_b16, "camp", "", 0.0) == "CombatIdle", "bandit anim combat idle when still and camp alert")
+ memC_b16["mv"] = true
+ expect(game._bandit_anim_state(memC_b16, "chase", "", 0.0) == "Run" and game._bandit_anim_state(memC_b16, "hide", "", 0.0) == "Sneak" and game._bandit_anim_state(memC_b16, "home", "", 0.0) == "Walk" and game._bandit_anim_state(memC_b16, "camp", "", 0.0) == "Walk", "bandit anim run/sneak/walk by moving mode")
+ memC_b16["mv"] = false
+ memC_b16["hitT"] = 0.4
+ memC_b16["atkT"] = 0.5
+ expect(game._bandit_anim_state(memC_b16, "chase", "Idle", 0.0) == "Hit", "bandit anim hit takes precedence over attack while hitT over 0.05")
+ memC_b16["hitT"] = 0.05
+ expect(game._bandit_anim_state(memC_b16, "chase", "Idle", 0.0) == "Attack1", "bandit anim hit boundary is strict above 0.05 then attack")
+ expect(game._bandit_anim_state(memC_b16, "chase", "Attack2", 0.0) == "Attack2" and game._bandit_anim_state(memC_b16, "chase", "Idle", 0.5) == "Attack2" and game._bandit_anim_state(memC_b16, "chase", "Idle", 0.999) == "Attack3", "bandit anim attack persists current variant and injected random picks variant")
+ memC_b16["hitT"] = 0.4
+ memC_b16["atkT"] = 0.0
+ memC_b16["dead"] = true
+ expect(game._bandit_anim_state(memC_b16, "chase", "Idle", 0.0) == "Death" and game._bandit_anim_state(memC_b16, "dead", "Hit", 0.0) == "Death", "bandit anim death for dead member and dead mode")
+ memC_b16["dead"] = false
+ expect(game._bandit_anim_state(memC_b16, "camp", "Death", 0.0) == "CombatIdle", "bandit anim current Death suppresses Hit like banAnim36")
+ memC_b16["hitT"] = 0.0
+ memC_b16["x"] = 0.0
+ memC_b16["z"] = 0.0
+ memC_b16["cd"] = 0.0
+ campC_b16["robbed"] = true
+ memC_b16["fleeT"] = 0.0
+ res_b16 = game._bandit_update_one(memC_b16, 0.1, true, Vector2(1.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b16["mode"] == "chase" and res_b16["hit_player"] == true and res_b16["anim"] == "Attack1", "bandit update_one chase attack tick selects Attack anim state")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
