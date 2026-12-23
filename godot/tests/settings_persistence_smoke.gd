@@ -14,6 +14,7 @@ const TMP_FIELDS_BAD := "user://settings_smoke_fields_bad.cfg"
 const TMP_MARKERS := "user://settings_smoke_markers.cfg"
 const TMP_MARKERS_BAD := "user://settings_smoke_markers_bad.cfg"
 const TMP_LOW := "user://settings_smoke_lowauto.cfg"
+const TMP_TIER := "user://settings_smoke_tier.cfg"
 
 func expect(ok: bool, msg: String) -> void:
 	if ok:
@@ -65,6 +66,7 @@ func _run() -> void:
 	expect(game.lowauto_vlow_seen == false, "default lowauto_vlow_seen is false")
 	expect(game.lowauto_seen == false, "default lowauto_seen is false")
 	expect(game.lowauto_auto_enabled == false, "lowauto on-load switch defaults OFF (batch 23)")
+	expect(game.quality_tier_auto_enabled == false, "quality-tier on-load switch defaults OFF (batch 24)")
 	expect(game.has_saved_settings_file == false, "fresh instance with the real save removed loaded no settings file")
 
 	# Round-trip through _save_progress/_load_progress on a temp path.
@@ -508,13 +510,90 @@ func _run() -> void:
 	game.lowauto_vlow_seen = false
 	game.lowauto_seen = false
 
+	# Batch 24 (#11 slice 7): gated production quality-tier wiring.
+	# Switch default OFF and never read from the save; ON applies the
+	# entered tier once through _apply_quality_tier (source
+	# part-000.txt:203-213) and saves on transition (:212). The browser
+	# autoTier signals (index.html:1149-1158) have no proven Godot
+	# counterpart here, so entered-tier only; no device claim. Prior
+	# state is reset explicitly at the end of this section.
+	game.quality_tier_auto_enabled = false
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.show_fps = false
+	game.settings_auto = false
+	game.quality_tier_applied = "mobile"
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	var t_off: Dictionary = game._run_quality_tier_once("high", TMP_TIER)
+	expect(t_off.get("applied", true) == false and String(t_off.get("reason", "")) == "off" and game.quality_preset == "low" and is_equal_approx(game.preset_pr, 0.75) and game.quality_tier_applied == "mobile" and game.quality_prev.is_empty(), "tier OFF ignores entered high and changes no preset values, tier or snapshot")
+	game.quality_tier_auto_enabled = true
+	var t_bad: Dictionary = game._run_quality_tier_once("bogus", TMP_TIER)
+	expect(t_bad.get("applied", true) == false and String(t_bad.get("reason", "")) == "tier_unavailable" and game.quality_preset == "low" and game.quality_tier_applied == "mobile", "tier ON invalid entered tier is unavailable and changes nothing")
+	var t_high: Dictionary = game._run_quality_tier_once("high", TMP_TIER)
+	expect(t_high.get("applied", false) == true and String(t_high.get("reason", "")) == "applied" and game.quality_preset == "high" and is_equal_approx(game.preset_pr, 2.0) and game.preset_view == 9 and game.preset_shadow == 2048 and game.quality_tier_applied == "high", "tier ON entered high snapshots and applies PRESETS.high values, records tier")
+	expect(game.quality_prev_has_snapshot == true and String(game.quality_prev.get("preset", "")) == "low" and game.quality_prev.get("fps", true) == false and game.quality_prev.get("auto", true) == false, "tier ON high stores present snapshot of low settings")
+	var t_same: Dictionary = game._run_quality_tier_once("high", TMP_TIER)
+	expect(t_same.get("applied", true) == false and String(t_same.get("reason", "")) == "same_tier" and String(game.quality_prev.get("preset", "")) == "low", "tier ON same tier returns early without overwriting snapshot (source :205)")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.show_fps = true
+	game.settings_auto = true
+	game.quality_tier_applied = ""
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	expect(game._load_progress(TMP_TIER), "load_progress of tier-once save succeeds")
+	expect(game.quality_preset == "high" and game.quality_tier_applied == "high" and game.quality_prev_has_snapshot == true and String(game.quality_prev.get("preset", "")) == "low", "tier ON save persisted high preset, recorded tier and snapshot")
+	var t_leave: Dictionary = game._run_quality_tier_once("mobile", TMP_TIER)
+	expect(t_leave.get("applied", false) == true and game.quality_preset == "low" and is_equal_approx(game.preset_pr, 0.75) and game.preset_shadow == 0 and game.quality_tier_applied == "mobile", "tier ON leaving high restores snapshot values and records mobile")
+	expect(game.show_fps == false and game.settings_auto == false, "tier ON leaving high restores snapshot fps/auto")
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	game.quality_preset = "high"
+	game._apply_preset_values("high")
+	game.quality_tier_applied = "high"
+	var t_absent: Dictionary = game._run_quality_tier_once("mobile", TMP_TIER)
+	expect(t_absent.get("applied", false) == true and game.quality_preset == "medium" and is_equal_approx(game.preset_pr, 1.5) and game.preset_view == 6, "tier ON leaving high with absent snapshot falls back to PRESETS.medium (batch-12 semantics)")
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = true
+	game.quality_preset = "high"
+	game._apply_preset_values("high")
+	game.quality_tier_applied = "high"
+	var t_present_empty: Dictionary = game._run_quality_tier_once("mobile", TMP_TIER)
+	expect(t_present_empty.get("applied", false) == true and game.quality_preset == "high" and is_equal_approx(game.preset_pr, 2.0) and game.quality_tier_applied == "mobile", "tier ON leaving high with present-but-empty snapshot keeps current values (batch-12 semantics)")
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	game.quality_tier_applied = ""
+	var t_first_mobile: Dictionary = game._run_quality_tier_once("mobile", TMP_TIER)
+	expect(t_first_mobile.get("applied", false) == true and game.quality_tier_applied == "mobile" and game.quality_preset == "low" and is_equal_approx(game.preset_pr, 0.75), "tier ON first mobile from null sentinel records tier without changing settings")
+	expect(game._quality_tier_from_user_args(["quality_tier=high"]) == "high" and game._quality_tier_from_user_args(["--quality_tier=mobile"]) == "mobile" and game._quality_tier_from_user_args(["quality_tier=bogus"]) == "" and game._quality_tier_from_user_args([]) == "", "tier entered parser accepts only quality_tier=high/mobile forms (Godot spelling of source urlQ)")
+	game.quality_tier_auto_enabled = false
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.quality_tier_applied = ""
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	var t_load_off: Dictionary = game._quality_tier_on_load_once(TMP_TIER)
+	expect(t_load_off.get("applied", true) == false and String(t_load_off.get("reason", "")) == "off" and game.quality_preset == "medium" and game.quality_tier_applied == "", "tier on-load OFF returns reason off and changes nothing")
+	game.quality_tier_auto_enabled = true
+	var t_load_unavail: Dictionary = game._quality_tier_on_load_once(TMP_TIER)
+	expect(t_load_unavail.get("applied", true) == false and String(t_load_unavail.get("reason", "")) == "tier_unavailable" and game.quality_preset == "medium" and game.quality_tier_applied == "", "tier on-load ON with no entered tier is unavailable no-op (no invented auto signal)")
+	game.quality_tier_auto_enabled = false
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.quality_tier_applied = ""
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
 		f.store_buffer(backup)
 		f.close()
 	game.queue_free()
-	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW]:
+	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)

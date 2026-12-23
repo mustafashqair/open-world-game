@@ -299,8 +299,9 @@ var renderer_preset_apply_enabled := false
 # Object.assign(S, {}) leaves S unchanged (:209-211), while absent/null
 # falls back to PRESETS.medium. The source writer alone cannot produce
 # {} (it only stores a snapshot of the full S object, :207), and
-# _apply_quality_tier is still never called productively, so current
-# impact is zero - but the distinction is explicit before any wiring.
+# Batch 24 wires _apply_quality_tier behind a default-OFF switch
+# (quality_tier_auto_enabled, never from the save), so with the switch
+# off current impact is still zero.
 var quality_tier_applied := ""
 var quality_prev := {}
 var quality_prev_has_snapshot := false
@@ -314,6 +315,19 @@ var v41_clouds_enabled := false
 var lowauto_vlow_seen := false
 var lowauto_seen := false
 var lowauto_auto_enabled := false
+# Batch 24 (#11 slice 7): gated production quality-tier wiring. The
+# source decides the tier before any model loads (index.html:1144-1196):
+# autoTier() (:1149-1158) is mobile on touch / mobile UA / small screen
+# (<600) / weak mem-or-cores, else high (catch -> mobile); the pref is
+# saved ow_quality (:1146,1160), url ?q= overrides (:1148,1161), and
+# __qSet (:1190-1192) only stores the pref for a later reload. Those
+# browser signals (matchMedia, UA, screen size, deviceMemory,
+# hardwareConcurrency) have NO proven Godot/Android counterpart in
+# this slice, so no auto signal is invented: the production entry
+# below accepts only an explicitly entered tier (user arg
+# quality_tier=high|mobile, the Godot spelling of urlQ) and is a
+# no-op otherwise. Default OFF, never set from the save file.
+var quality_tier_auto_enabled := false
 # True only when _load_progress actually read the save file this run
 # (batch 23: Godot spelling of the source ow_settings2 presence check
 # at part-000.txt:192,199 for the custom-preset branch).
@@ -660,6 +674,11 @@ func _ready() -> void:
  # its save (when it runs with the switch ON) cannot drop Stage-2 save
  # sections. Default OFF: no-op, nothing changes.
  _lowauto_on_load_once()
+ # Batch 24 (#11 slice 7): gated quality-tier on load, after lowAuto
+ # (source order: lowAuto part-000.txt:184-200, then qTierDefaults
+ # :203-213) and after _mount_stage2 so its save when ON cannot drop
+ # Stage-2 sections. Default OFF: no-op, nothing changes.
+ _quality_tier_on_load_once()
  _update_camera()
  call_deferred("_v71_full_scene_probe")
 
@@ -1580,9 +1599,10 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
 # restores the snapshot, or PRESETS.medium when no snapshot exists
 # (batch 12: presence is quality_prev_has_snapshot - a present-but-empty
 # snapshot restores as a no-op like JS Object.assign(S,{})). This is
-# NEVER called automatically on load (no production caller yet in Godot,
-# checklist #11; the batch-23 lowAuto wrapper is a separate gated path),
-# and applying values here changes no rendering.
+# Called productively only through the batch-24 gated wrapper
+# _run_quality_tier_once/_quality_tier_on_load_once below (default OFF,
+# entered tier only - no invented auto signal); applying values here
+# changes no rendering by itself.
 func _settings_snapshot() -> Dictionary:
  return {"preset":quality_preset,"auto":settings_auto,"fps":show_fps,"pr":preset_pr,"view":preset_view,"shadow":preset_shadow,"veg":preset_veg,"wq":preset_wq,"fx":preset_fx,"pop":preset_pop}
 
@@ -1699,6 +1719,48 @@ func _apply_quality_tier(q_tier: String) -> void:
    _apply_preset_values("medium")
    quality_preset="medium"
  quality_tier_applied=q_tier
+
+# Batch 24 (#11 slice 7): single gated production caller for
+# _apply_quality_tier above. Source runs qTierDefaults once at
+# settings load (part-000.txt:203-213), right after lowAuto
+# (:184-200): same-tier returns early (:205, no save); taking "high"
+# snapshots settings and applies PRESETS.high unless already
+# high/ultra (:206-207); leaving "high" restores ow_q_prev (present
+# snapshot, batch-12 semantics) or PRESETS.medium (:208-211); a
+# transition records ow_q_applied and saves settings (:212). The
+# tier VALUE itself comes from index.html:1160-1162 (urlQ ?q=, else
+# saved pref, else autoTier) - the browser auto signals have no
+# proven Godot/Android counterpart here, so the production entry
+# accepts only an explicitly entered user-arg tier and otherwise
+# does nothing (documented gap, no invented signal). Applying the
+# tier changes preset data only; render-node application stays
+# behind the separate batch-9 renderer_preset_apply_enabled.
+func _quality_tier_from_user_args(args) -> String:
+ for a in args:
+  var st := str(a)
+  if st == "quality_tier=high" or st == "--quality_tier=high":return "high"
+  if st == "quality_tier=mobile" or st == "--quality_tier=mobile":return "mobile"
+ return ""
+
+func _run_quality_tier_once(q_tier: String, save_path: String = SAVE_PATH) -> Dictionary:
+ if not quality_tier_auto_enabled:
+  return {"applied":false,"reason":"off","tier":"","preset":quality_preset}
+ if q_tier != "high" and q_tier != "mobile":
+  return {"applied":false,"reason":"tier_unavailable","tier":"","preset":quality_preset}
+ if q_tier == quality_tier_applied:
+  return {"applied":false,"reason":"same_tier","tier":q_tier,"preset":quality_preset}
+ _apply_quality_tier(q_tier)
+ if quality_tier_applied == q_tier:
+  _save_progress(save_path)
+ return {"applied":true,"reason":"applied","tier":q_tier,"preset":quality_preset}
+
+func _quality_tier_on_load_once(save_path: String = SAVE_PATH) -> Dictionary:
+ if not quality_tier_auto_enabled:
+  return {"applied":false,"reason":"off","tier":"","preset":quality_preset}
+ var entered := _quality_tier_from_user_args(OS.get_cmdline_user_args())
+ if entered.is_empty():
+  return {"applied":false,"reason":"tier_unavailable","tier":"","preset":quality_preset}
+ return _run_quality_tier_once(entered, save_path)
 
 # Weak-device lowAuto decision, ported from source part-000.txt:183-199 at
 # decision level only: a device is weak when memory is <= 4 GB (unknown
