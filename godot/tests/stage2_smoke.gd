@@ -128,6 +128,18 @@ func _run() -> void:
 	game.player.global_position = game.horse_ride.mounts["hbay"]["body"].global_position + Vector3(1.0, 0, 0)
 	expect(game.horse_ride.toggle() and game.horse_ride.mounted == "hbay", "horse: toggle mounts nearby mount and returns consumed")
 	expect(game.horse_ride.toggle() and game.horse_ride.mounted == "hbay", "horse: toggle while mount animation runs returns consumed without state change")
+	# Batch 11 (PR #66 review follow-up): real-toggle successful dismount.
+	# Wait out the mount animation above, then toggle() must request the
+	# dismount (consumed, dism_t running) and ticks must complete it with
+	# mounted cleared. Source part-002.txt:674 dismount branch.
+	for i in range(160):
+		game.horse_ride.tick(0.016)
+	expect(game.horse_ride.mounted == "hbay" and game.horse_ride.mount_t < 0.0, "horse: mounting completes before real dismount test")
+	var dism_ret11: bool = game.horse_ride.toggle()
+	expect(dism_ret11 and game.horse_ride.dism_t >= 0.0 and game.horse_ride.mounted == "hbay", "horse: toggle while mounted requests dismount and returns consumed (source part-002.txt:674)")
+	for i in range(200):
+		game.horse_ride.tick(0.016)
+	expect(game.horse_ride.mounted == "" and game.horse_ride.dism_t < 0.0, "horse: real dismount completes after MOUNT_DUR with mounted cleared")
 
 	# 7. Save round-trip + old-save tolerance.
 	game.city_time = 18.5

@@ -122,6 +122,12 @@ func toggle() -> bool:
 		return true # mount/dismount animation in progress; source toggle still consumes the press
 	var kind := _nearest_owned(3.6)
 	if kind == "":
+		# Source (part-002.txt:676) then checks a sale horse within 3.2m:
+		# toast + return true (consumes the press). Godot spawns no sale-
+		# horse actors yet (only owned mounts are built), so that branch
+		# stays deferred to the unified talkNear/sale-horse slice. Until
+		# then this returns false exactly like the no-owned-horse case;
+		# the caller (e.g. _talk_near_v51) decides what follows.
 		return false
 	if game.player_hp <= 0.0:
 		game._notify_tab_toast("لا يمكن الركوب الآن")

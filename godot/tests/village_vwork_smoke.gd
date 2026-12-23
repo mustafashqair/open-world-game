@@ -21,6 +21,11 @@ extends SceneTree
 ## registration, clips, tools, walker math and talk flow logic;
 ## visual quality, audio and device performance stay unproven (غير مختبر).
 
+# Stub only: flips mounted instantly, with no mount/dism_t timers and no
+# hp<=0 branch. The batch-7 tests below prove consumption wiring in
+# _talk_near_v51 against this stub, NOT real HorseRide integration.
+# Batch 11 adds the real-toggle coverage (stage2_smoke dismount, and the
+# real hp<=0 talk-path block at the end of this file).
 class MountToggleStub:
     extends RefCounted
     var mounted := ""
@@ -422,6 +427,35 @@ func _run() -> void:
         var np51d: Dictionary = r51b.get("np", {}) if typeof(r51b) == TYPE_DICTIONARY else {}
         np51d["sleeping"] = false
     expect(not bool(chop_np.get("dead", true)) and not bool(chop_np.get("sleeping", true)) and not bool(game.village_talk_v51.get("dialog_open", true)), "v51 dead/sleeping flags restored after guard tests")
+
+    # Batch 11 (PR #66 review follow-up): hp<=0 mount block through the
+    # REAL HorseRide.toggle (not the stub). A real converted owned mount
+    # stands 1m from the player next to W_Chop; with player_hp=0 the real
+    # toggle toasts, returns consumed, and _talk_near_v51 must not talk.
+    # Source part-002.txt:677 dead/swim block (Godot ports dead only;
+    # swimming is not ported anywhere and is not claimed here).
+    var horse_before11 = game.horse_ride
+    var hp_before11: float = float(game.player_hp)
+    game.owned_mounts["hbay"] = true
+    game._spawn_owned_mount("hbay")
+    var ride11 = HorseRide.new(game)
+    game.horse_ride = ride11
+    ride11.enable()
+    expect(bool(ride11.mounts.has("hbay")), "real HorseRide converts spawned owned mount for hp-block test")
+    var body11: Node3D = ride11.mounts["hbay"]["body"]
+    game.player.position = chop_pos + Vector3(0.0, 0.0, 1.0)
+    body11.global_position = game.player.global_position + Vector3(1.0, 0.0, 0.0)
+    game.player_hp = 0.0
+    game._talk_near_v51()
+    expect(ride11.mounted == "" and not bool(game.village_talk_v51.get("dialog_open", true)) and not bool(chop_np.get("talking", true)), "real toggle hp<=0 block consumes talk press without mounting or talking (part-002.txt:677)")
+    game.player_hp = hp_before11
+    game.horse_ride = horse_before11
+    ride11.unregister("hbay")
+    var actor11: Node = game.mount_actors.get("hbay")
+    if actor11 != null:
+        actor11.queue_free()
+        game.mount_actors.erase("hbay")
+    game.owned_mounts.erase("hbay")
 
     print("VILLAGE_VWORK_SMOKE failures=", failures)
     quit(0 if failures == 0 else 1)

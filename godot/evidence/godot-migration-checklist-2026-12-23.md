@@ -189,7 +189,7 @@ Godot implementation (this batch):
 - `godot/scripts/main.gd:4832` - _v51_make_np adds `dead: false, sleeping: false` (flattened Godot np shape, as in batches 5-6).
 - `godot/scripts/main.gd:4985-4995` - new _mount_toggle_for_talk_v51() returns false when horse_ride is null (enable_horse_ride OFF, mounted at main.gd:1329-1331 pre-patch numbering), else bool(horse_ride.toggle()); _talk_near_v51 calls it first and returns on true, before the pending/search logic. Existing triggers reach the same function unchanged: KEY_F `main.gd:2712`, TALK button `main.gd:1379`, Tab panel talk action `main.gd:1254`.
 - `godot/scripts/main.gd:5011-5012` - inside the nearest-actor loop, records whose np is dead or sleeping are skipped before distance comparison.
-- `godot/scripts/stage2/horse_ride.gd:117` - toggle() now returns bool with source consumption semantics: true when mounted (dismount requested), true while a mount/dismount animation runs, true when the player cannot ride (hp<=0 toast branch), true on successful mount, false only when no owned mount is within 3.6m. All pre-existing callers ignore the return except the new talk helper. Documented deviation carried over: the source sale-horse toast branch (part-002.txt:677) has no Godot equivalent in toggle() and remains with the unified-talkNear slice.
+- `godot/scripts/stage2/horse_ride.gd:117` - toggle() now returns bool with source consumption semantics: true when mounted (dismount requested), true while a mount/dismount animation runs, true when the player cannot ride (hp<=0 toast branch), true on successful mount, false when no owned mount is within 3.6m. CORRECTION (batch 11, PR #66 review): that "false" wording was incomplete against the source - at part-002.txt:676, when no owned horse is within 3.6m the source next checks a sale horse within 3.2m, shows a toast and returns true (consuming the press). Godot spawns no sale-horse actors yet (only owned mounts), so in Godot that sale case also returns false today and the press falls through to the talk search; the branch stays deferred to the unified talkNear/sale-horse slice. All pre-existing callers ignore the return except the new talk helper.
 
 Tests (Godot 4.7 headless, raw logs inspected, ~/mig_logs/*7.log):
 | Test | Proves | Exit | Key log line |
@@ -302,6 +302,35 @@ Citation corrections in this commit: checklist #1/#2 cited `main.gd:2253` for th
 
 Not proven by this batch (still غير مختبر): camp placement/layout/props, spawning, alert/modes, hit-alert, steal/flee, corpse/respawn, missing animation states, guard-vs-bandit DPS, daily relocation, save/load of camps (source also has none), and any Galaxy A14 behaviour (غير مختبر على الجهاز). The dictionary cycle is proven only for creation/mutation/clear in this headless test; later slices must not print or equality-compare whole records.
 
+## Batch 11 (same branch/PR #66, eleventh commit): PR #66 review follow-ups - sale-horse deferral wording + real-toggle tests
+
+Scope chosen: follow-ups (a) and (b) from the read-only PR #66 review of batches 1-7 (at 50006f6; every line re-verified at HEAD 9a60a3d before editing). The review confirmed no critical errors in the declared scope of batches 1-7 and one low-severity documented deviation, addressed here by the review's permitted documentation option plus real-toggle test coverage. Production behaviour is unchanged except a clarifying comment.
+
+Source behaviour (origin/tab/v50g3):
+- `v50g3/code/part-002.txt:673-688` V19.toggle(): mounted -> dismount, true (`:674`); no owned horse within 3.6m -> sale horse within 3.2m shows a toast and returns true, else false (`:676`); dead/swimming -> cannot-ride toast, true (`:677`, cited as :676-677 in earlier batches); successful mount -> true (`:679-689`).
+- Godot has no sale-horse actors: `main.gd` builds only owned mounts (`_build_owned_mounts`), so the sale branch cannot be ported equivalently yet without inventing a sale-horse registry/placement. Decision (batch 11): keep it explicitly deferred to the unified talkNear/sale-horse slice, with corrected wording (batch 7 section above amended in this commit) and a comment at the exact branch.
+
+Godot implementation / tests:
+- `godot/scripts/stage2/horse_ride.gd:117-138` toggle(): comment at `:125-130` records the sale-horse gap at the `kind == ""` return. No behaviour change.
+- `godot/tests/stage2_smoke.gd:131-142` (batch 11): with the REAL HorseRide, after mounting completes, toggle() requests dismount (returns true, dism_t running, mounted still set) and ticks complete it (mounted cleared). Source `:674`.
+- `godot/tests/village_vwork_smoke.gd:26-29` stub limitation now stated at the stub (instant flip, no timers, no hp branch: batch-7 tests prove wiring only); `:429-458` area (batch 11): a real converted owned mount 1m from the player next to W_Chop with player_hp=0 - real toggle() toasts/blocks/consumes, `_talk_near_v51` does not mount and does not talk. Source `:677` dead branch (swimming not ported anywhere; not claimed).
+
+Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected, ~/mig_logs/stage2_smoke11.log, vwork_smoke11.log, reg11_*.log):
+| Test | Proves | Exit | Key log line |
+|---|---|---|---|
+| stage2_smoke (extended, batch 11) | real toggle() successful dismount: mounting completes, toggle returns consumed with dism_t running, ticks clear mounted | 0 | `STAGE2_SMOKE failures=0` (32 PASS = 29 prior + 3 new, 0 SCRIPT ERROR) |
+| village_vwork_smoke (extended, batch 11) | real HorseRide converted mount at 1m + player_hp=0: talk press consumed by the real hp<=0 block, no mount, no dialog/talking | 0 | `VILLAGE_VWORK_SMOKE failures=0` (198 PASS = 196 prior + 2 new, 0 SCRIPT ERROR) |
+| settings_persistence_smoke (regression) | settings behaviour unchanged | 0 | `SETTINGS_SMOKE failures=0` (118 PASS, reg11_settings.log) |
+| android_base_smoke default + --tab-kit (regression) | main scene/load/save unchanged, correct `-- --tab-kit` separator | 0 | `ANDROID_BASE_SMOKE failures=0` (30 / 37 PASS, reg11_android_default.log, reg11_tabkit.log) |
+| tab_stage1_integration_smoke (regression) | Tab kit/atmosphere unchanged | 0 | `TAB_STAGE1_SMOKE failures=0` (53 PASS, reg11_tab_stage1.log) |
+| test_ui_audio_kit (regression) | audio manager behaviour unchanged | 0 | `=== ALL CHECKS PASSED ===` (reg11_ui_audio.log) |
+
+Explicit failures (batch 11): none in Godot runs. One patch attempt anchored horse_ride.gd with wrong indentation and applied nothing (count=0 check); corrected and reapplied - no file was half-patched.
+
+Review item (c) verification: checklist #1/#2 stale `main.gd:2253` citations were already recomputed in batch 10 (`:2523`); the #12 row wording was already updated by batch 8 (audit correction: 218 tab GLBs byte-identical at the Godot-branch root, 159 assets now) - re-verified at this HEAD, no further change needed in this commit. The baseline line "155, all with valid glTF magic/JSON" is a batch-1-era statement (155 at that time); the reviewer neither confirmed nor denied it binarily - left as historical context, not re-asserted here.
+
+Not proven by this batch (still غير مختبر): the sale-horse toast branch itself (deferred, above); swimming mount block (source :677, no Godot swim state); unified regular-NPC talkNear; any Galaxy A14 behaviour (غير مختبر على الجهاز).
+
 ## Checklist (remaining)
 
 | # | Item | Status | Evidence |
@@ -324,4 +353,4 @@ Not proven by this batch (still غير مختبر): camp placement/layout/props,
 
 - Generated `.uid` files from import plus `godot/assets/source_road_v84.webp.import` remain untracked and are excluded from every commit on this branch (verified in git status this batch: 1 webp.import + generated .uid files untracked, only intended files modified).
 - PRs stay draft; no merge into any branch by the agent. Merge decision is Mustafa's.
-- Next independent items (read-only audits returned Dec 23; integrate sequentially one tested slice at a time, sole writer on this branch): bandit camps (#2) slice 1 data model, then placement/props, alert/modes, hit-alert/steal-flee, corpse/respawn+anims, guard DPS+relocation; VWORK #7 remainder (unified regular-NPC talkNear incl. sale-horse toast, lazy/distance build + ?vwork=0 equivalent, kiosk-following W_PickTree, visibility/live guards); bandit camps (#2) slice 2 placement/props next, then alert/modes, hit-alert/steal-flee, corpse/respawn+anims, guard DPS+relocation; PR #66 review follow-ups as separate tested slices (sale-horse toggle branch or its documented deferral with corrected wording, real-toggle dismount + hp<=0 talk-path tests, q_prev-empty semantics decision before any tier wiring); #11 remainder after batch 9 (shadow-resolution mapping, veg/wq/fx/pop application, camera.far/chunk-radius following view, device signals + on-load auto-enable).
+- Next independent items (integrate sequentially one tested slice at a time, sole writer on this branch): PR #66 review follow-up (d) q_prev-empty semantics decision before any production tier wiring; bandit camps (#2) slice 2 placement/props, then alert/modes, hit-alert/steal-flee, corpse/respawn+anims, guard DPS+relocation; VWORK #7 remainder (unified regular-NPC talkNear incl. sale-horse toast branch deferred in batch 11, lazy/distance build + ?vwork=0 equivalent, kiosk-following W_PickTree, visibility/live guards); #11 remainder after batch 9 (shadow-resolution mapping, veg/wq/fx/pop application, camera.far/chunk-radius following view, device signals + on-load auto-enable).
