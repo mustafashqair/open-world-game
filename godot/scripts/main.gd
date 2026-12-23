@@ -216,6 +216,14 @@ const SAVE_PATH := "user://open_world_migration_save_v17.cfg"
 const ITEM_HEAL := {"potion":50,"bread":15,"fruit":15,"meat":25,"water":10,"stew":40,"cake":30}
 const ITEM_LABEL := {"potion":"Potion","bread":"Bread","fruit":"Fruit","meat":"Meat","water":"Water","stew":"Stew","cake":"Cake"}
 const ITEM_ORDER := ["potion","bread","fruit","meat","water","stew","cake"]
+# v50g3 settings persistence (part-000.txt:181 S defaults preset=medium,
+# fps=true, stored as ow_settings2; part-002.txt:3920 ow_v40_steps on
+# unless "off"). Only the persisted values are ported here; renderer
+# preset application is NOT implied by saving them.
+const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
+var quality_preset := "medium"
+var show_fps := true
+var steps_enabled := true
 var gold := 25
 var bag := {"potion":0,"bread":0,"fruit":0,"meat":0,"water":0,"stew":0,"cake":0}
 # Complete source-backed 37-item blacksmith catalog; prices/stats from v50g3 parts 000/001.
@@ -1279,6 +1287,7 @@ func _tick_tab_kit(dt: float) -> void:
  var source_pos := player.global_position + Vector3(float(terrain_data.city[0]),0,float(terrain_data.city[1]))
  tab_hud.update_minimap(source_pos,yaw)
  var surface := _resolve_footstep_surface(source_pos)
+ tab_audio.footsteps_enabled=steps_enabled
  tab_audio.tick_movement_audio(dt,player.global_position,false,not player.is_on_floor(),surface)
 
 func _mount_stage2() -> void:
@@ -1403,6 +1412,12 @@ func _load_progress(path: String = SAVE_PATH) -> bool:
  if typeof(saved_mounts)==TYPE_DICTIONARY:
   for kind in MOUNT_ORDER:
    if saved_mounts.get(kind,false)==true:owned_mounts[kind]=true
+ var saved_preset=str(cfg.get_value("settings","preset",quality_preset))
+ if QUALITY_PRESETS.has(saved_preset):quality_preset=saved_preset
+ var saved_fps=cfg.get_value("settings","show_fps",show_fps)
+ if typeof(saved_fps)==TYPE_BOOL:show_fps=saved_fps
+ var saved_steps=cfg.get_value("settings","steps_enabled",steps_enabled)
+ if typeof(saved_steps)==TYPE_BOOL:steps_enabled=saved_steps
  return true
 
 func _save_progress(path: String = SAVE_PATH) -> bool:
@@ -1411,6 +1426,9 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
  cfg.set_value("player","bag",bag.duplicate(true))
  cfg.set_value("player","equipment",{"owned":owned_equipment.duplicate(true),"weapon":equipped_weapon,"armor":equipped_armor,"helmet":equipped_helmet,"shield":equipped_shield,"set":equipped_set,"ranged":equipped_ranged,"quiver":equipped_quiver})
  cfg.set_value("player","mounts",owned_mounts.duplicate(true))
+ cfg.set_value("settings","preset",quality_preset)
+ cfg.set_value("settings","show_fps",show_fps)
+ cfg.set_value("settings","steps_enabled",steps_enabled)
  _stage2_save(cfg)
  return cfg.save(path)==OK
 
