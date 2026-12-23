@@ -3839,7 +3839,14 @@ func _merge_v44_work_anims(visual: Node3D) -> AnimationPlayer:
   work.queue_free()
   return null
  var src_lib: AnimationLibrary = src.get_animation_library(src.get_animation_library_list()[0])
- var dst_lib: AnimationLibrary = dst.get_animation_library(dst.get_animation_library_list()[0])
+ # Batch 5: every instance of the girl GLB shares one AnimationLibrary
+ # resource, so a later merge overwrote earlier actors' clips and reset
+ # their loop_mode (v44/v52 workers froze after one cycle). Give this
+ # visual its own library copy before adding the work clips.
+ var dst_lib_name: String = dst.get_animation_library_list()[0]
+ var dst_lib: AnimationLibrary = dst.get_animation_library(dst_lib_name).duplicate() as AnimationLibrary
+ dst.remove_animation_library(dst_lib_name)
+ dst.add_animation_library(dst_lib_name, dst_lib)
  # Work clips target bone nodes (Armature/Hips); the girl mesh uses Skeleton3D bones
  # (Armature/Skeleton3D:Hips). Rewrite each track to the matching skeleton bone name.
  for anim_name in src_lib.get_animation_list():
@@ -4017,7 +4024,13 @@ func _merge_v46_man_anims(visual: Node3D) -> AnimationPlayer:
   work.queue_free()
   return null
  var src_lib: AnimationLibrary = src.get_animation_library(src.get_animation_library_list()[0])
- var dst_lib: AnimationLibrary = dst.get_animation_library(dst.get_animation_library_list()[0])
+ # Batch 5: same shared-library defect as the girl merge above (man GLB
+ # instances share one AnimationLibrary; v46 static workers lost their
+ # loop_mode when later merges overwrote their clips). Per-visual copy.
+ var dst_lib_name: String = dst.get_animation_library_list()[0]
+ var dst_lib: AnimationLibrary = dst.get_animation_library(dst_lib_name).duplicate() as AnimationLibrary
+ dst.remove_animation_library(dst_lib_name)
+ dst.add_animation_library(dst_lib_name, dst_lib)
  # Man work clips target bone nodes by name; the imported model exposes them as
  # Skeleton3D bones under Armature (same layout as the v44 girl merge).
  for anim_name in src_lib.get_animation_list():

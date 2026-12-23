@@ -123,6 +123,34 @@ Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
 | tab_stage1_integration_smoke (regression) | Tab kit/atmosphere | 0 | `TAB_STAGE1_SMOKE failures=0` (53 PASS) |
 | test_ui_audio_kit (regression) | audio manager behaviour | 0 | `=== ALL CHECKS PASSED ===` |
 
+## Batch 5 (same branch/PR #66, fifth commit): dedicated VWORK test + shared AnimationLibrary loop fix
+
+Scope chosen: checklist #7 had Godot VWORK builders in code with no dedicated test. This batch adds that test only, fixes the one defect it exposed, and changes no other behaviour. It does NOT claim the full Three.js VWORK system (lazy loading, kiosk-wait, talk UI flow) is ported.
+
+Source behaviour (tab/v50g3):
+- `v50g3/code/part-001.txt:4022-4026` — VWORK header for Tel Al-Amal villagers; `?vwork=0` disables it entirely.
+- `part-001.txt:4030` — ATT tool-attachment matrices (girl and man: W_Chop/W_Hammer/W_Carry); `:4031` FIX corrections; `:4033-4034` CH models + PROPS; `:4036` isTarget = non-city Tel Al-Amal village.
+- `part-001.txt:1425` — VWORK.build called on village build; `:3863` VWORK.line call site; `:3877` VWORK.near call site; `:4148` WHO, `:4149-4156` SAY, `:4158-4159` near()/line(); `:4262-4264` VWORK.test inspection API.
+- Godot spot/walker numbers (SPOTS, WK rings) are cited in main.gd comments to `v43_vwork_source_excerpt.txt`, which is not in this repository; this batch proves the Godot builders as coded, not that excerpt.
+
+Godot implementation under test (built in earlier batches) + batch-5 fix:
+- Builders: `main.gd:3922` v44 girl W_PickGround at (6.4, 3.4) yaw -PI/2 with ki-basket; `:3966` v52 girl W_PickTree at kiosk-4 spot (28.95, -3.085) yaw PI; `:4070` v46 three man spots (W_Chop/K_Idle/W_Hammer) with ATT tools; `:4197` v50 strike effects; `:4291,4350` v47 man r=34 loop walker (W_Carry, 2.056); `:4445,4522` v48 girl r=15 arc walker (M_Walk/M_Idle, 0.752, endpoint pause 2.5s at hx=0); `:4844` v51 talk registry (7 actors) with `_v51_make_np`/`_v51_line` mirroring WHO/SAY (`:4819-4829`); `:2679-2680` physics wiring ticks both walkers.
+- Fix (minimal, isolated to the two merge functions): `_merge_v44_work_anims` (`:3832`, fix at `:3842-3849`) and `_merge_v46_man_anims` (`:4017`, fix at `:4027-4033`) now duplicate the destination AnimationLibrary per visual before adding work clips.
+
+Explicit failure (batch 5, first run of the new test): 119 PASS, 1 FAIL — `v44 W_PickGround loops`, exit 1. Evidence probe (temporary script, removed after use; raw log vwork_probe5b.log on the batch computer): every girl GLB instance shares ONE AnimationLibrary instance id and the same Animation resource ids, and likewise for the man; final loop modes were girl W_PickGround=0 / W_PickTree=0 / M_Walk=1 / M_Idle=1 and man W_Chop=0 / K_Idle=0 / W_Hammer=0 / W_Carry=1 — i.e. each later merge overwrote earlier actors' clips and reset loop_mode to the source GLB default, so v44/v52/v46 workers would freeze after one clip cycle instead of looping. Builders set loop_mode AFTER merging, but the next actor built from the same GLB replaced the shared clip. Fix above gives each visual its own library copy; the failed first run is not counted as a pass anywhere below.
+
+Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
+| Test | Proves | Exit | Key log line |
+|---|---|---|---|
+| village_vwork_smoke (new) | v44/v52 spots/yaws/clips/baskets/capsules and no-ATT-tool for W_PickGround; ATT tables + tool transform math vs part-001.txt:4030; v46 three spots/clips/tools and loop per clip; v47 built-not-skipped, r=34, arc ga+0.25..+TAU, 160-sample clear, step = speed*dt/radius along ring; v48 built-not-skipped, r=15 arc 27, step math, endpoint clamp to b1 -> M_Idle -> pause 2.5 -> resume reversed; v50 chop/hammer effect records and nodes; v51 registry of 7 actors with np/walk flags and WHO/SAY line sequence for W_Carry | 0 | `VILLAGE_VWORK_SMOKE failures=0` (126 PASS, 0 SCRIPT ERROR, 0 ERROR lines) |
+| settings_persistence_smoke (regression) | batches 1-4 settings behaviour unchanged | 0 | `SETTINGS_SMOKE failures=0` (99 PASS) |
+| android_base_smoke default + --tab-kit (regression) | main scene/load/save unchanged | 0 | `ANDROID_BASE_SMOKE failures=0` (16 / 23 PASS) |
+| stage2_smoke (regression) | Stage 2 systems + old-save default | 0 | `STAGE2_SMOKE failures=0` (26 PASS) |
+| tab_stage1_integration_smoke (regression) | Tab kit/atmosphere | 0 | `TAB_STAGE1_SMOKE failures=0` (53 PASS) |
+| test_ui_audio_kit (regression) | audio manager behaviour | 0 | `=== ALL CHECKS PASSED ===` |
+
+Not proven by this batch (still غير مختبر): talk UI flow (_talk_near_v51/talk start/end, dialog open/close, ground tool) beyond registry+np/line; lazy VWORK loading and kiosk-wait semantics from the Three.js original; ga cross-check against the full Drive archive (Godot uses migrated gate ga=0; see #12); visual animation quality and any Galaxy A14 behaviour.
+
 ## Checklist (remaining)
 
 | # | Item | Status | Evidence |
@@ -133,7 +161,7 @@ Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
 | 4 | Day/night + EXR sky (kill switches, default OFF) | منقول ومختبر فعلاً (headless) | tab_stage1 failures=0 |
 | 5 | Arabic RTL Bag/Shop/Blacksmith/Stables/Dialog + HUD/minimap + audio kit | منقول ومختبر فعلاً (headless) | tab_stage1 + ui_audio kit pass |
 | 6 | V84 chunk streaming / world detail (opt-in OFF) | منقول ومختبر فعلاً (headless) | chunk/world_detail/base_detail failures=0; A14 RAM غير مختبر |
-| 7 | Full VWORK villager work system (Tel Al-Amal schedules/routes) | كود مكتوب وغير مختبر (partial) | tab `part-001.txt:4022-4025,4264` VWORK; Godot has village builders + vwork actors in `main.gd` (e.g. `:3668` ATT cite) and Stage-2 civilian schedule, but full VWORK behaviour is not proven by a dedicated test |
+| 7 | Full VWORK villager work system (Tel Al-Amal workers/walkers/talk) | جزئي: بناة v44/v52/v46/v47/v48/v50 وتسجيل v51 وnp/line منقولة ومختبرة فعلاً (headless، batch 5)؛ تدفق حوار الواجهة والتحميل الكسول/انتظار الكشك غير مختبرة | tab `part-001.txt:4022-4036,4148-4159,4264`; Godot builders `main.gd:3922,3966,4070,4197,4291,4445,4844`, merges `:3832,4017` مع إصلاح نسخة المكتبة `:3842-3849,4027-4033`; `village_vwork_smoke failures=0` (126 PASS). ga=0 من بوابة القرية المهاجرة والتحقق الكامل مقابل أرشيف Drive معلق (#12) |
 | 8 | Save: gold/bag/equipment/mounts, city_time, Stage-2 sections | منقول ومختبر فعلاً (headless) | `main.gd` _load/_save_progress; tab equivalents `part-001.txt:5284-5286` (ow_gear_v32), `part-002.txt:1744` (ow_gold_v20), `:461-469` (ow_horse_v19) |
 | 9 | Save: settings preset name / show_fps / steps_enabled | منقول ومختبر فعلاً (headless) — this batch | `main.gd:223-226,1415-1431`; settings_persistence_smoke failures=0 |
 | 10 | Save: remaining ow_settings2 fields (auto, pr/view/shadow/veg/wq/fx/pop), ow_q_applied/ow_q_prev, ow_v41_clouds | منقول ومختبر فعلاً (headless, data-only) — batch 2 | `main.gd:227-233,240-250,1445-1466,1478-1488,1498-1540`; settings_persistence_smoke failures=0 (66 PASS). Tier helper is manual-only (never auto-called on load) and changes no rendering; v41_clouds is a stored pref only, no Godot clouds engine applied. ow_fx/ow_phys/ow_nav/ow_sfx/ow_combat still gate engines that are not ported |
@@ -145,4 +173,4 @@ Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
 
 - Generated `.uid` files from import plus `godot/assets/source_road_v84.webp.import` remain untracked and are excluded from every commit on this branch (verified in git status this batch: 1 webp.import + generated .uid files untracked, only intended files modified).
 - PRs stay draft; no merge into any branch by the agent. Merge decision is Mustafa's.
-- Next independent items: bandit camps (#2), preset application to rendering + device-signal wiring for the ported lowAuto decision (#11 remainder), dedicated VWORK test (#7).
+- Next independent items: bandit camps (#2), preset application to rendering + device-signal wiring for the ported lowAuto decision (#11 remainder), VWORK talk UI flow test (#7 remainder).
