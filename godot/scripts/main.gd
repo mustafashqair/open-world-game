@@ -4831,7 +4831,7 @@ const VILLAGE_TALK_V51_SAY := {
 
 func _v51_make_np(clip: String) -> Dictionary:
  var w: Array = VILLAGE_TALK_V51_WHO.get(clip, ["قروي", "من أهل القرية"])
- return {"name": String(w[0]), "job": String(w[1]), "li": 0, "met": false, "helped": 0, "harmed": 0, "saw": false, "helpT": 0.0, "talking": false, "faction": "village"}
+ return {"name": String(w[0]), "job": String(w[1]), "li": 0, "met": false, "helped": 0, "harmed": 0, "saw": false, "helpT": 0.0, "talking": false, "faction": "village", "dead": false, "sleeping": false}
 
 func _v51_line(np: Dictionary, clip: String) -> String:
  var a: Array = VILLAGE_TALK_V51_SAY.get(clip, ["أهلاً بك يا مسافر."])
@@ -4982,7 +4982,18 @@ func _v51_talk_tick(record: Dictionary, dt: float) -> bool:
    record["back_yaw"] = -9999.0
  return false
 
+func _mount_toggle_for_talk_v51() -> bool:
+ # Source talkNear entry (part-001.txt:3875): mountToggle() runs before any
+ # talk search and consumes the press when it mounts/dismounts.
+ # horse_ride is null unless enable_horse_ride is on (main.gd:1329-1331),
+ # so with horse riding OFF this is a no-op and talk behaviour is unchanged.
+ if horse_ride == null:
+  return false
+ return bool(horse_ride.toggle())
+
 func _talk_near_v51() -> void:
+ if _mount_toggle_for_talk_v51():
+  return
  if village_talk_v51.is_empty() or bool(village_talk_v51.get("pending", true)):
   if combat_log:
    combat_log.text = "قرية تل الأمل ما زالت تجهز"
@@ -4995,6 +5006,9 @@ func _talk_near_v51() -> void:
  for record in actors:
   var body := record.get("body") as Node3D
   if body == null or not is_instance_valid(body):
+   continue
+  var np_rec: Dictionary = record.get("np", {})
+  if bool(np_rec.get("dead", false)) or bool(np_rec.get("sleeping", false)):
    continue
   var d := Vector2(float(body.position.x) - float(player.position.x), float(body.position.z) - float(player.position.z)).length()
   if d < bd:

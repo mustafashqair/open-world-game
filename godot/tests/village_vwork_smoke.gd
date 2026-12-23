@@ -21,6 +21,17 @@ extends SceneTree
 ## registration, clips, tools, walker math and talk flow logic;
 ## visual quality, audio and device performance stay unproven (غير مختبر).
 
+class MountToggleStub:
+    extends RefCounted
+    var mounted := ""
+    var result := true
+    var toggle_calls := 0
+    func toggle() -> bool:
+        toggle_calls += 1
+        if result:
+            mounted = "" if mounted != "" else "hbay"
+        return result
+
 var failures := 0
 
 func expect(ok: bool, msg: String) -> void:
@@ -366,6 +377,51 @@ func _run() -> void:
     expect(game._v51_talk_tick(talk_rec, 0.1) == false, "v51 tick after close false")
     expect(talk_rec.get("talk", null) == null, "v51 tick after close talk null")
     expect(chop_tool != null and chop_tool.visible, "v51 tool visible after close tick")
+
+    # v51 talkNear entry guards (batch 7): mountToggle consumption + dead/
+    # sleeping skip. Source part-001.txt:3874-3876 (mountToggle first, then
+    # dead/sleeping skip in the regular loop), part-002.txt:374 mountToggle
+    # delegate and :673-688 V19 toggle returning true on mount/dismount and
+    # false when no owned horse is nearby. Godot: main.gd helper
+    # _mount_toggle_for_talk_v51 + _talk_near_v51 entry, stage2 toggle()->bool.
+    # Unified regular-NPC talkNear, visibility/live guards and the source
+    # sale-horse toast branch (part-002.txt:677) remain later slices.
+    var npd7: Dictionary = game._v51_make_np("W_Chop")
+    expect(npd7.has("dead") and not bool(npd7.get("dead", true)) and npd7.has("sleeping") and not bool(npd7.get("sleeping", true)), "v51 np factory dead/sleeping default false (part-001.txt:4158)")
+    var horse_before7 = game.horse_ride
+    var mount_stub7 := MountToggleStub.new()
+    game.player.position = chop_pos + Vector3(0.0, 0.0, 1.0)
+    mount_stub7.mounted = "hbay"
+    mount_stub7.result = true
+    game.horse_ride = mount_stub7
+    game._talk_near_v51()
+    expect(mount_stub7.toggle_calls == 1 and mount_stub7.mounted == "" and not bool(game.village_talk_v51.get("dialog_open", true)) and not bool(chop_np.get("talking", true)), "v51 mounted player: talkNear mountToggle dismounts and does not talk (part-001.txt:3875, part-002.txt:673-675)")
+    mount_stub7.mounted = ""
+    mount_stub7.result = true
+    game._talk_near_v51()
+    expect(mount_stub7.toggle_calls == 2 and mount_stub7.mounted == "hbay" and not bool(game.village_talk_v51.get("dialog_open", true)), "v51 nearby horse: talkNear mountToggle mounts and does not talk (part-002.txt:676-688)")
+    mount_stub7.mounted = ""
+    mount_stub7.result = false
+    game._talk_near_v51()
+    expect(mount_stub7.toggle_calls == 3 and bool(game.village_talk_v51.get("dialog_open", false)) and String(game.village_talk_v51.get("current_clip", "")) == "W_Chop", "v51 no horse nearby: mountToggle false falls through to talk (part-002.txt:676-677)")
+    game._close_village_dialog_v51()
+    game.horse_ride = horse_before7
+    expect(game.horse_ride == horse_before7, "v51 horse_ride restored after mount stub tests")
+    for r51b in talk_actors:
+        var np51b: Dictionary = r51b.get("np", {}) if typeof(r51b) == TYPE_DICTIONARY else {}
+        np51b["dead"] = true
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)) and not bool(chop_np.get("talking", true)), "v51 dead actors skipped by talkNear (part-001.txt:3876)")
+    for r51b in talk_actors:
+        var np51c: Dictionary = r51b.get("np", {}) if typeof(r51b) == TYPE_DICTIONARY else {}
+        np51c["dead"] = false
+        np51c["sleeping"] = true
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)) and not bool(chop_np.get("talking", true)), "v51 sleeping actors skipped by talkNear (part-001.txt:3876)")
+    for r51b in talk_actors:
+        var np51d: Dictionary = r51b.get("np", {}) if typeof(r51b) == TYPE_DICTIONARY else {}
+        np51d["sleeping"] = false
+    expect(not bool(chop_np.get("dead", true)) and not bool(chop_np.get("sleeping", true)) and not bool(game.village_talk_v51.get("dialog_open", true)), "v51 dead/sleeping flags restored after guard tests")
 
     print("VILLAGE_VWORK_SMOKE failures=", failures)
     quit(0 if failures == 0 else 1)

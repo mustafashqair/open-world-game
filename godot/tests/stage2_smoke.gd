@@ -112,8 +112,8 @@ func _run() -> void:
 	# 6. Horse riding: mount state + whistle + persistence.
 	expect(game.horse_ride.mounts.size() == 2, "horse: owned mounts converted")
 	game.player.global_position = game.horse_ride.mounts["hbay"]["body"].global_position + Vector3(1.0, 0, 0)
-	game.horse_ride.toggle()
-	expect(game.horse_ride.mounted == "hbay" and game.horse_ride.mount_t >= 0.0, "horse: toggle begins mounting")
+	var mount_ret7: bool = game.horse_ride.toggle()
+	expect(mount_ret7 and game.horse_ride.mounted == "hbay" and game.horse_ride.mount_t >= 0.0, "horse: toggle begins mounting and returns consumed (source V19.toggle true, part-002.txt:676-688)")
 	for i in range(160):
 		game.horse_ride.tick(0.016)
 	expect(game.horse_ride.mount_t < 0.0, "horse: mounting completes after MOUNT_DUR")
@@ -122,6 +122,12 @@ func _run() -> void:
 	game.horse_ride.mounted = ""
 	game.horse_ride.whistle()
 	expect(bool(game.horse_ride.mounts["hgrey"]["called"]), "horse: whistle sets called on active mount")
+	# Batch 7: toggle() consumption semantics for talkNear mountToggle.
+	game.player.global_position = game.horse_ride.mounts["hgrey"]["body"].global_position + Vector3(100.0, 0, 0)
+	expect(not game.horse_ride.toggle() and game.horse_ride.mounted == "", "horse: toggle with no mount nearby returns unconsumed")
+	game.player.global_position = game.horse_ride.mounts["hbay"]["body"].global_position + Vector3(1.0, 0, 0)
+	expect(game.horse_ride.toggle() and game.horse_ride.mounted == "hbay", "horse: toggle mounts nearby mount and returns consumed")
+	expect(game.horse_ride.toggle() and game.horse_ride.mounted == "hbay", "horse: toggle while mount animation runs returns consumed without state change")
 
 	# 7. Save round-trip + old-save tolerance.
 	game.city_time = 18.5

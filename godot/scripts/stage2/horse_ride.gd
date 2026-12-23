@@ -114,18 +114,18 @@ func _nearest_owned(r: float) -> String:
 			best = kind
 	return best
 
-func toggle() -> void:
+func toggle() -> bool:
 	if mounted != "":
 		_dismount()
-		return
+		return true
 	if mount_t >= 0.0 or dism_t >= 0.0:
-		return
+		return true # mount/dismount animation in progress; source toggle still consumes the press
 	var kind := _nearest_owned(3.6)
 	if kind == "":
-		return
+		return false
 	if game.player_hp <= 0.0:
 		game._notify_tab_toast("لا يمكن الركوب الآن")
-		return
+		return true
 	mounted = kind
 	active = kind
 	mount_t = 0.0
@@ -135,6 +135,7 @@ func toggle() -> void:
 	m["h"] = game.yaw + PI
 	game._notify_tab_toast("ركبتَ حصانك — اسحب العصا للمشي و«عدو» للركض")
 	_sync_ui()
+	return true
 
 func _dismount() -> void:
 	if dism_t >= 0.0 or mount_t >= 0.0:
