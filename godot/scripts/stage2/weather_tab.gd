@@ -30,6 +30,8 @@ var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _base_sun_energy := 1.25
 var _fog_was_enabled := false
+var _fx_scale := 1.0
+var _fx_set := false
 
 func _ready() -> void:
 	_build_rain()
@@ -45,6 +47,18 @@ func attach(env: WorldEnvironment, sun: DirectionalLight3D) -> void:
 func set_weather(t: String) -> void:
 	if WTYPES.has(t):
 		w_type = t
+
+## Batch 19 (#11 slice 2): preset fx rain density. Source applySettings
+## (part-001.txt:4393) sets rainGeo.setDrawRange(0, floor(RN*min(1,S.fx))*2)
+## with RN=2400 (part-000.txt:1926); the Godot counterpart is this rain
+## MultiMesh (RAIN_COUNT instances), so the visible count is
+## floor(RAIN_COUNT * clamp(fx,0,1)). Stored so a call before _ready()
+## takes effect in _build_rain(); untouched until first called (-1 = all).
+func set_fx_scale(fx: float) -> void:
+	_fx_scale = clampf(fx, 0.0, 1.0)
+	_fx_set = true
+	if _rain_mesh != null and _rain_mesh.multimesh != null:
+		_rain_mesh.multimesh.visible_instance_count = int(floor(float(RAIN_COUNT) * _fx_scale))
 
 func tick(dt: float) -> void:
 	if auto:
@@ -103,6 +117,8 @@ func _build_rain() -> void:
 	mm.instance_count = RAIN_COUNT
 	for i in range(RAIN_COUNT):
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
+	if _fx_set:
+		mm.visible_instance_count = int(floor(float(RAIN_COUNT) * _fx_scale))
 	_rain_mat = ShaderMaterial.new()
 	_rain_mat.shader = _rain_shader()
 	_rain_mat.set_shader_parameter("u_op", 0.0)

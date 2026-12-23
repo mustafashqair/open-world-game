@@ -255,9 +255,9 @@ const ITEM_ORDER := ["potion","bread","fruit","meat","water","stew","cake"]
 const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
 # Renderer preset values (source part-000.txt:173-178 PRESETS). Persisted and
 # used by the data-level tier helper below. Batch 9 (checklist #11 slice 1)
-# adds a default-OFF gated application of pr/view/shadow only to the stored
-# render nodes (_apply_preset_to_render_nodes); veg/wq/fx/pop are still NOT
-# applied to any Godot rendering.
+# adds a default-OFF gated application of pr/view/shadow to the stored
+# render nodes (_apply_preset_to_render_nodes); batch 19 adds fx rain
+# density to the same gated path; veg/wq/pop are still NOT applied.
 const QUALITY_PRESET_VALUES := {
  "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
  "low":{"pr":0.75,"view":4,"shadow":0,"veg":0.2,"wq":1,"fx":0.3,"pop":0.4},
@@ -1579,9 +1579,11 @@ func _apply_preset_values(preset_name: String) -> void:
 # Source applySettings() (part-001.txt:4388-4398): :4389 setPixelRatio(
 # min(S.pr, devicePixelRatio||1)), :4390 fog near/far = view*CFG.CH
 # (CFG.CH=128, part-000.txt:171) *0.45/*0.95, :4391 sun.castShadow =
-# S.shadow>0. Deliberately NOT ported here: shadow-map resolution
+# S.shadow>0, batch 19: rain draw range floor(RN*min(1,S.fx))*2 (:4393,
+# RN=2400 part-000.txt:1926) via WeatherTab.set_fx_scale on the weather_tab
+# node when present. Deliberately NOT ported here: shadow-map resolution
 # (:4392; the Godot shadow atlas is a project-level setting, none is
-# set in project.godot), and veg/wq/fx/pop (no Godot counterparts yet).
+# set in project.godot), and veg/wq/pop (no proven counterparts yet).
 # pr-cap decision: the source cap is the browser devicePixelRatio,
 # which has no verified Godot/Android equivalent in this slice, so the
 # preset value is applied directly as the viewport 3D scaling (the
@@ -1604,6 +1606,7 @@ func _apply_preset_to_render_nodes() -> void:
   env.fog_depth_begin=far*0.45
   env.fog_depth_end=far*0.95
  if sun_light_node != null:sun_light_node.shadow_enabled=preset_shadow>0
+ if weather_tab != null:weather_tab.set_fx_scale(preset_fx)
 
 func _restore_settings_snapshot(snap: Dictionary) -> void:
  var snap_preset=str(snap.get("preset",quality_preset))

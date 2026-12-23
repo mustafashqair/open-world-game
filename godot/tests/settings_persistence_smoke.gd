@@ -362,6 +362,23 @@ func _run() -> void:
 	game._apply_preset_to_render_nodes()
 	expect(game.sun_light_node.shadow_enabled == false, "renderer apply custom shadow0 disables sun shadows")
 	game.renderer_preset_apply_enabled = false
+	# Batch 19 (#11 slice 2): preset fx drives rain visible count only
+	# through the same default-OFF gated path (source part-001.txt:4393).
+	var wt19 = load("res://scripts/stage2/weather_tab.gd").new()
+	root.add_child(wt19)
+	await physics_frame
+	game.weather_tab = wt19
+	wt19.set_fx_scale(1.0)
+	game.preset_fx = 0.3
+	game._apply_preset_to_render_nodes()
+	expect(wt19._rain_mesh.multimesh.visible_instance_count == 1200, "renderer fx OFF leaves rain visible count untouched at preset fx 0.3")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(wt19._rain_mesh.multimesh.visible_instance_count == 360, "renderer fx ON applies preset fx 0.3 as 360 visible rain instances")
+	game.renderer_preset_apply_enabled = false
+	game.weather_tab = null
+	wt19.queue_free()
+	game.preset_fx = 0.6
 
 	# Restore any real save untouched.
 	if had:

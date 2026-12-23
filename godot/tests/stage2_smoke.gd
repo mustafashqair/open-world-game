@@ -72,6 +72,19 @@ func _run() -> void:
 	w.set_weather("rain")
 	for i in range(60):
 		w.tick(0.1)
+	# Batch 19 (#11 slice 2): preset fx -> rain visible instances.
+	# Source part-001.txt:4393 floor(RN*min(1,S.fx))*2 with RN=2400
+	# (part-000.txt:1926); Godot counterpart count is RAIN_COUNT=1200.
+	expect(w._rain_mesh != null and w._rain_mesh.multimesh.visible_instance_count == -1, "weather fx: default visible count is all instances (-1) before any fx call")
+	w.set_fx_scale(0.3)
+	expect(w._rain_mesh.multimesh.visible_instance_count == 360, "weather fx: fx 0.3 shows floor(1200*0.3)=360 rain instances")
+	w.set_fx_scale(1.0)
+	expect(w._rain_mesh.multimesh.visible_instance_count == 1200, "weather fx: fx 1.0 shows all 1200 rain instances")
+	w.set_fx_scale(1.5)
+	expect(w._rain_mesh.multimesh.visible_instance_count == 1200, "weather fx: fx 1.5 clamps to min(1,S.fx) = 1200")
+	w.set_fx_scale(0.0)
+	expect(w._rain_mesh.multimesh.visible_instance_count == 0, "weather fx: fx 0 shows 0 rain instances")
+	w.set_fx_scale(1.0)
 
 	# 4. Wolf AI: conversion + chase + melee kill reward.
 	expect(game.wolf_ai.data.size() == game.wolves_v28.size(), "wolf: every v28 prop converted to a hunter")
