@@ -1541,6 +1541,68 @@ func _apply_quality_tier(q_tier: String) -> void:
    quality_preset="medium"
  quality_tier_applied=q_tier
 
+# Weak-device lowAuto decision, ported from source part-000.txt:183-199 at
+# decision level only: a device is weak when memory is <= 4 GB (unknown
+# memory never counts) or the GPU renderer matches the source regex
+# Mali-G(5\d|31|7[0-2])|Adreno[^0-9]*[56]\d\d|PowerVR (part-000.txt:190,197),
+# implemented by manual case-insensitive scanning below (RegExp is not
+# declared in this Godot 4.7 build: a probe script failed to parse on it). First run drops medium/low (or custom with
+# no saved settings) to vlow and marks both one-shot markers; the older
+# pass drops medium (or custom with no saved settings) to low, sets the
+# low marker even on opt-out, and stops when that marker was already set.
+# Refreshing low/vlow preset values (source :185-186) is reported via
+# "refresh_preset" for the caller. This helper is NEVER called on load:
+# Godot/Android device signals are not wired to it and renderer preset
+# application is still missing (checklist #11), so it changes nothing by
+# itself. Marker persistence is likewise not added to the save here;
+# callers pass the already-seen flags in.
+func _is_weak_device_signal(device_memory_gb: float, gpu_renderer: String) -> bool:
+ if device_memory_gb > 0.0 and device_memory_gb <= 4.0:return true
+ if gpu_renderer.is_empty():return false
+ var sl := gpu_renderer.to_lower()
+ if sl.find("powervr") >= 0:return true
+ var mi := sl.find("mali-g")
+ while mi >= 0:
+  var ma := mi + 6
+  if ma + 1 < sl.length():
+   var mc0 := sl.unicode_at(ma)
+   var mc1 := sl.unicode_at(ma + 1)
+   if mc0 == 53 and mc1 >= 48 and mc1 <= 57:return true
+   if mc0 == 51 and mc1 == 49:return true
+   if mc0 == 55 and mc1 >= 48 and mc1 <= 50:return true
+  mi = sl.find("mali-g", mi + 1)
+ var ai := sl.find("adreno")
+ while ai >= 0:
+  var aj := ai + 6
+  while aj < sl.length():
+   var ac := sl.unicode_at(aj)
+   if ac >= 48 and ac <= 57:break
+   aj += 1
+  if aj + 2 < sl.length():
+   var ad0 := sl.unicode_at(aj)
+   var ad1 := sl.unicode_at(aj + 1)
+   var ad2 := sl.unicode_at(aj + 2)
+   if (ad0 == 53 or ad0 == 54) and ad1 >= 48 and ad1 <= 57 and ad2 >= 48 and ad2 <= 57:return true
+  ai = sl.find("adreno", ai + 1)
+ return false
+
+func _lowauto_decision(current_preset: String, has_saved_settings: bool, vlow_marker_seen: bool, low_marker_seen: bool, lowauto_optout: bool, device_memory_gb: float, gpu_renderer: String) -> Dictionary:
+ var weak := _is_weak_device_signal(device_memory_gb, gpu_renderer)
+ var refresh_preset := current_preset == "low" or current_preset == "vlow"
+ var set_vlow_marker := false
+ var set_low_marker := false
+ var apply_preset := ""
+ if not vlow_marker_seen and not lowauto_optout:
+  set_vlow_marker=true
+  if weak and (current_preset == "medium" or current_preset == "low" or (current_preset == "custom" and not has_saved_settings)):
+   return {"apply_preset":"vlow","refresh_preset":refresh_preset,"set_vlow_marker":set_vlow_marker,"set_low_marker":true,"weak":weak}
+ if low_marker_seen:
+  return {"apply_preset":"","refresh_preset":refresh_preset,"set_vlow_marker":set_vlow_marker,"set_low_marker":false,"weak":weak}
+ set_low_marker=true
+ if not lowauto_optout and weak and (current_preset == "medium" or (current_preset == "custom" and not has_saved_settings)):
+  apply_preset="low"
+ return {"apply_preset":apply_preset,"refresh_preset":refresh_preset,"set_vlow_marker":set_vlow_marker,"set_low_marker":set_low_marker,"weak":weak}
+
 func _use_item(item: String, save_path: String = SAVE_PATH) -> bool:
  if not ITEM_HEAL.has(item) or int(bag.get(item,0))<=0:return false
  if player_hp>=PLAYER_MAX_HP or player_hp<=0.0:return false

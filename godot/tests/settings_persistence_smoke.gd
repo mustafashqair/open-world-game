@@ -223,6 +223,38 @@ func _run() -> void:
 	game._apply_quality_tier("bogus")
 	expect(game.quality_tier_applied == "mobile" and game.quality_preset == "medium", "unknown tier is rejected without changes")
 
+	# Weak-device lowAuto decision mirrors part-000.txt:183-199 at decision
+	# level only (never auto-called on load; no renderer application).
+	expect(game._is_weak_device_signal(4.0, "") == true, "weak signal: memory 4GB counts as weak")
+	expect(game._is_weak_device_signal(8.0, "") == false, "weak signal: memory 8GB alone is not weak")
+	expect(game._is_weak_device_signal(-1.0, "") == false, "weak signal: unknown memory alone is not weak")
+	expect(game._is_weak_device_signal(8.0, "Mali-G52 MC2") == true, "weak signal: Mali-G5x GPU counts as weak")
+	expect(game._is_weak_device_signal(8.0, "Mali-G31") == true, "weak signal: Mali-G31 GPU counts as weak")
+	expect(game._is_weak_device_signal(8.0, "Mali-G610") == false, "weak signal: Mali-G610 is not matched by the source regex")
+	expect(game._is_weak_device_signal(8.0, "Adreno (TM) 610") == true, "weak signal: Adreno 6xx GPU counts as weak")
+	expect(game._is_weak_device_signal(8.0, "Adreno 430") == false, "weak signal: Adreno 4xx GPU is not weak")
+	expect(game._is_weak_device_signal(8.0, "powervr rogue") == true, "weak signal: PowerVR GPU counts as weak (case-insensitive)")
+	var d_vlow: Dictionary = game._lowauto_decision("medium", true, false, false, false, 2.0, "")
+	expect(String(d_vlow.get("apply_preset", "")) == "vlow" and d_vlow.get("set_vlow_marker", false) == true and d_vlow.get("set_low_marker", false) == true and d_vlow.get("weak", false) == true and d_vlow.get("refresh_preset", true) == false, "lowauto: weak medium first run drops to vlow and sets both markers")
+	var d_low_to_vlow: Dictionary = game._lowauto_decision("low", true, false, false, false, 2.0, "")
+	expect(String(d_low_to_vlow.get("apply_preset", "")) == "vlow" and d_low_to_vlow.get("refresh_preset", false) == true, "lowauto: weak low drops to vlow and requests low refresh")
+	var d_custom_nosave: Dictionary = game._lowauto_decision("custom", false, false, false, false, 8.0, "Mali-G52")
+	expect(String(d_custom_nosave.get("apply_preset", "")) == "vlow", "lowauto: weak custom without saved settings drops to vlow")
+	var d_custom_saved: Dictionary = game._lowauto_decision("custom", true, false, false, false, 2.0, "")
+	expect(String(d_custom_saved.get("apply_preset", "x")) == "" and d_custom_saved.get("set_vlow_marker", false) == true and d_custom_saved.get("set_low_marker", false) == true, "lowauto: weak custom with saved settings is left alone, both markers still set")
+	var d_notweak: Dictionary = game._lowauto_decision("medium", true, false, false, false, 8.0, "Adreno 730")
+	expect(String(d_notweak.get("apply_preset", "x")) == "" and d_notweak.get("weak", true) == false and d_notweak.get("set_vlow_marker", false) == true and d_notweak.get("set_low_marker", false) == true, "lowauto: non-weak medium stays, both markers set on first run")
+	var d_seen: Dictionary = game._lowauto_decision("medium", true, true, true, false, 2.0, "")
+	expect(String(d_seen.get("apply_preset", "x")) == "" and d_seen.get("set_vlow_marker", true) == false and d_seen.get("set_low_marker", true) == false, "lowauto: both markers already seen means no decision and no new markers")
+	var d_optout: Dictionary = game._lowauto_decision("medium", true, false, false, true, 2.0, "")
+	expect(String(d_optout.get("apply_preset", "x")) == "" and d_optout.get("set_vlow_marker", true) == false and d_optout.get("set_low_marker", false) == true, "lowauto: opt-out applies nothing, skips vlow marker, still sets low marker")
+	var d_high: Dictionary = game._lowauto_decision("high", true, false, false, false, 2.0, "")
+	expect(String(d_high.get("apply_preset", "x")) == "" and d_high.get("set_vlow_marker", false) == true and d_high.get("set_low_marker", false) == true, "lowauto: weak high first run applies nothing but sets both markers")
+	var d_vlow_seen: Dictionary = game._lowauto_decision("vlow", true, true, true, false, 2.0, "")
+	expect(String(d_vlow_seen.get("apply_preset", "x")) == "" and d_vlow_seen.get("refresh_preset", false) == true, "lowauto: vlow requests value refresh even when markers already seen")
+	var d_gpu_only: Dictionary = game._lowauto_decision("medium", true, false, false, false, 16.0, "Adreno 530")
+	expect(String(d_gpu_only.get("apply_preset", "")) == "vlow" and d_gpu_only.get("weak", false) == true, "lowauto: weak GPU alone (plenty of memory) drops medium to vlow")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
