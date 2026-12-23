@@ -85,7 +85,7 @@ Source behaviour (tab/v50g3):
 Godot implementation (decision level only):
 - `godot/scripts/main.gd:1559-1587` — `_is_weak_device_signal(device_memory_gb, gpu_renderer)`: weak if `0 < memory <= 4.0` (unknown memory never counts) or the GPU string matches the source regex, implemented by manual case-insensitive scanning (see failure note below).
 - `main.gd:1589-1604` — `_lowauto_decision(...)` returns `{apply_preset, refresh_preset, set_vlow_marker, set_low_marker, weak}` mirroring the two passes above, including: low/vlow refresh reporting, vlow-marker gating and opt-out, low-marker set even on opt-out, stop when the low marker was already seen, and custom-with-saved-settings left alone while markers still set.
-- NEVER called automatically on load. Godot/Android device signals are not wired to it, marker persistence is not added to the save (callers pass seen-flags in), and applying its decision changes no rendering by itself. Renderer preset application remains missing (#11 remainder).
+- NEVER called automatically on load. Godot/Android device signals are not wired to it, marker persistence is not added to the save (callers pass seen-flags in) — persistence itself was added in batch 4 below, and applying its decision changes no rendering by itself. Renderer preset application remains missing (#11 remainder).
 
 Explicit failure (batch 3, first run): the first implementation used GDScript `RegExp`; Godot 4.7 headless failed to parse `main.gd:1560` with `SCRIPT ERROR: Parse Error: Identifier "RegExp" not declared in the current scope`, the main-scene script failed to load, and the smoke run hung and was cancelled (raw log `settings_smoke3_fail1.log` on the batch computer). A minimal probe script using `RegExp.new()` failed to parse the same way, confirming the identifier is unavailable in this Godot 4.7 build/scope. Fix applied: manual scanning equivalent to the source regex above (same 19 expectations now pass). The failed run is not counted as a pass anywhere below.
 
@@ -93,6 +93,30 @@ Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
 | Test | Proves | Exit | Key log line |
 |---|---|---|---|
 | settings_persistence_smoke (extended with lowAuto) | weak-signal cases (memory 4/8/unknown, Mali-G52/G31 matched, Mali-G610 not matched, Adreno 610/530 matched, Adreno 430/730 not weak, PowerVR case-insensitive) and 10 decision cases (weak medium/low/custom-no-save to vlow, custom-with-save untouched, non-weak stays, both-markers-seen stops, opt-out behaviour, weak high untouched, vlow refresh, GPU-only weak) | 0 | `SETTINGS_SMOKE failures=0` (85 PASS, 0 SCRIPT ERROR, 0 ERROR lines) |
+| android_base_smoke default (regression) | main scene/load/save unchanged | 0 | `ANDROID_BASE_SMOKE failures=0` (16 PASS) |
+| android_base_smoke -- --tab-kit (regression) | Tab kit scene path unchanged | 0 | `ANDROID_BASE_SMOKE failures=0` (23 PASS) |
+| stage2_smoke (regression) | Stage 2 systems + old-save default | 0 | `STAGE2_SMOKE failures=0` (26 PASS) |
+| tab_stage1_integration_smoke (regression) | Tab kit/atmosphere | 0 | `TAB_STAGE1_SMOKE failures=0` (53 PASS) |
+| test_ui_audio_kit (regression) | audio manager behaviour | 0 | `=== ALL CHECKS PASSED ===` |
+
+## Batch 4 (same branch/PR #66, fourth commit): lowAuto marker persistence (data only, no rendering)
+
+Source behaviour (tab/v50g3):
+- `v50g3/code/part-000.txt:187` — `ow_vlow_v50d3` one-shot marker: set to '1' the first time the v50d3 pass runs (unless `?lowauto=0`); a later run that finds it skips the vlow pass.
+- `part-000.txt:192` — the vlow apply branch also sets `ow_lowauto_v50d2` to '1' when it saves settings.
+- `part-000.txt:193` — older pass: if `ow_lowauto_v50d2` is present, return; otherwise set it to '1' (before the `?lowauto=0` check at `:194`).
+- The markers are separate localStorage keys, not fields inside `ow_settings2`/`S` (`:181-182`, saved at `:201`), so they are deliberately NOT added to `_settings_snapshot`/`_restore_settings_snapshot` (those mirror the ow_q_prev contents).
+
+Godot implementation (data level only, no rendering change):
+- `godot/scripts/main.gd:251-256` — `lowauto_vlow_seen`/`lowauto_seen` bool vars default false, with the source cites above.
+- `main.gd:1473-1476` — `_load_progress` reads settings keys `lowauto_vlow_seen`/`lowauto_seen` with bool type checks; wrong-typed stored values keep current values.
+- `main.gd:1499-1500` — `_save_progress` writes both keys into the existing ConfigFile `settings` section.
+- `_lowauto_decision` is unchanged and still NEVER called automatically on load; Godot/Android device signals remain unwired and renderer preset application remains missing (#11 remainder). This batch only completes the marker-persistence piece left open in batch 3.
+
+Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
+| Test | Proves | Exit | Key log line |
+|---|---|---|---|
+| settings_persistence_smoke (extended with marker persistence) | both marker defaults false; first decision with both flags false requests vlow plus both markers; decision flags save/load round-trip (true/true); persisted flags fed back in stop a second decision; mixed false/true round-trips independently; non-bool stored markers (string/int) rejected keeping current values | 0 | `SETTINGS_SMOKE failures=0` (99 PASS, 0 SCRIPT ERROR, 0 ERROR lines) |
 | android_base_smoke default (regression) | main scene/load/save unchanged | 0 | `ANDROID_BASE_SMOKE failures=0` (16 PASS) |
 | android_base_smoke -- --tab-kit (regression) | Tab kit scene path unchanged | 0 | `ANDROID_BASE_SMOKE failures=0` (23 PASS) |
 | stage2_smoke (regression) | Stage 2 systems + old-save default | 0 | `STAGE2_SMOKE failures=0` (26 PASS) |
@@ -113,7 +137,7 @@ Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
 | 8 | Save: gold/bag/equipment/mounts, city_time, Stage-2 sections | منقول ومختبر فعلاً (headless) | `main.gd` _load/_save_progress; tab equivalents `part-001.txt:5284-5286` (ow_gear_v32), `part-002.txt:1744` (ow_gold_v20), `:461-469` (ow_horse_v19) |
 | 9 | Save: settings preset name / show_fps / steps_enabled | منقول ومختبر فعلاً (headless) — this batch | `main.gd:223-226,1415-1431`; settings_persistence_smoke failures=0 |
 | 10 | Save: remaining ow_settings2 fields (auto, pr/view/shadow/veg/wq/fx/pop), ow_q_applied/ow_q_prev, ow_v41_clouds | منقول ومختبر فعلاً (headless, data-only) — batch 2 | `main.gd:227-233,240-250,1445-1466,1478-1488,1498-1540`; settings_persistence_smoke failures=0 (66 PASS). Tier helper is manual-only (never auto-called on load) and changes no rendering; v41_clouds is a stored pref only, no Godot clouds engine applied. ow_fx/ow_phys/ow_nav/ow_sfx/ow_combat still gate engines that are not ported |
-| 11 | Renderer quality preset application + weak-device auto-detect | جزئي: قرار lowAuto منقول ومختبر فعلاً (headless، batch 3)؛ تطبيق الرندر والربط التلقائي بالجهاز مفقود | tab `part-000.txt:171-199` PRESETS/lowAuto (regex `:190,197`); Godot `main.gd:1559-1604` ports only the weak-signal + decision logic (never auto-called on load, no device-signal wiring, no marker persistence). Batch 2 persisted the preset values and ported the ow_q_* data logic. Still missing: applying preset values to Godot rendering and any automatic on-load device detection |
+| 11 | Renderer quality preset application + weak-device auto-detect | جزئي: قرار lowAuto وحفظ علامتيه منقولان ومختبران فعلاً (headless، batches 3-4)؛ تطبيق الرندر والربط التلقائي بالجهاز مفقود | tab `part-000.txt:171-199` PRESETS/lowAuto (regex `:190,197`), markers `ow_vlow_v50d3` (`:187`) and `ow_lowauto_v50d2` (`:192-193`); Godot `main.gd:1571-1616` ports the weak-signal + decision logic (never auto-called on load, no device-signal wiring) and `main.gd:251-256,1473-1476,1499-1500` persist both markers (batch 4). Batch 2 persisted the preset values and ported the ow_q_* data logic. Still missing: applying preset values to Godot rendering and any automatic on-load device detection |
 | 12 | Clean GLB archive (meshopt/quantization-free, 880 MB Drive zip) | محجوب بدليل | `godot/evidence/tab-stage1-assets-audit.md`: Drive transfer failed, archive not transferred/merged; existing 155 GLBs verified clean and import clean this batch. tab/v50g3 tree holds 218 `.glb` files vs 155 under `godot/assets` |
 | 13 | Android APK on Galaxy A14 (install, FPS, RAM, touch, heat) | غير مختبر على الجهاز | No new APK built this batch; no A14 measurement exists. Headless != device |
 

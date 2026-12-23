@@ -10,6 +10,8 @@ const TMP := "user://settings_smoke_save.cfg"
 const TMP_BAD := "user://settings_smoke_bad.cfg"
 const TMP_FIELDS := "user://settings_smoke_fields.cfg"
 const TMP_FIELDS_BAD := "user://settings_smoke_fields_bad.cfg"
+const TMP_MARKERS := "user://settings_smoke_markers.cfg"
+const TMP_MARKERS_BAD := "user://settings_smoke_markers_bad.cfg"
 
 func expect(ok: bool, msg: String) -> void:
 	if ok:
@@ -57,6 +59,8 @@ func _run() -> void:
 	expect(game.quality_tier_applied == "mobile", "default q_applied is mobile")
 	expect(typeof(game.quality_prev) == TYPE_DICTIONARY and game.quality_prev.is_empty(), "default q_prev is empty dict")
 	expect(game.v41_clouds_enabled == false, "default v41_clouds is false (on only if stored on)")
+	expect(game.lowauto_vlow_seen == false, "default lowauto_vlow_seen is false")
+	expect(game.lowauto_seen == false, "default lowauto_seen is false")
 
 	# Round-trip through _save_progress/_load_progress on a temp path.
 	game.quality_preset = "vlow"
@@ -255,13 +259,47 @@ func _run() -> void:
 	var d_gpu_only: Dictionary = game._lowauto_decision("medium", true, false, false, false, 16.0, "Adreno 530")
 	expect(String(d_gpu_only.get("apply_preset", "")) == "vlow" and d_gpu_only.get("weak", false) == true, "lowauto: weak GPU alone (plenty of memory) drops medium to vlow")
 
+	# lowAuto marker persistence: decision flags round-trip through the
+	# save and are fed back into the next decision (part-000.txt:187,192-193).
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	var d_markers: Dictionary = game._lowauto_decision("medium", true, game.lowauto_vlow_seen, game.lowauto_seen, false, 2.0, "")
+	expect(String(d_markers.get("apply_preset", "")) == "vlow" and d_markers.get("set_vlow_marker", false) == true and d_markers.get("set_low_marker", false) == true, "lowauto markers: first decision requests both markers")
+	if d_markers.get("set_vlow_marker", false) == true:
+		game.lowauto_vlow_seen = true
+	if d_markers.get("set_low_marker", false) == true:
+		game.lowauto_seen = true
+	expect(game._save_progress(TMP_MARKERS), "save_progress for lowauto markers succeeds")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	expect(game._load_progress(TMP_MARKERS), "load_progress for lowauto markers succeeds")
+	expect(game.lowauto_vlow_seen == true, "lowauto_vlow_seen round-trips (true)")
+	expect(game.lowauto_seen == true, "lowauto_seen round-trips (true)")
+	var d_markers2: Dictionary = game._lowauto_decision("medium", true, game.lowauto_vlow_seen, game.lowauto_seen, false, 2.0, "")
+	expect(String(d_markers2.get("apply_preset", "x")) == "" and d_markers2.get("set_vlow_marker", true) == false and d_markers2.get("set_low_marker", true) == false, "lowauto markers: persisted seen-flags stop a second decision")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = true
+	expect(game._save_progress(TMP_MARKERS), "save_progress for mixed lowauto markers succeeds")
+	game.lowauto_vlow_seen = true
+	game.lowauto_seen = false
+	expect(game._load_progress(TMP_MARKERS), "load_progress for mixed lowauto markers succeeds")
+	expect(game.lowauto_vlow_seen == false and game.lowauto_seen == true, "lowauto markers round-trip independently (false/true)")
+	var bad3 := ConfigFile.new()
+	bad3.set_value("settings", "lowauto_vlow_seen", "1")
+	bad3.set_value("settings", "lowauto_seen", 1)
+	expect(bad3.save(TMP_MARKERS_BAD) == OK, "invalid-markers fixture saves")
+	game.lowauto_vlow_seen = true
+	game.lowauto_seen = false
+	expect(game._load_progress(TMP_MARKERS_BAD), "load_progress of invalid-markers fixture succeeds")
+	expect(game.lowauto_vlow_seen == true and game.lowauto_seen == false, "non-bool lowauto markers rejected, current kept")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
 		f.store_buffer(backup)
 		f.close()
 	game.queue_free()
-	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD]:
+	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD]:
 		var abs_p := ProjectSettings.globalize_path(p)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)

@@ -248,6 +248,12 @@ var preset_pop := 0.7
 var quality_tier_applied := "mobile"
 var quality_prev := {}
 var v41_clouds_enabled := false
+# lowAuto one-shot markers (part-000.txt:187 ow_vlow_v50d3, :192-193
+# ow_lowauto_v50d2): persisted so a future caller can pass the seen-flags
+# into _lowauto_decision across runs. Data only: the decision helper is
+# still never auto-called on load.
+var lowauto_vlow_seen := false
+var lowauto_seen := false
 var gold := 25
 var bag := {"potion":0,"bread":0,"fruit":0,"meat":0,"water":0,"stew":0,"cake":0}
 # Complete source-backed 37-item blacksmith catalog; prices/stats from v50g3 parts 000/001.
@@ -1464,6 +1470,10 @@ func _load_progress(path: String = SAVE_PATH) -> bool:
  if typeof(saved_qprev)==TYPE_DICTIONARY:quality_prev=saved_qprev.duplicate(true)
  var saved_clouds=cfg.get_value("settings","v41_clouds",v41_clouds_enabled)
  if typeof(saved_clouds)==TYPE_BOOL:v41_clouds_enabled=saved_clouds
+ var saved_lowauto_vlow=cfg.get_value("settings","lowauto_vlow_seen",lowauto_vlow_seen)
+ if typeof(saved_lowauto_vlow)==TYPE_BOOL:lowauto_vlow_seen=saved_lowauto_vlow
+ var saved_lowauto=cfg.get_value("settings","lowauto_seen",lowauto_seen)
+ if typeof(saved_lowauto)==TYPE_BOOL:lowauto_seen=saved_lowauto
  return true
 
 func _save_progress(path: String = SAVE_PATH) -> bool:
@@ -1486,6 +1496,8 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
  cfg.set_value("settings","q_applied",quality_tier_applied)
  cfg.set_value("settings","q_prev",quality_prev.duplicate(true))
  cfg.set_value("settings","v41_clouds",v41_clouds_enabled)
+ cfg.set_value("settings","lowauto_vlow_seen",lowauto_vlow_seen)
+ cfg.set_value("settings","lowauto_seen",lowauto_seen)
  _stage2_save(cfg)
  return cfg.save(path)==OK
 
@@ -1554,8 +1566,8 @@ func _apply_quality_tier(q_tier: String) -> void:
 # "refresh_preset" for the caller. This helper is NEVER called on load:
 # Godot/Android device signals are not wired to it and renderer preset
 # application is still missing (checklist #11), so it changes nothing by
-# itself. Marker persistence is likewise not added to the save here;
-# callers pass the already-seen flags in.
+# itself. The seen-flags are persisted by _save_progress/_load_progress;
+# callers pass them into the decision.
 func _is_weak_device_signal(device_memory_gb: float, gpu_renderer: String) -> bool:
  if device_memory_gb > 0.0 and device_memory_gb <= 4.0:return true
  if gpu_renderer.is_empty():return false
