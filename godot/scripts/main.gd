@@ -2860,6 +2860,73 @@ func _bandit_local_to_world(local_pos: Vector2) -> Variant:
   return null
  return local_pos + origin
 
+# Batch 28 (#2 production-wiring prep): pure local placement
+# builder for already-placed camp/member records. Source camp
+# records carry site/amb (part-001.txt:5043), banLayout sets
+# member home (part-001.txt:4978, home at :4983), banMake sets
+# member x/z to camp x/z (part-001.txt:5029) and members set
+# to home (part-001.txt:5048); Godot factories mirror that at
+# main.gd:2736-2740 and _bandit_layout_camp below. This builder
+# only converts those existing source-world record positions
+# with the batch-27 converter and samples height with the
+# batch-26 adapter; it never mutates records and returns
+# primitives only (no record references, so no camp/member
+# cycle is carried into the result). Production site-finding
+# stays blocked: main retains no world village/road lists
+# (source_chunk_detail_v84.gd:35-37 loads roads/villages only
+# for mountains/clips), and there is still no productive
+# caller, spawn, nodes, treeCandidate/TREESET grid, EMB42 prop
+# meshes, ENV.day reader, live guard records or hurt/FX.
+# Behind enable_bandit_camps (default OFF): {} when OFF,
+# sampler unavailable, a required field is missing/invalid,
+# or any coordinate/conversion/height is non-finite - never
+# a silent substitute.
+func _bandit_local_placement(camp: Dictionary) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if _bandit_world_fields() == null:
+  return {}
+ if not camp.has("x") or not camp.has("z") or not camp.has("amb") or not camp.has("members"):
+  return {}
+ if not (camp["amb"] is Vector2):
+  return {}
+ var amb: Vector2 = camp["amb"]
+ if not is_finite(amb.x) or not is_finite(amb.y):
+  return {}
+ if not (camp["members"] is Array):
+  return {}
+ var members_arr: Array = camp["members"]
+ for mv in members_arr:
+  if not (mv is Dictionary):
+   return {}
+  var mm: Dictionary = mv
+  if not mm.has("x") or not mm.has("z") or not mm.has("homeX") or not mm.has("homeZ") or not mm.has("hideX") or not mm.has("hideZ"):
+   return {}
+ var cx: float = float(camp["x"])
+ var cz: float = float(camp["z"])
+ var camp_local: Variant = _bandit_world_to_local(Vector2(cx, cz))
+ var amb_local: Variant = _bandit_world_to_local(amb)
+ if camp_local == null or amb_local == null:
+  return {}
+ var camp_height: float = _bandit_height_at(cx, cz)
+ if not is_finite(camp_height):
+  return {}
+ var out_members: Array = []
+ for mv2 in members_arr:
+  var m2: Dictionary = mv2
+  var mx: float = float(m2["x"])
+  var mz: float = float(m2["z"])
+  var local_v: Variant = _bandit_world_to_local(Vector2(mx, mz))
+  var home_v: Variant = _bandit_world_to_local(Vector2(float(m2["homeX"]), float(m2["homeZ"])))
+  var hide_v: Variant = _bandit_world_to_local(Vector2(float(m2["hideX"]), float(m2["hideZ"])))
+  if local_v == null or home_v == null or hide_v == null:
+   return {}
+  var mh: float = _bandit_height_at(mx, mz)
+  if not is_finite(mh):
+   return {}
+  out_members.append({"local": local_v, "home_local": home_v, "hide_local": hide_v, "height": mh})
+ return {"camp_local": camp_local, "camp_height": camp_height, "ambush_local": amb_local, "members": out_members}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -2876,11 +2943,11 @@ func _bandit_local_to_world(local_pos: Vector2) -> Variant:
 # normalized q[1] forest weight, surf wn source_world_fields_v84.gd:514).
 # BLOCKED, documented, no silent substitutes: the production sampler
 # instance _source_chunk_detail_v84 exists only when chunk detail is
-# enabled (main.gd:842-847); batch 26 adds a prep-only sampler adapter
-# above and batch 27 a prep-only world/local conversion above, both
-# behind enable_bandit_camps (null/sentinels when unavailable); spawn stays deferred;
+# enabled (main.gd:842-847); batch 26 adds a prep-only sampler adapter,
+# batch 27 world/local conversion and batch 28 record placement,
+# all behind enable_bandit_camps (null/sentinels/{} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:3849), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:3916), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo

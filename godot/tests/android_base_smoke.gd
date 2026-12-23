@@ -716,5 +716,49 @@ func run():
  stream_b27.free()
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit conversion restored default-off with empty registries")
+ # Batch 28 (#2 production-wiring prep): pure local placement
+ # builder over already-placed factory/layout records, using
+ # the batch-26 sampler and batch-27 conversion only. No
+ # spawn/node/tree/prop/anim/ENV.day/guard/hurt claim.
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ var camp_b28: Dictionary = game._make_bandit_camp_record(1000.0, 1000.0, Vector2(1100.0, 1000.0))
+ var m1_b28: Dictionary = game._make_bandit_member_record(camp_b28, 0, "viking")
+ var m2_b28: Dictionary = game._make_bandit_member_record(camp_b28, 1, "viking")
+ camp_b28["members"].append(m1_b28)
+ camp_b28["members"].append(m2_b28)
+ game._bandit_layout_camp(camp_b28, [], false)
+ expect(game._bandit_local_placement(camp_b28).is_empty(), "bandit local placement switch off gives empty despite retained sampler")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = null
+ expect(game._bandit_local_placement(camp_b28).is_empty(), "bandit local placement absent sampler gives empty")
+ game._source_chunk_detail_v84 = detail_b26
+ var place_b28: Dictionary = game._bandit_local_placement(camp_b28)
+ var camp_local_b28: Variant = game._bandit_world_to_local(Vector2(1000.0, 1000.0))
+ var amb_local_b28: Variant = game._bandit_world_to_local(Vector2(1100.0, 1000.0))
+ expect(place_b28.size() == 4 and place_b28["camp_local"] == camp_local_b28 and place_b28["ambush_local"] == amb_local_b28 and is_equal_approx(float(place_b28["camp_height"]), float(detail_b26.fields.height(1000.0, 1000.0))), "bandit local placement camp and ambush locals equal direct conversion and height")
+ expect(place_b28["members"].size() == 2, "bandit local placement member count preserved")
+ var pm1_b28: Dictionary = place_b28["members"][0]
+ expect(pm1_b28["local"] == game._bandit_world_to_local(Vector2(float(m1_b28["x"]), float(m1_b28["z"]))) and pm1_b28["home_local"] == game._bandit_world_to_local(Vector2(float(m1_b28["homeX"]), float(m1_b28["homeZ"]))) and pm1_b28["hide_local"] == game._bandit_world_to_local(Vector2(float(m1_b28["hideX"]), float(m1_b28["hideZ"]))) and is_equal_approx(float(pm1_b28["height"]), float(detail_b26.fields.height(float(m1_b28["x"]), float(m1_b28["z"])))), "bandit local placement first member locals and height equal direct conversion and sampler")
+ var pm2_b28: Dictionary = place_b28["members"][1]
+ expect(pm2_b28["local"] == game._bandit_world_to_local(Vector2(float(m2_b28["x"]), float(m2_b28["z"]))) and pm2_b28["home_local"] == game._bandit_world_to_local(Vector2(float(m2_b28["homeX"]), float(m2_b28["homeZ"]))) and pm2_b28["hide_local"] == game._bandit_world_to_local(Vector2(float(m2_b28["hideX"]), float(m2_b28["hideZ"]))) and is_equal_approx(float(pm2_b28["height"]), float(detail_b26.fields.height(float(m2_b28["x"]), float(m2_b28["z"])))), "bandit local placement second member locals and height equal direct conversion and sampler")
+ expect(not camp_b28.has("local") and not m1_b28.has("local") and is_equal_approx(float(m1_b28["x"]), 1000.0) and pm1_b28 != m1_b28, "bandit local placement does not mutate records and returns fresh primitives")
+ var badamb_b28: Dictionary = game._make_bandit_camp_record(1000.0, 1000.0, Vector2(1100.0, 1000.0))
+ badamb_b28.erase("amb")
+ expect(game._bandit_local_placement(badamb_b28).is_empty(), "bandit local placement missing amb gives empty")
+ var badhome_b28: Dictionary = game._make_bandit_camp_record(1000.0, 1000.0, Vector2(1100.0, 1000.0))
+ var mbad_b28: Dictionary = game._make_bandit_member_record(badhome_b28, 0, "viking")
+ badhome_b28["members"].append(mbad_b28)
+ mbad_b28.erase("homeX")
+ expect(game._bandit_local_placement(badhome_b28).is_empty(), "bandit local placement member missing home gives empty")
+ m1_b28["x"] = INF
+ expect(game._bandit_local_placement(camp_b28).is_empty(), "bandit local placement non-finite member coordinate gives empty")
+ m1_b28["x"] = 1000.0
+ var campempty_b28: Dictionary = game._make_bandit_camp_record(1200.0, 900.0, Vector2(1300.0, 900.0))
+ var placeempty_b28: Dictionary = game._bandit_local_placement(campempty_b28)
+ expect(placeempty_b28.size() == 4 and placeempty_b28["members"].size() == 0 and placeempty_b28["camp_local"] == game._bandit_world_to_local(Vector2(1200.0, 900.0)), "bandit local placement empty members camp still converts camp and ambush")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit local placement restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
