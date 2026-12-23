@@ -2743,6 +2743,57 @@ func _bandit_camp_member_count(random_value: float) -> int:
  var clamped: float = clampf(random_value, 0.0, 0.999999)
  return BANDIT_CAMP_MEMBERS_MIN + int(clamped * float(BANDIT_CAMP_MEMBERS_MAX - BANDIT_CAMP_MEMBERS_MIN + 1))
 
+# Batch 26 (#2 production-wiring prep): live world-sampler adapter for
+# the injected bandit helpers (slices 2-6 take height_at/region_w_at/
+# coast_at Callables). Delegates ONLY to the real retained chunk-detail
+# fields instance (_source_chunk_detail_v84.fields, consumed at
+# main.gd:821-823 and created at :842-847 when chunk streaming + world
+# detail are enabled), and only when that fields object reports ready
+# (source_world_fields_v84.gd:237,453). Coordinates are source-world
+# (x,z), exactly as the helpers already assume (batch 13 note below);
+# no world-to-local conversion and no spawn happen in this slice.
+# Behind enable_bandit_camps (default OFF): with the switch off, the
+# instance absent, or fields not ready, every function returns a
+# documented unavailable sentinel chosen to fail every existing bandit
+# gate (height 0.0 fails the >=3.0 site gate and the >0.5 move gate;
+# region [] fails the size>=2 gate; coast -1e9 fails the >=200 gate),
+# so absence can never produce a camp site or a silent substitute.
+# No production caller is added: trees/tree pushout, prop meshes,
+# animation playback, ENV.day, live guard records and hurt/FX/toasts
+# all stay deferred/blocked as documented in batches 13-17.
+func _bandit_world_fields() -> Variant:
+ if not enable_bandit_camps:
+  return null
+ if _source_chunk_detail_v84 == null:
+  return null
+ var f: Variant = _source_chunk_detail_v84.fields
+ if f == null or not bool(f.get("ready")):
+  return null
+ return f
+
+func _bandit_height_at(x: float, z: float) -> float:
+ var f: Variant = _bandit_world_fields()
+ if f == null:
+  return 0.0
+ return float(f.height(x, z))
+
+func _bandit_region_w_at(x: float, z: float) -> Array:
+ var f: Variant = _bandit_world_fields()
+ if f == null:
+  return []
+ return f.region_w(x, z)
+
+func _bandit_coast_at(x: float, z: float) -> float:
+ var f: Variant = _bandit_world_fields()
+ if f == null:
+  return -1000000000.0
+ return float(f.coast_dist(x, z))
+
+func _bandit_sampler_callables() -> Dictionary:
+ if _bandit_world_fields() == null:
+  return {}
+ return {"height_at": Callable(self, "_bandit_height_at"), "region_w_at": Callable(self, "_bandit_region_w_at"), "coast_at": Callable(self, "_bandit_coast_at")}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -2759,7 +2810,9 @@ func _bandit_camp_member_count(random_value: float) -> int:
 # normalized q[1] forest weight, surf wn source_world_fields_v84.gd:514).
 # BLOCKED, documented, no silent substitutes: the production sampler
 # instance _source_chunk_detail_v84 exists only when chunk detail is
-# enabled (main.gd:784-786,809-810), so world sample wiring is deferred;
+# enabled (main.gd:842-847); batch 26 adds a prep-only adapter above
+# delegating to it behind enable_bandit_camps (absent/not-ready =
+# unavailable sentinels), but world-to-local spawn wiring stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
 # equivalent (trees_v25 is a city-tile local list, main.gd:3175), so tree
 # positions are injected and only the nearest-within-radius search is

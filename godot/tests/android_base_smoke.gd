@@ -596,5 +596,42 @@ func run():
  expect(game._bandit_relocate(campR_b17, game.bandit_camps, [0.5], far_city_b14, zone_b14, [], roads_fc_b17, good_h_b14, region_b17, coast_b17, []) == false and campR_b17["pendingMove"] == true and is_equal_approx(float(campR_b17["x"]), 2000.0), "bandit relocation with no site returns false and keeps pendingMove")
  game.bandit_camps.clear()
  game.bandit_camp_members.clear()
+ # Batch 26 (#2 production-wiring prep): live world-sampler adapter
+ # delegating to the real retained fields instance. Configure follows
+ # the production creation pattern (main.gd:846-847); source-world
+ # coords. No spawn/node/tree/prop/anim/ENV.day/guard/hurt claim.
+ var detail_b26 = load("res://scripts/source_chunk_detail_v84.gd").new()
+ expect(detail_b26.configure(Vector2(28.0, -607.0)), "bandit sampler detail configure succeeds for batch26")
+ game._source_chunk_detail_v84 = detail_b26
+ expect(game._bandit_world_fields() == null and game._bandit_sampler_callables().is_empty(), "bandit sampler switch off gives no fields or callables despite retained instance")
+ expect(is_equal_approx(game._bandit_height_at(28.0, -607.0), 0.0) and game._bandit_region_w_at(28.0, -607.0).is_empty() and is_equal_approx(game._bandit_coast_at(28.0, -607.0), -1000000000.0), "bandit sampler switch off returns documented unavailable sentinels")
+ game.enable_bandit_camps = true
+ expect(game._bandit_world_fields() == detail_b26.fields, "bandit sampler on delegates to retained real fields instance")
+ var sampler_b26: Dictionary = game._bandit_sampler_callables()
+ var hcall_b26: Callable = Callable(game, "_bandit_height_at")
+ expect(sampler_b26.size() == 3 and (sampler_b26["height_at"] as Callable).is_valid() and (sampler_b26["region_w_at"] as Callable).is_valid() and (sampler_b26["coast_at"] as Callable).is_valid() and sampler_b26["height_at"] == hcall_b26, "bandit sampler on returns three valid injected callables")
+ var pts_b26: Array = [Vector2(28.0, -607.0), Vector2(0.0, 0.0), Vector2(1000.0, 1000.0), Vector2(-2000.0, 500.0), Vector2(2370.0, -1520.0)]
+ for pt_v in pts_b26:
+  var pt: Vector2 = pt_v
+  var rw_b26: Array = game._bandit_region_w_at(pt.x, pt.y)
+  var rw_direct: Array = detail_b26.fields.region_w(pt.x, pt.y)
+  var rw_ok_b26: bool = rw_b26.size() == rw_direct.size()
+  for k_b26 in range(mini(rw_b26.size(), rw_direct.size())):
+   if not is_equal_approx(float(rw_b26[k_b26]), float(rw_direct[k_b26])):
+    rw_ok_b26 = false
+  expect(is_equal_approx(game._bandit_height_at(pt.x, pt.y), float(detail_b26.fields.height(pt.x, pt.y))) and is_equal_approx(game._bandit_coast_at(pt.x, pt.y), float(detail_b26.fields.coast_dist(pt.x, pt.y))) and rw_ok_b26 and is_equal_approx(float(hcall_b26.call(pt.x, pt.y)), float(detail_b26.fields.height(pt.x, pt.y))), "bandit sampler values equal direct real fields at sample "+str(pt))
+ game._source_chunk_detail_v84 = null
+ expect(game._bandit_world_fields() == null and game._bandit_sampler_callables().is_empty(), "bandit sampler absent instance gives no fields or callables")
+ var roads_b26 := [[0.0, 100.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 70.0, 0.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 171.0, 0.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 0.0, 69.0]]
+ expect(game._bandit_ambush_candidates(Vector2.ZERO, roads_b26, Vector2(5000.0, 5000.0), 600.0, [], Callable(game, "_bandit_height_at")).is_empty(), "bandit sampler absent height yields no ambush candidates")
+ var r2000_b26 := (2000.0 / 4500.0 + 1.0) * 0.5
+ var roads_fc_b26 := [[-2100.0, -2000.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 2100.0, 2000.0]]
+ expect(game._bandit_find_camp_site([r2000_b26, r2000_b26, 0.0], [], null, Vector2.ZERO, 0.0, Vector2(28.0, -607.0), 600.0, [], roads_fc_b26, Callable(game, "_bandit_height_at"), Callable(game, "_bandit_region_w_at"), Callable(game, "_bandit_coast_at")) == null, "bandit sampler absent invents no camp site")
+ var raw_b26 = load("res://scripts/source_chunk_detail_v84.gd").new()
+ game._source_chunk_detail_v84 = raw_b26
+ expect(game._bandit_world_fields() == null and is_equal_approx(game._bandit_height_at(0.0, 0.0), 0.0) and game._bandit_region_w_at(0.0, 0.0).is_empty(), "bandit sampler not-ready fields unavailable without delegation")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit sampler restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
