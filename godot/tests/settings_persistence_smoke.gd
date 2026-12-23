@@ -379,6 +379,31 @@ func _run() -> void:
 	game.weather_tab = null
 	wt19.queue_free()
 	game.preset_fx = 0.6
+	# Batch 20 (#11 slice 3): preset shadow resolution maps onto Godot's
+	# global directional shadow atlas behind the same default-OFF gate
+	# (source part-001.txt:4392, under S.shadow>0). ProjectSettings
+	# readback only; no visual/device claim.
+	var ps_size_key := "rendering/lights_and_shadows/directional_shadow/size"
+	var ps_mobile_key := "rendering/lights_and_shadows/directional_shadow/size.mobile"
+	var base_ps_size: int = int(ProjectSettings.get_setting(ps_size_key))
+	var base_ps_mobile: int = int(ProjectSettings.get_setting(ps_mobile_key))
+	game.preset_shadow = 1024
+	game._apply_preset_to_render_nodes()
+	expect(int(ProjectSettings.get_setting(ps_size_key)) == base_ps_size and int(ProjectSettings.get_setting(ps_mobile_key)) == base_ps_mobile, "renderer shadow OFF leaves directional shadow size settings untouched at preset shadow 1024")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(int(ProjectSettings.get_setting(ps_size_key)) == 1024 and int(ProjectSettings.get_setting(ps_mobile_key)) == 1024, "renderer shadow ON applies preset shadow 1024 to both directional shadow size settings")
+	game.preset_shadow = 0
+	game._apply_preset_to_render_nodes()
+	expect(int(ProjectSettings.get_setting(ps_size_key)) == 1024 and int(ProjectSettings.get_setting(ps_mobile_key)) == 1024, "renderer shadow 0 leaves directional shadow size settings untouched")
+	game.preset_shadow = 2048
+	game._apply_preset_to_render_nodes()
+	expect(int(ProjectSettings.get_setting(ps_size_key)) == 2048 and int(ProjectSettings.get_setting(ps_mobile_key)) == 2048, "renderer shadow ON applies preset shadow 2048 to both directional shadow size settings")
+	game.renderer_preset_apply_enabled = false
+	ProjectSettings.set_setting(ps_size_key, base_ps_size)
+	ProjectSettings.set_setting(ps_mobile_key, base_ps_mobile)
+	RenderingServer.directional_shadow_atlas_set_size(base_ps_size, true)
+	game.preset_shadow = 1024
 
 	# Restore any real save untouched.
 	if had:

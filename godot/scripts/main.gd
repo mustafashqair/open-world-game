@@ -257,7 +257,8 @@ const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
 # used by the data-level tier helper below. Batch 9 (checklist #11 slice 1)
 # adds a default-OFF gated application of pr/view/shadow to the stored
 # render nodes (_apply_preset_to_render_nodes); batch 19 adds fx rain
-# density to the same gated path; veg/wq/pop are still NOT applied.
+# density, batch 20 adds shadow-resolution mapping to the same gated
+# path; veg/wq/pop are still NOT applied.
 const QUALITY_PRESET_VALUES := {
  "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
  "low":{"pr":0.75,"view":4,"shadow":0,"veg":0.2,"wq":1,"fx":0.3,"pop":0.4},
@@ -1581,9 +1582,18 @@ func _apply_preset_values(preset_name: String) -> void:
 # (CFG.CH=128, part-000.txt:171) *0.45/*0.95, :4391 sun.castShadow =
 # S.shadow>0, batch 19: rain draw range floor(RN*min(1,S.fx))*2 (:4393,
 # RN=2400 part-000.txt:1926) via WeatherTab.set_fx_scale on the weather_tab
-# node when present. Deliberately NOT ported here: shadow-map resolution
-# (:4392; the Godot shadow atlas is a project-level setting, none is
-# set in project.godot), and veg/wq/pop (no proven counterparts yet).
+# node when present. Batch 20: shadow-map resolution (:4392, under the
+# same S.shadow>0 guard) maps onto Godot's global directional shadow
+# atlas - DirectionalLight3D has no per-light shadow size (probed
+# headless), and project.godot sets none - so preset_shadow>0 calls
+# RenderingServer.directional_shadow_atlas_set_size(preset_shadow, true)
+# (true keeps the engine-default 16-bit atlas format; only size changes)
+# and writes both directional-shadow size settings keys (desktop +
+# mobile) to preset_shadow. The atlas is shared across lights/PSSM
+# splits, so the numeric size matches but effective per-split
+# resolution is NOT identical to the source per-light map; shadow==0
+# leaves atlas/settings untouched, like the source mapSize. Deliberately
+# NOT ported: veg/wq/pop (no proven counterparts yet).
 # pr-cap decision: the source cap is the browser devicePixelRatio,
 # which has no verified Godot/Android equivalent in this slice, so the
 # preset value is applied directly as the viewport 3D scaling (the
@@ -1606,6 +1616,10 @@ func _apply_preset_to_render_nodes() -> void:
   env.fog_depth_begin=far*0.45
   env.fog_depth_end=far*0.95
  if sun_light_node != null:sun_light_node.shadow_enabled=preset_shadow>0
+ if preset_shadow > 0:
+  RenderingServer.directional_shadow_atlas_set_size(preset_shadow, true)
+  ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size", preset_shadow)
+  ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size.mobile", preset_shadow)
  if weather_tab != null:weather_tab.set_fx_scale(preset_fx)
 
 func _restore_settings_snapshot(snap: Dictionary) -> void:
