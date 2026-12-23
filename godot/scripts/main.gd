@@ -86,6 +86,26 @@ const BANDIT_MAX_HP := 70.0
 const BANDIT_DAMAGE := 7.0
 const BANDIT_ATTACK_RANGE := 2.1
 const BANDIT_ATTACK_COOLDOWN := 1.4
+# Bandit camp constants (source part-001.txt:4935-4936 BAN). HP/DAMAGE/RANGE/
+# COOLDOWN above are the same BAN values and are deliberately not duplicated
+# here (guard code reuses those names). BANDIT_CAMP_VIL_DIST is BAN.CAMP_VIL
+# (named to avoid a CAMP_CAMP reading). Data only in batch 10: no placement,
+# props, spawn or update logic uses these yet (checklist #2 remains missing).
+const BANDIT_CAMP_GROUPS := 2
+const BANDIT_CAMP_MEMBERS_MIN := 1
+const BANDIT_CAMP_MEMBERS_MAX := 2
+const BANDIT_CAMP_SIGHT_DAY := 18.0
+const BANDIT_CAMP_SIGHT_NIGHT := 10.0
+const BANDIT_CAMP_R := 26.0
+const BANDIT_CAMP_VIL_KEEP := 240.0
+const BANDIT_CAMP_VIL_DIST := 380.0
+const BANDIT_CAMP_MOVE_MIN := 700.0
+const BANDIT_CAMP_GAP := 500.0
+const BANDIT_CAMP_STEAL := 0.2
+const BANDIT_CAMP_FLEE_TIME := 12.0
+const BANDIT_CAMP_GUARD_DPS := 16.0
+const BANDIT_CAMP_GUARD_R := 20.0
+const BANDIT_CAMP_LOST_TIME := 6.0
 # Source v15/v16 city guards: base HP 175, royal/castle x1.6; damage 14 / royal 21.
 const GUARD_MAX_HP := 175.0
 const ROYAL_MAX_HP := 280.0
@@ -210,6 +230,14 @@ var player_attack_count := 0
 var bandit_attack_count := 0
 var bandit_dead := false
 var bandit_anim: AnimationPlayer
+# Batch 10 (#2 slice 1): bandit-camp data model only. Kill switch default
+# OFF; the camp/member factories below are pure and never called from
+# production in this slice. bandit_camp_tree_done mirrors source
+# BAN.treeDone, a mutable flag (part-001.txt:4936, raised at :5149) - a var.
+@export var enable_bandit_camps := false
+var bandit_camps := []
+var bandit_camp_members := []
+var bandit_camp_tree_done := false
 var player_sword: Node3D
 # Prototype consumables shop; source SHOPS and sellItem in v50g3 parts 001/002.
 const SAVE_PATH := "user://open_world_migration_save_v17.cfg"
@@ -2471,6 +2499,26 @@ func _shopkeeper_greet(shop_name:String) -> void:
   var ap:=state.get("anim") as AnimationPlayer
   if ap and ap.has_animation("Talk"):
    ap.play("Talk",0.12);state["active"]=true;state["left"]=ap.get_animation("Talk").length
+
+# Batch 10 (#2 slice 1): pure bandit-camp record factories mirroring the
+# source record shapes. Camp record source (part-001.txt:5043): {x, z, amb,
+# members:[], alert:false, robbed:false, lostT:0, pendingMove:false, g:null}
+# - here the later node-group key is named "group" (null) instead of "g".
+# Member record source banMake (part-001.txt:5035-5036) with hp/maxHp from
+# BAN.HP (= BANDIT_MAX_HP above); node parts (g/piv/sk) and the source
+# pushes/init/skin calls (:5037) are deferred to later slices. A member
+# holds a "camp" reference and a camp holds its members, the same
+# dictionary cycle as the source objects; later slices must not print or
+# equality-compare whole records.
+func _make_bandit_camp_record(x: float, z: float, amb: Vector2) -> Dictionary:
+ return {"x":x,"z":z,"amb":amb,"members":[],"alert":false,"robbed":false,"lostT":0.0,"pendingMove":false,"group":null}
+
+func _make_bandit_member_record(camp: Dictionary, idx: int, kind: String) -> Dictionary:
+ return {"camp":camp,"kind":kind,"hp":BANDIT_MAX_HP,"maxHp":BANDIT_MAX_HP,"dead":false,"deadT":0.0,"deadA":0.0,"x":float(camp["x"]),"z":float(camp["z"]),"y":0.0,"face":0.0,"mv":false,"cd":0.0,"atkT":0.0,"hitT":0.0,"flash":0.0,"ph":idx,"fleeT":0.0,"homeX":float(camp["x"]),"homeZ":float(camp["z"]),"hideX":float(camp["x"]),"hideZ":float(camp["z"])}
+
+func _bandit_camp_member_count(random_value: float) -> int:
+ var clamped: float = clampf(random_value, 0.0, 0.999999)
+ return BANDIT_CAMP_MEMBERS_MIN + int(clamped * float(BANDIT_CAMP_MEMBERS_MAX - BANDIT_CAMP_MEMBERS_MIN + 1))
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.
