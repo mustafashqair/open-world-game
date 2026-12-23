@@ -221,9 +221,33 @@ const ITEM_ORDER := ["potion","bread","fruit","meat","water","stew","cake"]
 # unless "off"). Only the persisted values are ported here; renderer
 # preset application is NOT implied by saving them.
 const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
+# Renderer preset values (source part-000.txt:173-178 PRESETS). Persisted and
+# used by the data-level tier helper below, but NOT applied to Godot rendering:
+# no Godot preset mapping exists yet (checklist #11 remains open).
+const QUALITY_PRESET_VALUES := {
+ "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
+ "low":{"pr":0.75,"view":4,"shadow":0,"veg":0.2,"wq":1,"fx":0.3,"pop":0.4},
+ "medium":{"pr":1.5,"view":6,"shadow":1024,"veg":0.6,"wq":2,"fx":0.6,"pop":0.7},
+ "high":{"pr":2.0,"view":9,"shadow":2048,"veg":1.0,"wq":3,"fx":1.0,"pop":1.0},
+ "ultra":{"pr":2.5,"view":13,"shadow":4096,"veg":1.5,"wq":4,"fx":1.0,"pop":1.0}}
 var quality_preset := "medium"
 var show_fps := true
 var steps_enabled := true
+# Remaining ow_settings2 fields (part-000.txt:181 S defaults: auto=true plus
+# PRESETS.medium values), ow_q_applied/ow_q_prev (part-000.txt:204-212, data
+# only here), and ow_v41_clouds pref (part-002.txt:4013-4015, on only if "on";
+# stored as a bool and never enables any Godot volumetric clouds).
+var settings_auto := true
+var preset_pr := 1.5
+var preset_view := 6
+var preset_shadow := 1024
+var preset_veg := 0.6
+var preset_wq := 2
+var preset_fx := 0.6
+var preset_pop := 0.7
+var quality_tier_applied := "mobile"
+var quality_prev := {}
+var v41_clouds_enabled := false
 var gold := 25
 var bag := {"potion":0,"bread":0,"fruit":0,"meat":0,"water":0,"stew":0,"cake":0}
 # Complete source-backed 37-item blacksmith catalog; prices/stats from v50g3 parts 000/001.
@@ -1418,6 +1442,28 @@ func _load_progress(path: String = SAVE_PATH) -> bool:
  if typeof(saved_fps)==TYPE_BOOL:show_fps=saved_fps
  var saved_steps=cfg.get_value("settings","steps_enabled",steps_enabled)
  if typeof(saved_steps)==TYPE_BOOL:steps_enabled=saved_steps
+ var saved_auto=cfg.get_value("settings","auto",settings_auto)
+ if typeof(saved_auto)==TYPE_BOOL:settings_auto=saved_auto
+ var saved_pr=cfg.get_value("settings","pr",preset_pr)
+ if (typeof(saved_pr)==TYPE_INT or typeof(saved_pr)==TYPE_FLOAT) and float(saved_pr)>=0.0:preset_pr=float(saved_pr)
+ var saved_view=cfg.get_value("settings","view",preset_view)
+ if (typeof(saved_view)==TYPE_INT or typeof(saved_view)==TYPE_FLOAT) and float(saved_view)>=0.0:preset_view=int(float(saved_view))
+ var saved_shadow=cfg.get_value("settings","shadow",preset_shadow)
+ if (typeof(saved_shadow)==TYPE_INT or typeof(saved_shadow)==TYPE_FLOAT) and float(saved_shadow)>=0.0:preset_shadow=int(float(saved_shadow))
+ var saved_veg=cfg.get_value("settings","veg",preset_veg)
+ if (typeof(saved_veg)==TYPE_INT or typeof(saved_veg)==TYPE_FLOAT) and float(saved_veg)>=0.0:preset_veg=float(saved_veg)
+ var saved_wq=cfg.get_value("settings","wq",preset_wq)
+ if (typeof(saved_wq)==TYPE_INT or typeof(saved_wq)==TYPE_FLOAT) and float(saved_wq)>=0.0:preset_wq=int(float(saved_wq))
+ var saved_fx=cfg.get_value("settings","fx",preset_fx)
+ if (typeof(saved_fx)==TYPE_INT or typeof(saved_fx)==TYPE_FLOAT) and float(saved_fx)>=0.0:preset_fx=float(saved_fx)
+ var saved_pop=cfg.get_value("settings","pop",preset_pop)
+ if (typeof(saved_pop)==TYPE_INT or typeof(saved_pop)==TYPE_FLOAT) and float(saved_pop)>=0.0:preset_pop=float(saved_pop)
+ var saved_tier=str(cfg.get_value("settings","q_applied",quality_tier_applied))
+ if saved_tier=="mobile" or saved_tier=="high":quality_tier_applied=saved_tier
+ var saved_qprev=cfg.get_value("settings","q_prev",quality_prev)
+ if typeof(saved_qprev)==TYPE_DICTIONARY:quality_prev=saved_qprev.duplicate(true)
+ var saved_clouds=cfg.get_value("settings","v41_clouds",v41_clouds_enabled)
+ if typeof(saved_clouds)==TYPE_BOOL:v41_clouds_enabled=saved_clouds
  return true
 
 func _save_progress(path: String = SAVE_PATH) -> bool:
@@ -1429,8 +1475,71 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
  cfg.set_value("settings","preset",quality_preset)
  cfg.set_value("settings","show_fps",show_fps)
  cfg.set_value("settings","steps_enabled",steps_enabled)
+ cfg.set_value("settings","auto",settings_auto)
+ cfg.set_value("settings","pr",preset_pr)
+ cfg.set_value("settings","view",preset_view)
+ cfg.set_value("settings","shadow",preset_shadow)
+ cfg.set_value("settings","veg",preset_veg)
+ cfg.set_value("settings","wq",preset_wq)
+ cfg.set_value("settings","fx",preset_fx)
+ cfg.set_value("settings","pop",preset_pop)
+ cfg.set_value("settings","q_applied",quality_tier_applied)
+ cfg.set_value("settings","q_prev",quality_prev.duplicate(true))
+ cfg.set_value("settings","v41_clouds",v41_clouds_enabled)
  _stage2_save(cfg)
  return cfg.save(path)==OK
+
+# Data-level mirror of source qTierDefaults (part-000.txt:204-212): applying
+# the "high" tier snapshots the current settings (ow_q_prev), switches the
+# preset values to PRESETS.high, and records ow_q_applied; leaving "high"
+# restores the snapshot, or PRESETS.medium when no snapshot exists. This is
+# NEVER called automatically on load (no weak-device auto-detect in Godot
+# yet, checklist #11), and applying values here changes no rendering.
+func _settings_snapshot() -> Dictionary:
+ return {"preset":quality_preset,"auto":settings_auto,"fps":show_fps,"pr":preset_pr,"view":preset_view,"shadow":preset_shadow,"veg":preset_veg,"wq":preset_wq,"fx":preset_fx,"pop":preset_pop}
+
+func _apply_preset_values(preset_name: String) -> void:
+ if not QUALITY_PRESET_VALUES.has(preset_name):return
+ var v: Dictionary = QUALITY_PRESET_VALUES[preset_name]
+ preset_pr=float(v["pr"]);preset_view=int(v["view"]);preset_shadow=int(v["shadow"]);preset_veg=float(v["veg"]);preset_wq=int(v["wq"]);preset_fx=float(v["fx"]);preset_pop=float(v["pop"])
+
+func _restore_settings_snapshot(snap: Dictionary) -> void:
+ var snap_preset=str(snap.get("preset",quality_preset))
+ if QUALITY_PRESETS.has(snap_preset):quality_preset=snap_preset
+ var snap_auto=snap.get("auto",settings_auto)
+ if typeof(snap_auto)==TYPE_BOOL:settings_auto=snap_auto
+ var snap_fps=snap.get("fps",show_fps)
+ if typeof(snap_fps)==TYPE_BOOL:show_fps=snap_fps
+ var snap_pr=snap.get("pr",preset_pr)
+ if (typeof(snap_pr)==TYPE_INT or typeof(snap_pr)==TYPE_FLOAT) and float(snap_pr)>=0.0:preset_pr=float(snap_pr)
+ var snap_view=snap.get("view",preset_view)
+ if (typeof(snap_view)==TYPE_INT or typeof(snap_view)==TYPE_FLOAT) and float(snap_view)>=0.0:preset_view=int(float(snap_view))
+ var snap_shadow=snap.get("shadow",preset_shadow)
+ if (typeof(snap_shadow)==TYPE_INT or typeof(snap_shadow)==TYPE_FLOAT) and float(snap_shadow)>=0.0:preset_shadow=int(float(snap_shadow))
+ var snap_veg=snap.get("veg",preset_veg)
+ if (typeof(snap_veg)==TYPE_INT or typeof(snap_veg)==TYPE_FLOAT) and float(snap_veg)>=0.0:preset_veg=float(snap_veg)
+ var snap_wq=snap.get("wq",preset_wq)
+ if (typeof(snap_wq)==TYPE_INT or typeof(snap_wq)==TYPE_FLOAT) and float(snap_wq)>=0.0:preset_wq=int(float(snap_wq))
+ var snap_fx=snap.get("fx",preset_fx)
+ if (typeof(snap_fx)==TYPE_INT or typeof(snap_fx)==TYPE_FLOAT) and float(snap_fx)>=0.0:preset_fx=float(snap_fx)
+ var snap_pop=snap.get("pop",preset_pop)
+ if (typeof(snap_pop)==TYPE_INT or typeof(snap_pop)==TYPE_FLOAT) and float(snap_pop)>=0.0:preset_pop=float(snap_pop)
+
+func _apply_quality_tier(q_tier: String) -> void:
+ if q_tier!="high" and q_tier!="mobile":return
+ if q_tier==quality_tier_applied:return
+ if q_tier=="high":
+  if quality_preset!="high" and quality_preset!="ultra":
+   quality_prev=_settings_snapshot()
+   _apply_preset_values("high")
+   quality_preset="high"
+ elif quality_tier_applied=="high":
+  if typeof(quality_prev)==TYPE_DICTIONARY and not quality_prev.is_empty():
+   _restore_settings_snapshot(quality_prev)
+  else:
+   _apply_preset_values("medium")
+   quality_preset="medium"
+ quality_tier_applied=q_tier
 
 func _use_item(item: String, save_path: String = SAVE_PATH) -> bool:
  if not ITEM_HEAL.has(item) or int(bag.get(item,0))<=0:return false

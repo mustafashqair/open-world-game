@@ -8,6 +8,8 @@ extends SceneTree
 var failures := 0
 const TMP := "user://settings_smoke_save.cfg"
 const TMP_BAD := "user://settings_smoke_bad.cfg"
+const TMP_FIELDS := "user://settings_smoke_fields.cfg"
+const TMP_FIELDS_BAD := "user://settings_smoke_fields_bad.cfg"
 
 func expect(ok: bool, msg: String) -> void:
 	if ok:
@@ -43,6 +45,18 @@ func _run() -> void:
 	expect(game.quality_preset == "medium", "default preset is medium")
 	expect(game.show_fps == true, "default show_fps is true")
 	expect(game.steps_enabled == true, "default steps_enabled is true")
+	# Defaults mirror PRESETS.medium + auto=true (part-000.txt:173-181).
+	expect(game.settings_auto == true, "default settings_auto is true")
+	expect(is_equal_approx(game.preset_pr, 1.5), "default pr is 1.5 (medium)")
+	expect(game.preset_view == 6, "default view is 6 (medium)")
+	expect(game.preset_shadow == 1024, "default shadow is 1024 (medium)")
+	expect(is_equal_approx(game.preset_veg, 0.6), "default veg is 0.6 (medium)")
+	expect(game.preset_wq == 2, "default wq is 2 (medium)")
+	expect(is_equal_approx(game.preset_fx, 0.6), "default fx is 0.6 (medium)")
+	expect(is_equal_approx(game.preset_pop, 0.7), "default pop is 0.7 (medium)")
+	expect(game.quality_tier_applied == "mobile", "default q_applied is mobile")
+	expect(typeof(game.quality_prev) == TYPE_DICTIONARY and game.quality_prev.is_empty(), "default q_prev is empty dict")
+	expect(game.v41_clouds_enabled == false, "default v41_clouds is false (on only if stored on)")
 
 	# Round-trip through _save_progress/_load_progress on a temp path.
 	game.quality_preset = "vlow"
@@ -107,13 +121,115 @@ func _run() -> void:
 	am_on.queue_free()
 	am_off.queue_free()
 
+	# Round-trip for the remaining ow_settings2 fields + ow_q_* + ow_v41_clouds.
+	game.quality_preset = "custom"
+	game.settings_auto = false
+	game.preset_pr = 0.9
+	game.preset_view = 5
+	game.preset_shadow = 512
+	game.preset_veg = 0.4
+	game.preset_wq = 2
+	game.preset_fx = 0.5
+	game.preset_pop = 0.55
+	game.quality_tier_applied = "mobile"
+	game.quality_prev = {"preset": "low", "auto": true, "fps": false, "pr": 0.75, "view": 4, "shadow": 0, "veg": 0.2, "wq": 1, "fx": 0.3, "pop": 0.4}
+	game.v41_clouds_enabled = true
+	expect(game._save_progress(TMP_FIELDS), "save_progress for remaining fields succeeds")
+	game.settings_auto = true
+	game.preset_pr = 1.5
+	game.preset_view = 6
+	game.preset_shadow = 1024
+	game.preset_veg = 0.6
+	game.preset_wq = 2
+	game.preset_fx = 0.6
+	game.preset_pop = 0.7
+	game.quality_prev = {}
+	game.v41_clouds_enabled = false
+	expect(game._load_progress(TMP_FIELDS), "load_progress for remaining fields succeeds")
+	expect(game.settings_auto == false, "auto round-trips (false)")
+	expect(is_equal_approx(game.preset_pr, 0.9), "pr round-trips independently of preset name (0.9)")
+	expect(game.preset_view == 5, "view round-trips (5)")
+	expect(game.preset_shadow == 512, "shadow round-trips (512)")
+	expect(is_equal_approx(game.preset_veg, 0.4), "veg round-trips (0.4)")
+	expect(game.preset_wq == 2, "wq round-trips (2)")
+	expect(is_equal_approx(game.preset_fx, 0.5), "fx round-trips (0.5)")
+	expect(is_equal_approx(game.preset_pop, 0.55), "pop round-trips (0.55)")
+	expect(game.quality_tier_applied == "mobile", "q_applied round-trips (mobile)")
+	expect(typeof(game.quality_prev) == TYPE_DICTIONARY and String(game.quality_prev.get("preset", "")) == "low" and is_equal_approx(float(game.quality_prev.get("pr", 0.0)), 0.75), "q_prev snapshot round-trips (preset low, pr 0.75)")
+	expect(game.v41_clouds_enabled == true, "v41_clouds round-trips (true)")
+
+	# Invalid remaining-field values are rejected and keep current values.
+	var bad2 := ConfigFile.new()
+	bad2.set_value("settings", "auto", "yes")
+	bad2.set_value("settings", "pr", "fast")
+	bad2.set_value("settings", "view", -1)
+	bad2.set_value("settings", "shadow", "1024")
+	bad2.set_value("settings", "veg", "0.4")
+	bad2.set_value("settings", "wq", "2")
+	bad2.set_value("settings", "fx", true)
+	bad2.set_value("settings", "pop", "0.55")
+	bad2.set_value("settings", "q_applied", "ultra")
+	bad2.set_value("settings", "q_prev", "nope")
+	bad2.set_value("settings", "v41_clouds", "on")
+	expect(bad2.save(TMP_FIELDS_BAD) == OK, "invalid-fields fixture saves")
+	game.settings_auto = true
+	game.preset_pr = 1.5
+	game.preset_view = 6
+	game.preset_shadow = 1024
+	game.preset_veg = 0.6
+	game.preset_wq = 2
+	game.preset_fx = 0.6
+	game.preset_pop = 0.7
+	game.quality_tier_applied = "mobile"
+	game.quality_prev = {"preset": "low"}
+	game.v41_clouds_enabled = false
+	expect(game._load_progress(TMP_FIELDS_BAD), "load_progress of invalid-fields fixture succeeds")
+	expect(game.settings_auto == true, "non-bool auto rejected, current kept")
+	expect(is_equal_approx(game.preset_pr, 1.5), "non-numeric pr rejected, current kept")
+	expect(game.preset_view == 6, "negative view rejected, current kept")
+	expect(game.preset_shadow == 1024, "non-numeric shadow rejected, current kept")
+	expect(is_equal_approx(game.preset_veg, 0.6), "non-numeric veg rejected, current kept")
+	expect(game.preset_wq == 2, "non-numeric wq rejected, current kept")
+	expect(is_equal_approx(game.preset_fx, 0.6), "bool fx rejected, current kept")
+	expect(is_equal_approx(game.preset_pop, 0.7), "non-numeric pop rejected, current kept")
+	expect(game.quality_tier_applied == "mobile", "unknown q_applied rejected, current kept")
+	expect(typeof(game.quality_prev) == TYPE_DICTIONARY and String(game.quality_prev.get("preset", "")) == "low", "non-dict q_prev rejected, current kept")
+	expect(game.v41_clouds_enabled == false, "non-bool v41_clouds rejected, current kept")
+
+	# Quality-tier helper mirrors qTierDefaults (part-000.txt:204-212) at data level.
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.show_fps = false
+	game.settings_auto = false
+	game.quality_tier_applied = "mobile"
+	game.quality_prev = {}
+	game._apply_quality_tier("high")
+	expect(game.quality_preset == "high", "tier high switches preset to high")
+	expect(is_equal_approx(game.preset_pr, 2.0) and game.preset_view == 9 and game.preset_shadow == 2048 and is_equal_approx(game.preset_veg, 1.0) and game.preset_wq == 3 and is_equal_approx(game.preset_fx, 1.0) and is_equal_approx(game.preset_pop, 1.0), "tier high applies PRESETS.high values")
+	expect(game.quality_tier_applied == "high", "tier high records q_applied=high")
+	expect(String(game.quality_prev.get("preset", "")) == "low" and game.quality_prev.get("fps", true) == false and game.quality_prev.get("auto", true) == false and is_equal_approx(float(game.quality_prev.get("pr", 0.0)), 0.75), "tier high snapshots previous settings into q_prev")
+	game._apply_quality_tier("high")
+	expect(String(game.quality_prev.get("preset", "")) == "low", "repeated tier high is a no-op and does not overwrite q_prev")
+	game._apply_quality_tier("mobile")
+	expect(game.quality_preset == "low" and is_equal_approx(game.preset_pr, 0.75) and game.preset_shadow == 0, "leaving high restores q_prev snapshot")
+	expect(game.show_fps == false and game.settings_auto == false, "restored snapshot brings back fps/auto")
+	expect(game.quality_tier_applied == "mobile", "leaving high records q_applied=mobile")
+	game.quality_prev = {}
+	game.quality_preset = "high"
+	game._apply_preset_values("high")
+	game.quality_tier_applied = "high"
+	game._apply_quality_tier("mobile")
+	expect(game.quality_preset == "medium" and is_equal_approx(game.preset_pr, 1.5) and game.preset_view == 6 and game.preset_shadow == 1024, "leaving high with empty q_prev falls back to PRESETS.medium")
+	game._apply_quality_tier("bogus")
+	expect(game.quality_tier_applied == "mobile" and game.quality_preset == "medium", "unknown tier is rejected without changes")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
 		f.store_buffer(backup)
 		f.close()
 	game.queue_free()
-	for p in [TMP, TMP_BAD]:
+	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD]:
 		var abs_p := ProjectSettings.globalize_path(p)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)
