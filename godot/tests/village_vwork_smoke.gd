@@ -1,5 +1,5 @@
 extends SceneTree
-## Village VWORK smoke (batch 5): dedicated proof for the Godot VWORK
+## Village VWORK smoke (batches 5-6): dedicated proof for the Godot VWORK
 ## builders that checklist #7 previously left without a dedicated test.
 ## Run:
 ##   godot --headless --path godot --script res://tests/village_vwork_smoke.gd
@@ -16,9 +16,10 @@ extends SceneTree
 ##   :2679-2680 physics_process walker wiring. Work-clip merges at
 ##   :3832 (girl) and :4017 (man); batch 5 loop-isolation fix at
 ##   :3842-3849 and :4027-4033 (per-visual AnimationLibrary copy).
+## Batch 6 adds the v51 talk UI flow below the registry checks.
 ## NOTE: headless only, NOT a Galaxy A14 device test. Proves builders,
-## registration, clips, tools and walker math; visual quality, audio,
-## talk UI flow and device performance stay unproven (غير مختبر).
+## registration, clips, tools, walker math and talk flow logic;
+## visual quality, audio and device performance stay unproven (غير مختبر).
 
 var failures := 0
 
@@ -253,6 +254,118 @@ func _run() -> void:
     expect(l1 == "يعطيك العافية! هالفاس لقطع الحطب، الشتوية قربت." and int(npd.get("li", -1)) == 1, "v51 first W_Carry line matches SAY and advances li")
     var l2: String = game._v51_line(npd, "W_Carry")
     expect(l2 == "إذا شفت شجر يابس عطريق الوادي خبّرني." and int(npd.get("li", -1)) == 2, "v51 second W_Carry line matches SAY (part-001.txt:4149-4159)")
+
+    # v51 talk UI flow (batch 6): talkNear/help/talkStart/talkEnd/talkTick/
+    # auto-close. Source origin/tab/v50g3 part-001.txt: closeDlg :3873,
+    # talkNear :3874-3884 (radius :3876, refusal :3879), help :3886-3888,
+    # WHO :4148, SAY :4149-4156, np/near/line :4157-4159, talkStart
+    # :4161-4167, talkEnd :4168-4170, talkTick :4172-4176, auto-close :4340.
+    # Godot main.gd:4808-4812, :4865-4875, :4877-4904, :4906-4929,
+    # :4941-4959, :4961-4983, :4985-5030, :5032-5046, :5048-5074.
+    var talk_rec: Dictionary = {}
+    for r51 in talk_actors:
+        if typeof(r51) == TYPE_DICTIONARY and String(r51.get("clip", "")) == "W_Chop":
+            talk_rec = r51
+            break
+    var chop_body := _body_of(talk_rec)
+    var chop_np: Dictionary = talk_rec.get("np", {})
+    var chop_tool := talk_rec.get("tool", null) as Node3D
+    var chop_pos := chop_body.global_position if chop_body != null else Vector3.ZERO
+    var yaw0_51 := float(chop_body.rotation.y) if chop_body != null else 0.0
+    expect(not talk_rec.is_empty() and String(chop_np.get("name", "")) == "أبو سليم" and String(chop_np.get("job", "")) == "فلّاح", "v51 flow W_Chop WHO (part-001.txt:4148)")
+    expect(chop_body != null and _ang_close(yaw0_51, PI * 0.5, 0.01), "v51 flow W_Chop yaw0 PI/2")
+    expect(game.player != null, "v51 flow player exists")
+    game.player.position = chop_pos + Vector3(0.0, 0.0, 1.0)
+    game._talk_near_v51()
+    var talk_now: Dictionary = game.village_talk_v51
+    expect(bool(talk_now.get("dialog_open", false)) and String(talk_now.get("current_clip", "")) == "W_Chop", "v51 talkNear opens nearest W_Chop (part-001.txt:3874-3884)")
+    expect(game.dialog_panel != null and game.dialog_panel.visible, "v51 talkNear shows panel")
+    expect(game.dialog_name_label != null and game.dialog_name_label.text == "أبو سليم", "v51 talkNear name label")
+    expect(game.dialog_job_label != null and game.dialog_job_label.text == "فلّاح", "v51 talkNear job label")
+    expect(game.dialog_text_label != null and game.dialog_text_label.text == "السلام عليكم يا مسافر. عم نقلب الأرض قبل المطر، هالموسم بدنا نزرعها قمح.", "v51 talkNear first SAY line")
+    expect(bool(chop_np.get("met", false)) and bool(chop_np.get("talking", false)) and int(chop_np.get("li", -1)) == 1, "v51 talkNear met/talking/li=1")
+    expect(talk_rec.get("talk", null) == null, "v51 talkStart lazy before tick")
+    expect(game._v51_actor_is_talking(chop_body), "v51 actor-is-talking true")
+    expect(game._v51_talk_tick(talk_rec, 0.1) == true, "v51 talkTick true while talking")
+    var talk_state: Dictionary = talk_rec.get("talk", {})
+    expect(typeof(talk_rec.get("talk", null)) == TYPE_DICTIONARY, "v51 talkStart stores talk state")
+    expect(String(talk_state.get("clip", "")) == "W_Chop", "v51 talk state clip W_Chop")
+    expect(is_equal_approx(float(talk_state.get("yaw0", 999.0)), yaw0_51), "v51 talk state yaw0")
+    expect(chop_tool != null and not chop_tool.visible, "v51 talkStart hides held tool")
+    var ground51 := talk_rec.get("ground_tool", null) as Node3D
+    expect(ground51 != null and String(ground51.name) == "GroundTool_W_Chop_V51", "v51 ground tool created")
+    expect(ground51 != null and ground51.get_parent() == game, "v51 ground tool under game")
+    var gx51 := chop_pos.x + sin(yaw0_51) * 0.35 + cos(yaw0_51) * 0.55
+    var gz51 := chop_pos.z + cos(yaw0_51) * 0.35 - sin(yaw0_51) * 0.55
+    var gy51 := float(game._terrain_height(gx51, gz51)) + 0.004
+    var gd51 := ground51.position.distance_to(Vector3(gx51, gy51, gz51)) if ground51 != null else 999.0
+    expect(ground51 != null and not gd51 > 0.001, "v51 ground tool at loc terrain plus 0.004")
+    expect(ground51 != null and _ang_close(ground51.rotation.x, PI * 0.5, 0.001), "v51 ground tool rotation x PI/2")
+    expect(ground51 != null and _ang_close(ground51.rotation.y, yaw0_51 + 0.6, 0.001), "v51 ground tool rotation y yaw0 plus 0.6")
+    var chop_ap := _anim_of(talk_rec)
+    expect(chop_ap != null and (chop_ap.current_animation == "K_Talk" or chop_ap.current_animation == "K_Idle"), "v51 talkStart plays talk clip")
+    expect(chop_ap != null and String(talk_rec.get("talk_clip", "")) == chop_ap.current_animation, "v51 talk_clip recorded")
+    expect(chop_body != null and _ang_close(chop_body.rotation.y, PI * 0.3, 0.001), "v51 talkTick turns toward player")
+    var gold_before51 := int(game.gold)
+    game._help_village_dialog_v51()
+    expect(int(game.gold) == gold_before51 + 5, "v51 help grants 5 gold")
+    expect(int(talk_now.get("rep", -999)) == 8, "v51 help rep plus 8")
+    expect(int(chop_np.get("helped", -1)) == 1, "v51 help helped equals 1")
+    expect(is_equal_approx(float(chop_np.get("helpT", -1.0)), 30.0), "v51 help helpT equals 30")
+    expect(game.dialog_text_label != null and game.dialog_text_label.text == "شكراً لك! ما أطيب قلبك، خذ هذه القطع الذهبية، ولن أنسى معروفك.", "v51 help thanks line")
+    game._help_village_dialog_v51()
+    expect(int(game.gold) == gold_before51 + 5 and int(chop_np.get("helped", -1)) == 1, "v51 help cooldown grants nothing")
+    expect(is_equal_approx(float(chop_np.get("helpT", -1.0)), 30.0), "v51 help cooldown helpT stays 30")
+    expect(game.dialog_text_label != null and game.dialog_text_label.text == "شكراً لك، لقد ساعدتني قبل قليل.", "v51 help cooldown line")
+    expect(game._v51_talk_tick(talk_rec, 2.0) == true, "v51 tick true during helpT countdown")
+    expect(is_equal_approx(float(chop_np.get("helpT", -1.0)), 28.0), "v51 helpT counts down by dt")
+    game.player.position = Vector3(chop_pos.x + 10.0, chop_pos.y, chop_pos.z)
+    game._update_village_talk_v51(0.016)
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "v51 auto-close beyond 6m closes dialog")
+    expect(String(game.village_talk_v51.get("current_clip", "x")) == "", "v51 auto-close clears current clip")
+    expect(game.dialog_panel != null and not game.dialog_panel.visible, "v51 auto-close hides panel")
+    expect(not bool(chop_np.get("talking", true)), "v51 auto-close clears talking")
+    expect(talk_rec.get("talk", null) == null, "v51 talkEnd clears talk")
+    expect(talk_rec.get("ground_tool", null) == null, "v51 talkEnd clears ground tool record")
+    expect(chop_tool != null and chop_tool.visible, "v51 talkEnd shows tool again")
+    expect(is_equal_approx(float(talk_rec.get("back_yaw", -9999.0)), yaw0_51), "v51 talkEnd back_yaw equals yaw0")
+    expect(chop_ap != null and chop_ap.current_animation == "W_Chop", "v51 talkEnd resumes work clip")
+    await physics_frame
+    await physics_frame
+    expect(game.get_node_or_null(NodePath("GroundTool_W_Chop_V51")) == null, "v51 ground tool freed after talkEnd")
+    expect(game._v51_talk_tick(talk_rec, 0.25) == false, "v51 tick false when not talking")
+    expect(chop_body != null and _ang_close(chop_body.rotation.y, yaw0_51, 0.001), "v51 tick snaps back to yaw0")
+    expect(is_equal_approx(float(talk_rec.get("back_yaw", 0.0)), -9999.0), "v51 back_yaw cleared")
+    game.player.position = Vector3(100.0, chop_pos.y, 100.0)
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "v51 talkNear nobody near stays closed")
+    expect(not bool(chop_np.get("talking", true)), "v51 talkNear nobody near talking false")
+    game.player.position = chop_pos + Vector3(0.0, 0.0, 1.0)
+    chop_np["harmed"] = 1
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "v51 refusal when harmed")
+    chop_np["harmed"] = 0
+    var talk_d: Dictionary = game.village_talk_v51
+    talk_d["rep"] = -41
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "v51 refusal when rep low")
+    talk_d["rep"] = 8
+    chop_np["saw"] = true
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "v51 refusal when saw")
+    chop_np["saw"] = false
+    game._talk_near_v51()
+    expect(bool(game.village_talk_v51.get("dialog_open", false)), "v51 talkNear reopens after flags cleared")
+    expect(String(game.village_talk_v51.get("current_clip", "")) == "W_Chop", "v51 reopen clip W_Chop")
+    expect(game.dialog_text_label != null and game.dialog_text_label.text == "المعول تقيل بس الأرض هون طيبة. إذا مرقت بالحصاد تعال كُل من خبزنا.", "v51 second SAY line on reopen")
+    expect(int(chop_np.get("li", -1)) == 2, "v51 li equals 2 after second line")
+    game._close_village_dialog_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "v51 close clears dialog open")
+    expect(String(game.village_talk_v51.get("current_clip", "x")) == "", "v51 close clears clip")
+    expect(not bool(chop_np.get("talking", true)), "v51 close clears talking")
+    expect(game._v51_talk_tick(talk_rec, 0.1) == false, "v51 tick after close false")
+    expect(talk_rec.get("talk", null) == null, "v51 tick after close talk null")
+    expect(chop_tool != null and chop_tool.visible, "v51 tool visible after close tick")
 
     print("VILLAGE_VWORK_SMOKE failures=", failures)
     quit(0 if failures == 0 else 1)

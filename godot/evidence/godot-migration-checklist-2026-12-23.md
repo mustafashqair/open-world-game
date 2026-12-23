@@ -151,6 +151,32 @@ Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
 
 Not proven by this batch (still غير مختبر): talk UI flow (_talk_near_v51/talk start/end, dialog open/close, ground tool) beyond registry+np/line; lazy VWORK loading and kiosk-wait semantics from the Three.js original; ga cross-check against the full Drive archive (Godot uses migrated gate ga=0; see #12); visual animation quality and any Galaxy A14 behaviour.
 
+## Batch 6 (same branch/PR #66, sixth commit): VWORK talk UI flow test (test only, no production change)
+
+Scope chosen: checklist #7 remainder was the VWORK talk UI flow. The Godot talk code already existed in main.gd (built in an earlier batch, unproven until now); this batch extends village_vwork_smoke.gd with a dedicated headless test of that flow and changes no production behaviour. The first run of the extended test passed (188 PASS, exit 0), so no main.gd fix was needed. It does NOT claim the full Three.js VWORK system (lazy loading, kiosk-wait) is ported.
+
+Source behaviour (origin/tab/v50g3, v50g3/code/part-001.txt):
+- `:3873` closeDlg clears talking, hides dialog. `:3874-3884` talkNear: nearest NPC starting bd 3.8 (`:3876`), VWORK.near override (`:3877`), none gives toast لا أحد قريب للحديث (`:3878`), refusal if harmed above 0 or saw or REP below -40 (`:3879`), else talking=true, met=true, name/job/text via lineFor (`:3880-3882`).
+- `:3886-3888` help: if helpT above 0 show already-helped line and return; else helpT=30, helped++, REP=min(100,REP+8), gold+=5, thanks line.
+- `:4148` WHO, `:4149-4156` SAY, `:4157-4159` np defaults (li=0, helpT=0, talking=false, faction village), near(bd), line cycles li mod count. `:4161-4167` talkStart: stores clip/yaw0/t0, hides tool, places ground tool clone at loc(0.55,0.35) with bbox-corner terrain height plus 0.004, rotation (PI/2, yaw+0.6), plays K_Talk else K_Idle at blend 0.45. `:4168-4170` talkEnd: clears talk, back yaw=yaw0, removes ground tool, shows tool, resumes walk/idle or original clip. `:4172-4176` talkTick: helpT-=dt, lazy talkStart/talkEnd, turn toward player by min(1,dt*4), turn back and snap within 0.01. `:4340` main tick auto-closes dialog when the NPC is beyond 6m or dead.
+
+Godot implementation under test (built earlier, proven by this batch):
+- Constants `main.gd:4808-4812` (near 3.8, auto-close 6.0, turn rate 4.0, blend 0.45, ground local (0.55,0.35)); dialog panel/labels built in `_build_ui` at `:1380-1387`; `_v51_ground_position` `:4865-4875` (terrain height plus 0.004, the documented Godot approximation of the source bbox-corner max); `_v51_talk_start` `:4877-4904`; `_v51_talk_end` `:4906-4929`; `_v51_actor_is_talking` `:4931`; `_update_village_talk_v51` `:4941-4959` (auto-close past 6m); `_v51_talk_tick` `:4961-4983`; `_talk_near_v51` `:4985-5030`; `_close_village_dialog_v51` `:5032-5046`; `_help_village_dialog_v51` `:5048-5074`.
+
+Tests (Godot 4.7.stable.official.5b4e0cb0f, headless, raw logs inspected):
+| Test | Proves | Exit | Key log line |
+|---|---|---|---|
+| village_vwork_smoke (extended, batch 6) | player placed 1.0m from W_Chop (yaw0 PI/2) is nearest (K_Idle 1.84m, W_Hammer 2.39m); talkNear opens dialog with أبو سليم / فلّاح labels and first W_Chop SAY line, sets met/talking/li=1, talkStart stays lazy before first tick; tick starts talk (tool hidden, GroundTool_W_Chop_V51 under game at loc(0.55,0.35) terrain+0.004 rotation (PI/2,yaw0+0.6), K_Talk-or-K_Idle recorded, yaw turns toward player by 0.4); help grants +5 gold, rep 0 to 8, helped=1, helpT=30 with thanks line, second help in cooldown grants nothing and shows already-helped line; tick dt=2 counts helpT to 28; moving player 10m away auto-closes via update (panel hidden, talking cleared, talkEnd shows tool, frees ground tool node, back_yaw=yaw0, resumes W_Chop) and tick snaps back clearing back_yaw; nobody-near stays closed; refusals for harmed=1, rep=-41, saw=true each stay closed; clearing flags reopens with second SAY line li=2; closeDialog clears state | 0 | `VILLAGE_VWORK_SMOKE failures=0` (188 PASS = 126 prior + 62 new, 0 SCRIPT ERROR, 0 ERROR lines) |
+| settings_persistence_smoke (regression) | batches 1-4 settings behaviour unchanged | 0 | `SETTINGS_SMOKE failures=0` (99 PASS) |
+| android_base_smoke default + --tab-kit (regression) | main scene/load/save unchanged | 0 | `ANDROID_BASE_SMOKE failures=0` (16 / 23 PASS) |
+| stage2_smoke (regression) | Stage 2 systems + old-save default | 0 | `STAGE2_SMOKE failures=0` (26 PASS) |
+| tab_stage1_integration_smoke (regression) | Tab kit/atmosphere | 0 | `TAB_STAGE1_SMOKE failures=0` (53 PASS) |
+| test_ui_audio_kit (regression) | audio manager behaviour | 0 | `=== ALL CHECKS PASSED ===` |
+
+Explicit failure (batch 6, regression invocation only): the first reg6 --tab-kit invocation dropped the user argument and repeated the default run (16 PASS); it was rerun with the correct separator and gave 23 PASS. The dropped-arg run is not counted as the tab-kit result. The talk test itself passed on its first run; no production defect was exposed.
+
+Not proven by this batch (still غير مختبر): VWORK lazy loading and kiosk-wait semantics; source talkNear guards with no Godot registry equivalent tested here (dead/sleeping skip, mountToggle) and the key/button trigger wiring (test calls the talk functions directly); ga cross-check against the full Drive archive (Godot uses migrated gate ga=0; see #12); visual animation/dialog quality and any Galaxy A14 behaviour.
+
 ## Checklist (remaining)
 
 | # | Item | Status | Evidence |
@@ -161,7 +187,7 @@ Not proven by this batch (still غير مختبر): talk UI flow (_talk_near_v51
 | 4 | Day/night + EXR sky (kill switches, default OFF) | منقول ومختبر فعلاً (headless) | tab_stage1 failures=0 |
 | 5 | Arabic RTL Bag/Shop/Blacksmith/Stables/Dialog + HUD/minimap + audio kit | منقول ومختبر فعلاً (headless) | tab_stage1 + ui_audio kit pass |
 | 6 | V84 chunk streaming / world detail (opt-in OFF) | منقول ومختبر فعلاً (headless) | chunk/world_detail/base_detail failures=0; A14 RAM غير مختبر |
-| 7 | Full VWORK villager work system (Tel Al-Amal workers/walkers/talk) | جزئي: بناة v44/v52/v46/v47/v48/v50 وتسجيل v51 وnp/line منقولة ومختبرة فعلاً (headless، batch 5)؛ تدفق حوار الواجهة والتحميل الكسول/انتظار الكشك غير مختبرة | tab `part-001.txt:4022-4036,4148-4159,4264`; Godot builders `main.gd:3922,3966,4070,4197,4291,4445,4844`, merges `:3832,4017` مع إصلاح نسخة المكتبة `:3842-3849,4027-4033`; `village_vwork_smoke failures=0` (126 PASS). ga=0 من بوابة القرية المهاجرة والتحقق الكامل مقابل أرشيف Drive معلق (#12) |
+| 7 | Full VWORK villager work system (Tel Al-Amal workers/walkers/talk) | جزئي: بناة v44/v52/v46/v47/v48/v50 وتسجيل v51 وnp/line منقولة ومختبرة فعلاً (headless، batch 5)؛ تدفق حوار الواجهة منقول ومختبر فعلاً (headless، batch 6)؛ التحميل الكسول/انتظار الكشك غير مختبرة | tab `part-001.txt:4022-4036,4148-4159,4264`; Godot builders `main.gd:3922,3966,4070,4197,4291,4445,4844`, merges `:3832,4017` مع إصلاح نسخة المكتبة `:3842-3849,4027-4033`; `village_vwork_smoke failures=0` (188 PASS, batches 5-6). ga=0 من بوابة القرية المهاجرة والتحقق الكامل مقابل أرشيف Drive معلق (#12) |
 | 8 | Save: gold/bag/equipment/mounts, city_time, Stage-2 sections | منقول ومختبر فعلاً (headless) | `main.gd` _load/_save_progress; tab equivalents `part-001.txt:5284-5286` (ow_gear_v32), `part-002.txt:1744` (ow_gold_v20), `:461-469` (ow_horse_v19) |
 | 9 | Save: settings preset name / show_fps / steps_enabled | منقول ومختبر فعلاً (headless) — this batch | `main.gd:223-226,1415-1431`; settings_persistence_smoke failures=0 |
 | 10 | Save: remaining ow_settings2 fields (auto, pr/view/shadow/veg/wq/fx/pop), ow_q_applied/ow_q_prev, ow_v41_clouds | منقول ومختبر فعلاً (headless, data-only) — batch 2 | `main.gd:227-233,240-250,1445-1466,1478-1488,1498-1540`; settings_persistence_smoke failures=0 (66 PASS). Tier helper is manual-only (never auto-called on load) and changes no rendering; v41_clouds is a stored pref only, no Godot clouds engine applied. ow_fx/ow_phys/ow_nav/ow_sfx/ow_combat still gate engines that are not ported |
@@ -173,4 +199,4 @@ Not proven by this batch (still غير مختبر): talk UI flow (_talk_near_v51
 
 - Generated `.uid` files from import plus `godot/assets/source_road_v84.webp.import` remain untracked and are excluded from every commit on this branch (verified in git status this batch: 1 webp.import + generated .uid files untracked, only intended files modified).
 - PRs stay draft; no merge into any branch by the agent. Merge decision is Mustafa's.
-- Next independent items: bandit camps (#2), preset application to rendering + device-signal wiring for the ported lowAuto decision (#11 remainder), VWORK talk UI flow test (#7 remainder).
+- Next independent items: bandit camps (#2), preset application to rendering + device-signal wiring for the ported lowAuto decision (#11 remainder), VWORK lazy loading/kiosk-wait (#7 remainder).
