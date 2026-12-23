@@ -359,5 +359,108 @@ func run():
  game.bandit_camp_members.clear()
  game.bandit_camp_tree_done = false
  expect(game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit registries cleaned after slice 3 checks")
+ # Batch 15 (#2 slice 4): hit-alert / melee cone / chase hit+steal once / flee,
+ # injected player gold/bag and member states; hurt()/FX/guard/corpse parts excluded.
+ var campH_b15: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(10.0, 0.0))
+ var memH_b15: Dictionary = game._make_bandit_member_record(campH_b15, 0, "viking")
+ memH_b15["x"] = 5.0
+ memH_b15["z"] = 5.0
+ campH_b15["members"].append(memH_b15)
+ campH_b15["lostT"] = 5.0
+ expect(game._bandit_apply_hit(memH_b15, 12.0, 1.2, -0.5) == true and is_equal_approx(float(memH_b15["hp"]), 58.0) and is_equal_approx(float(memH_b15["flash"]), 1.0) and is_equal_approx(float(memH_b15["hitT"]), 0.4) and absf(float(memH_b15["x"]) - 6.2) < 0.001 and absf(float(memH_b15["z"]) - 4.5) < 0.001 and campH_b15["alert"] == true and is_equal_approx(float(campH_b15["lostT"]), 0.0), "bandit apply_hit damages, knocks back and alerts camp like banHit")
+ expect(game._bandit_apply_hit(memH_b15, 58.0, 0.0, 0.0) == true and is_equal_approx(float(memH_b15["hp"]), 0.0) and memH_b15["dead"] == true and is_equal_approx(float(memH_b15["deadT"]), 0.0), "bandit apply_hit lethal hit marks dead at zero hp")
+ expect(game._bandit_apply_hit(memH_b15, 10.0, 5.0, 5.0) == false and is_equal_approx(float(memH_b15["hp"]), 0.0) and absf(float(memH_b15["x"]) - 6.2) < 0.001, "bandit apply_hit refuses a dead member unchanged")
+ var campK_b15: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(10.0, 0.0))
+ var memFront_b15: Dictionary = game._make_bandit_member_record(campK_b15, 0, "viking")
+ memFront_b15["x"] = 0.0
+ memFront_b15["z"] = -2.0
+ var memBack_b15: Dictionary = game._make_bandit_member_record(campK_b15, 1, "viking")
+ memBack_b15["x"] = 0.0
+ memBack_b15["z"] = 2.0
+ var memSide_b15: Dictionary = game._make_bandit_member_record(campK_b15, 2, "viking")
+ memSide_b15["x"] = 2.0
+ memSide_b15["z"] = 0.0
+ var memFar_b15: Dictionary = game._make_bandit_member_record(campK_b15, 3, "viking")
+ memFar_b15["x"] = 0.0
+ memFar_b15["z"] = -5.0
+ var memDead_b15: Dictionary = game._make_bandit_member_record(campK_b15, 4, "viking")
+ memDead_b15["x"] = 0.0
+ memDead_b15["z"] = -1.0
+ memDead_b15["dead"] = true
+ var hits_b15: int = game._bandit_melee([memFront_b15, memBack_b15, memSide_b15, memFar_b15, memDead_b15], Vector2.ZERO, 0.0, 12.0)
+ expect(hits_b15 == 1 and is_equal_approx(float(memFront_b15["hp"]), 58.0) and absf(float(memFront_b15["z"]) + 3.2) < 0.001 and campK_b15["alert"] == true, "bandit melee hits only the alive member in the forward cone with knockback")
+ expect(is_equal_approx(float(memBack_b15["hp"]), 70.0) and is_equal_approx(float(memSide_b15["hp"]), 70.0) and is_equal_approx(float(memFar_b15["hp"]), 70.0) and memDead_b15["dead"] == true and is_equal_approx(float(memDead_b15["hp"]), 70.0), "bandit melee misses back, side, far and dead members")
+ var campK2_b15: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(10.0, 0.0))
+ var memWest_b15: Dictionary = game._make_bandit_member_record(campK2_b15, 0, "viking")
+ memWest_b15["x"] = -2.0
+ memWest_b15["z"] = 0.0
+ var hits2_b15: int = game._bandit_melee([memWest_b15], Vector2.ZERO, PI / 2.0, 12.0)
+ expect(hits2_b15 == 1 and is_equal_approx(float(memWest_b15["hp"]), 58.0) and absf(float(memWest_b15["x"]) + 3.2) < 0.001, "bandit melee forward follows player face -sin/-cos")
+ var ordered_b15: Array = ["bread", "potion", "cake"]
+ var bagR_b15: Dictionary = {"bread": 2, "potion": 1, "cake": 0}
+ var rob_b15: Dictionary = game._bandit_rob(100, bagR_b15, ordered_b15, 0.0)
+ expect(int(rob_b15["stolen_gold"]) == 20 and int(rob_b15["gold_after"]) == 80 and String(rob_b15["item_id"]) == "bread" and int(bagR_b15["bread"]) == 1, "bandit rob steals 20 percent gold and first owned bag item")
+ rob_b15 = game._bandit_rob(10, bagR_b15, ordered_b15, 0.99)
+ expect(int(rob_b15["stolen_gold"]) == 5 and int(rob_b15["gold_after"]) == 5 and String(rob_b15["item_id"]) == "potion" and int(bagR_b15["potion"]) == 0, "bandit rob minimum is 5 gold and random pick stays in owned items")
+ rob_b15 = game._bandit_rob(0, bagR_b15, ordered_b15, 0.0)
+ expect(int(rob_b15["stolen_gold"]) == 0 and int(rob_b15["gold_after"]) == 0 and String(rob_b15["item_id"]) == "bread" and int(bagR_b15["bread"]) == 0, "bandit rob with zero gold still takes one item like banRob")
+ var bagEmpty_b15: Dictionary = {}
+ rob_b15 = game._bandit_rob(50, bagEmpty_b15, ordered_b15, 0.5)
+ expect(int(rob_b15["stolen_gold"]) == 10 and int(rob_b15["gold_after"]) == 40 and String(rob_b15["item_id"]) == "" and bagEmpty_b15.is_empty(), "bandit rob with empty bag steals gold only")
+ var campA_b15: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memA_b15: Dictionary = game._make_bandit_member_record(campA_b15, 0, "viking")
+ campA_b15["members"].append(memA_b15)
+ memA_b15["homeX"] = 10.0
+ memA_b15["homeZ"] = 0.0
+ memA_b15["hideX"] = 0.0
+ memA_b15["hideZ"] = 20.0
+ memA_b15["x"] = 0.0
+ memA_b15["z"] = 0.0
+ campA_b15["alert"] = true
+ campA_b15["robbed"] = false
+ var bagA_b15: Dictionary = {"bread": 1}
+ var res_b15: Dictionary = game._bandit_update_one(memA_b15, 0.1, true, Vector2(2.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, 100, bagA_b15, ["bread"], 0.0)
+ expect(res_b15["mode"] == "chase" and res_b15["hit_player"] == true and int(res_b15["stolen_gold"]) == 20 and int(res_b15["gold_after"]) == 80 and String(res_b15["stolen_item"]) == "bread" and campA_b15["robbed"] == true and is_equal_approx(float(memA_b15["fleeT"]), 12.0) and is_equal_approx(float(memA_b15["cd"]), 1.4) and is_equal_approx(float(memA_b15["atkT"]), 0.5), "bandit chase in range hits once, robs once and flees")
+ expect(int(bagA_b15["bread"]) == 0, "bandit chase rob removes the stolen item from the injected bag")
+ res_b15 = game._bandit_update_one(memA_b15, 0.1, true, Vector2(2.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, 80, bagA_b15, ["bread"], 0.0)
+ expect(res_b15["mode"] == "home" and res_b15["hit_player"] == false and absf(float(memA_b15["fleeT"]) - 11.9) < 0.001, "bandit fleeing member heads home next tick and does not hit again")
+ memA_b15["x"] = 0.0
+ memA_b15["z"] = 0.0
+ memA_b15["fleeT"] = 0.0
+ memA_b15["cd"] = 0.0
+ campA_b15["alert"] = true
+ campA_b15["robbed"] = true
+ res_b15 = game._bandit_update_one(memA_b15, 0.0, true, Vector2(2.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, 80, bagA_b15, ["bread"], 0.0)
+ expect(res_b15["mode"] == "chase" and res_b15["hit_player"] == true and is_equal_approx(float(memA_b15["cd"]), 1.4), "bandit chase attack fires when cooldown is ready")
+ res_b15 = game._bandit_update_one(memA_b15, 0.0, true, Vector2(2.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, 80, bagA_b15, ["bread"], 0.0)
+ expect(res_b15["hit_player"] == false and is_equal_approx(float(memA_b15["cd"]), 1.4), "bandit chase attack waits out cooldown")
+ res_b15 = game._bandit_update_one(memA_b15, 1.4, true, Vector2(2.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, 80, bagA_b15, ["bread"], 0.0)
+ expect(res_b15["mode"] == "chase" and res_b15["hit_player"] == true and is_equal_approx(float(memA_b15["cd"]), 1.4), "bandit chase attack fires again after cooldown decays")
+ var campD_b15: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memD_b15: Dictionary = game._make_bandit_member_record(campD_b15, 0, "viking")
+ campD_b15["members"].append(memD_b15)
+ memD_b15["flash"] = 1.0
+ memD_b15["hitT"] = 0.4
+ memD_b15["atkT"] = 0.0
+ memD_b15["cd"] = 0.0
+ res_b15 = game._bandit_update_one(memD_b15, 0.1, false, Vector2(50.0, 50.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(is_equal_approx(float(memD_b15["flash"]), 0.6) and is_equal_approx(float(memD_b15["hitT"]), 0.3) and is_equal_approx(float(memD_b15["atkT"]), -0.1) and is_equal_approx(float(memD_b15["cd"]), -0.1), "bandit timers decay cd/atkT/hitT and flash drains fourfold")
+ var campT_b15: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memT_b15: Dictionary = game._make_bandit_member_record(campT_b15, 0, "viking")
+ campT_b15["members"].append(memT_b15)
+ memT_b15["homeX"] = 10.0
+ memT_b15["homeZ"] = 0.0
+ memT_b15["x"] = 0.0
+ memT_b15["z"] = 0.0
+ campT_b15["alert"] = true
+ game.bandit_camps.append(campT_b15)
+ game.bandit_camp_members.append(memT_b15)
+ var bagT_b15: Dictionary = {"bread": 1}
+ game._bandit_update_all(0.0, 12.0, Vector2(2.0, 0.0), false, false, [], far_city_b14, zone_b14, [], good_h_b14, 30, bagT_b15, ["bread"], 0.0)
+ expect(campT_b15["robbed"] == true and is_equal_approx(float(memT_b15["fleeT"]), 12.0) and int(bagT_b15["bread"]) == 0, "bandit update_all passes injected gold/bag through to the rob")
+ game.bandit_camps.clear()
+ game.bandit_camp_members.clear()
+ game.bandit_camp_tree_done = false
+ expect(game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit registries cleaned after slice 4 checks")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

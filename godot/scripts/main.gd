@@ -2745,11 +2745,15 @@ func _bandit_update_camp_alert(camp: Dictionary, player_pos: Vector2, player_dea
    camp["alert"] = false
    camp["robbed"] = false
 
-func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos: Vector2, player_dead: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable) -> Dictionary:
+func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos: Vector2, player_dead: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0) -> Dictionary:
  var camp: Dictionary = member["camp"]
  if bool(member["dead"]):
   member["mv"] = false
-  return {"mode": "dead", "mv": false, "sp": 0.0}
+  return {"mode": "dead", "mv": false, "sp": 0.0, "hit_player": false, "stolen_gold": 0, "gold_after": player_gold, "stolen_item": ""}
+ member["cd"] = float(member["cd"]) - dt
+ member["atkT"] = float(member["atkT"]) - dt
+ member["hitT"] = float(member["hitT"]) - dt
+ member["flash"] = maxf(0.0, float(member["flash"]) - dt * 4.0)
  var mode := ""
  if float(member["fleeT"]) > 0.0:
   member["fleeT"] = float(member["fleeT"]) - dt
@@ -2800,9 +2804,24 @@ func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos:
   lx = amb.x - bx
   lz = amb.y - bz
  member["face"] = _bandit_angle_lerp(float(member["face"]), atan2(-lx, -lz), minf(1.0, dt * 6.0))
- return {"mode": mode, "mv": moved, "sp": sp}
+ var hit_player := false
+ var stolen_gold := 0
+ var gold_after: int = player_gold
+ var stolen_item := ""
+ if mode == "chase" and dd <= BANDIT_ATTACK_RANGE and float(member["cd"]) <= 0.0 and not player_dead:
+  member["cd"] = BANDIT_ATTACK_COOLDOWN
+  member["atkT"] = 0.5
+  hit_player = true
+  if not bool(camp["robbed"]):
+   camp["robbed"] = true
+   member["fleeT"] = BANDIT_CAMP_FLEE_TIME
+   var rob: Dictionary = _bandit_rob(player_gold, bag, ordered_ids, rob_random)
+   stolen_gold = int(rob["stolen_gold"])
+   gold_after = int(rob["gold_after"])
+   stolen_item = String(rob["item_id"])
+ return {"mode": mode, "mv": moved, "sp": sp, "hit_player": hit_player, "stolen_gold": stolen_gold, "gold_after": gold_after, "stolen_item": stolen_item}
 
-func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dead: bool, tree_ready: bool, tree_positions: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable) -> void:
+func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dead: bool, tree_ready: bool, tree_positions: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0) -> void:
  if not bandit_camp_tree_done and tree_ready:
   bandit_camp_tree_done = true
   for c_v in bandit_camps:
@@ -2814,7 +2833,73 @@ func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dea
   _bandit_update_camp_alert(c2, player_pos, player_dead, is_day, dt)
  for m_v in bandit_camp_members:
   var m2: Dictionary = m_v
-  _bandit_update_one(m2, dt, is_day, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at)
+  _bandit_update_one(m2, dt, is_day, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at, player_gold, bag, ordered_ids, rob_random)
+
+# Batch 15 (#2 slice 4): hit-alert / chase-hit / steal-once / flee, on the
+# pure records, still under default-off enable_bandit_camps and never
+# called from production. Mirrors banHit (part-001.txt:5068-5073),
+# banditMelee (:5074-5081), banRob (:5060-5067, item order
+# ITEM_ORDER.filter(BAG>0) at :4468), the timer decay (:5114) and the
+# chase attack (:5141-5144) now added to _bandit_update_one above.
+# The player-side values (ST.dmg, ST.gold, BAG) are injected parameters;
+# live wiring is deferred. hurt() player-HP application, the FX42 sparks
+# (:5069), the kill toast (:5072), the rob toast/renderBar (:5065-5066)
+# and the part-002.txt:1190-1201 blood-FX wrapper around banHit (it only
+# reports an hp drop to onHit, adding no damage logic) have no pure-record
+# equivalent and are deferred with FX/UI wiring. banditsCalm (:5082)
+# stays with slice 6. The hp<=0 transition inside banHit is included
+# here because it is banHit's own consequence; corpse visibility/timers
+# and respawn remain slice 5 (:5106-5112).
+func _bandit_rob(player_gold: int, bag: Dictionary, ordered_ids: Array, random_value: float) -> Dictionary:
+ var have: Array = []
+ for id_v in ordered_ids:
+  var id := String(id_v)
+  if int(bag.get(id, 0)) > 0:
+   have.append(id)
+ var g := 0
+ if player_gold > 0:
+  g = mini(player_gold, maxi(5, int(floor(float(player_gold) * BANDIT_CAMP_STEAL))))
+ var item_id := ""
+ if not have.is_empty():
+  var idx := int(clampf(random_value, 0.0, 0.999999) * float(have.size()))
+  item_id = String(have[idx])
+  bag[item_id] = int(bag[item_id]) - 1
+ return {"stolen_gold": g, "gold_after": player_gold - g, "item_id": item_id}
+
+func _bandit_apply_hit(member: Dictionary, dmg: float, kx: float, kz: float) -> bool:
+ if bool(member["dead"]):
+  return false
+ member["hp"] = float(member["hp"]) - dmg
+ member["flash"] = 1.0
+ member["hitT"] = 0.4
+ member["x"] = float(member["x"]) + kx
+ member["z"] = float(member["z"]) + kz
+ var camp: Dictionary = member["camp"]
+ camp["alert"] = true
+ camp["lostT"] = 0.0
+ if float(member["hp"]) <= 0.0:
+  member["hp"] = 0.0
+  member["dead"] = true
+  member["deadT"] = 0.0
+ return true
+
+func _bandit_melee(members: Array, player_pos: Vector2, player_face: float, damage: float) -> int:
+ var fx: float = -sin(player_face)
+ var fz: float = -cos(player_face)
+ var hits := 0
+ for m_v in members:
+  var b: Dictionary = m_v
+  if bool(b["dead"]):
+   continue
+  var dx: float = float(b["x"]) - player_pos.x
+  var dz: float = float(b["z"]) - player_pos.y
+  var d: float = sqrt(dx * dx + dz * dz)
+  if d == 0.0:
+   d = 0.001
+  if d < 2.7 and (dx * fx + dz * fz) / d > 0.25:
+   if _bandit_apply_hit(b, damage, dx / d * 1.2, dz / d * 1.2):
+    hits += 1
+ return hits
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.
