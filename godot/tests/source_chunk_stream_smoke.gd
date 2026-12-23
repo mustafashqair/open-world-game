@@ -30,6 +30,27 @@ func run() -> void:
  expect(stream.live.size()==2 and not stream.live.has(home) and stream.center==stream.cell_at(outer),"boundary jump unloads old tiles and builds two at next tick")
  for i in 21: stream.tick(0.25,outer)
  expect(stream.live.size()==37,"V84 circular radius 3 queue converges to 37 chunks")
+ # Batch 21 (#11 slice 4): preset view -> stream radius, gated.
+ expect(int(stream.radius_tiles)==3,"batch 21 default stream radius stays 3 tiles")
+ game.renderer_preset_apply_enabled=false
+ game.preset_view=4
+ game._apply_preset_to_render_nodes()
+ expect(int(stream.radius_tiles)==3,"batch 21 switch OFF at view 4 leaves stream radius at 3")
+ game.renderer_preset_apply_enabled=true
+ game._apply_preset_to_render_nodes()
+ expect(int(stream.radius_tiles)==4,"batch 21 switch ON maps preset view 4 to stream radius 4")
+ stream.reschedule(stream.center)
+ var edge_cell: Vector2i = stream.center + Vector2i(4,0)
+ var edge_queued := false
+ for entry in stream.queue:
+  if entry.get("cell", Vector2i(999999,999999)) == edge_cell: edge_queued = true
+ expect(edge_queued,"batch 21 radius 4 reschedule queues the +4 edge cell")
+ stream.pump(64)
+ expect(stream.live.has(edge_cell),"batch 21 radius 4 pump builds the +4 edge cell")
+ game.preset_view=3
+ game._apply_preset_to_render_nodes()
+ expect(int(stream.radius_tiles)==3,"batch 21 switch ON maps preset view 3 back to stream radius 3")
+ game.renderer_preset_apply_enabled=false
  await physics_frame
  await physics_frame
  var hit := ray(game,outer)

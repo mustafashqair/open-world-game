@@ -257,8 +257,9 @@ const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
 # used by the data-level tier helper below. Batch 9 (checklist #11 slice 1)
 # adds a default-OFF gated application of pr/view/shadow to the stored
 # render nodes (_apply_preset_to_render_nodes); batch 19 adds fx rain
-# density, batch 20 adds shadow-resolution mapping to the same gated
-# path; veg/wq/pop are still NOT applied.
+# density, batch 20 adds shadow-resolution mapping, batch 21 adds
+# chunk-stream radius following view, all to the same gated path;
+# veg/wq/pop are still NOT applied.
 const QUALITY_PRESET_VALUES := {
  "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
  "low":{"pr":0.75,"view":4,"shadow":0,"veg":0.2,"wq":1,"fx":0.3,"pop":0.4},
@@ -1592,8 +1593,17 @@ func _apply_preset_values(preset_name: String) -> void:
 # mobile) to preset_shadow. The atlas is shared across lights/PSSM
 # splits, so the numeric size matches but effective per-split
 # resolution is NOT identical to the source per-light map; shadow==0
-# leaves atlas/settings untouched, like the source mapSize. Deliberately
-# NOT ported: veg/wq/pop (no proven counterparts yet).
+# leaves atlas/settings untouched, like the source mapSize. Batch 21:
+# chunk-stream radius follows S.view (source updateChunks
+# part-001.txt:273-274 const R=S.view, with the same d2>R*R+R circle
+# test and the >R+1 unload guard) via set_radius_tiles(preset_view)
+# on the stream node when present; the new radius takes effect at
+# its next reschedule (cell change), exactly as the source rebuilds
+# its queue per updateChunks call. The Godot stream default stays
+# RADIUS=3, so existing callers are unchanged until this gated call.
+# Deliberately NOT ported: camera far (source far is the constant
+# 4000 at part-000.txt:966, so no view-following far is justified),
+# veg/wq/pop (no proven counterparts yet).
 # pr-cap decision: the source cap is the browser devicePixelRatio,
 # which has no verified Godot/Android equivalent in this slice, so the
 # preset value is applied directly as the viewport 3D scaling (the
@@ -1621,6 +1631,7 @@ func _apply_preset_to_render_nodes() -> void:
   ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size", preset_shadow)
   ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size.mobile", preset_shadow)
  if weather_tab != null:weather_tab.set_fx_scale(preset_fx)
+ if _source_chunk_stream_v84 != null and _source_chunk_stream_v84.has_method("set_radius_tiles"):_source_chunk_stream_v84.call("set_radius_tiles", preset_view)
 
 func _restore_settings_snapshot(snap: Dictionary) -> void:
  var snap_preset=str(snap.get("preset",quality_preset))
