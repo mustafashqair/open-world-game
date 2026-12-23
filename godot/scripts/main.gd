@@ -222,14 +222,19 @@ const ITEM_ORDER := ["potion","bread","fruit","meat","water","stew","cake"]
 # preset application is NOT implied by saving them.
 const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
 # Renderer preset values (source part-000.txt:173-178 PRESETS). Persisted and
-# used by the data-level tier helper below, but NOT applied to Godot rendering:
-# no Godot preset mapping exists yet (checklist #11 remains open).
+# used by the data-level tier helper below. Batch 9 (checklist #11 slice 1)
+# adds a default-OFF gated application of pr/view/shadow only to the stored
+# render nodes (_apply_preset_to_render_nodes); veg/wq/fx/pop are still NOT
+# applied to any Godot rendering.
 const QUALITY_PRESET_VALUES := {
  "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
  "low":{"pr":0.75,"view":4,"shadow":0,"veg":0.2,"wq":1,"fx":0.3,"pop":0.4},
  "medium":{"pr":1.5,"view":6,"shadow":1024,"veg":0.6,"wq":2,"fx":0.6,"pop":0.7},
  "high":{"pr":2.0,"view":9,"shadow":2048,"veg":1.0,"wq":3,"fx":1.0,"pop":1.0},
  "ultra":{"pr":2.5,"view":13,"shadow":4096,"veg":1.5,"wq":4,"fx":1.0,"pop":1.0}}
+# Source CFG.CH (part-000.txt:171): metres per chunk-side, used by the
+# slice-1 fog mapping (view * CH).
+const RENDERER_PRESET_CHUNK_M := 128.0
 var quality_preset := "medium"
 var show_fps := true
 var steps_enabled := true
@@ -245,6 +250,10 @@ var preset_veg := 0.6
 var preset_wq := 2
 var preset_fx := 0.6
 var preset_pop := 0.7
+# Kill switch for _apply_preset_to_render_nodes (batch 9, #11 slice 1).
+# Default OFF, never set from the save file, never auto-called on load:
+# with it off the renderer application changes nothing.
+var renderer_preset_apply_enabled := false
 var quality_tier_applied := "mobile"
 var quality_prev := {}
 var v41_clouds_enabled := false
@@ -1514,6 +1523,37 @@ func _apply_preset_values(preset_name: String) -> void:
  if not QUALITY_PRESET_VALUES.has(preset_name):return
  var v: Dictionary = QUALITY_PRESET_VALUES[preset_name]
  preset_pr=float(v["pr"]);preset_view=int(v["view"]);preset_shadow=int(v["shadow"]);preset_veg=float(v["veg"]);preset_wq=int(v["wq"]);preset_fx=float(v["fx"]);preset_pop=float(v["pop"])
+
+# Batch 9 (#11 slice 1): gated application of the CURRENT preset_pr /
+# preset_view / preset_shadow values to the stored render nodes only.
+# Source applySettings() (part-001.txt:4388-4398): :4389 setPixelRatio(
+# min(S.pr, devicePixelRatio||1)), :4390 fog near/far = view*CFG.CH
+# (CFG.CH=128, part-000.txt:171) *0.45/*0.95, :4391 sun.castShadow =
+# S.shadow>0. Deliberately NOT ported here: shadow-map resolution
+# (:4392; the Godot shadow atlas is a project-level setting, none is
+# set in project.godot), and veg/wq/fx/pop (no Godot counterparts yet).
+# pr-cap decision: the source cap is the browser devicePixelRatio,
+# which has no verified Godot/Android equivalent in this slice, so the
+# preset value is applied directly as the viewport 3D scaling (the
+# PRESETS table bounds it to 0.55..2.5). NOTE: Godot's Viewport
+# scaling_3d_scale itself clamps readback at 2.0 (headless probe,
+# batch 9: input 2.5/3.0 reads back 2.0), so ultra's effective Godot
+# scaling is 2.0 by engine clamp — observed and documented here, not
+# a code cap inherited from the source. The unrelated second renderer
+# in the source (doll preview, part-001.txt:4528 min(2,DPR)) is NOT
+# inherited. Default OFF and never auto-called on load: nothing
+# changes until a caller enables the switch and calls this.
+func _apply_preset_to_render_nodes() -> void:
+ if not renderer_preset_apply_enabled:return
+ var vp := get_viewport()
+ if vp != null:vp.scaling_3d_scale=preset_pr
+ if world_env_node != null and world_env_node.environment != null:
+  var env: Environment = world_env_node.environment
+  var far: float = float(preset_view) * RENDERER_PRESET_CHUNK_M
+  env.fog_enabled=true
+  env.fog_depth_begin=far*0.45
+  env.fog_depth_end=far*0.95
+ if sun_light_node != null:sun_light_node.shadow_enabled=preset_shadow>0
 
 func _restore_settings_snapshot(snap: Dictionary) -> void:
  var snap_preset=str(snap.get("preset",quality_preset))

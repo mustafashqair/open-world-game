@@ -3,7 +3,8 @@ extends SceneTree
 ## Run:
 ##   godot --headless --path godot --script res://tests/settings_persistence_smoke.gd
 ## NOTE: headless logic checks only — NOT a Galaxy A14 device test, and
-## saving a quality preset does NOT apply renderer preset values.
+## saving a quality preset does NOT apply renderer values; the batch-9
+## render-node application stays OFF unless a test enables it explicitly.
 
 var failures := 0
 const TMP := "user://settings_smoke_save.cfg"
@@ -292,6 +293,42 @@ func _run() -> void:
 	game.lowauto_seen = false
 	expect(game._load_progress(TMP_MARKERS_BAD), "load_progress of invalid-markers fixture succeeds")
 	expect(game.lowauto_vlow_seen == true and game.lowauto_seen == false, "non-bool lowauto markers rejected, current kept")
+
+	# Batch 9 (#11 slice 1): gated renderer application of pr/view/shadow to
+	# stored nodes (source applySettings part-001.txt:4389-4391, CFG.CH=128
+	# at part-000.txt:171). Headless node-property state only, not a device test.
+	expect(game.renderer_preset_apply_enabled == false, "renderer preset apply defaults OFF")
+	var vp9: Viewport = game.get_viewport()
+	var env9: Environment = game.world_env_node.environment
+	var base_scale: float = vp9.scaling_3d_scale
+	var base_fog_on: bool = env9.fog_enabled
+	var base_fog_begin: float = env9.fog_depth_begin
+	var base_fog_end: float = env9.fog_depth_end
+	var base_shadow_on: bool = game.sun_light_node.shadow_enabled
+	game._apply_preset_values("vlow")
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(vp9.scaling_3d_scale, base_scale) and env9.fog_enabled == base_fog_on and is_equal_approx(env9.fog_depth_begin, base_fog_begin) and is_equal_approx(env9.fog_depth_end, base_fog_end) and game.sun_light_node.shadow_enabled == base_shadow_on, "renderer apply OFF leaves scaling/fog/shadow untouched")
+	game.renderer_preset_apply_enabled = true
+	for pname in ["vlow", "low", "medium", "high", "ultra"]:
+		game._apply_preset_values(pname)
+		game._apply_preset_to_render_nodes()
+		var prow: Dictionary = game.QUALITY_PRESET_VALUES[pname]
+		var pfar: float = float(prow["view"]) * 128.0
+		# Godot clamps scaling_3d_scale readback at 2.0 (probed headless in
+		# batch 9); ultra pr=2.5 therefore reads back 2.0. The code applies
+		# pr directly with no inherited cap — this expects the engine clamp.
+		expect(is_equal_approx(vp9.scaling_3d_scale, minf(float(prow["pr"]), 2.0)), "renderer apply " + pname + ": 3D scaling = pr (Godot-clamped at 2.0)")
+		expect(env9.fog_enabled and is_equal_approx(env9.fog_depth_begin, pfar * 0.45) and is_equal_approx(env9.fog_depth_end, pfar * 0.95), "renderer apply " + pname + ": fog near/far from view*128")
+		expect(game.sun_light_node.shadow_enabled == (int(prow["shadow"]) > 0), "renderer apply " + pname + ": sun shadow_enabled follows shadow>0")
+	game.preset_pr = 1.25
+	game.preset_view = 5
+	game.preset_shadow = 512
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(vp9.scaling_3d_scale, 1.25) and game.sun_light_node.shadow_enabled == true and is_equal_approx(env9.fog_depth_end, 608.0) and is_equal_approx(env9.fog_depth_begin, 288.0), "renderer apply custom pr1.25/view5/shadow512")
+	game.preset_shadow = 0
+	game._apply_preset_to_render_nodes()
+	expect(game.sun_light_node.shadow_enabled == false, "renderer apply custom shadow0 disables sun shadows")
+	game.renderer_preset_apply_enabled = false
 
 	# Restore any real save untouched.
 	if had:
