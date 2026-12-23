@@ -232,5 +232,132 @@ func run():
  expect(props_b13.size() == 4 and props_b13[0]["key"] == "tent" and is_equal_approx(float(props_b13[0]["height"]), 2.3) and props_b13[0]["pos"] == Vector3(-3.6, 0.0, -2.4) and is_equal_approx(float(props_b13[0]["rotY"]), 0.5) and props_b13[1]["key"] == "tent" and is_equal_approx(float(props_b13[1]["height"]), 2.1) and props_b13[1]["pos"] == Vector3(3.8, 0.0, -1.6) and is_equal_approx(float(props_b13[1]["rotY"]), -0.7), "bandit camp tent descriptors mirror banBuildCamp")
  expect(props_b13[2]["key"] == "campfire" and is_equal_approx(float(props_b13[2]["height"]), 0.7) and props_b13[2]["pos"] == Vector3(0.0, 0.0, 0.2) and props_b13[3]["key"] == "fire" and is_equal_approx(float(props_b13[3]["height"]), 1.0) and props_b13[3]["pos"] == Vector3(0.0, 0.15, 0.2), "bandit camp campfire/fire descriptors mirror banBuildCamp")
  expect(is_equal_approx(game._bandit_prop_scale(2.3, 1.15), 2.0) and is_equal_approx(game._bandit_prop_scale(0.7, 0.0), 0.7) and is_equal_approx(game._bandit_prop_scale(1.0, 4.0), 0.25), "bandit prop scale h/bounds with zero fallback to 1")
+ # Batch 14 (#2 slice 3): alert/movement logic on pure records only -
+ # injected day/player/samples; death/guard/hit/steal parts excluded.
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit camps still default-off before slice 3 checks")
+ expect(game._bandit_is_day(5.999) == false and game._bandit_is_day(6.0) and game._bandit_is_day(18.999) and game._bandit_is_day(19.0) == false and game._bandit_is_day(0.0) == false, "bandit day flag is ENV.T >=6 and <19")
+ expect(is_equal_approx(game._bandit_angle_lerp(0.0, 1.0, 0.5), 0.5) and absf(game._bandit_angle_lerp(3.0, -3.0, 1.0) - 3.283185307179586) < 0.001, "bandit angle lerp takes shortest arc like aLerp")
+ var good_h_b14 := func(_x: float, _z: float) -> float: return 10.0
+ var low_h_b14 := func(_x: float, _z: float) -> float: return 0.4
+ var edge_h_b14 := func(_x: float, _z: float) -> float: return 0.5
+ var far_city_b14 := Vector2(5000.0, 5000.0)
+ var zone_b14 := 600.0
+ var campA_b14: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memA_b14: Dictionary = game._make_bandit_member_record(campA_b14, 0, "viking")
+ memA_b14["x"] = 200.0
+ campA_b14["members"].append(memA_b14)
+ game._bandit_update_camp_alert(campA_b14, Vector2(25.0, 0.0), false, true, 0.1)
+ expect(campA_b14["alert"] == true and is_equal_approx(float(campA_b14["lostT"]), 0.0), "bandit camp alert set inside CAMP_R 26")
+ var campB_b14: Dictionary = game._make_bandit_camp_record(1050.0, 0.0, Vector2(1100.0, 0.0))
+ var memB_b14: Dictionary = game._make_bandit_member_record(campB_b14, 0, "viking")
+ memB_b14["x"] = 1000.0
+ campB_b14["members"].append(memB_b14)
+ game._bandit_update_camp_alert(campB_b14, Vector2(1017.0, 0.0), false, true, 0.1)
+ expect(campB_b14["alert"] == true, "bandit alert set by member sight 17m by day")
+ campB_b14["alert"] = false
+ game._bandit_update_camp_alert(campB_b14, Vector2(1017.0, 0.0), false, false, 0.1)
+ expect(campB_b14["alert"] == false, "bandit no alert at 17m by night (sight 10)")
+ game._bandit_update_camp_alert(campB_b14, Vector2(1009.0, 0.0), false, false, 0.1)
+ expect(campB_b14["alert"] == true, "bandit alert set by member sight 9m by night")
+ campB_b14["alert"] = false
+ campB_b14["lostT"] = 0.0
+ game._bandit_update_camp_alert(campB_b14, Vector2(1018.0, 0.0), false, true, 0.1)
+ expect(campB_b14["alert"] == false, "bandit no alert at exactly sight-day 18m (strict)")
+ memB_b14["dead"] = true
+ game._bandit_update_camp_alert(campB_b14, Vector2(1009.0, 0.0), false, false, 0.1)
+ expect(campB_b14["alert"] == false, "bandit dead member does not raise alert")
+ memB_b14["dead"] = false
+ var campC_b14: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(50.0, 0.0))
+ campC_b14["alert"] = true
+ campC_b14["robbed"] = true
+ campC_b14["lostT"] = 5.0
+ game._bandit_update_camp_alert(campC_b14, Vector2(70.0, 0.0), false, true, 1.0)
+ expect(is_equal_approx(float(campC_b14["lostT"]), 0.0) and campC_b14["alert"] == true, "bandit lostT resets at camp distance exactly 70")
+ game._bandit_update_camp_alert(campC_b14, Vector2(71.0, 0.0), false, true, 6.0)
+ expect(is_equal_approx(float(campC_b14["lostT"]), 6.0) and campC_b14["alert"] == true and campC_b14["robbed"] == true, "bandit lostT accumulates past 70m and holds at exactly 6")
+ game._bandit_update_camp_alert(campC_b14, Vector2(71.0, 0.0), false, true, 0.1)
+ expect(campC_b14["alert"] == false and campC_b14["robbed"] == false, "bandit calm clears alert+robbed when lostT passes 6")
+ campC_b14["alert"] = true
+ campC_b14["lostT"] = 2.0
+ game._bandit_update_camp_alert(campC_b14, Vector2(0.0, 0.0), true, true, 1.5)
+ expect(is_equal_approx(float(campC_b14["lostT"]), 3.5) and campC_b14["alert"] == true, "bandit lostT accumulates while player dead even at camp")
+ game._bandit_update_camp_alert(campC_b14, Vector2(0.0, 0.0), false, true, 0.1)
+ expect(is_equal_approx(float(campC_b14["lostT"]), 0.0), "bandit seen again resets lostT to zero")
+ var campM_b14: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memM_b14: Dictionary = game._make_bandit_member_record(campM_b14, 0, "viking")
+ campM_b14["members"].append(memM_b14)
+ memM_b14["homeX"] = 10.0
+ memM_b14["homeZ"] = 0.0
+ memM_b14["hideX"] = 0.0
+ memM_b14["hideZ"] = 20.0
+ campM_b14["alert"] = true
+ var res_b14: Dictionary = game._bandit_update_one(memM_b14, 1.0, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "chase" and is_equal_approx(float(res_b14["sp"]), 4.8) and absf(float(memM_b14["x"]) - 4.8) < 0.001 and memM_b14["mv"] == true, "bandit alert member chases at speed 4.8")
+ expect(absf(float(memM_b14["face"]) + 1.57079632679) < 0.001, "bandit chase facing atan2(-lx,-lz) lands on -PI/2")
+ memM_b14["x"] = 0.0
+ memM_b14["z"] = 0.0
+ memM_b14["face"] = 0.0
+ memM_b14["fleeT"] = 0.0
+ campM_b14["alert"] = false
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, true, Vector2(50.0, 50.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "hide" and is_equal_approx(float(res_b14["sp"]), 2.6) and absf(float(memM_b14["z"]) - 2.6) < 0.001 and memM_b14["mv"] == true, "bandit calm member hides by day at speed 2.6")
+ expect(absf(absf(float(memM_b14["face"])) - 3.14159265359) < 0.001, "bandit hide moving facing target lands on PI (atan2(-0,-x) is -PI in source too)")
+ memM_b14["x"] = 0.0
+ memM_b14["z"] = 20.0
+ memM_b14["face"] = 0.0
+ res_b14 = game._bandit_update_one(memM_b14, 0.1, true, Vector2(50.0, 50.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "hide" and memM_b14["mv"] == false and is_equal_approx(float(memM_b14["z"]), 20.0), "bandit arrived hide spot stays put (stop 0.8)")
+ expect(absf(float(memM_b14["face"]) + 0.8240404599) < 0.001, "bandit arrived hide spot faces ambush point")
+ memM_b14["x"] = 0.0
+ memM_b14["z"] = 0.0
+ memM_b14["face"] = 0.0
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, false, Vector2(50.0, 50.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "camp" and is_equal_approx(float(res_b14["sp"]), 2.2) and absf(float(memM_b14["x"]) - 2.2) < 0.001, "bandit calm member returns to camp by night at speed 2.2")
+ memM_b14["x"] = 0.0
+ memM_b14["z"] = 0.0
+ memM_b14["fleeT"] = 12.0
+ campM_b14["alert"] = true
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "home" and is_equal_approx(float(memM_b14["fleeT"]), 11.0) and absf(float(memM_b14["x"]) - 2.2) < 0.001, "bandit fleeing member heads home over chase and fleeT ticks down")
+ memM_b14["x"] = 0.0
+ memM_b14["z"] = 0.0
+ memM_b14["fleeT"] = 0.0
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, false, Vector2(10.0, 0.0), true, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "camp" and absf(float(memM_b14["x"]) - 2.2) < 0.001, "bandit alert does not chase a dead player")
+ memM_b14["x"] = 0.0
+ memM_b14["z"] = 0.0
+ campM_b14["alert"] = false
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, false, Vector2(50.0, 50.0), false, far_city_b14, zone_b14, [{"x": 0.0, "z": 0.0, "city": false}], good_h_b14)
+ expect(res_b14["mode"] == "camp" and memM_b14["mv"] == false and is_equal_approx(float(memM_b14["x"]), 0.0), "bandit move into village keep-out is blocked")
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, false, Vector2(50.0, 50.0), false, far_city_b14, zone_b14, [], low_h_b14)
+ expect(memM_b14["mv"] == false and is_equal_approx(float(memM_b14["x"]), 0.0), "bandit move onto height 0.4 is blocked")
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, false, Vector2(50.0, 50.0), false, far_city_b14, zone_b14, [], edge_h_b14)
+ expect(memM_b14["mv"] == false and is_equal_approx(float(memM_b14["x"]), 0.0), "bandit move onto height exactly 0.5 is blocked (strict)")
+ memM_b14["dead"] = true
+ memM_b14["x"] = 0.0
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "dead" and is_equal_approx(float(memM_b14["x"]), 0.0) and memM_b14["mv"] == false, "bandit dead member is skipped, not moved (corpse slice deferred)")
+ memM_b14["dead"] = false
+ memM_b14["x"] = 9.0
+ memM_b14["z"] = 0.0
+ campM_b14["alert"] = true
+ res_b14 = game._bandit_update_one(memM_b14, 1.0, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14)
+ expect(res_b14["mode"] == "chase" and memM_b14["mv"] == false and is_equal_approx(float(memM_b14["x"]), 9.0), "bandit chase stops inside ATK_R*0.9")
+ var campT_b14: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memT_b14: Dictionary = game._make_bandit_member_record(campT_b14, 0, "viking")
+ campT_b14["members"].append(memT_b14)
+ memT_b14["homeX"] = 999.0
+ memT_b14["hideX"] = 999.0
+ game.bandit_camps.append(campT_b14)
+ game.bandit_camp_members.append(memT_b14)
+ game._bandit_update_all(0.1, 12.0, Vector2(1000.0, 1000.0), false, true, [], far_city_b14, zone_b14, [], good_h_b14)
+ expect(game.bandit_camp_tree_done == true and absf(float(memT_b14["homeX"]) - 4.5) < 0.01 and absf(float(memT_b14["hideX"]) - 93.0) < 0.001, "bandit update_all raises treeDone once and relayouts camps")
+ memT_b14["homeX"] = 999.0
+ game._bandit_update_all(0.1, 12.0, Vector2(0.0, 0.0), false, false, [], far_city_b14, zone_b14, [], good_h_b14)
+ expect(absf(float(memT_b14["homeX"]) - 999.0) < 0.001 and campT_b14["alert"] == true, "bandit update_all does not relayout after treeDone and sets alert at camp")
+ game.bandit_camps.clear()
+ game.bandit_camp_members.clear()
+ game.bandit_camp_tree_done = false
+ expect(game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit registries cleaned after slice 3 checks")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

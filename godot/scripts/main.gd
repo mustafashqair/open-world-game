@@ -2694,6 +2694,128 @@ func _bandit_camp_prop_layout() -> Array:
   {"key": "campfire", "height": 0.7, "pos": Vector3(0.0, 0.0, 0.2), "rotY": 0.0},
   {"key": "fire", "height": 1.0, "pos": Vector3(0.0, 0.15, 0.2), "rotY": 0.0}]
 
+# Batch 14 (#2 slice 3): bandit alert + movement-mode logic on the pure
+# batch-10/13 records, under the same default-off enable_bandit_camps
+# switch; never called from production in this slice. Mirrors the alert
+# parts of updateBandits (part-001.txt:5148-5165) and the mode/target/
+# speed/gate/facing parts of banUpdateOne (:5104-5147). Player position,
+# player-dead flag, day flag and world samples are injected (ENV.T /
+# ST.dead and world-sample wiring stay deferred with spawn); positions
+# are source-world coordinates like batch 13.
+# EXCLUDED and deferred, documented here and in the checklist: death /
+# corpse / respawn (:5106-5112, slice 5 - dead members are only SKIPPED
+# here, they do not move), the hp=0 death transition (:5120, slice 5),
+# guard DPS over time (:5116-5119, slice 6), the cd/atkT/hitT/flash
+# timer decay (:5114, slice 4), chase hit + steal (:5141-5144 with
+# banHit/banRob/banditMelee, slice 4), tree pushout (:5137
+# gatherTreeSolids/pushOut - blocked, no Godot equivalent like the
+# batch-13 tree grid), camp/member node position and visibility
+# (:5113,:5154-5155 - no nodes yet), daily relocation (:5153, slice 6),
+# the y write (:5145 - height_at is injected only for the move gate),
+# and banAnimate (:5146, animation slice 5).
+func _bandit_is_day(env_t: float) -> bool:
+ return env_t >= 6.0 and env_t < 19.0
+
+func _bandit_angle_lerp(a: float, b: float, t: float) -> float:
+ return a + atan2(sin(b - a), cos(b - a)) * t
+
+func _bandit_update_camp_alert(camp: Dictionary, player_pos: Vector2, player_dead: bool, is_day: bool, dt: float) -> void:
+ var center := Vector2(float(camp["x"]), float(camp["z"]))
+ var dc: float = player_pos.distance_to(center)
+ if not player_dead:
+  var seen: bool = dc < BANDIT_CAMP_R
+  if not seen:
+   var sight: float = BANDIT_CAMP_SIGHT_DAY if is_day else BANDIT_CAMP_SIGHT_NIGHT
+   for m_v in camp["members"]:
+    var m: Dictionary = m_v
+    if bool(m["dead"]):
+     continue
+    if player_pos.distance_to(Vector2(float(m["x"]), float(m["z"]))) < sight:
+     seen = true
+     break
+  if seen:
+   camp["alert"] = true
+   camp["lostT"] = 0.0
+ if bool(camp["alert"]):
+  if player_dead or dc > 70.0:
+   camp["lostT"] = float(camp["lostT"]) + dt
+  else:
+   camp["lostT"] = 0.0
+  if float(camp["lostT"]) > BANDIT_CAMP_LOST_TIME:
+   camp["alert"] = false
+   camp["robbed"] = false
+
+func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos: Vector2, player_dead: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable) -> Dictionary:
+ var camp: Dictionary = member["camp"]
+ if bool(member["dead"]):
+  member["mv"] = false
+  return {"mode": "dead", "mv": false, "sp": 0.0}
+ var mode := ""
+ if float(member["fleeT"]) > 0.0:
+  member["fleeT"] = float(member["fleeT"]) - dt
+  mode = "home"
+ elif bool(camp["alert"]) and not player_dead:
+  mode = "chase"
+ elif is_day:
+  mode = "hide"
+ else:
+  mode = "camp"
+ var tx := 0.0
+ var tz := 0.0
+ var sp := 0.0
+ if mode == "chase":
+  tx = player_pos.x
+  tz = player_pos.y
+  sp = 4.8
+ elif mode == "hide":
+  tx = float(member["hideX"])
+  tz = float(member["hideZ"])
+  sp = 2.6
+ else:
+  tx = float(member["homeX"])
+  tz = float(member["homeZ"])
+  sp = 2.2
+ var bx: float = float(member["x"])
+ var bz: float = float(member["z"])
+ var dx: float = tx - bx
+ var dz: float = tz - bz
+ var dd: float = sqrt(dx * dx + dz * dz)
+ var stop_r: float = BANDIT_ATTACK_RANGE * 0.9 if mode == "chase" else 0.8
+ var moved := false
+ if dd > stop_r:
+  var step: float = minf(dd - stop_r, sp * dt)
+  var nx: float = bx + dx / dd * step
+  var nz: float = bz + dz / dd * step
+  if not _bandit_near_village(Vector2(nx, nz), BANDIT_CAMP_VIL_KEEP * 0.7, city_pos, city_zone_radius, villages) and float(height_at.call(nx, nz)) > 0.5:
+   member["x"] = nx
+   member["z"] = nz
+   bx = nx
+   bz = nz
+   moved = true
+ member["mv"] = moved
+ var amb: Vector2 = camp["amb"]
+ var lx: float = tx - bx
+ var lz: float = tz - bz
+ if mode == "hide" and dd <= stop_r:
+  lx = amb.x - bx
+  lz = amb.y - bz
+ member["face"] = _bandit_angle_lerp(float(member["face"]), atan2(-lx, -lz), minf(1.0, dt * 6.0))
+ return {"mode": mode, "mv": moved, "sp": sp}
+
+func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dead: bool, tree_ready: bool, tree_positions: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable) -> void:
+ if not bandit_camp_tree_done and tree_ready:
+  bandit_camp_tree_done = true
+  for c_v in bandit_camps:
+   var c: Dictionary = c_v
+   _bandit_layout_camp(c, tree_positions, true)
+ var is_day: bool = _bandit_is_day(env_t)
+ for c_v in bandit_camps:
+  var c2: Dictionary = c_v
+  _bandit_update_camp_alert(c2, player_pos, player_dead, is_day, dt)
+ for m_v in bandit_camp_members:
+  var m2: Dictionary = m_v
+  _bandit_update_one(m2, dt, is_day, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at)
+
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.
  bandit=CharacterBody3D.new();bandit.name="BanditEncounter";bandit.collision_layer=4;bandit.collision_mask=3
