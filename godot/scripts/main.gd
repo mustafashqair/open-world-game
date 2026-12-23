@@ -89,8 +89,8 @@ const BANDIT_ATTACK_COOLDOWN := 1.4
 # Bandit camp constants (source part-001.txt:4935-4936 BAN). HP/DAMAGE/RANGE/
 # COOLDOWN above are the same BAN values and are deliberately not duplicated
 # here (guard code reuses those names). BANDIT_CAMP_VIL_DIST is BAN.CAMP_VIL
-# (named to avoid a CAMP_CAMP reading). Data only in batch 10: no placement,
-# props, spawn or update logic uses these yet (checklist #2 remains missing).
+# (named to avoid a CAMP_CAMP reading). Batch 10/13 helpers are pure
+# and never called productively yet (checklist #2 remains missing).
 const BANDIT_CAMP_GROUPS := 2
 const BANDIT_CAMP_MEMBERS_MIN := 1
 const BANDIT_CAMP_MEMBERS_MAX := 2
@@ -2538,6 +2538,161 @@ func _make_bandit_member_record(camp: Dictionary, idx: int, kind: String) -> Dic
 func _bandit_camp_member_count(random_value: float) -> int:
  var clamped: float = clampf(random_value, 0.0, 0.999999)
  return BANDIT_CAMP_MEMBERS_MIN + int(clamped * float(BANDIT_CAMP_MEMBERS_MAX - BANDIT_CAMP_MEMBERS_MIN + 1))
+
+# Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
+# Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
+# villages, minimap points), mirroring part-001.txt:4938-5001; never
+# called from production in this slice. Samples are passed in because
+# main.gd retains no world village/road/tree lists by default.
+# Equivalents at HEAD: city = fields CITY Vector2(28,-607)
+# (source_world_fields_v84.gd:37; source part-000.txt:852) with
+# CITY_ZONE_R=600 (part-000.txt:426) passed by the caller; villages and
+# roads = godot/data/source_world_roads_v68.raw.json (19 non-city
+# villages, 19 road polylines), loaded for mountains/clips only by
+# source_chunk_detail_v84.gd:23-30 (main road_strips are city-local and
+# are NOT substituted); height/region_w/coast_dist =
+# source_world_fields_v84.gd:639/496/502 (region_w index 1 is the
+# normalized q[1] forest weight, surf wn source_world_fields_v84.gd:514).
+# BLOCKED, documented, no silent substitutes: the production sampler
+# instance _source_chunk_detail_v84 exists only when chunk detail is
+# enabled (main.gd:784-786,809-810), so world sample wiring is deferred;
+# treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
+# equivalent (trees_v25 is a city-tile local list, main.gd:3175), so tree
+# positions are injected and only the nearest-within-radius search is
+# ported; tent/campfire/fire meshes are EMB42-embedded baked props
+# (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
+# at HEAD, so propInst mesh building is blocked - descriptors and the
+# scale formula only.
+func _bandit_record_xz(v: Variant) -> Variant:
+ if v is Vector2:
+  return v
+ if v is Dictionary:
+  var d: Dictionary = v
+  if d.has("x") and d.has("z"):
+   return Vector2(float(d["x"]), float(d["z"]))
+ if v is Array:
+  var a: Array = v
+  if a.size() >= 2:
+   return Vector2(float(a[0]), float(a[1]))
+ return null
+
+func _bandit_near_village(pos: Vector2, radius: float, city_pos: Vector2, city_zone_radius: float, villages: Array) -> bool:
+ if pos.distance_to(city_pos) < city_zone_radius + radius:
+  return true
+ for v in villages:
+  var is_city := false
+  if v is Dictionary:
+   is_city = bool((v as Dictionary).get("city", false))
+  if is_city:
+   continue
+  var vp: Variant = _bandit_record_xz(v)
+  if vp != null and pos.distance_to(vp) < radius:
+   return true
+ return false
+
+func _bandit_ambush_candidates(center: Vector2, roads: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable) -> Array:
+ var out: Array = []
+ for road_v in roads:
+  var pl: Array = road_v
+  var i := 0
+  while i + 1 < pl.size():
+   var p := Vector2(float(pl[i]), float(pl[i + 1]))
+   var d := p.distance_to(center)
+   if d >= 70.0 and d <= 170.0 and not _bandit_near_village(p, BANDIT_CAMP_VIL_KEEP, city_pos, city_zone_radius, villages) and float(height_at.call(p.x, p.y)) >= 0.5:
+    out.append(p)
+   i += 8
+ return out
+
+func _bandit_pick_ambush(candidates: Array, random_value: float) -> Variant:
+ if candidates.is_empty():
+  return null
+ var idx := int(clampf(random_value, 0.0, 0.999999) * float(candidates.size()))
+ return candidates[idx]
+
+func _bandit_find_camp_site(random_values: Array, existing_camps: Array, except_camp: Variant, from_pos: Vector2, min_from: float, city_pos: Vector2, city_zone_radius: float, villages: Array, roads: Array, height_at: Callable, region_w_at: Callable, coast_at: Callable) -> Variant:
+ var cursor := 0
+ for _attempt in range(600):
+  if cursor + 1 >= random_values.size():
+   return null
+  var x := (float(random_values[cursor]) * 2.0 - 1.0) * (5000.0 - 500.0)
+  var z := (float(random_values[cursor + 1]) * 2.0 - 1.0) * (5000.0 - 500.0)
+  cursor += 2
+  var pos := Vector2(x, z)
+  if min_from > 0.0 and pos.distance_to(from_pos) < min_from:
+   continue
+  var too_close := false
+  for c_v in existing_camps:
+   if c_v == except_camp:
+    continue
+   var cp: Variant = _bandit_record_xz(c_v)
+   if cp != null and cp.distance_to(pos) < BANDIT_CAMP_GAP:
+    too_close = true
+  if too_close:
+   continue
+  var rw: Array = region_w_at.call(x, z)
+  if rw.size() < 2 or float(rw[1]) < 0.9:
+   continue
+  var h := float(height_at.call(x, z))
+  if h < 3.0 or h > 40.0 or float(coast_at.call(x, z)) < 200.0:
+   continue
+  if _bandit_near_village(pos, BANDIT_CAMP_VIL_DIST, city_pos, city_zone_radius, villages):
+   continue
+  if cursor >= random_values.size():
+   return null
+  var amb_v: Variant = _bandit_pick_ambush(_bandit_ambush_candidates(pos, roads, city_pos, city_zone_radius, villages, height_at), float(random_values[cursor]))
+  cursor += 1
+  if amb_v == null:
+   continue
+  return {"x": x, "z": z, "amb": amb_v}
+ return null
+
+func _bandit_tree_near(pos: Vector2, radius: float, tree_positions: Array) -> Variant:
+ var best: Variant = null
+ var bd := radius * radius
+ for t_v in tree_positions:
+  var tp: Variant = _bandit_record_xz(t_v)
+  if tp == null:
+   continue
+  var d: float = tp.distance_squared_to(pos)
+  if d < bd:
+   bd = d
+   best = tp
+ return best
+
+func _bandit_layout_camp(camp: Dictionary, tree_positions: Array, tree_ready: bool) -> void:
+ var amb: Vector2 = camp["amb"]
+ var center := Vector2(float(camp["x"]), float(camp["z"]))
+ var delta := amb - center
+ var dl := delta.length()
+ if dl == 0.0:
+  dl = 1.0
+ var u := delta / dl
+ var perp := Vector2(-u.y, u.x)
+ var members: Array = camp["members"]
+ var n := members.size()
+ for i in range(n):
+  var b: Dictionary = members[i]
+  var a := float(i) * 6.283 / float(n)
+  b["homeX"] = center.x + cos(a) * 4.5
+  b["homeZ"] = center.y + sin(a) * 4.5
+  var off := (float(i) - float(n - 1) / 2.0) * 3.4
+  var hide := amb - u * 7.0 + perp * off
+  if bandit_camp_tree_done or tree_ready:
+   var t: Variant = _bandit_tree_near(hide, 7.0, tree_positions)
+   if t != null:
+    hide = t
+  b["hideX"] = hide.x
+  b["hideZ"] = hide.y
+
+func _bandit_prop_scale(target_height: float, bounds_height: float) -> float:
+ return target_height / (bounds_height if bounds_height != 0.0 else 1.0)
+
+func _bandit_camp_prop_layout() -> Array:
+ return [
+  {"key": "tent", "height": 2.3, "pos": Vector3(-3.6, 0.0, -2.4), "rotY": 0.5},
+  {"key": "tent", "height": 2.1, "pos": Vector3(3.8, 0.0, -1.6), "rotY": -0.7},
+  {"key": "campfire", "height": 0.7, "pos": Vector3(0.0, 0.0, 0.2), "rotY": 0.0},
+  {"key": "fire", "height": 1.0, "pos": Vector3(0.0, 0.15, 0.2), "rotY": 0.0}]
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.

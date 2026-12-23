@@ -173,5 +173,64 @@ func run():
  game.bandit_camp_members.clear()
  camp_b10["members"].clear()
  expect(game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and (camp_b10["members"] as Array).is_empty(), "bandit camp registries clear cleanly")
+ # Batch 13 (#2 slice 2): placement/layout/prop descriptors, pure and
+ # never called from production; source-world frame, samples injected.
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit camps still default-off with empty registries")
+ var city_b13 := Vector2(28.0, -607.0)
+ var zone_b13 := 600.0
+ var good_h_b13 := func(_x: float, _z: float) -> float: return 10.0
+ var low_h_b13 := func(x: float, _z: float) -> float: return 0.4 if x < 1.0 else 10.0
+ var good_r_b13 := func(_x: float, _z: float) -> Array: return [0.0, 0.95, 0.05, 0.0, 0.0, 0.0]
+ var neg_forest_b13 := func(x: float, _z: float) -> Array: return [0.0, 0.5, 0.5, 0.0, 0.0, 0.0] if x < 0.0 else [0.0, 0.95, 0.05, 0.0, 0.0, 0.0]
+ var neg_h_b13 := func(x: float, _z: float) -> float: return 50.0 if x < 0.0 else 10.0
+ var good_c_b13 := func(_x: float, _z: float) -> float: return 300.0
+ var neg_c_b13 := func(x: float, _z: float) -> float: return 100.0 if x < 0.0 else 300.0
+ expect(game._bandit_near_village(Vector2(28.0, 372.0), 380.0, city_b13, zone_b13, []) and not game._bandit_near_village(Vector2(28.0, 373.0), 380.0, city_b13, zone_b13, []), "bandit near city zone boundary CITY_ZONE_R+r strict")
+ expect(game._bandit_near_village(Vector2(1000.0, 1379.0), 380.0, city_b13, zone_b13, [{"x": 1000.0, "z": 1000.0, "city": false}]) and not game._bandit_near_village(Vector2(1000.0, 1380.0), 380.0, city_b13, zone_b13, [{"x": 1000.0, "z": 1000.0, "city": false}]) and not game._bandit_near_village(Vector2(2000.0, 2000.0), 380.0, city_b13, zone_b13, [{"x": 2000.0, "z": 2000.0, "city": true}]), "bandit near village strict radius and city-flagged entries skipped")
+ var roads_b13 := [[0.0, 100.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 70.0, 0.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 171.0, 0.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 0.0, 69.0]]
+ var roads_fc_b13 := [[-2100.0, -2000.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 2100.0, 2000.0]]
+ var far_city_b13 := Vector2(5000.0, 5000.0)
+ var amb_cands_b13: Array = game._bandit_ambush_candidates(Vector2.ZERO, roads_b13, far_city_b13, zone_b13, [], good_h_b13)
+ expect(amb_cands_b13.size() == 2 and amb_cands_b13[0] == Vector2(0, 100) and amb_cands_b13[1] == Vector2(70, 0), "bandit ambush candidates road step8 distance 70..170")
+ var low_cands_b13: Array = game._bandit_ambush_candidates(Vector2.ZERO, roads_b13, far_city_b13, zone_b13, [], low_h_b13)
+ expect(low_cands_b13.size() == 1 and low_cands_b13[0] == Vector2(70, 0), "bandit ambush candidates reject height below 0.5")
+ var vil_cands_b13: Array = game._bandit_ambush_candidates(Vector2.ZERO, roads_b13, far_city_b13, zone_b13, [{"x": 0.0, "z": 300.0, "city": false}], good_h_b13)
+ expect(vil_cands_b13.size() == 1 and vil_cands_b13[0] == Vector2(70, 0), "bandit ambush candidates reject near village VIL_KEEP")
+ expect(game._bandit_pick_ambush(amb_cands_b13, 0.0) == Vector2(0, 100) and game._bandit_pick_ambush(amb_cands_b13, 0.9999) == Vector2(70, 0) and game._bandit_pick_ambush([], 0.5) == null, "bandit ambush pick edges and empty null")
+ var r2000_b13 := (2000.0 / 4500.0 + 1.0) * 0.5
+ var rm2000_b13 := (-2000.0 / 4500.0 + 1.0) * 0.5
+ var site_b13: Variant = game._bandit_find_camp_site([r2000_b13, r2000_b13, 0.0], [], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [], roads_fc_b13, good_h_b13, good_r_b13, good_c_b13)
+ expect(site_b13 != null and is_equal_approx(float(site_b13["x"]), 2000.0) and is_equal_approx(float(site_b13["z"]), 2000.0) and site_b13["amb"] == Vector2(2100.0, 2000.0), "bandit find camp accepts forest/height/coast/village-gap gates and picks road ambush")
+ var site2_b13: Variant = game._bandit_find_camp_site([0.0, 0.0, r2000_b13, r2000_b13, 0.0], [], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [], roads_fc_b13, good_h_b13, neg_forest_b13, good_c_b13)
+ expect(site2_b13 != null and is_equal_approx(float(site2_b13["x"]), 2000.0), "bandit find camp rejects forest weight below 0.9 then accepts next try")
+ site2_b13 = game._bandit_find_camp_site([0.0, 0.0, r2000_b13, r2000_b13, 0.0], [], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [], roads_fc_b13, neg_h_b13, good_r_b13, good_c_b13)
+ expect(site2_b13 != null and is_equal_approx(float(site2_b13["x"]), 2000.0), "bandit find camp rejects height above 40 then accepts next try")
+ site2_b13 = game._bandit_find_camp_site([0.0, 0.0, r2000_b13, r2000_b13, 0.0], [], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [], roads_fc_b13, good_h_b13, good_r_b13, neg_c_b13)
+ expect(site2_b13 != null and is_equal_approx(float(site2_b13["x"]), 2000.0), "bandit find camp rejects coast below 200 then accepts next try")
+ site2_b13 = game._bandit_find_camp_site([r2000_b13, r2000_b13, rm2000_b13, rm2000_b13, 0.0], [{"x": 2000.0, "z": 2000.0}], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [], roads_fc_b13, good_h_b13, good_r_b13, good_c_b13)
+ expect(site2_b13 != null and is_equal_approx(float(site2_b13["x"]), -2000.0) and site2_b13["amb"] == Vector2(-2100.0, -2000.0), "bandit find camp rejects existing camp gap below 500 then accepts next try")
+ site2_b13 = game._bandit_find_camp_site([r2000_b13, r2000_b13, rm2000_b13, rm2000_b13, 0.0], [], null, Vector2(2000.0, 2000.0), 700.0, city_b13, zone_b13, [], roads_fc_b13, good_h_b13, good_r_b13, good_c_b13)
+ expect(site2_b13 != null and is_equal_approx(float(site2_b13["x"]), -2000.0), "bandit find camp rejects within min_from then accepts next try")
+ site2_b13 = game._bandit_find_camp_site([r2000_b13, r2000_b13, rm2000_b13, rm2000_b13, 0.0], [], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [{"x": 2000.0, "z": 2000.0, "city": false}], roads_fc_b13, good_h_b13, good_r_b13, good_c_b13)
+ expect(site2_b13 != null and is_equal_approx(float(site2_b13["x"]), -2000.0), "bandit find camp rejects near village CAMP_VIL then accepts next try")
+ expect(game._bandit_find_camp_site([0.5], [], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [], roads_fc_b13, good_h_b13, good_r_b13, good_c_b13) == null and game._bandit_find_camp_site([], [], null, Vector2.ZERO, 0.0, city_b13, zone_b13, [], roads_fc_b13, good_h_b13, good_r_b13, good_c_b13) == null, "bandit find camp exhausted random queue returns null")
+ var camp_b13: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ camp_b13["members"].append(game._make_bandit_member_record(camp_b13, 0, "viking"))
+ camp_b13["members"].append(game._make_bandit_member_record(camp_b13, 1, "berserk"))
+ game._bandit_layout_camp(camp_b13, [], false)
+ var mem0_b13: Dictionary = (camp_b13["members"] as Array)[0]
+ var mem1_b13: Dictionary = (camp_b13["members"] as Array)[1]
+ expect(absf(float(mem0_b13["homeX"]) - 4.5) < 0.01 and absf(float(mem0_b13["homeZ"])) < 0.01 and absf(float(mem0_b13["hideX"]) - 93.0) < 0.001 and absf(float(mem0_b13["hideZ"]) + 1.7) < 0.001 and absf(float(mem1_b13["homeX"]) + 4.5) < 0.01 and absf(float(mem1_b13["hideX"]) - 93.0) < 0.001 and absf(float(mem1_b13["hideZ"]) - 1.7) < 0.001, "bandit layout homes radius 4.5 and hides back7/off3.4 without tree snap")
+ game._bandit_layout_camp(camp_b13, [Vector2(93.0, 0.0)], true)
+ expect(is_equal_approx(float(mem0_b13["hideX"]), 93.0) and is_equal_approx(float(mem0_b13["hideZ"]), 0.0) and is_equal_approx(float(mem1_b13["hideZ"]), 0.0), "bandit layout snaps hides to nearest tree within 7 when tree_ready passed")
+ game.bandit_camp_tree_done = true
+ game._bandit_layout_camp(camp_b13, [Vector2(93.0, 0.0)], false)
+ expect(is_equal_approx(float(mem0_b13["hideZ"]), 0.0), "bandit layout snaps hides when bandit_camp_tree_done")
+ game.bandit_camp_tree_done = false
+ expect(game._bandit_tree_near(Vector2(0, 0), 7.0, [Vector2(7, 0), Vector2(3, 0)]) == Vector2(3, 0) and game._bandit_tree_near(Vector2(0, 0), 7.0, [Vector2(7, 0)]) == null, "bandit tree near strict radius and nearest")
+ var props_b13: Array = game._bandit_camp_prop_layout()
+ expect(props_b13.size() == 4 and props_b13[0]["key"] == "tent" and is_equal_approx(float(props_b13[0]["height"]), 2.3) and props_b13[0]["pos"] == Vector3(-3.6, 0.0, -2.4) and is_equal_approx(float(props_b13[0]["rotY"]), 0.5) and props_b13[1]["key"] == "tent" and is_equal_approx(float(props_b13[1]["height"]), 2.1) and props_b13[1]["pos"] == Vector3(3.8, 0.0, -1.6) and is_equal_approx(float(props_b13[1]["rotY"]), -0.7), "bandit camp tent descriptors mirror banBuildCamp")
+ expect(props_b13[2]["key"] == "campfire" and is_equal_approx(float(props_b13[2]["height"]), 0.7) and props_b13[2]["pos"] == Vector3(0.0, 0.0, 0.2) and props_b13[3]["key"] == "fire" and is_equal_approx(float(props_b13[3]["height"]), 1.0) and props_b13[3]["pos"] == Vector3(0.0, 0.15, 0.2), "bandit camp campfire/fire descriptors mirror banBuildCamp")
+ expect(is_equal_approx(game._bandit_prop_scale(2.3, 1.15), 2.0) and is_equal_approx(game._bandit_prop_scale(0.7, 0.0), 0.7) and is_equal_approx(game._bandit_prop_scale(1.0, 4.0), 0.25), "bandit prop scale h/bounds with zero fallback to 1")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
