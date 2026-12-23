@@ -282,8 +282,21 @@ var preset_pop := 0.7
 # Default OFF, never set from the save file, never auto-called on load:
 # with it off the renderer application changes nothing.
 var renderer_preset_apply_enabled := false
-var quality_tier_applied := "mobile"
+# Batch 12 decision (PR #66 review (d)): quality_tier_applied == "" is the
+# Godot spelling of source last === null (no ow_q_applied stored yet,
+# part-000.txt:204), not "mobile": a first explicit tier call then records
+# the tier exactly like qTierDefaults - no settings change for "mobile"
+# (:205,208-212), snapshot + high values for "high" (:207).
+# quality_prev_has_snapshot likewise distinguishes a present ow_q_prev
+# from an absent one: a present-but-empty {} is truthy in JS, so
+# Object.assign(S, {}) leaves S unchanged (:209-211), while absent/null
+# falls back to PRESETS.medium. The source writer alone cannot produce
+# {} (it only stores a snapshot of the full S object, :207), and
+# _apply_quality_tier is still never called productively, so current
+# impact is zero - but the distinction is explicit before any wiring.
+var quality_tier_applied := ""
 var quality_prev := {}
+var quality_prev_has_snapshot := false
 var v41_clouds_enabled := false
 # lowAuto one-shot markers (part-000.txt:187 ow_vlow_v50d3, :192-193
 # ow_lowauto_v50d2): persisted so a future caller can pass the seen-flags
@@ -1505,6 +1518,8 @@ func _load_progress(path: String = SAVE_PATH) -> bool:
  if saved_tier=="mobile" or saved_tier=="high":quality_tier_applied=saved_tier
  var saved_qprev=cfg.get_value("settings","q_prev",quality_prev)
  if typeof(saved_qprev)==TYPE_DICTIONARY:quality_prev=saved_qprev.duplicate(true)
+ var saved_qprev_has=cfg.get_value("settings","q_prev_has_snapshot",not quality_prev.is_empty())
+ if typeof(saved_qprev_has)==TYPE_BOOL:quality_prev_has_snapshot=saved_qprev_has
  var saved_clouds=cfg.get_value("settings","v41_clouds",v41_clouds_enabled)
  if typeof(saved_clouds)==TYPE_BOOL:v41_clouds_enabled=saved_clouds
  var saved_lowauto_vlow=cfg.get_value("settings","lowauto_vlow_seen",lowauto_vlow_seen)
@@ -1532,6 +1547,7 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
  cfg.set_value("settings","pop",preset_pop)
  cfg.set_value("settings","q_applied",quality_tier_applied)
  cfg.set_value("settings","q_prev",quality_prev.duplicate(true))
+ cfg.set_value("settings","q_prev_has_snapshot",quality_prev_has_snapshot)
  cfg.set_value("settings","v41_clouds",v41_clouds_enabled)
  cfg.set_value("settings","lowauto_vlow_seen",lowauto_vlow_seen)
  cfg.set_value("settings","lowauto_seen",lowauto_seen)
@@ -1541,7 +1557,9 @@ func _save_progress(path: String = SAVE_PATH) -> bool:
 # Data-level mirror of source qTierDefaults (part-000.txt:204-212): applying
 # the "high" tier snapshots the current settings (ow_q_prev), switches the
 # preset values to PRESETS.high, and records ow_q_applied; leaving "high"
-# restores the snapshot, or PRESETS.medium when no snapshot exists. This is
+# restores the snapshot, or PRESETS.medium when no snapshot exists
+# (batch 12: presence is quality_prev_has_snapshot - a present-but-empty
+# snapshot restores as a no-op like JS Object.assign(S,{})). This is
 # NEVER called automatically on load (no weak-device auto-detect in Godot
 # yet, checklist #11), and applying values here changes no rendering.
 func _settings_snapshot() -> Dictionary:
@@ -1611,10 +1629,11 @@ func _apply_quality_tier(q_tier: String) -> void:
  if q_tier=="high":
   if quality_preset!="high" and quality_preset!="ultra":
    quality_prev=_settings_snapshot()
+   quality_prev_has_snapshot=true
    _apply_preset_values("high")
    quality_preset="high"
  elif quality_tier_applied=="high":
-  if typeof(quality_prev)==TYPE_DICTIONARY and not quality_prev.is_empty():
+  if quality_prev_has_snapshot and typeof(quality_prev)==TYPE_DICTIONARY:
    _restore_settings_snapshot(quality_prev)
   else:
    _apply_preset_values("medium")

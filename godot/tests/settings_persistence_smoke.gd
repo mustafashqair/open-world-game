@@ -57,8 +57,9 @@ func _run() -> void:
 	expect(game.preset_wq == 2, "default wq is 2 (medium)")
 	expect(is_equal_approx(game.preset_fx, 0.6), "default fx is 0.6 (medium)")
 	expect(is_equal_approx(game.preset_pop, 0.7), "default pop is 0.7 (medium)")
-	expect(game.quality_tier_applied == "mobile", "default q_applied is mobile")
+	expect(game.quality_tier_applied == "", "default q_applied is empty (source last=null, part-000.txt:204)")
 	expect(typeof(game.quality_prev) == TYPE_DICTIONARY and game.quality_prev.is_empty(), "default q_prev is empty dict")
+	expect(game.quality_prev_has_snapshot == false, "default q_prev has no snapshot (absent, not present-empty)")
 	expect(game.v41_clouds_enabled == false, "default v41_clouds is false (on only if stored on)")
 	expect(game.lowauto_vlow_seen == false, "default lowauto_vlow_seen is false")
 	expect(game.lowauto_seen == false, "default lowauto_seen is false")
@@ -138,6 +139,7 @@ func _run() -> void:
 	game.preset_pop = 0.55
 	game.quality_tier_applied = "mobile"
 	game.quality_prev = {"preset": "low", "auto": true, "fps": false, "pr": 0.75, "view": 4, "shadow": 0, "veg": 0.2, "wq": 1, "fx": 0.3, "pop": 0.4}
+	game.quality_prev_has_snapshot = true
 	game.v41_clouds_enabled = true
 	expect(game._save_progress(TMP_FIELDS), "save_progress for remaining fields succeeds")
 	game.settings_auto = true
@@ -149,6 +151,7 @@ func _run() -> void:
 	game.preset_fx = 0.6
 	game.preset_pop = 0.7
 	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
 	game.v41_clouds_enabled = false
 	expect(game._load_progress(TMP_FIELDS), "load_progress for remaining fields succeeds")
 	expect(game.settings_auto == false, "auto round-trips (false)")
@@ -161,6 +164,7 @@ func _run() -> void:
 	expect(is_equal_approx(game.preset_pop, 0.55), "pop round-trips (0.55)")
 	expect(game.quality_tier_applied == "mobile", "q_applied round-trips (mobile)")
 	expect(typeof(game.quality_prev) == TYPE_DICTIONARY and String(game.quality_prev.get("preset", "")) == "low" and is_equal_approx(float(game.quality_prev.get("pr", 0.0)), 0.75), "q_prev snapshot round-trips (preset low, pr 0.75)")
+	expect(game.quality_prev_has_snapshot == true, "q_prev_has_snapshot round-trips (true)")
 	expect(game.v41_clouds_enabled == true, "v41_clouds round-trips (true)")
 
 	# Invalid remaining-field values are rejected and keep current values.
@@ -175,6 +179,7 @@ func _run() -> void:
 	bad2.set_value("settings", "pop", "0.55")
 	bad2.set_value("settings", "q_applied", "ultra")
 	bad2.set_value("settings", "q_prev", "nope")
+	bad2.set_value("settings", "q_prev_has_snapshot", "yes")
 	bad2.set_value("settings", "v41_clouds", "on")
 	expect(bad2.save(TMP_FIELDS_BAD) == OK, "invalid-fields fixture saves")
 	game.settings_auto = true
@@ -187,6 +192,7 @@ func _run() -> void:
 	game.preset_pop = 0.7
 	game.quality_tier_applied = "mobile"
 	game.quality_prev = {"preset": "low"}
+	game.quality_prev_has_snapshot = true
 	game.v41_clouds_enabled = false
 	expect(game._load_progress(TMP_FIELDS_BAD), "load_progress of invalid-fields fixture succeeds")
 	expect(game.settings_auto == true, "non-bool auto rejected, current kept")
@@ -199,20 +205,34 @@ func _run() -> void:
 	expect(is_equal_approx(game.preset_pop, 0.7), "non-numeric pop rejected, current kept")
 	expect(game.quality_tier_applied == "mobile", "unknown q_applied rejected, current kept")
 	expect(typeof(game.quality_prev) == TYPE_DICTIONARY and String(game.quality_prev.get("preset", "")) == "low", "non-dict q_prev rejected, current kept")
+	expect(game.quality_prev_has_snapshot == true, "non-bool q_prev_has_snapshot rejected, current kept")
 	expect(game.v41_clouds_enabled == false, "non-bool v41_clouds rejected, current kept")
 
 	# Quality-tier helper mirrors qTierDefaults (part-000.txt:204-212) at data level.
+	# Batch 12: first explicit "mobile" from the null sentinel records the
+	# tier without changing settings, like the source first run.
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.show_fps = false
+	game.settings_auto = false
+	game.quality_tier_applied = ""
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	game._apply_quality_tier("mobile")
+	expect(game.quality_tier_applied == "mobile" and game.quality_preset == "low" and is_equal_approx(game.preset_pr, 0.75), "first explicit mobile tier from null sentinel records tier without changing settings")
 	game.quality_preset = "low"
 	game._apply_preset_values("low")
 	game.show_fps = false
 	game.settings_auto = false
 	game.quality_tier_applied = "mobile"
 	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
 	game._apply_quality_tier("high")
 	expect(game.quality_preset == "high", "tier high switches preset to high")
 	expect(is_equal_approx(game.preset_pr, 2.0) and game.preset_view == 9 and game.preset_shadow == 2048 and is_equal_approx(game.preset_veg, 1.0) and game.preset_wq == 3 and is_equal_approx(game.preset_fx, 1.0) and is_equal_approx(game.preset_pop, 1.0), "tier high applies PRESETS.high values")
 	expect(game.quality_tier_applied == "high", "tier high records q_applied=high")
 	expect(String(game.quality_prev.get("preset", "")) == "low" and game.quality_prev.get("fps", true) == false and game.quality_prev.get("auto", true) == false and is_equal_approx(float(game.quality_prev.get("pr", 0.0)), 0.75), "tier high snapshots previous settings into q_prev")
+	expect(game.quality_prev_has_snapshot == true, "tier high marks q_prev snapshot present")
 	game._apply_quality_tier("high")
 	expect(String(game.quality_prev.get("preset", "")) == "low", "repeated tier high is a no-op and does not overwrite q_prev")
 	game._apply_quality_tier("mobile")
@@ -220,13 +240,26 @@ func _run() -> void:
 	expect(game.show_fps == false and game.settings_auto == false, "restored snapshot brings back fps/auto")
 	expect(game.quality_tier_applied == "mobile", "leaving high records q_applied=mobile")
 	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
 	game.quality_preset = "high"
 	game._apply_preset_values("high")
 	game.quality_tier_applied = "high"
 	game._apply_quality_tier("mobile")
 	expect(game.quality_preset == "medium" and is_equal_approx(game.preset_pr, 1.5) and game.preset_view == 6 and game.preset_shadow == 1024, "leaving high with empty q_prev falls back to PRESETS.medium")
+	expect(game.quality_prev_has_snapshot == false, "absent q_prev stays absent after medium fallback")
 	game._apply_quality_tier("bogus")
 	expect(game.quality_tier_applied == "mobile" and game.quality_preset == "medium", "unknown tier is rejected without changes")
+
+	# Batch 12: present-but-empty snapshot is JS-truthy (Object.assign(S,{})
+	# leaves S unchanged), unlike the absent case above.
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = true
+	game.quality_preset = "high"
+	game._apply_preset_values("high")
+	game.quality_tier_applied = "high"
+	game._apply_quality_tier("mobile")
+	expect(game.quality_preset == "high" and is_equal_approx(game.preset_pr, 2.0) and game.preset_view == 9, "leaving high with present-but-empty q_prev keeps current values (JS Object.assign(S,{}) semantics)")
+	expect(game.quality_tier_applied == "mobile", "present-but-empty path still records q_applied=mobile")
 
 	# Weak-device lowAuto decision mirrors part-000.txt:183-199 at decision
 	# level only (never auto-called on load; no renderer application).
