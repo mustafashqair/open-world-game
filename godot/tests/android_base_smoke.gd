@@ -633,5 +633,88 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit sampler restored default-off with empty registries")
+ # Batch 27 (#2 production-wiring prep): source-world to
+ # Godot-local XZ conversion against a live stream built exactly
+ # as production builds it (main.gd:843 origin, :852 begin).
+ # No spawn/node/tree/prop/anim/ENV.day/guard/hurt claim.
+ game.enable_bandit_camps = false
+ expect(game._bandit_source_origin() == null and game._bandit_world_to_local(Vector2(28.0, -607.0)) == null and game._bandit_local_to_world(Vector2.ZERO) == null, "bandit conversion switch off returns null despite loaded terrain city")
+ game.enable_bandit_camps = true
+ var city_b27 := Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
+ var origin_b27: Variant = game._bandit_source_origin()
+ expect(origin_b27 is Vector2 and (origin_b27 as Vector2) == city_b27 and 0.001 > (origin_b27 as Vector2).distance_to(Vector2(28.0, -607.0)), "bandit conversion on returns terrain city origin")
+ expect(game._bandit_world_to_local(Vector2(INF, 0.0)) == null and game._bandit_world_to_local(Vector2(0.0, NAN)) == null and game._bandit_local_to_world(Vector2(-INF, 0.0)) == null, "bandit conversion rejects non-finite input")
+ var saved_stream_b27: Variant = game._source_chunk_stream_v84
+ var saved_origin_b27: Vector2 = game._source_origin_v84
+ game._source_chunk_detail_v84 = detail_b26
+ game._source_origin_v84 = city_b27
+ var stream_b27 = load("res://scripts/source_chunk_stream_v84.gd").new()
+ root.add_child(stream_b27)
+ game._source_chunk_stream_v84 = stream_b27
+ stream_b27.begin(Vector3(0, 0, 110), city_b27, Callable(game, "_terrain_height"), detail_b26)
+ await physics_frame
+ await physics_frame
+ expect(game._bandit_source_origin() == stream_b27.source_origin, "bandit conversion origin equals live stream source_origin")
+ var mesh_ok_b27 := true
+ var round_ok_b27 := true
+ var cell_ok_b27 := true
+ var samples_b27 := 0
+ var center_b27: Vector2i = stream_b27.center
+ if stream_b27.live.has(center_b27):
+  var body_b27: StaticBody3D = stream_b27.live[center_b27].body
+  var visual_b27: MeshInstance3D = null
+  for child_v in body_b27.get_children():
+   if child_v is MeshInstance3D:
+    visual_b27 = child_v
+    break
+  if visual_b27 == null or visual_b27.mesh == null:
+   mesh_ok_b27 = false
+  else:
+   var arrays_b27: Array = visual_b27.mesh.surface_get_arrays(0)
+   var verts_b27: PackedVector3Array = arrays_b27[Mesh.ARRAY_VERTEX]
+   var lo_b27: Vector2 = (Vector2(center_b27) * 128.0).max(Vector2(-5000.0, -5000.0))
+   for v_v in verts_b27:
+    if samples_b27 >= 3:
+     break
+    var v: Vector3 = v_v
+    if 0.1 >= v.x or v.x >= 127.9 or 0.1 >= v.z or v.z >= 127.9:
+     continue
+    samples_b27 += 1
+    var global_v: Vector3 = body_b27.to_global(v)
+    var world_v: Vector2 = lo_b27 + Vector2(v.x, v.z)
+    var local_b27: Variant = game._bandit_world_to_local(world_v)
+    if not (local_b27 is Vector2) or (local_b27 as Vector2).distance_to(Vector2(global_v.x, global_v.z)) > 0.01:
+     mesh_ok_b27 = false
+    var back_b27: Variant = null
+    if local_b27 is Vector2:
+     back_b27 = game._bandit_local_to_world(local_b27)
+    if not (back_b27 is Vector2) or (back_b27 as Vector2).distance_to(world_v) > 0.001:
+     round_ok_b27 = false
+    var cell_w_b27 := Vector2i(floori(world_v.x / 128.0), floori(world_v.y / 128.0))
+    if stream_b27.cell_at(Vector3(global_v.x, 0.0, global_v.z)) != cell_w_b27:
+     cell_ok_b27 = false
+ else:
+  mesh_ok_b27 = false
+ expect(mesh_ok_b27 and samples_b27 == 3, "bandit conversion matches live stream mesh vertex globals at interior samples")
+ expect(round_ok_b27 and samples_b27 == 3, "bandit conversion round-trip world to local to world is stable at mesh samples")
+ expect(cell_ok_b27 and samples_b27 == 3, "bandit conversion local cell matches stream cell_at at mesh samples")
+ var p_local_b27 := Vector2(game.player.position.x, game.player.position.z)
+ var p_world_b27: Variant = game._bandit_local_to_world(p_local_b27)
+ expect(p_world_b27 is Vector2 and 0.001 > (p_world_b27 as Vector2).distance_to(p_local_b27 + city_b27), "bandit conversion player local to world equals terrain city formula")
+ var outer_local_b27 := Vector2(512.0, 2048.0)
+ var outer_world_b27: Vector2 = outer_local_b27 + city_b27
+ var outer_back_b27: Variant = game._bandit_world_to_local(outer_world_b27)
+ expect(outer_back_b27 is Vector2 and 0.001 > (outer_back_b27 as Vector2).distance_to(outer_local_b27) and is_equal_approx(float(stream_b27.sampled_height(outer_world_b27.x, outer_world_b27.y)), float(detail_b26.fields.height(outer_world_b27.x, outer_world_b27.y))), "bandit conversion far sample round-trips and stream sampled height equals direct fields height")
+ var saved_terrain_b27: Variant = game.terrain_data
+ game.terrain_data = {}
+ expect(game._bandit_source_origin() == null and game._bandit_world_to_local(Vector2.ZERO) == null and game._bandit_local_to_world(Vector2.ZERO) == null, "bandit conversion missing terrain city returns null")
+ game.terrain_data = saved_terrain_b27
+ game._source_chunk_stream_v84 = saved_stream_b27
+ game._source_origin_v84 = saved_origin_b27
+ game._source_chunk_detail_v84 = null
+ root.remove_child(stream_b27)
+ stream_b27.free()
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit conversion restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

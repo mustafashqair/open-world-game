@@ -2794,6 +2794,72 @@ func _bandit_sampler_callables() -> Dictionary:
   return {}
  return {"height_at": Callable(self, "_bandit_height_at"), "region_w_at": Callable(self, "_bandit_region_w_at"), "coast_at": Callable(self, "_bandit_coast_at")}
 
+# Batch 27 (#2 production-wiring prep): source-world to Godot-local
+# XZ conversion prep for later #2 camp placement. Source records are
+# source-world: banFindCamp returns {x,z,amb} (part-001.txt:4954),
+# banLayout homes (part-001.txt:4978, home at :4983), banMake member
+# x/z = camp x/z (part-001.txt:5029), camp record x/z = site
+# (part-001.txt:5043), members set to home (part-001.txt:5048).
+# Proven Godot formula (forward and inverse, independent sites):
+# local = source - city origin, source = local + city origin.
+# Forward: chunk grid vertices are source coords minus lo
+# (source_chunk_stream_v84.gd:103) and chunk.position = lo -
+# source_origin (source_chunk_stream_v84.gd:115), so mesh globals
+# are source - origin; decor uses the same tile offset
+# (source_chunk_detail_v84.gd:58 append_decor). Inverse:
+# _terrain_height world := local + _source_origin_v84 (main.gd:822,
+# sample +origin at :824) and player source_pos := player global
+# + terrain city (main.gd:1387,:1404); stream cell_at (:35) and
+# sampled_height (:77) in source_chunk_stream_v84.gd use the same
+# +/- source_origin. Rejected: (1) Three.js dynamic ORG
+# (part-000.txt:1978, recentered part-001.txt:292, bandit/camp
+# scene pos world-ORG at part-001.txt:5084,:5097,:5154) - Godot
+# has no ORG/recenter and uses a fixed-city local frame, so
+# world-ORG would conflict with every Godot placement;
+# (2) _source_origin_v84 alone - defaults ZERO (main.gd:658) and
+# is set only when streaming (main.gd:843), so alone it would
+# silently convert with a zero offset. Origin here is
+# terrain_data.city (loaded main.gd:837, copied :843, passed to
+# stream begin :852, used unconditionally :1387,:1404); fields
+# CITY Vector2(28,-607) (source_world_fields_v84.gd:37) is the
+# same within ~2.5e-13. Behind enable_bandit_camps (default
+# OFF): null when OFF, terrain city missing/non-finite, or input
+# non-finite - never a silent zero-offset substitute. No
+# production caller, no spawn, no nodes, XZ only; Y stays in
+# source coords via the batch-26 sampler.
+func _bandit_source_origin() -> Variant:
+ if not enable_bandit_camps:
+  return null
+ if terrain_data.is_empty() or not terrain_data.has("city"):
+  return null
+ var city: Variant = terrain_data["city"]
+ if not (city is Array):
+  return null
+ var city_arr: Array = city
+ if city_arr.size() == 0 or city_arr.size() == 1:
+  return null
+ var ox := float(city_arr[0])
+ var oy := float(city_arr[1])
+ if not is_finite(ox) or not is_finite(oy):
+  return null
+ return Vector2(ox, oy)
+
+func _bandit_world_to_local(world_pos: Vector2) -> Variant:
+ if not is_finite(world_pos.x) or not is_finite(world_pos.y):
+  return null
+ var origin: Variant = _bandit_source_origin()
+ if origin == null:
+  return null
+ return world_pos - origin
+
+func _bandit_local_to_world(local_pos: Vector2) -> Variant:
+ if not is_finite(local_pos.x) or not is_finite(local_pos.y):
+  return null
+ var origin: Variant = _bandit_source_origin()
+ if origin == null:
+  return null
+ return local_pos + origin
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -2810,11 +2876,11 @@ func _bandit_sampler_callables() -> Dictionary:
 # normalized q[1] forest weight, surf wn source_world_fields_v84.gd:514).
 # BLOCKED, documented, no silent substitutes: the production sampler
 # instance _source_chunk_detail_v84 exists only when chunk detail is
-# enabled (main.gd:842-847); batch 26 adds a prep-only adapter above
-# delegating to it behind enable_bandit_camps (absent/not-ready =
-# unavailable sentinels), but world-to-local spawn wiring stays deferred;
+# enabled (main.gd:842-847); batch 26 adds a prep-only sampler adapter
+# above and batch 27 a prep-only world/local conversion above, both
+# behind enable_bandit_camps (null/sentinels when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:3175), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:3849), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
