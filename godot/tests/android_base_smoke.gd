@@ -1638,5 +1638,61 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit relocated update frames restored default-off with empty registries")
+ var child_count_b42: int = game.get_child_count()
+ game.bandit_camp_tree_done = false
+ var campA_b42: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memA0_b42: Dictionary = game._make_bandit_member_record(campA_b42, 0, "viking")
+ var memA1_b42: Dictionary = game._make_bandit_member_record(campA_b42, 1, "berserk")
+ campA_b42["members"].append(memA0_b42)
+ campA_b42["members"].append(memA1_b42)
+ game._bandit_layout_camp(campA_b42, [], false)
+ memA0_b42["hideX"] = 999.0
+ memA1_b42["hideX"] = 999.0
+ expect(game.enable_bandit_camps == false and game._bandit_tree_done_layout([campA_b42], false, true, [Vector2(93.0, 0.0)]).is_empty() and is_equal_approx(float(memA0_b42["hideX"]), 999.0) and is_equal_approx(float(memA1_b42["hideX"]), 999.0), "bandit tree done layout switch off gives empty and mutates nothing")
+ game.enable_bandit_camps = true
+ var resNR_b42: Dictionary = game._bandit_tree_done_layout([campA_b42], false, false, [Vector2(93.0, 0.0)])
+ expect(resNR_b42.size() == 2 and resNR_b42["tree_done"] == false and int(resNR_b42["laid_out"]) == 0 and is_equal_approx(float(memA0_b42["hideX"]), 999.0), "bandit tree done layout not ready leaves flag false and mutates nothing")
+ var resDN_b42: Dictionary = game._bandit_tree_done_layout([campA_b42], true, true, [Vector2(93.0, 0.0)])
+ expect(resDN_b42.size() == 2 and resDN_b42["tree_done"] == true and int(resDN_b42["laid_out"]) == 0 and is_equal_approx(float(memA0_b42["hideX"]), 999.0), "bandit tree done layout already done skips the one-time segment")
+ var campB_b42: Dictionary = game._make_bandit_camp_record(500.0, 500.0, Vector2(600.0, 500.0))
+ var memB_b42: Dictionary = game._make_bandit_member_record(campB_b42, 0, "viking")
+ campB_b42["members"].append(memB_b42)
+ game._bandit_layout_camp(campB_b42, [], false)
+ memB_b42["hideX"] = 999.0
+ var campAT_b42: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memAT0_b42: Dictionary = game._make_bandit_member_record(campAT_b42, 0, "viking")
+ var memAT1_b42: Dictionary = game._make_bandit_member_record(campAT_b42, 1, "berserk")
+ campAT_b42["members"].append(memAT0_b42)
+ campAT_b42["members"].append(memAT1_b42)
+ game._bandit_layout_camp(campAT_b42, [Vector2(93.0, 0.0)], true)
+ var campBT_b42: Dictionary = game._make_bandit_camp_record(500.0, 500.0, Vector2(600.0, 500.0))
+ var memBT_b42: Dictionary = game._make_bandit_member_record(campBT_b42, 0, "viking")
+ campBT_b42["members"].append(memBT_b42)
+ game._bandit_layout_camp(campBT_b42, [Vector2(93.0, 0.0)], true)
+ var resF_b42: Dictionary = game._bandit_tree_done_layout([campA_b42, campB_b42], false, true, [Vector2(93.0, 0.0)])
+ expect(resF_b42.size() == 2 and resF_b42["tree_done"] == true and int(resF_b42["laid_out"]) == 2 and game.bandit_camp_tree_done == false, "bandit tree done layout fires once returning caller flag true and global untouched")
+ expect(is_equal_approx(float(memA0_b42["homeX"]), float(memAT0_b42["homeX"])) and is_equal_approx(float(memA0_b42["homeZ"]), float(memAT0_b42["homeZ"])) and is_equal_approx(float(memA0_b42["hideX"]), float(memAT0_b42["hideX"])) and is_equal_approx(float(memA0_b42["hideZ"]), float(memAT0_b42["hideZ"])) and is_equal_approx(float(memA1_b42["homeX"]), float(memAT1_b42["homeX"])) and is_equal_approx(float(memA1_b42["hideX"]), float(memAT1_b42["hideX"])) and is_equal_approx(float(memA1_b42["hideZ"]), float(memAT1_b42["hideZ"])), "bandit tree done layout first camp homes and hides equal direct layout twin")
+ expect(is_equal_approx(float(memA0_b42["hideX"]), 93.0) and is_equal_approx(float(memA0_b42["hideZ"]), 0.0) and is_equal_approx(float(memA1_b42["hideZ"]), 0.0), "bandit tree done layout snaps hides to the near tree as source when done")
+ expect(is_equal_approx(float(memB_b42["homeX"]), float(memBT_b42["homeX"])) and is_equal_approx(float(memB_b42["homeZ"]), float(memBT_b42["homeZ"])) and is_equal_approx(float(memB_b42["hideX"]), float(memBT_b42["hideX"])) and is_equal_approx(float(memB_b42["hideZ"]), float(memBT_b42["hideZ"])) and is_equal_approx(float(memB_b42["hideX"]), 593.0) and is_equal_approx(float(memB_b42["hideZ"]), 500.0), "bandit tree done layout second camp far from tree keeps computed hide equal to twin")
+ var hideA0_b42: float = float(memA0_b42["hideX"])
+ var resS_b42: Dictionary = game._bandit_tree_done_layout([campA_b42, campB_b42], bool(resF_b42["tree_done"]), true, [Vector2(93.0, 0.0)])
+ expect(resS_b42.size() == 2 and resS_b42["tree_done"] == true and int(resS_b42["laid_out"]) == 0 and is_equal_approx(float(memA0_b42["hideX"]), hideA0_b42), "bandit tree done layout second call with returned flag is a no-op")
+ var resE_b42: Dictionary = game._bandit_tree_done_layout([], false, true, [])
+ expect(resE_b42.size() == 2 and resE_b42["tree_done"] == true and int(resE_b42["laid_out"]) == 0, "bandit tree done layout empty camp list still sets the flag as source does")
+ memA0_b42["hideX"] = 999.0
+ var campD_b42: Dictionary = game._make_bandit_camp_record(900.0, 900.0, Vector2(1000.0, 900.0))
+ campD_b42.erase("amb")
+ expect(game._bandit_tree_done_layout([campA_b42, campD_b42], false, true, []).is_empty() and is_equal_approx(float(memA0_b42["hideX"]), 999.0), "bandit tree done layout camp missing amb gives empty before any layout")
+ var campE_b42: Dictionary = game._make_bandit_camp_record(900.0, 900.0, Vector2(1000.0, 900.0))
+ campE_b42["members"].append(123)
+ expect(game._bandit_tree_done_layout([campA_b42, campE_b42], false, true, []).is_empty() and is_equal_approx(float(memA0_b42["hideX"]), 999.0), "bandit tree done layout non-dictionary member gives empty before any layout")
+ var campF_b42: Dictionary = game._make_bandit_camp_record(INF, 900.0, Vector2(1000.0, 900.0))
+ expect(game._bandit_tree_done_layout([campA_b42, campF_b42], false, true, []).is_empty() and is_equal_approx(float(memA0_b42["hideX"]), 999.0), "bandit tree done layout non-finite camp x gives empty before any layout")
+ expect(game._bandit_tree_done_layout([123], false, true, []).is_empty(), "bandit tree done layout non-dictionary camp gives empty")
+ expect(game.get_child_count() == child_count_b42, "bandit tree done layout creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ game.bandit_camp_tree_done = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit tree done layout restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

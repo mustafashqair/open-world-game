@@ -3634,7 +3634,7 @@ func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: A
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4889), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4950), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
@@ -4404,6 +4404,67 @@ func _bandit_relocated_update_frames(camp: Dictionary, all_camps: Array, members
  if res.is_empty() or not res.has("updates") or not res.has("placement") or not res.has("frames"):
   return {}
  return {"relocated": relocated_v, "placement": placement_to_use, "updates": res["updates"], "refreshed_placement": res["placement"], "frames": res["frames"]}
+
+# Batch 42 (#2 production-wiring prep): pure one-time
+# treeDone layout segment of updateBandits
+# (part-001.txt:5149), behind enable_bandit_camps
+# (default OFF). Source: if (!BAN.treeDone &&
+# TREESET.ready) { BAN.treeDone = true; for (const c
+# of CAMPS) banLayout(c); } - banLayout
+# (part-001.txt:4978-4989) recomputes every member
+# homeX/homeZ on the 4.5 radius and hideX/hideZ
+# behind the ambush point, snapping the hide to
+# banTreeNear(hx, hz, 7) when BAN.treeDone or
+# TREESET.ready (:4986). Godot _bandit_layout_camp
+# is that direct counterpart and _bandit_update_all
+# already runs this segment on the global registries
+# with the global bandit_camp_tree_done flag;
+# batches 31-41 deliberately left treeDone there.
+# This helper is the same segment as one pure call
+# over caller camps: the caller owns the tree_done
+# flag (the global is never read or written here)
+# and passes tree_ready for TREESET.ready. When the
+# segment fires it calls direct _bandit_layout_camp
+# (camp, tree_positions, true) per camp in order -
+# the true makes the tree snap evaluate exactly as
+# source with BAN.treeDone just set - and returns
+# the new flag. Returns {tree_done:<flag after>,
+# laid_out:<camp count laid out, 0 when the segment
+# does not fire>}. {} WITHOUT any mutation when OFF
+# or any camp is not a Dictionary with finite
+# numeric x/z, finite Vector2 amb and Array members
+# of Dictionaries: every camp is validated BEFORE
+# the first layout. tree_positions entries are
+# consumed by direct _bandit_tree_near there, as
+# before. Creates/writes no node, no spawn or
+# production caller, no playback claim.
+func _bandit_tree_done_layout(camps: Array, tree_done: bool, tree_ready: bool, tree_positions: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ for cv in camps:
+  if not (cv is Dictionary):
+   return {}
+  var camp_v: Dictionary = cv
+  if not camp_v.has("x") or not camp_v.has("z") or not camp_v.has("amb") or not camp_v.has("members"):
+   return {}
+  for cfname in ["x", "z"]:
+   var cfv: Variant = camp_v[cfname]
+   if (typeof(cfv) != TYPE_INT and typeof(cfv) != TYPE_FLOAT) or not is_finite(float(cfv)):
+    return {}
+  if not (camp_v["amb"] is Vector2) or not (camp_v["members"] is Array):
+   return {}
+  var amb_v: Vector2 = camp_v["amb"]
+  if not is_finite(amb_v.x) or not is_finite(amb_v.y):
+   return {}
+  for mv in (camp_v["members"] as Array):
+   if not (mv is Dictionary):
+    return {}
+ if tree_done or not tree_ready:
+  return {"tree_done": tree_done, "laid_out": 0}
+ for cv2 in camps:
+  var camp2: Dictionary = cv2
+  _bandit_layout_camp(camp2, tree_positions, true)
+ return {"tree_done": true, "laid_out": camps.size()}
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.
