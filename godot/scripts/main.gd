@@ -9144,6 +9144,7 @@ func _update_village_talk_v51(dt: float) -> void:
   return
  if not player:
   return
+ _v51_rep_decay(dt)
  var actors: Array = village_talk_v51.get("actors", [])
  if bool(village_talk_v51.get("dialog_open", false)):
   var cur_clip := String(village_talk_v51.get("current_clip", ""))
@@ -9352,3 +9353,99 @@ func _help_village_dialog_v51() -> void:
   if combat_log:
    combat_log.text = "تعذّر حفظ المساعدة"
  _refresh_status()
+
+# Batch 63 (#7 GS defect D5, pure scope): source hitNPC mem/rep/dialog/
+# witness facets (part-001.txt:3693-3707), livestock-kill rep/witness
+# (part-001.txt:569-575), gossip exchange (part-001.txt:3757-3759) and
+# negative-rep decay (part-001.txt:4341), adapted to the flat Godot v51
+# np records (_v51_make_np: harmed/saw/helped/talking/dead at the record
+# top level, no mem sub-record) and the village_talk_v51 registry rep and
+# dialog flags. Data only: no nodes/UI, no hp/flash/knockback/guard
+# reduction, no FX/toast/alert facet, and no production caller for the
+# hit or livestock helpers - player melee and arrows never target v51
+# records, and production civilian/guard records carry no mem fields, so
+# D5 is NOT production-fixed by this slice. The caller owns kill/death
+# and distance computation; witness distances are explicit inputs. All
+# inputs are pre-validated before any mutation: invalid shapes return {}
+# and mutate nothing.
+func _v51_hit_np(np: Dictionary, clip: String, killed: bool, witness_nps: Array, witness_distances: Array) -> Dictionary:
+ if np.is_empty() or clip == "" or village_talk_v51.is_empty():
+  return {}
+ if bool(np.get("dead", false)):
+  return {}
+ if witness_nps.size() != witness_distances.size():
+  return {}
+ if not (np.get("harmed", null) is int or np.get("harmed", null) is float) or not is_finite(float(np.get("harmed", 0))):
+  return {}
+ for i in range(witness_nps.size()):
+  var w: Variant = witness_nps[i]
+  var dist_v: Variant = witness_distances[i]
+  if typeof(w) != TYPE_DICTIONARY or (w as Dictionary).is_empty():
+   return {}
+  if not (dist_v is int or dist_v is float) or not is_finite(float(dist_v)) or 0.0 > float(dist_v):
+   return {}
+ var rep_delta := -50 if killed else -25
+ var dialog_closed := false
+ np["harmed"] = int(np.get("harmed", 0)) + 1
+ np["talking"] = false
+ village_talk_v51["rep"] = int(village_talk_v51.get("rep", 0)) + rep_delta
+ if bool(village_talk_v51.get("dialog_open", false)) and String(village_talk_v51.get("current_clip", "")) == clip:
+  village_talk_v51["dialog_open"] = false
+  village_talk_v51["current_clip"] = ""
+  dialog_closed = true
+ var saw_count := 0
+ for i in range(witness_nps.size()):
+  var w2: Dictionary = witness_nps[i]
+  if w2 == np or bool(w2.get("dead", false)) or bool(w2.get("guard", false)):
+   continue
+  if 28.0 > float(witness_distances[i]):
+   w2["saw"] = true
+   saw_count += 1
+ return {"harmed": int(np.get("harmed", 0)), "rep_delta": rep_delta, "rep": int(village_talk_v51.get("rep", 0)), "dialog_closed": dialog_closed, "witnesses_saw": saw_count}
+
+func _v51_livestock_kill_rep(witness_nps: Array, witness_distances: Array) -> Dictionary:
+ if village_talk_v51.is_empty() or witness_nps.size() != witness_distances.size():
+  return {}
+ for i in range(witness_nps.size()):
+  var w: Variant = witness_nps[i]
+  var dist_v: Variant = witness_distances[i]
+  if typeof(w) != TYPE_DICTIONARY or (w as Dictionary).is_empty():
+   return {}
+  if not (dist_v is int or dist_v is float) or not is_finite(float(dist_v)) or 0.0 > float(dist_v):
+   return {}
+ village_talk_v51["rep"] = int(village_talk_v51.get("rep", 0)) - 12
+ var saw_count := 0
+ for i in range(witness_nps.size()):
+  var w2: Dictionary = witness_nps[i]
+  if bool(w2.get("dead", false)) or bool(w2.get("guard", false)):
+   continue
+  if 35.0 > float(witness_distances[i]):
+   w2["saw"] = true
+   saw_count += 1
+ return {"rep_delta": -12, "rep": int(village_talk_v51.get("rep", 0)), "witnesses_saw": saw_count}
+
+func _v51_gossip_np(a: Dictionary, b: Dictionary) -> Dictionary:
+ if a.is_empty() or b.is_empty():
+  return {}
+ if not (a.get("helped", null) is int or a.get("helped", null) is float) or not is_finite(float(a.get("helped", 0))):
+  return {}
+ if not (b.get("helped", null) is int or b.get("helped", null) is float) or not is_finite(float(b.get("helped", 0))):
+  return {}
+ var saw := bool(a.get("saw", false)) or bool(b.get("saw", false))
+ if int(a.get("helped", 0)) > 0 or int(b.get("helped", 0)) > 0:
+  var helped := maxi(1, maxi(int(a.get("helped", 0)), int(b.get("helped", 0))))
+  a["helped"] = helped
+  b["helped"] = helped
+ a["saw"] = saw
+ b["saw"] = saw
+ return {"a_saw": saw, "b_saw": saw, "a_helped": int(a.get("helped", 0)), "b_helped": int(b.get("helped", 0))}
+
+func _v51_rep_decay(dt: float) -> Dictionary:
+ if village_talk_v51.is_empty() or not is_finite(dt) or 0.0 > dt:
+  return {}
+ var rep := float(village_talk_v51.get("rep", 0))
+ if rep >= 0.0:
+  return {"rep": rep, "delta": 0.0}
+ var new_rep := minf(0.0, rep + dt * 0.05)
+ village_talk_v51["rep"] = new_rep
+ return {"rep": new_rep, "delta": new_rep - rep}

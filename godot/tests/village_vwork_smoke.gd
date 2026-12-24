@@ -382,6 +382,58 @@ func _run() -> void:
     expect(game._v51_talk_tick(talk_rec, 0.1) == false, "v51 tick after close false")
     expect(talk_rec.get("talk", null) == null, "v51 tick after close talk null")
     expect(chop_tool != null and chop_tool.visible, "v51 tool visible after close tick")
+    # Batch 63 (#7 D5 pure scope): source hitNPC (part-001.txt:3693-3707),
+    # livestock kill (part-001.txt:569-575), gossip (part-001.txt:3757-3759)
+    # and rep decay (part-001.txt:4341). Pure record/registry helpers only;
+    # no production combat caller exists, so D5 stays not production-fixed.
+    var d5_wit: Dictionary = game._v51_make_np("W_PickTree")
+    var d5_far: Dictionary = game._v51_make_np("M_Walk")
+    var d5_rep0 := int(game.village_talk_v51.get("rep", 0))
+    var d5_bad: Dictionary = game._v51_hit_np(chop_np, "W_Chop", false, [d5_wit], [])
+    expect(d5_bad.is_empty() and int(chop_np.get("harmed", -1)) == 0 and int(game.village_talk_v51.get("rep", 999)) == d5_rep0, "D5 hit mismatched witnesses noop empty before mutation")
+    var d5_r1: Dictionary = game._v51_hit_np(chop_np, "W_Chop", false, [d5_wit, d5_far, chop_np], [27.9, 28.0, 1.0])
+    expect(int(chop_np.get("harmed", -1)) == 1, "D5 nonlethal hit harmed plus 1")
+    expect(int(d5_r1.get("rep_delta", 0)) == -25 and int(game.village_talk_v51.get("rep", 999)) == d5_rep0 - 25, "D5 nonlethal hit rep minus 25")
+    expect(bool(d5_wit.get("saw", false)), "D5 witness 27.9 saw true strict under 28")
+    expect(not bool(d5_far.get("saw", true)), "D5 witness 28.0 saw false strict boundary")
+    expect(not bool(chop_np.get("talking", true)) and not bool(chop_np.get("saw", true)) and int(d5_r1.get("witnesses_saw", -1)) == 1, "D5 hit clears talking, target is not a witness, saw count 1")
+    game.player.position = chop_pos + Vector3(0.0, 0.0, 1.0)
+    game._talk_near_v51()
+    expect(not bool(game.village_talk_v51.get("dialog_open", true)), "D5 rejection via helper harmed refuses talk")
+    chop_np["harmed"] = 0
+    chop_np["talking"] = true
+    game.village_talk_v51["dialog_open"] = true
+    game.village_talk_v51["current_clip"] = "W_Chop"
+    d5_wit["saw"] = false
+    var d5_rep1 := int(game.village_talk_v51.get("rep", 0))
+    var d5_r2: Dictionary = game._v51_hit_np(chop_np, "W_Chop", true, [d5_wit], [10.0])
+    expect(int(chop_np.get("harmed", -1)) == 1 and int(d5_r2.get("rep_delta", 0)) == -50 and int(game.village_talk_v51.get("rep", 999)) == d5_rep1 - 50, "D5 lethal hit harmed plus 1 rep minus 50")
+    expect(not bool(chop_np.get("talking", true)) and not bool(game.village_talk_v51.get("dialog_open", true)) and String(game.village_talk_v51.get("current_clip", "x")) == "" and bool(d5_r2.get("dialog_closed", false)), "D5 lethal hit clears talking and dialog flag via current_clip")
+    expect(bool(d5_wit.get("saw", false)), "D5 lethal witness saw true")
+    chop_np["harmed"] = 0
+    d5_wit["saw"] = false
+    d5_far["saw"] = false
+    var d5_rep2 := int(game.village_talk_v51.get("rep", 0))
+    var d5_r3: Dictionary = game._v51_livestock_kill_rep([d5_wit, d5_far], [34.9, 35.0])
+    expect(int(d5_r3.get("rep_delta", 0)) == -12 and int(game.village_talk_v51.get("rep", 999)) == d5_rep2 - 12, "D5 livestock kill rep minus 12")
+    expect(bool(d5_wit.get("saw", false)) and not bool(d5_far.get("saw", true)), "D5 livestock witness strict under 35 saw, 35.0 no-see")
+    var d5_a: Dictionary = game._v51_make_np("W_Chop")
+    var d5_b: Dictionary = game._v51_make_np("W_Carry")
+    d5_a["saw"] = true
+    d5_b["helped"] = 2
+    var d5_r4: Dictionary = game._v51_gossip_np(d5_a, d5_b)
+    expect(bool(d5_a.get("saw", false)) and bool(d5_b.get("saw", false)) and int(d5_a.get("helped", -1)) == 2 and int(d5_b.get("helped", -1)) == 2, "D5 gossip saw bidirectional and helped spreads raised to max")
+    game.village_talk_v51["rep"] = -40
+    var d5_r5: Dictionary = game._v51_rep_decay(20.0)
+    expect(is_equal_approx(float(game.village_talk_v51.get("rep", 0)), -39.0) and is_equal_approx(float(d5_r5.get("delta", 0.0)), 1.0), "D5 decay minus40 dt20 to minus39")
+    game.village_talk_v51["rep"] = -1
+    game._v51_rep_decay(1000.0)
+    expect(is_equal_approx(float(game.village_talk_v51.get("rep", 99)), 0.0), "D5 decay caps at 0")
+    game.village_talk_v51["rep"] = -40
+    var d5_r6: Dictionary = game._v51_rep_decay(-1.0)
+    expect(d5_r6.is_empty() and is_equal_approx(float(game.village_talk_v51.get("rep", 0)), -40.0), "D5 decay negative dt noop empty")
+    game.village_talk_v51["rep"] = 8
+    game._close_village_dialog_v51()
 
     # v51 talkNear entry guards (batch 7): mountToggle consumption + dead/
     # sleeping skip. Source part-001.txt:3874-3876 (mountToggle first, then
