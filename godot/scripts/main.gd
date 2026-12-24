@@ -4124,6 +4124,53 @@ func _fauna_tick_perch_link_plan_v80(member_before: Dictionary, dt: float, dist:
   return {}
  return {"skipped_hunt": false, "route": "perch", "route_runs": true, "is_perch": true, "perch_runs": true, "clip": String(plan.get("clip", "")), "fade": float(plan.get("fade", 0.0)), "member_after": plan.get("member", {})}
 
+func _fauna_tick_member_wiring_plan_v81(member_before: Dictionary, think_member_after: Dictionary, dt: float, dist: float, player_pos: Vector2, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, ground_y: float, org: Vector2, frustum_on: bool, shadow_on: bool, acc: float, frame_n: int, hx: float) -> Dictionary:
+ # Source tick() per-animal wiring (part-002:1533-1538) as pure
+ # decisions composing the earlier plans in source order over
+ # caller-owned copies: the batch-80 perch linkage routes first
+ # (hunt skip, dist < 220 and dt > 0 gate, batch-75 perch run),
+ # the think route consumes the caller batch-73 think copy and
+ # never touches rand_at here, then batch-78 decides y and the
+ # org-relative transform, batch-79 the frustum sphere, and
+ # batch-74 the visible/shadow/mixer gating. Hunt animals
+ # short-circuit exactly as the source continue: no y, sphere,
+ # shadow or mixer decision and acc passed back unchanged, with
+ # ground_y/org/sz never validated on that path. {} on any
+ # invalid shape from a delegated plan, on a think copy flipped
+ # to hunt (invalid composition input), with originals untouched.
+ # No think/perch run beyond the batch-75 delegation, no node
+ # created or moved, no clip played, no visibility/shadow/mixer
+ # written, huntTick/HUNT36 excluded, and no production caller.
+ var link: Dictionary = _fauna_tick_perch_link_plan_v80(member_before, dt, dist, player_pos, rand_at, has_fly, has_flap, clip_durations)
+ if link.is_empty():
+  return {}
+ var link_member: Dictionary = link.get("member_after", {})
+ var member_route: Dictionary = link_member.duplicate(true)
+ if bool(link.get("skipped_hunt", false)):
+  var y_keep: float = float(member_route.get("y", 0.0))
+  var pos_x_keep: float = float(member_route.get("x", 0.0))
+  var pos_z_keep: float = float(member_route.get("z", 0.0))
+  if is_finite(org.x) and is_finite(org.y):
+   pos_x_keep = float(member_route["x"]) - org.x
+   pos_z_keep = float(member_route["z"]) - org.y
+  return {"skipped_hunt": true, "route": "hunt_skip", "route_runs": false, "is_perch": bool(link.get("is_perch", false)), "perch_runs": false, "clip": "", "fade": 0.0, "member_route": member_route, "y_set": false, "y": y_keep, "pos_x": pos_x_keep, "pos_y": y_keep, "pos_z": pos_z_keep, "rot_y": float(member_route.get("face", 0.0)), "member": member_route, "vis": bool(member_route.get("vis", false)), "sphere_needed": false, "sphere_tested": false, "center_x": pos_x_keep, "center_y": y_keep, "center_z": pos_z_keep, "radius": 0.0, "on": false, "cast_shadow": false, "mixer_update": false, "mixer_dt": 0.0, "acc_next": acc}
+ if String(link.get("route", "")) == "think":
+  member_route = think_member_after.duplicate(true)
+ var member_plan: Dictionary = _fauna_tick_member_plan_v78(member_route, dt, dist, ground_y, org)
+ if member_plan.is_empty():
+  return {}
+ if bool(member_plan.get("skipped_hunt", false)):
+  return {}
+ var member_final: Dictionary = member_plan.get("member", {})
+ var sphere: Dictionary = _fauna_tick_sphere_plan_v79(member_final, org, frustum_on)
+ if sphere.is_empty():
+  return {}
+ var vis_flag: bool = bool(sphere.get("vis", false))
+ var render: Dictionary = _fauna_tick_render_plan_v74(dist, vis_flag, frustum_on, shadow_on, acc, dt, frame_n, hx)
+ if render.is_empty():
+  return {}
+ return {"skipped_hunt": false, "route": String(link.get("route", "")), "route_runs": bool(link.get("route_runs", false)), "is_perch": bool(member_plan.get("is_perch", false)), "perch_runs": bool(link.get("perch_runs", false)), "clip": String(link.get("clip", "")), "fade": float(link.get("fade", 0.0)), "member_route": member_route, "y_set": bool(member_plan.get("y_set", false)), "y": float(member_plan.get("y", 0.0)), "pos_x": float(member_plan.get("pos_x", 0.0)), "pos_y": float(member_plan.get("pos_y", 0.0)), "pos_z": float(member_plan.get("pos_z", 0.0)), "rot_y": float(member_plan.get("rot_y", 0.0)), "member": member_final, "vis": vis_flag, "sphere_needed": bool(sphere.get("sphere_needed", false)), "sphere_tested": bool(sphere.get("sphere_tested", false)), "center_x": float(sphere.get("center_x", 0.0)), "center_y": float(sphere.get("center_y", 0.0)), "center_z": float(sphere.get("center_z", 0.0)), "radius": float(sphere.get("radius", 0.0)), "on": bool(render.get("on", false)), "cast_shadow": bool(render.get("cast_shadow", false)), "mixer_update": bool(render.get("mixer_update", false)), "mixer_dt": float(render.get("mixer_dt", 0.0)), "acc_next": float(render.get("acc_next", 0.0))}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
