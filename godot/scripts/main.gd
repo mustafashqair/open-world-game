@@ -5949,7 +5949,17 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # _fauna_live_seed_v99, so the production recompute
  # runs from seeded lists with no caller seeding; the
  # batch-98 file-loaded retention flag semantics for
- # caller-supplied containers stay unchanged. Think
+ # caller-supplied containers stay unchanged. Batch 100
+ # also separates the stored production wild callable
+ # from that strict caller path: a successful production
+ # recompute stores it only under wild_at_production_v100,
+ # never under the caller wild_at key, so the next tick
+ # cannot read it back as a strict caller callable whose
+ # fail-closed null would abort the tick; the production
+ # branch re-runs instead and falls back to the persistent
+ # plan exactly as in batch 98. The spawn fill prefers a
+ # valid caller wild_at, then the stored production
+ # callable, then a fresh production callable. Think
  # executes inside the composed tick only when ok_at/dry_at/
  # vil_at callables are supplied (batch 93); wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
@@ -6095,7 +6105,7 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   if not recomputed98b.is_empty():
    plan97 = recomputed98b
    containers97["manage_plan"] = recomputed98b
-   containers97["wild_at"] = prod_wild98
+   containers97["wild_at_production_v100"] = prod_wild98
  if plan97 is Dictionary:
   var spawn_groups98: Dictionary = containers97.get("spawn_groups", {})
   var pending98: Array = []
@@ -6112,6 +6122,8 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
      pending98.append(String(pw98_v))
   if not pending98.is_empty() and lists_loaded98:
    var fill_wild98: Variant = containers97.get("wild_at", null)
+   if not (fill_wild98 is Callable and (fill_wild98 as Callable).is_valid()):
+    fill_wild98 = containers97.get("wild_at_production_v100", null)
    var fill_wild98c: Callable = _fauna_live_wild_at_v98(org97, spawn_world98, city_zone98, city_wall97, villages98, roads98)
    if fill_wild98 is Callable and (fill_wild98 as Callable).is_valid():
     fill_wild98c = fill_wild98
