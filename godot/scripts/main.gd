@@ -3876,6 +3876,108 @@ func _bandit_camp_prop_positions(placement: Dictionary) -> Dictionary:
   out_props48.append({"key": String(d48["key"]), "height": float(d48["height"]), "rotY": float(d48["rotY"]), "local_pos": lp48, "position": group_pos48 + lp48})
  return {"camp_group_position": group_pos48, "props": out_props48}
 
+# Batch 49 (#2 production-wiring prep): pure
+# BAN36.init / banSkin36 setup mapping. Source
+# BAN36 (part-001.txt:5003-5009): ok starts 0;
+# init() returns at once when ok is already
+# truthy (:5004), otherwise sets ok=2 and loads
+# bandit/bandit-lite.glb (registered with the
+# full bandit/bandit.glb fallback at :5004).
+# On load success it collects clips keyed by
+# name.split('|').pop() (:5005), traverses
+# meshes setting castShadow=false and
+# frustumCulled=false (:5006) and assigning the
+# character environment at intensity 0.3 to
+# every non-transparent material when CHARENV
+# is defined (:5007), then assigns tpl/clips,
+# sets ok=1 and re-skins every existing bandit
+# (:5008). Load, build and init failures all
+# set ok=-1 (:5008-5009); a failure inside the
+# re-skin loop also lands in the build catch
+# AFTER tpl/clips were assigned and ok set to
+# 1, leaving ok=-1 with tpl/clips kept (:5008).
+# Failure outcomes are reported at template
+# level: partial traverse material writes
+# before a build throw are not separately
+# modelled. banSkin36 (part-001.txt:5010-5016)
+# returns when there is no template or the
+# member is already skinned (:5011); otherwise
+# it clears ALL piv children (:5012), clones
+# the template (SkeletonUtils clone, imported
+# at part-000.txt:4) inside an inner group
+# rotated PI about Y (:5013), builds a mixer
+# with one action per clip key (:5014), stores
+# sk={mixer,acts,cur:null} and zeroes piv
+# rotation/position (:5015). banMake calls
+# BAN36.init() then banSkin36(b) for every new
+# member (:5037), so a member made while the
+# template is still loading stays unskinned
+# until the load loop re-skins it. Godot
+# already preloads the same lite model for
+# the single encounter (ORIGINAL_BANDIT at
+# main.gd:61, instantiated :5018) but has no
+# camp-member factory, so ok_before, outcome,
+# raw animation names, material transparency,
+# CHARENV presence, template presence, member
+# skinned state and piv child count are all
+# caller-injected. Returns PRIMITIVES ONLY;
+# {} when OFF or inputs malformed. For
+# _bandit_skin36_setup {} also means the
+# source early return (no template or already
+# skinned): nothing would change. Clip keys
+# are deduplicated in first-occurrence order
+# (JS object key order; a duplicate name
+# overwrites the clip but not the key order).
+# Source cur:null is represented as "" (the
+# batch-45 current-anim convention). Creates,
+# clones and writes NO node, mixer, material
+# or record; no production caller, no spawn,
+# no playback claim (batch-45 decisions stay
+# separate data).
+func _bandit36_init_decision(ok_before: int, outcome: String, raw_anim_names: Array, material_transparent: Array, charenv_present: bool) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if ok_before != 0:
+  return {"started": false, "ok": ok_before}
+ if outcome != "loaded" and outcome != "load_fail" and outcome != "build_fail" and outcome != "init_fail" and outcome != "reskin_fail":
+  return {}
+ for n49 in raw_anim_names:
+  if typeof(n49) != TYPE_STRING:
+   return {}
+ for t49 in material_transparent:
+  if typeof(t49) != TYPE_BOOL:
+   return {}
+ var clips49: Array = []
+ for raw49_v in raw_anim_names:
+  var raw49: String = raw49_v
+  var key49: String = raw49.substr(raw49.rfind("|") + 1)
+  if not (key49 in clips49):
+   clips49.append(key49)
+ var env49: Array = []
+ for tr49 in material_transparent:
+  var env_v49: float = 0.3 if charenv_present and not bool(tr49) else 0.0
+  env49.append(env_v49)
+ if outcome == "loaded":
+  return {"started": true, "ok": 1, "tpl_present": true, "clips": clips49, "mesh_cast_shadow": false, "mesh_frustum_culled": false, "env_intensities": env49}
+ if outcome == "reskin_fail":
+  return {"started": true, "ok": -1, "tpl_present": true, "clips": clips49, "mesh_cast_shadow": false, "mesh_frustum_culled": false, "env_intensities": env49}
+ return {"started": true, "ok": -1, "tpl_present": false, "clips": [], "mesh_cast_shadow": false, "mesh_frustum_culled": false, "env_intensities": []}
+
+func _bandit_skin36_setup(tpl_present: bool, member_skinned: bool, piv_child_count: int, clip_names: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not tpl_present or member_skinned:
+  return {}
+ if -piv_child_count > 0:
+  return {}
+ for c49 in clip_names:
+  if typeof(c49) != TYPE_STRING:
+   return {}
+ var acts49: Array = []
+ for c49b in clip_names:
+  acts49.append(String(c49b))
+ return {"cleared_children": piv_child_count, "inner_yaw": PI, "acts": acts49, "cur": "", "piv_rotation": Vector3.ZERO, "piv_position": Vector3.ZERO, "skinned": true}
+
 # Batch 46 (#2 production-wiring prep): pure
 # banMake visual-branch mapping. Source banMake
 # (part-001.txt:5030-5036) chooses kind by

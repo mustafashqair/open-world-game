@@ -2060,6 +2060,48 @@ func run():
  expect(synth48.size() == 2 and synth48["camp_local"] == synth_local48 and is_equal_approx(float(synth48["camp_height"]), 12.5), "bandit camp prop positions does not mutate placement")
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit camp prop positions restored default-off with empty registries")
+ # Batch 49 (#2 production-wiring prep): pure
+ # BAN36.init / banSkin36 setup mapping.
+ # No nodes/clone/mixer/materials/caller.
+ game.enable_bandit_camps = false
+ var raw_anims49: Array = ["tpl|Idle", "Walk", "tpl|Run", "Idle"]
+ expect(game._bandit36_init_decision(0, "loaded", raw_anims49, [false, true, false], true).is_empty(), "bandit36 init switch off gives empty")
+ expect(game._bandit_skin36_setup(true, false, 2, ["Idle"]).is_empty(), "bandit skin36 setup switch off gives empty")
+ game.enable_bandit_camps = true
+ var init49: Dictionary = game._bandit36_init_decision(0, "loaded", raw_anims49, [false, true, false], true)
+ expect(init49.size() == 7 and bool(init49["started"]) == true and int(init49["ok"]) == 1 and bool(init49["tpl_present"]) == true, "bandit36 init loaded from zero sets ok one with template")
+ expect(init49["clips"] == ["Idle", "Walk", "Run"], "bandit36 init clips normalized after last pipe and deduplicated in first order")
+ expect(init49["env_intensities"] == [0.3, 0.0, 0.3] and bool(init49["mesh_cast_shadow"]) == false and bool(init49["mesh_frustum_culled"]) == false, "bandit36 init env intensity only on non-transparent materials and mesh flags off")
+ expect(game._bandit36_init_decision(0, "loaded", raw_anims49, [false, true], false)["env_intensities"] == [0.0, 0.0], "bandit36 init no charenv leaves all env intensities zero")
+ expect(game._bandit36_init_decision(0, "loaded", [], [], true)["clips"].size() == 0, "bandit36 init loaded with no animations gives empty clips")
+ expect(game._bandit36_init_decision(0, "loaded", ["x|"], [], true)["clips"] == [""], "bandit36 init clip name ending in pipe normalizes to empty key")
+ var noop49: Dictionary = game._bandit36_init_decision(1, "loaded", raw_anims49, [false], true)
+ expect(noop49.size() == 2 and bool(noop49["started"]) == false and int(noop49["ok"]) == 1, "bandit36 init already ready returns without starting")
+ expect(game._bandit36_init_decision(2, "load_fail", [], [], true) == {"started": false, "ok": 2}, "bandit36 init still loading returns without starting")
+ expect(game._bandit36_init_decision(-1, "loaded", raw_anims49, [], true) == {"started": false, "ok": -1}, "bandit36 init failed state returns without starting")
+ expect(game._bandit36_init_decision(1, "bogus", [123], [1], true) == {"started": false, "ok": 1}, "bandit36 init already ready returns before outcome validation")
+ var loadfail49: Dictionary = game._bandit36_init_decision(0, "load_fail", raw_anims49, [false], true)
+ expect(int(loadfail49["ok"]) == -1 and bool(loadfail49["tpl_present"]) == false and loadfail49["clips"].size() == 0 and loadfail49["env_intensities"].size() == 0, "bandit36 init load failure sets ok minus one without template or clips")
+ expect(game._bandit36_init_decision(0, "build_fail", raw_anims49, [false], true) == loadfail49, "bandit36 init build failure equals load failure state")
+ expect(game._bandit36_init_decision(0, "init_fail", raw_anims49, [false], true) == loadfail49, "bandit36 init init failure equals load failure state")
+ var reskinfail49: Dictionary = game._bandit36_init_decision(0, "reskin_fail", raw_anims49, [false, true], true)
+ expect(int(reskinfail49["ok"]) == -1 and bool(reskinfail49["tpl_present"]) == true and reskinfail49["clips"] == ["Idle", "Walk", "Run"] and reskinfail49["env_intensities"] == [0.3, 0.0], "bandit36 init reskin failure keeps template clips and env with ok minus one")
+ expect(game._bandit36_init_decision(0, "bogus", [], [], true).is_empty(), "bandit36 init unknown outcome gives empty")
+ expect(game._bandit36_init_decision(0, "loaded", [123], [], true).is_empty(), "bandit36 init non-string animation name gives empty")
+ expect(game._bandit36_init_decision(0, "loaded", [], [1], true).is_empty(), "bandit36 init non-bool material flag gives empty")
+ expect(game._bandit_skin36_setup(false, false, 2, ["Idle"]).is_empty(), "bandit skin36 setup without template gives empty no-op")
+ expect(game._bandit_skin36_setup(true, true, 2, ["Idle"]).is_empty(), "bandit skin36 setup already skinned gives empty no-op")
+ var skin49: Dictionary = game._bandit_skin36_setup(true, false, 2, init49["clips"])
+ expect(skin49.size() == 7 and int(skin49["cleared_children"]) == 2 and bool(skin49["skinned"]) == true and String(skin49["cur"]) == "", "bandit skin36 setup clears piv children and starts with no current action")
+ expect(is_equal_approx(float(skin49["inner_yaw"]), PI) and skin49["piv_rotation"] == Vector3.ZERO and skin49["piv_position"] == Vector3.ZERO, "bandit skin36 setup inner yaw PI and piv rotation position zeroed")
+ expect(skin49["acts"] == init49["clips"], "bandit skin36 setup acts equal direct init clips twin")
+ expect(game._bandit_skin36_setup(true, false, 0, [])["cleared_children"] == 0, "bandit skin36 setup zero piv children clears zero")
+ expect(game._bandit_skin36_setup(true, false, -1, ["Idle"]).is_empty(), "bandit skin36 setup negative piv child count gives empty")
+ expect(game._bandit_skin36_setup(true, false, 1, [123]).is_empty(), "bandit skin36 setup non-string clip gives empty")
+ expect(game.get_child_count() == child_count_b47, "bandit36 setup creates no nodes in main scene")
+ expect(raw_anims49 == ["tpl|Idle", "Walk", "tpl|Run", "Idle"], "bandit36 init does not mutate raw animation names")
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit36 setup restored default-off with empty registries")
 
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
