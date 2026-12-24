@@ -2218,5 +2218,54 @@ func run():
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn assemblies restored default-off with empty registries")
 
+ # Batch 52 (#2 production-wiring prep): pure
+ # spawn-to-frames/play over direct batch-51
+ # output (batch-47 per placed camp). No
+ # spawn/nodes/mixer/playback/caller.
+ var child_count_b52: int = game.get_child_count()
+ var avail_b52: Array = ["Idle", "Walk", "Run"]
+ var frames_b52: Array = [{"modes": ["camp"], "current_anims": [""], "random_values": [0.0], "skinneds": [true], "piv_z_befores": [0.0]}, {"modes": ["camp", "chase"], "current_anims": ["", ""], "random_values": [0.0, 0.0], "skinneds": [true, false], "piv_z_befores": [0.0, 0.0]}]
+ var frame1_b52: Dictionary = {"modes": ["camp"], "current_anims": [""], "random_values": [0.0], "skinneds": [false], "piv_z_befores": [0.0]}
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = detail_b26
+ var spawn_b52: Dictionary = game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0)
+ expect(spawn_b52.size() == 1 and spawn_b52["camps"].size() == 2, "bandit spawn frames play precondition direct batch51 spawn has two camps")
+ var player_b52 := Vector2(float(spawn_b52["camps"][0]["x"]), float(spawn_b52["camps"][0]["z"]))
+ var place0_b52: Dictionary = {"x": float(spawn_b52["camps"][0]["x"]), "z": float(spawn_b52["camps"][0]["z"]), "camp_local": spawn_b52["camps"][0]["camp_local"], "camp_height": float(spawn_b52["camps"][0]["camp_height"]), "members": spawn_b52["camps"][0]["placement_members"]}
+ var place1_b52: Dictionary = {"x": float(spawn_b52["camps"][1]["x"]), "z": float(spawn_b52["camps"][1]["z"]), "camp_local": spawn_b52["camps"][1]["camp_local"], "camp_height": float(spawn_b52["camps"][1]["camp_height"]), "members": spawn_b52["camps"][1]["placement_members"]}
+ var direct0_b52: Dictionary = game._bandit_frame_layouts_play([spawn_b52["camps"][0]["assemblies"][0]["record"]], place0_b52, player_b52, ["camp"], [""], [0.0], 0.1, [true], [0.0], avail_b52)
+ var direct1_b52: Dictionary = game._bandit_frame_layouts_play([spawn_b52["camps"][1]["assemblies"][0]["record"], spawn_b52["camps"][1]["assemblies"][1]["record"]], place1_b52, player_b52, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0], avail_b52)
+ expect(not direct0_b52.is_empty() and not direct1_b52.is_empty(), "bandit spawn frames play direct batch47 twins are non-empty for both camps")
+ var face0_b52: float = float(spawn_b52["camps"][0]["assemblies"][0]["record"]["face"])
+ var x1_b52: float = float(spawn_b52["camps"][1]["assemblies"][1]["record"]["x"])
+ var hp1_b52: float = float(spawn_b52["camps"][1]["assemblies"][1]["record"]["hp"])
+ game.enable_bandit_camps = false
+ expect(game._bandit_spawn_frames_play(spawn_b52, player_b52, frames_b52, 0.1, avail_b52).is_empty(), "bandit spawn frames play switch off gives empty despite valid spawn result")
+ game.enable_bandit_camps = true
+ var res_b52: Dictionary = game._bandit_spawn_frames_play(spawn_b52, player_b52, frames_b52, 0.1, avail_b52)
+ expect(res_b52.size() == 1 and res_b52["camps"].size() == 2 and res_b52["camps"][0].size() == 6 and int(res_b52["camps"][0]["member_count"]) == 1 and res_b52["camps"][0]["frames"]["members"].size() == 1 and int(res_b52["camps"][1]["member_count"]) == 2 and res_b52["camps"][1]["frames"]["members"].size() == 2, "bandit spawn frames play shape is one key with both camps counts and frame members")
+ expect(res_b52["camps"][0]["frames"] == direct0_b52, "bandit spawn frames play first camp frames equal direct batch47 twin")
+ expect(res_b52["camps"][1]["frames"] == direct1_b52, "bandit spawn frames play second camp frames equal direct batch47 twin")
+ expect(res_b52["camps"][0]["frames"]["camp_group_position"] == direct0_b52["camp_group_position"] and bool(res_b52["camps"][0]["frames"]["camp_group_visible"]) == bool(direct0_b52["camp_group_visible"]) and res_b52["camps"][1]["frames"]["camp_group_position"] == direct1_b52["camp_group_position"], "bandit spawn frames play camp group position and visibility equal direct twins")
+ expect(not res_b52["camps"][0]["frames"]["members"][0]["play"].is_empty() and String(res_b52["camps"][0]["frames"]["members"][0]["play"]["desired"]) == String(res_b52["camps"][0]["frames"]["members"][0]["node"]["clip"]) and bool(res_b52["camps"][0]["frames"]["members"][0]["play"]["play"]) == true, "bandit spawn frames play skinned first member play decision equals node clip with play")
+ expect(not res_b52["camps"][1]["frames"]["members"][0]["play"].is_empty() and res_b52["camps"][1]["frames"]["members"][1]["play"].is_empty() and res_b52["camps"][1]["frames"]["members"][1]["node"] == direct1_b52["members"][1]["node"], "bandit spawn frames play second camp skinned member has play and unskinned member has empty play with direct node")
+ expect(is_equal_approx(float(spawn_b52["camps"][0]["assemblies"][0]["record"]["face"]), face0_b52) and is_equal_approx(float(spawn_b52["camps"][1]["assemblies"][1]["record"]["x"]), x1_b52) and is_equal_approx(float(spawn_b52["camps"][1]["assemblies"][1]["record"]["hp"]), hp1_b52) and spawn_b52["camps"].size() == 2, "bandit spawn frames play does not mutate spawn result or member record scalars")
+ expect(game.get_child_count() == child_count_b52, "bandit spawn frames play creates no nodes in main scene")
+ expect(game._bandit_spawn_frames_play({}, player_b52, frames_b52, 0.1, avail_b52).is_empty(), "bandit spawn frames play empty spawn result gives empty")
+ expect(game._bandit_spawn_frames_play({"camps": 123}, player_b52, frames_b52, 0.1, avail_b52).is_empty(), "bandit spawn frames play non-array camps gives empty")
+ expect(game._bandit_spawn_frames_play({"camps": []}, player_b52, [], 0.1, avail_b52).is_empty(), "bandit spawn frames play empty camps gives empty")
+ expect(game._bandit_spawn_frames_play(spawn_b52, player_b52, [], 0.1, avail_b52).is_empty(), "bandit spawn frames play frame inputs size mismatch gives empty")
+ expect(game._bandit_spawn_frames_play(spawn_b52, player_b52, [frames_b52[0], {"modes": [], "current_anims": [], "random_values": [], "piv_z_befores": []}], 0.1, avail_b52).is_empty(), "bandit spawn frames play frame input missing skinneds gives empty")
+ expect(game._bandit_spawn_frames_play(spawn_b52, player_b52, [{"modes": [], "current_anims": [""], "random_values": [0.0], "skinneds": [true], "piv_z_befores": [0.0]}, frames_b52[1]], 0.1, avail_b52).is_empty(), "bandit spawn frames play modes size mismatch gives empty")
+ expect(game._bandit_spawn_frames_play(spawn_b52, Vector2(INF, 0.0), frames_b52, 0.1, avail_b52).is_empty(), "bandit spawn frames play non-finite player gives empty")
+ expect(game._bandit_spawn_frames_play(spawn_b52, player_b52, frames_b52, -0.1, avail_b52).is_empty(), "bandit spawn frames play negative dt gives empty")
+ expect(game._bandit_spawn_frames_play(spawn_b52, player_b52, frames_b52, NAN, avail_b52).is_empty(), "bandit spawn frames play non-finite dt gives empty")
+ expect(game._bandit_spawn_frames_play(spawn_b52, player_b52, frames_b52, 0.1, [123]).is_empty(), "bandit spawn frames play non-string available action gives empty")
+ expect(game._bandit_spawn_frames_play({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 1, "assemblies": [{"record": {}}]}]}, player_b52, [frame1_b52], 0.1, avail_b52).is_empty(), "bandit spawn frames play camp missing placement members gives empty")
+ expect(game._bandit_spawn_frames_play({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 1, "placement_members": [{}], "assemblies": [{}]}]}, player_b52, [frame1_b52], 0.1, avail_b52).is_empty(), "bandit spawn frames play assembly missing record gives empty")
+ expect(game._bandit_spawn_frames_play({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 2, "placement_members": [{}], "assemblies": [{"record": {}}]}]}, player_b52, [{"modes": ["camp", "camp"], "current_anims": ["", ""], "random_values": [0.0, 0.0], "skinneds": [false, false], "piv_z_befores": [0.0, 0.0]}], 0.1, avail_b52).is_empty(), "bandit spawn frames play member count mismatch gives empty")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn frames play restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
