@@ -4023,6 +4023,66 @@ func _bandit_make_visual(random_value: float, prop_present: bool, bounds_height:
   return {"kind": kind, "visual": "prop", "scale": _bandit_prop_scale(1.85, bounds_height), "cast_shadow": false, "pos_y": 0.0, "capsule": {}}
  return {"kind": kind, "visual": "capsule", "scale": 1.0, "cast_shadow": false, "pos_y": 0.95, "capsule": {"radius": 0.28, "length": 0.9, "cap_segments": 4, "radial_segments": 8, "color": 0x5a4636, "roughness": 0.9}}
 
+# Batch 50 (#2 production-wiring prep): pure
+# banMake single-member assembly mapping. Source
+# banMake (part-001.txt:5029-5037) in order:
+# kind/visual branch (:5030-5034, direct batch-46
+# _bandit_make_visual), record fields
+# (:5035-5036, direct batch-10
+# _make_bandit_member_record), then
+# BAN36.init() and banSkin36(b) (:5037, direct
+# batch-49 decisions). The static visual mesh
+# is the single piv child when banSkin36 runs
+# (:5033/:5034 piv.add), so a present template
+# clears exactly one child (:5012) and zeroes
+# piv (:5015). Template state after init: a
+# started call supplies its own tpl/clips from
+# the direct init decision (loaded and
+# reskin_fail keep them; load/build/init
+# failures have none); an unstarted call (ok
+# already truthy) leaves the caller-supplied
+# template state in place, exactly as source
+# BAN36.tpl persists. Pushes to camp.members
+# and BANDITS and g/piv node creation stay
+# deferred: returns the factory record plus
+# direct visual/init/skin data only, mutates
+# no camp or member record (the factory record
+# is new and discarded on {}), {}.size() == 0
+# when OFF, the visual branch is {}, the camp
+# lacks finite numeric x/z, the init decision
+# is {}, or a present template has malformed
+# clip names. No production caller, no spawn,
+# no clone/mixer/playback claim.
+func _bandit_make_assembly(random_value: float, prop_present: bool, bounds_height: float, camp: Dictionary, member_index: int, ok_before: int, outcome: String, raw_anim_names: Array, material_transparent: Array, charenv_present: bool, tpl_present_before: bool, clip_names_before: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ var visual50: Dictionary = _bandit_make_visual(random_value, prop_present, bounds_height)
+ if visual50.is_empty():
+  return {}
+ if not camp.has("x") or not camp.has("z"):
+  return {}
+ if typeof(camp["x"]) != TYPE_INT and typeof(camp["x"]) != TYPE_FLOAT:
+  return {}
+ if typeof(camp["z"]) != TYPE_INT and typeof(camp["z"]) != TYPE_FLOAT:
+  return {}
+ if not is_finite(float(camp["x"])) or not is_finite(float(camp["z"])):
+  return {}
+ var record50: Dictionary = _make_bandit_member_record(camp, member_index, String(visual50["kind"]))
+ var init50: Dictionary = _bandit36_init_decision(ok_before, outcome, raw_anim_names, material_transparent, charenv_present)
+ if init50.is_empty():
+  return {}
+ var tpl50: bool = tpl_present_before
+ var clips50: Array = clip_names_before
+ if bool(init50["started"]):
+  tpl50 = bool(init50["tpl_present"])
+  clips50 = init50["clips"]
+ if tpl50:
+  for c50 in clips50:
+   if typeof(c50) != TYPE_STRING:
+    return {}
+ var skin50: Dictionary = _bandit_skin36_setup(tpl50, false, 1, clips50)
+ return {"kind": String(visual50["kind"]), "visual": visual50, "record": record50, "init": init50, "skin": skin50}
+
 # Batch 14 (#2 slice 3): bandit alert + movement-mode logic on the pure
 # batch-10/13 records, under the same default-off enable_bandit_camps
 # switch; never called from production in this slice. Mirrors the alert

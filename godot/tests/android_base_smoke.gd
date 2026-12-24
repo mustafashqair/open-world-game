@@ -2103,5 +2103,52 @@ func run():
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit36 setup restored default-off with empty registries")
 
+ # Batch 50 (#2 production-wiring prep): pure
+ # banMake single-member assembly (batch 46
+ # visual + batch 10 record + batch 49 init/
+ # skin decisions, in source banMake order).
+ # No nodes/clone/mixer/spawn/caller.
+ var child_count_b50: int = game.get_child_count()
+ var camp_b50: Dictionary = game._make_bandit_camp_record(100.0, 200.0, Vector2(300.0, 200.0))
+ var raw50: Array = ["tpl|Idle", "Walk", "tpl|Run", "Idle"]
+ game.enable_bandit_camps = false
+ expect(game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 0, 0, "loaded", raw50, [false], true, false, []).is_empty(), "bandit make assembly switch off gives empty")
+ expect(camp_b50["members"].size() == 0, "bandit make assembly switch off appends no member")
+ game.enable_bandit_camps = true
+ var asm50: Dictionary = game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 0, 0, "loaded", raw50, [false, true, false], true, false, [])
+ var rec50: Dictionary = asm50["record"]
+ var skin50: Dictionary = asm50["skin"]
+ expect(asm50.size() == 5 and String(asm50["kind"]) == "viking" and String(rec50["kind"]) == "viking", "bandit make assembly viking prop member has five keys and record kind from visual twin")
+ expect(asm50["visual"] == game._bandit_make_visual(0.25, true, 1.85), "bandit make assembly visual equals direct make visual twin")
+ expect(asm50["init"] == game._bandit36_init_decision(0, "loaded", raw50, [false, true, false], true), "bandit make assembly init equals direct init decision twin")
+ expect(is_equal_approx(float(rec50["hp"]), 70.0) and is_equal_approx(float(rec50["x"]), 100.0) and is_equal_approx(float(rec50["z"]), 200.0) and is_equal_approx(float(rec50["homeX"]), 100.0) and is_equal_approx(float(rec50["hideZ"]), 200.0) and int(rec50["ph"]) == 0 and bool(rec50["dead"]) == false, "bandit make assembly record fields start at camp centre with index phase like source")
+ expect(skin50 == game._bandit_skin36_setup(true, false, 1, ["Idle", "Walk", "Run"]) and int(skin50["cleared_children"]) == 1 and skin50["acts"] == ["Idle", "Walk", "Run"], "bandit make assembly skin equals direct skin twin clearing the one visual child")
+ expect(camp_b50["members"].size() == 0, "bandit make assembly does not append the record to camp members")
+ asm50 = game._bandit_make_assembly(0.75, false, NAN, camp_b50, 3, 0, "loaded", raw50, [true], true, false, [])
+ rec50 = asm50["record"]
+ expect(String(asm50["kind"]) == "berserk" and String(asm50["visual"]["visual"]) == "capsule" and int(rec50["ph"]) == 3 and asm50["skin"]["acts"] == ["Idle", "Walk", "Run"], "bandit make assembly capsule branch ignores bounds and phases record by member index")
+ asm50 = game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 1, 2, "loaded", raw50, [false], true, false, [])
+ expect(int(asm50["init"]["ok"]) == 2 and asm50["skin"].is_empty(), "bandit make assembly while template loading leaves member unskinned")
+ asm50 = game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 1, 1, "bogus", [123], [1], true, true, ["Idle", "Run"])
+ expect(asm50["init"] == {"started": false, "ok": 1} and asm50["skin"]["acts"] == ["Idle", "Run"], "bandit make assembly already-ready init keeps caller template clips without validating outcome")
+ asm50 = game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 1, -1, "loaded", raw50, [false], true, false, ["Idle"])
+ expect(int(asm50["init"]["ok"]) == -1 and asm50["skin"].is_empty(), "bandit make assembly failed init state keeps absent template unskinned")
+ asm50 = game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 1, 0, "load_fail", raw50, [false], true, true, ["Idle"])
+ expect(int(asm50["init"]["ok"]) == -1 and asm50["skin"].is_empty(), "bandit make assembly load failure skips skin despite caller template state")
+ asm50 = game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 1, 0, "reskin_fail", raw50, [false], true, false, [])
+ expect(int(asm50["init"]["ok"]) == -1 and asm50["skin"]["acts"] == ["Idle", "Walk", "Run"], "bandit make assembly reskin failure keeps template and still skins member")
+ expect(game._bandit_make_assembly(NAN, true, 1.85, camp_b50, 0, 0, "loaded", raw50, [false], true, false, []).is_empty(), "bandit make assembly non-finite random gives empty")
+ expect(game._bandit_make_assembly(0.25, true, NAN, camp_b50, 0, 0, "loaded", raw50, [false], true, false, []).is_empty(), "bandit make assembly prop branch non-finite bounds gives empty")
+ expect(game._bandit_make_assembly(0.25, true, 1.85, {"z": 200.0}, 0, 0, "loaded", raw50, [false], true, false, []).is_empty(), "bandit make assembly camp missing x gives empty")
+ expect(game._bandit_make_assembly(0.25, true, 1.85, {"x": INF, "z": 200.0}, 0, 0, "loaded", raw50, [false], true, false, []).is_empty(), "bandit make assembly camp infinite x gives empty")
+ expect(game._bandit_make_assembly(0.25, true, 1.85, {"x": "100", "z": 200.0}, 0, 0, "loaded", raw50, [false], true, false, []).is_empty(), "bandit make assembly camp string x gives empty")
+ expect(game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 0, 0, "bogus", raw50, [false], true, false, []).is_empty(), "bandit make assembly unknown init outcome gives empty")
+ expect(game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 0, 0, "loaded", [123], [false], true, false, []).is_empty(), "bandit make assembly malformed raw animation name gives empty")
+ expect(game._bandit_make_assembly(0.25, true, 1.85, camp_b50, 0, 1, "loaded", raw50, [false], true, true, [123]).is_empty(), "bandit make assembly malformed caller clip names with template gives empty")
+ expect(camp_b50["members"].size() == 0 and raw50 == ["tpl|Idle", "Walk", "tpl|Run", "Idle"], "bandit make assembly invalid calls mutate neither camp members nor raw names")
+ expect(game.get_child_count() == child_count_b50, "bandit make assembly creates no nodes in main scene")
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit make assembly restored default-off with empty registries")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
