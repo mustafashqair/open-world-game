@@ -5237,6 +5237,101 @@ func run():
  st15_b96["execute_think"] = true
  var out15_b96: Dictionary = game._fauna_tick_state_apply_v96(st15_b96)
  expect(not out15_b96.is_empty() and out15_b96.get("applied", false) == true and out15_b96.get("loop_ran", false) == true and out15_b96.get("execute_think", false) == true and int(out15_b96.get("think_count", -1)) == 0 and int(st15_b96.get("frame_n", -1)) == 1, "fauna tick state execute_think with no candidate never consults the default invalid think inputs")
+ # Batch 97 (FAUNA production live-loop entry): one tick of
+ # batch-96 state built from real _physics_process
+ # surroundings by _fauna_live_tick_v97 - player world
+ # position/speed, source origin, real terrain heights and
+ # camera frustum lanes, production _build_wolves_v28 records
+ # and the supplied wolf template - behind the default-off
+ # enable_fauna_live_loop_v97 guard. Persistent state and
+ # containers live on the game instance; the batch-72 manage
+ # plan recomputes only from caller villages plus wild_at.
+ var parent_b97 := Node3D.new()
+ var org_b97: Vector2 = game._source_origin_v84
+ var player_world_b97 := Vector2(game.player.position.x, game.player.position.z) + org_b97
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b97}
+ var containers_b97: Dictionary = game._fauna_live_containers_v97
+ expect(game.enable_fauna_live_loop_v97 == false and game._fauna_live_tick_v97(-1.0, {}).is_empty() and game._fauna_live_tick_v97(INF, {}).is_empty() and (game._fauna_live_state_v97 as Dictionary).is_empty(), "fauna live tick is off by default and invalid dt gives empty leaving persistent state untouched")
+ var out1_b97: Dictionary = game._fauna_live_tick_v97(0.016, {})
+ expect(not out1_b97.is_empty() and bool(out1_b97.get("live_tick_v97", false)) and String(out1_b97.get("phase", "?")) == "start_now" and bool((game._fauna_live_state_v97 as Dictionary).get("started", false)) and bool((game._fauna_live_state_v97 as Dictionary).get("load_done", false)) and bool((game._fauna_live_state_v97 as Dictionary).get("models_ready", false)), "fauna live tick first entry starts now threading started into persistent state with load and models ready")
+ var wbody_b97 := Node3D.new()
+ parent_b97.add_child(wbody_b97)
+ wbody_b97.position = Vector3(5.0, 1.0, 6.0)
+ var wvisual_b97 := Node3D.new()
+ wbody_b97.add_child(wvisual_b97)
+ var prod_wolf_b97: Dictionary = {"body": wbody_b97, "visual": wvisual_b97, "model": "wolf-grey-lite", "kind": "wolves", "yaw": 0.5, "scale": 1.0}
+ containers_b97["prod_wolves"] = [prod_wolf_b97]
+ containers_b97["wolf_template"] = wolf_tpl_b95
+ var out2_b97: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var state2_b97: Dictionary = game._fauna_live_state_v97
+ var wolves2_b97: Array = state2_b97.get("wolves", [])
+ var wolf2_b97: Dictionary = wolves2_b97[0] if wolves2_b97.size() == 1 else {}
+ var fresh2_b97: Node3D = wolf2_b97.get("visual", null) as Node3D
+ expect(not out2_b97.is_empty() and String(out2_b97.get("phase", "?")) == "run" and out2_b97.get("wolf_reskin_ran", false) == true and int(out2_b97.get("wolf_reskinned", -1)) == 1 and out2_b97.get("wolf_tick_ran", false) == true and int(out2_b97.get("wolf_processed", -1)) == 1 and bool(state2_b97.get("wq_done", false)) and bool(state2_b97.get("wolf_ok", false)) and int(state2_b97.get("frame_n", -1)) == 1 and bool(wolf2_b97.get("v14", false)) and is_equal_approx(float(wolf2_b97.get("x", -9.0)), 5.0 + org_b97.x) and is_equal_approx(float(wolf2_b97.get("z", -9.0)), 6.0 + org_b97.y) and is_equal_approx(float(wolf2_b97.get("px", -9.0)), 5.0 + org_b97.x) and fresh2_b97 != null and fresh2_b97.get_parent() == parent_b97 and not is_instance_valid(wvisual_b97), "fauna live tick run adapts production wolf body to world coordinates reskins through the supplied template and runs wolfTick the same tick")
+ var out3_b97: Dictionary = game._fauna_live_tick_v97(0.1, {})
+ var state3_b97: Dictionary = game._fauna_live_state_v97
+ expect(not out3_b97.is_empty() and out3_b97.get("wolf_reskin_ran", true) == false and out3_b97.get("wolf_tick_ran", false) == true and int(state3_b97.get("frame_n", -1)) == 2 and bool(state3_b97.get("wq_done", false)) and int((state3_b97.get("wolves", []) as Array).size()) == 1, "fauna live tick second run reuses the threaded wolf record and persistent visual without rerunning reskin")
+ expect((state3_b97.get("player_pos", Vector2.ZERO) as Vector2).distance_to(player_world_b97) < 0.001 and is_equal_approx(float(state3_b97.get("player_speed", -9.0)), Vector2(game.player.velocity.x, game.player.velocity.z).length()) and (state3_b97.get("org", Vector2.ZERO) as Vector2).distance_to(org_b97) < 0.001 and (state3_b97.get("city_pos", Vector2.ZERO) as Vector2).distance_to(org_b97) < 0.001, "fauna live tick refreshes player world position and speed and the source origin from the production player each tick")
+
+ var lane_member_b97: Dictionary = {"k": "chicken", "x": org_b97.x + 10.0, "z": org_b97.y + 20.0, "y": 3.0, "sz": 1.0, "vis": true, "face": 0.5}
+ var lane_hunt_b97: Dictionary = {"k": "deer", "hunt": true}
+ var lanes_b97: Dictionary = game._fauna_live_lanes_v97([lane_member_b97, lane_hunt_b97], org_b97)
+ var ground_exp_b97: float = game._terrain_height(10.0, 20.0)
+ expect(not lanes_b97.is_empty() and (lanes_b97.get("ground_ys", []) as Array).size() == 2 and is_equal_approx(float((lanes_b97["ground_ys"] as Array)[0]), ground_exp_b97) and is_equal_approx(float((lanes_b97["ground_ys"] as Array)[1]), 0.0) and typeof((lanes_b97["frustum_ons"] as Array)[0]) == TYPE_BOOL and (lanes_b97["frustum_ons"] as Array)[1] == true and (lanes_b97["think_members"] as Array).size() == 2 and is_equal_approx(float(((lanes_b97["think_members"] as Array)[0] as Dictionary).get("x", -9.0)), org_b97.x + 10.0), "fauna live lanes sample real terrain height and real camera frustum answers with hunt lanes inert placeholders and think copies aligned")
+ expect(game._fauna_live_lanes_v97([{"k": "chicken"}], org_b97).is_empty() and game._fauna_live_lanes_v97([lane_member_b97], Vector2(INF, 0.0)).is_empty() and game._fauna_live_lanes_v97(["bad"], org_b97).is_empty(), "fauna live lanes invalid member or origin shapes give empty")
+ var wild_none_b97 := func(i: int, j: int) -> Array:
+  return []
+ containers_b97["villages"] = [{"x": player_world_b97.x + 10.0, "z": player_world_b97.y + 5.0, "seed": 777}]
+ containers_b97["wild_at"] = wild_none_b97
+ var out4_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var plan4_b97: Dictionary = containers_b97.get("manage_plan", {})
+ expect(not out4_b97.is_empty() and out4_b97.get("live_tick_v97", false) == true and (plan4_b97.get("want", []) as Array).has("V777") and (plan4_b97.get("spawn_farms", []) as Array).has("V777"), "fauna live tick recomputes the batch-72 manage plan from caller villages and wild cells storing it in the containers")
+ containers_b97["villages"] = [{"x": player_world_b97.x + 10000.0, "z": player_world_b97.y, "seed": 777}]
+ var out5_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var plan5_b97: Dictionary = containers_b97.get("manage_plan", {})
+ expect(not out5_b97.is_empty() and not (plan5_b97.get("want", []) as Array).has("V777") and not (plan5_b97.get("spawn_farms", []) as Array).has("V777"), "fauna live tick far village falls out of the recomputed want and spawn farms")
+ containers_b97["live_list"] = [{"k": "crow", "hunt": true, "clips": ["Fly", "Flap"]}]
+ var out6_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state6_b97: Dictionary = game._fauna_live_state_v97
+ containers_b97["live_list"] = []
+ expect(not out6_b97.is_empty() and bool(state6_b97.get("has_fly", false)) and bool(state6_b97.get("has_flap", false)), "fauna live tick derives has_fly and has_flap from member clips")
+
+ var think_before_b97: bool = bool((game._fauna_live_state_v97 as Dictionary).get("execute_think", true))
+ containers_b97["ok_at"] = ok_t_b73
+ containers_b97["dry_at"] = dry_t_b70
+ containers_b97["vil_at"] = vil_far_b73
+ var out7_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(think_before_b97 == false and not out7_b97.is_empty() and bool((game._fauna_live_state_v97 as Dictionary).get("execute_think", false)), "fauna live tick executes think only when caller containers supply ok dry and village callables")
+ var frame_before_b97: int = int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1))
+ containers_b97["live_list"] = "bad"
+ var inv1_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ containers_b97["live_list"] = []
+ containers_b97["live_map"] = "bad"
+ var inv2_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ containers_b97["live_map"] = {}
+ containers_b97["parent"] = 5
+ var inv3_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ containers_b97["parent"] = parent_b97
+ containers_b97["city_live"] = "yes"
+ var inv4_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ containers_b97.erase("city_live")
+ expect(inv1_b97.is_empty() and inv2_b97.is_empty() and inv3_b97.is_empty() and inv4_b97.is_empty() and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -2)) == frame_before_b97, "fauna live tick invalid container shapes give empty leaving persistent timers and frame untouched")
+ containers_b97["prod_wolves"] = [{"body": wbody_b97, "visual": 5}]
+ var invw_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ containers_b97["prod_wolves"] = [{"visual": wvisual_b97}]
+ var invw2_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ containers_b97["prod_wolves"] = [prod_wolf_b97]
+ expect(invw_b97.is_empty() and invw2_b97.is_empty() and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -2)) == frame_before_b97, "fauna live tick invalid production wolf records give empty leaving persistent state untouched")
+ containers_b97["live_list"] = [{"k": "chicken"}]
+ var invm_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ containers_b97["live_list"] = []
+ expect(invm_b97.is_empty() and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -2)) == frame_before_b97, "fauna live tick invalid live member shapes give empty leaving persistent state untouched")
+ var adapted_b97: Dictionary = game._fauna_wolf_records_v97([prod_wolf_b97], (game._fauna_live_state_v97 as Dictionary).get("wolves", []), org_b97)
+ var adapted_wolf_b97: Dictionary = (adapted_b97.get("wolves", []) as Array)[0] if (adapted_b97.get("wolves", []) as Array).size() == 1 else {}
+ expect(game._fauna_wolf_records_v97([prod_wolf_b97], [], org_b97).is_empty() and not adapted_b97.is_empty() and bool(adapted_wolf_b97.get("v14", false)) and adapted_wolf_b97.get("visual", null) == fresh2_b97, "fauna wolf record adapter needs previous records after a reskin freed the production visual and then reuses the persistent fresh visual")
+ parent_b97.free()
+ expect(game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna live tick remains off by default with every production switch unchanged")
  parent_b96.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick state adds no nodes under the game and leaves switches unchanged")
 

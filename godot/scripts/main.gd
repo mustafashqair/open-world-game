@@ -139,6 +139,11 @@ var road_props_v27: Array = []
 const WOLF_V28_NAMES := ["wolf","wolf-black","wolf-black-lite","wolf-grey","wolf-grey-lite","wolf-olive","wolf-olive-lite","wolf-red","wolf-red-lite","wolf-white","wolf-white-lite"]
 const WOLF_V28 = [preload("res://assets/wolf/wolf.glb"),preload("res://assets/wolf/wolf-black.glb"),preload("res://assets/wolf/wolf-black-lite.glb"),preload("res://assets/wolf/wolf-grey.glb"),preload("res://assets/wolf/wolf-grey-lite.glb"),preload("res://assets/wolf/wolf-olive.glb"),preload("res://assets/wolf/wolf-olive-lite.glb"),preload("res://assets/wolf/wolf-red.glb"),preload("res://assets/wolf/wolf-red-lite.glb"),preload("res://assets/wolf/wolf-white.glb"),preload("res://assets/wolf/wolf-white-lite.glb")]
 var wolves_v28: Array = []
+
+# -- Batch 97 live fauna loop (default off): persistent state/containers for _fauna_live_tick_v97. --
+@export var enable_fauna_live_loop_v97 := false
+var _fauna_live_state_v97: Dictionary = {}
+var _fauna_live_containers_v97: Dictionary = {}
 # -- v29 houses (houses lod2 + village/v4 house-w lite+full, 10 basenames). --
 # Static house placements off road strips; source placement/LOD detail not carried over.
 const HOUSE_V29_NAMES := ["house-1-lod2","house-2-lod2","house-4-lod2","house-5-lod2","house-w1-lite","house-w1","house-w3-lite","house-w3","house-w4-lite","house-w4"]
@@ -5804,6 +5809,299 @@ func _fauna_tick_state_apply_v96(state: Dictionary) -> Dictionary:
  out96["state_threaded"] = true
  return out96
 
+func _fauna_live_rand_v97() -> float:
+ # Source Math.random() source for the live tick (batch-73
+ # contract: draws in [0, 1)); the engine RNG supplies it.
+ return randf()
+
+func _fauna_wolf_records_v97(prod_wolves: Array, previous: Array, org: Vector2) -> Dictionary:
+ # Production _build_wolves_v28 records adapted to the batch-94/95
+ # wolf contracts: x/z are the body position in world source
+ # coordinates (body local position plus the source origin),
+ # visual is the body's child instance, and anim/clips/
+ # g_visible/has_child are derived from that live visual.
+ # Previous adapted records (state-owned) supply px/pz/vs/tl/
+ # v14/dead/cur across ticks and, after a reskin freed the old
+ # production visual (a freed ref reads null), the fresh visual
+ # itself; a present non-Node visual is invalid even then.
+ # Bodies must be valid Node3D with finite positions. {} before
+ # any record is returned on any invalid shape; no node is
+ # created or written here.
+ if not is_finite(org.x) or not is_finite(org.y):
+  return {}
+ var records97: Array = []
+ for i97 in range(prod_wolves.size()):
+  var prod97: Variant = prod_wolves[i97]
+  if not prod97 is Dictionary:
+   return {}
+  var pd97: Dictionary = prod97
+  var body97: Variant = pd97.get("body", null)
+  if not body97 is Node3D or not is_instance_valid(body97):
+   return {}
+  var body_node97: Node3D = body97
+  if not is_finite(body_node97.position.x) or not is_finite(body_node97.position.y) or not is_finite(body_node97.position.z):
+   return {}
+  var prev97: Dictionary = {}
+  if i97 < previous.size() and previous[i97] is Dictionary:
+   prev97 = previous[i97]
+  var visual97: Variant = pd97.get("visual", null)
+  if visual97 != null and not visual97 is Node3D:
+   return {}
+  if visual97 == null or not is_instance_valid(visual97):
+   var prev_visual97: Variant = prev97.get("visual", null)
+   if prev_visual97 is Node3D and is_instance_valid(prev_visual97):
+    visual97 = prev_visual97
+   else:
+    return {}
+  var visual_node97: Node3D = visual97
+  var rec97: Dictionary = {"x": body_node97.position.x + org.x, "z": body_node97.position.z + org.y, "visual": visual_node97, "body": body_node97}
+  var anim97: AnimationPlayer = _find_animation(visual_node97)
+  rec97["anim"] = anim97
+  var clips97: Array = []
+  if anim97 != null:
+   clips97 = anim97.get_animation_list()
+  rec97["clips"] = clips97
+  rec97["g_visible"] = visual_node97.visible
+  rec97["has_child"] = visual_node97.get_child_count() > 0
+  var px97: Variant = _fauna_num_v73(prev97.get("px", null))
+  rec97["px"] = float(px97) if px97 != null else float(rec97["x"])
+  var pz97: Variant = _fauna_num_v73(prev97.get("pz", null))
+  rec97["pz"] = float(pz97) if pz97 != null else float(rec97["z"])
+  var vs97: Variant = _fauna_num_v73(prev97.get("vs", null))
+  rec97["vs"] = float(vs97) if vs97 != null else 0.0
+  var tl97: Variant = _fauna_num_v73(prev97.get("tl", null))
+  rec97["tl"] = float(tl97) if tl97 != null else 0.0
+  rec97["v14"] = bool(prev97["v14"]) if prev97.get("v14", null) is bool else false
+  rec97["dead"] = bool(prev97["dead"]) if prev97.get("dead", null) is bool else false
+  rec97["cur"] = prev97.get("cur", null)
+  for mk97 in ["model", "kind", "yaw", "scale"]:
+   if pd97.has(mk97):
+    rec97[mk97] = pd97[mk97]
+  records97.append(rec97)
+ return {"wolves": records97}
+
+func _fauna_live_lanes_v97(live_list: Array, org: Vector2) -> Dictionary:
+ # Real per-member tick lanes for the live loop: ground heights
+ # sampled from the production terrain (_terrain_height over
+ # org-relative local coordinates), frustum answers tested
+ # against the production camera frustum around the batch-79
+ # sphere (center plus six axis probes at its radius; a
+ # corner-only sphere graze can read off), and think copies
+ # aligned by index (the batch-93 think execution consumes
+ # them). Hunt members mirror their source continue: lanes are
+ # inert placeholders and x/z are never consulted. {} before
+ # any lane is returned on any invalid shape; nothing is
+ # written to members or nodes here.
+ if not is_finite(org.x) or not is_finite(org.y):
+  return {}
+ var ground97: Array = []
+ var frustum97: Array = []
+ var think97: Array = []
+ var cam97: Camera3D = camera
+ for m97_v in live_list:
+  if not m97_v is Dictionary:
+   return {}
+  var m97: Dictionary = m97_v
+  if m97.has("hunt") and not m97["hunt"] is bool:
+   return {}
+  if bool(m97.get("hunt", false)):
+   ground97.append(0.0)
+   frustum97.append(true)
+   think97.append(m97.duplicate())
+   continue
+  if _fauna_num_v73(m97.get("x", null)) == null or _fauna_num_v73(m97.get("z", null)) == null:
+   return {}
+  var sphere97: Dictionary = _fauna_tick_sphere_plan_v79(m97, org, true)
+  if sphere97.is_empty():
+   return {}
+  ground97.append(_terrain_height(float(m97["x"]) - org.x, float(m97["z"]) - org.y))
+  var on97 := true
+  if cam97 != null and cam97.is_inside_tree():
+   var center97 := Vector3(float(sphere97["center_x"]), float(sphere97["center_y"]), float(sphere97["center_z"]))
+   var radius97: float = float(sphere97["radius"])
+   on97 = cam97.is_position_in_frustum(center97) or cam97.is_position_in_frustum(center97 + Vector3(radius97, 0.0, 0.0)) or cam97.is_position_in_frustum(center97 + Vector3(-radius97, 0.0, 0.0)) or cam97.is_position_in_frustum(center97 + Vector3(0.0, radius97, 0.0)) or cam97.is_position_in_frustum(center97 + Vector3(0.0, -radius97, 0.0)) or cam97.is_position_in_frustum(center97 + Vector3(0.0, 0.0, radius97)) or cam97.is_position_in_frustum(center97 + Vector3(0.0, 0.0, -radius97))
+  frustum97.append(on97)
+  think97.append(m97.duplicate())
+ return {"ground_ys": ground97, "frustum_ons": frustum97, "think_members": think97}
+
+func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
+ # Production live-loop entry (batch 97): builds one tick of
+ # batch-96 state from real _physics_process surroundings -
+ # player world position/speed, source origin, real terrain
+ # heights and camera frustum lanes, production _build_wolves_v28
+ # records and the preloaded wolf template - then delegates to
+ # _fauna_tick_state_apply_v96. With an empty live dictionary
+ # the persistent module state and containers are used and
+ # threaded between ticks; a non-empty live dictionary serves
+ # as both state and containers and is used as-is. The batch-72
+ # manage plan is recomputed only when the containers supply
+ # villages plus a valid wild_at callable; otherwise the
+ # caller-owned persistent plan is kept, because no production
+ # villages/field adapters exist to invent one from. Think
+ # executes inside the composed tick only when ok_at/dry_at/
+ # vil_at callables are supplied (batch 93); wolfTick (batch 94)
+ # and the reskin (batch 95) execute with wolf_w36 false (the
+ # normal tables; HUNT36 deferred). {} on any invalid input
+ # with persistent timers/frame untouched; huntTick/HUNT36,
+ # the H0 branch and the over-720 m wolf cull stay separate/
+ # deferred. No switch is lifted here: the _physics_process
+ # caller is guarded by enable_fauna_live_loop_v97 (off).
+ if not is_finite(dt) or dt < 0.0:
+  return {}
+ var persistent97: bool = live.is_empty()
+ var containers97: Dictionary = _fauna_live_containers_v97 if persistent97 else live
+ if persistent97 and containers97.is_empty():
+  containers97 = {"live_list": [], "groups": [], "live_map": {}, "manage_plan": {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}, "spawn_groups": {}, "clip_durations": {}, "parent": null}
+  _fauna_live_containers_v97 = containers97
+ if containers97.has("live_list") and not containers97["live_list"] is Array:
+  return {}
+ if containers97.has("groups") and not containers97["groups"] is Array:
+  return {}
+ if containers97.has("live_map") and not containers97["live_map"] is Dictionary:
+  return {}
+ if containers97.has("manage_plan") and not containers97["manage_plan"] is Dictionary:
+  return {}
+ if containers97.has("spawn_groups") and not containers97["spawn_groups"] is Dictionary:
+  return {}
+ if containers97.has("clip_durations") and not containers97["clip_durations"] is Dictionary:
+  return {}
+ if containers97.has("parent") and containers97["parent"] != null and not containers97["parent"] is Node:
+  return {}
+ if containers97.has("wolf_template") and containers97["wolf_template"] != null and not containers97["wolf_template"] is PackedScene:
+  return {}
+ var pop97 := 1.0
+ if containers97.has("pop"):
+  var pop_v97: Variant = _fauna_num_v73(containers97["pop"])
+  if pop_v97 == null or float(pop_v97) < 0.0:
+   return {}
+  pop97 = float(pop_v97)
+ var city_wall97 := 0.0
+ if containers97.has("city_wall_r"):
+  var wall_v97: Variant = _fauna_num_v73(containers97["city_wall_r"])
+  if wall_v97 == null or float(wall_v97) < 0.0:
+   return {}
+  city_wall97 = float(wall_v97)
+ if player == null:
+  return {}
+ var org97: Vector2 = _source_origin_v84
+ if not is_finite(org97.x) or not is_finite(org97.y):
+  return {}
+ var player_world97 := Vector2(player.position.x, player.position.z) + org97
+ if not is_finite(player_world97.x) or not is_finite(player_world97.y):
+  return {}
+ var player_speed97: float = Vector2(player.velocity.x, player.velocity.z).length()
+ var live_list97: Array = containers97.get("live_list", [])
+ var lanes97: Dictionary = _fauna_live_lanes_v97(live_list97, org97)
+ if lanes97.is_empty():
+  return {}
+ var state97: Dictionary = _fauna_live_state_v97 if persistent97 else live
+ var previous97: Array = []
+ if state97.has("wolves"):
+  if not state97["wolves"] is Array:
+   return {}
+  previous97 = state97["wolves"]
+ var prod_wolves97: Variant = containers97.get("prod_wolves", wolves_v28)
+ if not prod_wolves97 is Array:
+  return {}
+ var wolf_records97: Dictionary = _fauna_wolf_records_v97(prod_wolves97, previous97, org97)
+ if wolf_records97.is_empty():
+  return {}
+ var empty_plan97: Dictionary = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var plan97: Variant = containers97.get("manage_plan", empty_plan97)
+ if containers97.has("villages") and containers97.has("wild_at"):
+  if not containers97["villages"] is Array:
+   return {}
+  var wild97: Variant = containers97["wild_at"]
+  if not wild97 is Callable or not (wild97 as Callable).is_valid():
+   return {}
+  var city_live97 := false
+  if containers97.has("city_live"):
+   if not containers97["city_live"] is bool:
+    return {}
+   city_live97 = bool(containers97["city_live"])
+  var crows_ok97 := false
+  if containers97.has("crows_ok"):
+   if not containers97["crows_ok"] is bool:
+    return {}
+   crows_ok97 = bool(containers97["crows_ok"])
+  var peacocks_ok97 := false
+  if containers97.has("peacocks_ok"):
+   if not containers97["peacocks_ok"] is bool:
+    return {}
+   peacocks_ok97 = bool(containers97["peacocks_ok"])
+  var live_keys97: Array = (containers97.get("live_map", {}) as Dictionary).keys()
+  var recomputed97: Dictionary = _fauna_manage_plan_v72(player_world97, containers97["villages"], org97, live_keys97, city_live97, bool(state97.get("wolf_ok", false)), crows_ok97, peacocks_ok97, wild97)
+  if recomputed97.is_empty():
+   return {}
+  plan97 = recomputed97
+  containers97["manage_plan"] = recomputed97
+
+ if state97.is_empty():
+  state97 = {"started": false, "load_done": true, "models_ready": true, "elapsed_ms": 0.0, "wq_done": false, "sp_t": 0.0, "vis_t": 0.0, "dt": 0.0, "wolf_ok": false, "has_fly": false, "has_flap": false, "shadow_on": true, "pop": 1.0, "frame_n": 0, "manage_plan": {}, "spawn_groups": {}, "live_map": {}, "live_list": [], "groups": [], "parent": null, "think_members": [], "ground_ys": [], "frustum_ons": [], "wolves": [], "player_pos": Vector2.ZERO, "org": Vector2.ZERO, "rand_at": Callable()}
+  if persistent97:
+   _fauna_live_state_v97 = state97
+ var elapsed_prev97: Variant = _fauna_num_v73(state97.get("elapsed_ms", 0.0))
+ state97["elapsed_ms"] = (float(elapsed_prev97) if elapsed_prev97 != null else 0.0) + dt * 1000.0
+ state97["dt"] = dt
+ state97["pop"] = pop97
+ state97["manage_plan"] = plan97
+ state97["spawn_groups"] = containers97.get("spawn_groups", {})
+ state97["live_map"] = containers97.get("live_map", {})
+ state97["live_list"] = live_list97
+ state97["groups"] = containers97.get("groups", [])
+ var parent97: Variant = containers97.get("parent", null)
+ state97["parent"] = parent97 if parent97 != null else self
+ state97["think_members"] = lanes97["think_members"]
+ state97["ground_ys"] = lanes97["ground_ys"]
+ state97["frustum_ons"] = lanes97["frustum_ons"]
+ state97["wolves"] = wolf_records97["wolves"]
+ state97["player_pos"] = player_world97
+ state97["player_speed"] = player_speed97
+ state97["org"] = org97
+ state97["city_pos"] = org97
+ state97["city_wall_r"] = city_wall97
+ state97["clip_durations"] = containers97.get("clip_durations", {})
+ var rand97: Variant = containers97.get("rand_at", null)
+ if rand97 is Callable and (rand97 as Callable).is_valid():
+  state97["rand_at"] = rand97
+ else:
+  state97["rand_at"] = Callable(self, "_fauna_live_rand_v97")
+ var has_fly97 := false
+ var has_flap97 := false
+ var clip_sources97: Array = live_list97.duplicate()
+ clip_sources97.append_array(wolf_records97["wolves"])
+ for cs97_v in clip_sources97:
+  if not cs97_v is Dictionary:
+   continue
+  var cs97: Dictionary = cs97_v
+  if not cs97.get("clips", null) is Array:
+   continue
+  for clip97_v in (cs97["clips"] as Array):
+   if String(clip97_v) == "Fly":
+    has_fly97 = true
+   elif String(clip97_v) == "Flap":
+    has_flap97 = true
+ state97["has_fly"] = has_fly97
+ state97["has_flap"] = has_flap97
+ var think_callables97 := 0
+ for tk97 in ["ok_at", "dry_at", "vil_at"]:
+  var cand97: Variant = containers97.get(tk97, state97.get(tk97, null))
+  if cand97 is Callable and (cand97 as Callable).is_valid():
+   state97[tk97] = cand97
+   think_callables97 += 1
+  elif state97.has(tk97):
+   state97.erase(tk97)
+ state97["execute_think"] = think_callables97 == 3
+ state97["execute_wolf_tick"] = true
+ state97["wolf_w36"] = false
+ state97["execute_wolf_reskin"] = true
+ state97["wolf_template"] = containers97.get("wolf_template", WOLF_V28[0] if WOLF_V28.size() > 0 else null)
+ var out97: Dictionary = _fauna_tick_state_apply_v96(state97)
+ if out97.is_empty():
+  return {}
+ out97["live_tick_v97"] = true
+ return out97
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
@@ -10007,6 +10305,7 @@ func _physics_process(dt: float) -> void:
  _update_barn_beasts_v56(dt)
  _update_peacocks_v59(dt)
  _update_crows_v60(dt)
+ if enable_fauna_live_loop_v97: _fauna_live_tick_v97(dt, {})
  _update_city_gates_v49(dt)
  _update_village_talk_v51(dt)
  _update_village_man_v47(dt)
