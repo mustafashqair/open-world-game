@@ -980,5 +980,70 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit node layouts restored default-off with empty registries")
+ # Batch 33 (#2 production-wiring prep): pure piv
+ # tilt/bob and sk inner-yaw mapping, primitives only.
+ # Expected values recomputed directly from the source
+ # formulas. No nodes/spawn/playback claim.
+ game.enable_bandit_camps = false
+ var mem_b33: Dictionary = game._make_bandit_member_record(camp_b32, 0, "viking")
+ var child_count_b33: int = game.get_child_count()
+ expect(game._bandit_piv_layout(mem_b33, "camp", 0.5, false).is_empty(), "bandit piv layout switch off gives empty")
+ game.enable_bandit_camps = true
+ mem_b33["dead"] = false
+ mem_b33["deadA"] = 0.0
+ mem_b33["ph"] = PI / 2.0
+ mem_b33["mv"] = false
+ mem_b33["atkT"] = 0.0
+ var ph_before_b33: float = float(mem_b33["ph"])
+ var skinned_b33: Dictionary = game._bandit_piv_layout(mem_b33, "camp", 0.5, true)
+ expect(skinned_b33.size() == 6 and skinned_b33["piv_rotation"] == Vector3.ZERO and is_equal_approx(float(skinned_b33["piv_bob_y"]), 0.0), "bandit piv layout skinned resets piv rotation and bob to zero")
+ expect(is_equal_approx(float(skinned_b33["sk_inner_yaw"]), PI) and bool(skinned_b33["skinned"]) == true, "bandit piv layout skinned inner yaw equals PI")
+ expect(is_equal_approx(float(skinned_b33["ph_after"]), ph_before_b33) and is_equal_approx(float(skinned_b33["deadA_after"]), 0.0), "bandit piv layout skinned leaves ph and deadA unchanged")
+ var idle_b33: Dictionary = game._bandit_piv_layout(mem_b33, "camp", 0.0, false)
+ expect(is_equal_approx(float(idle_b33["piv_bob_y"]), 0.01) and is_equal_approx(float(idle_b33["piv_rotation"].x), 0.015) and is_equal_approx(float(idle_b33["piv_rotation"].z), 0.0), "bandit piv layout idle alive tilt bob formulas at sin=1")
+ mem_b33["mv"] = true
+ var chase_b33: Dictionary = game._bandit_piv_layout(mem_b33, "chase", 0.0, false)
+ expect(is_equal_approx(float(chase_b33["piv_bob_y"]), 0.06) and is_equal_approx(float(chase_b33["piv_rotation"].x), 0.2) and is_equal_approx(float(chase_b33["piv_rotation"].z), 0.05), "bandit piv layout moving chase tilt bob formulas")
+ var walk_b33: Dictionary = game._bandit_piv_layout(mem_b33, "camp", 0.0, false)
+ expect(is_equal_approx(float(walk_b33["piv_rotation"].x), 0.09), "bandit piv layout moving non-chase tilt equals 0.09")
+ mem_b33["ph"] = 0.0
+ var adv_b33: Dictionary = game._bandit_piv_layout(mem_b33, "chase", 0.1, false)
+ expect(is_equal_approx(float(adv_b33["ph_after"]), 0.7) and is_equal_approx(float(adv_b33["piv_bob_y"]), absf(sin(0.7)) * 0.06), "bandit piv layout moving advances ph by dt*7 before sin")
+ mem_b33["mv"] = false
+ var advi_b33: Dictionary = game._bandit_piv_layout(mem_b33, "camp", 0.25, false)
+ expect(is_equal_approx(float(advi_b33["ph_after"]), 0.4), "bandit piv layout idle advances ph by dt*1.6")
+ mem_b33["mv"] = true
+ mem_b33["ph"] = PI / 2.0
+ mem_b33["atkT"] = 0.25
+ var atk_b33: Dictionary = game._bandit_piv_layout(mem_b33, "chase", 0.0, false)
+ expect(is_equal_approx(float(atk_b33["piv_rotation"].x), 0.5) and is_equal_approx(float(atk_b33["piv_bob_y"]), 0.06), "bandit piv layout attack override replaces tilt only")
+ mem_b33["atkT"] = 0.0
+ mem_b33["dead"] = true
+ mem_b33["deadA"] = 0.0
+ var dead_b33: Dictionary = game._bandit_piv_layout(mem_b33, "dead", 0.25, false, 0.33)
+ expect(is_equal_approx(float(dead_b33["deadA_after"]), 0.6) and is_equal_approx(float(dead_b33["piv_rotation"].x), -1.42272) and is_equal_approx(float(dead_b33["piv_bob_y"]), -0.0936), "bandit piv layout dead tilt bob cubic formulas")
+ expect(is_equal_approx(float(dead_b33["piv_rotation"].z), 0.33) and is_equal_approx(float(dead_b33["ph_after"]), PI / 2.0), "bandit piv layout dead carries prior z and leaves ph unchanged")
+ mem_b33["deadA"] = 0.9
+ var deadcap_b33: Dictionary = game._bandit_piv_layout(mem_b33, "dead", 1.0, false)
+ expect(is_equal_approx(float(deadcap_b33["deadA_after"]), 1.0) and is_equal_approx(float(deadcap_b33["piv_rotation"].x), -1.52) and is_equal_approx(float(deadcap_b33["piv_bob_y"]), -0.1), "bandit piv layout dead caps deadA at one with full tilt")
+ mem_b33["dead"] = false
+ mem_b33["deadA"] = 0.0
+ var deadmode_b33: Dictionary = game._bandit_piv_layout(mem_b33, "dead", 0.0, false)
+ expect(is_equal_approx(float(deadmode_b33["piv_rotation"].x), 0.0) and is_equal_approx(float(deadmode_b33["deadA_after"]), 0.0), "bandit piv layout dead mode branch applies even when member not dead")
+ var miss_b33: Dictionary = mem_b33.duplicate()
+ miss_b33.erase("ph")
+ expect(game._bandit_piv_layout(miss_b33, "camp", 0.1, false).is_empty(), "bandit piv layout missing ph gives empty")
+ var nan_b33: Dictionary = mem_b33.duplicate()
+ nan_b33["ph"] = NAN
+ expect(game._bandit_piv_layout(nan_b33, "camp", 0.1, false).is_empty(), "bandit piv layout non-finite ph gives empty")
+ var range_b33: Dictionary = mem_b33.duplicate()
+ range_b33["deadA"] = 1.5
+ expect(game._bandit_piv_layout(range_b33, "camp", 0.1, false).is_empty(), "bandit piv layout deadA above one gives empty")
+ expect(game._bandit_piv_layout(mem_b33, "camp", -0.1, false).is_empty(), "bandit piv layout negative dt gives empty")
+ expect(game._bandit_piv_layout(mem_b33, "camp", 0.1, false, INF).is_empty(), "bandit piv layout non-finite prior z gives empty")
+ expect(is_equal_approx(float(mem_b33["ph"]), PI / 2.0) and bool(mem_b33["dead"]) == false, "bandit piv layout does not mutate member record scalars")
+ expect(game.get_child_count() == child_count_b33, "bandit piv layout creates no nodes in main scene")
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit piv layout restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

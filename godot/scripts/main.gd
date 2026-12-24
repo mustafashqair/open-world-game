@@ -3187,6 +3187,64 @@ func _bandit_node_layouts(members: Array, placement: Dictionary, player_pos: Vec
  var camp_visible: bool = player_pos.distance_to(Vector2(px, pz)) < 320.0
  return {"camp_group_position": Vector3(camp_local_v.x, camp_height_v, camp_local_v.y), "camp_group_visible": camp_visible, "members": out_members}
 
+# Batch 33 (#2 production-wiring prep): pure piv tilt/bob
+# and sk inner-yaw mapping for one member, behind
+# enable_bandit_camps (default OFF). Source banAnimate
+# (part-001.txt:5083-5098): skinned branch (:5084) calls
+# banAnim36, which resets piv rotation/position to zero
+# (:5021), then sets only g position/yaw; banSkin36 sets
+# the inner group's rotation.y = Math.PI (:5013) under
+# the model-facing-+Z comment. Unskinned dead branch
+# (:5085-5087) writes only rotation.x/position.y, so
+# rotation.z carries its prior value (piv_z_before,
+# initialized 0 at banMake :5031, set by the alive
+# branch :5094); banRespawn's zero reset (:5102) is the
+# same zero state the next animate call rewrites.
+# Alive branch (:5089-5095): ph advances BEFORE sin by
+# dt*(mv?7:1.6); bob/tilt formulas as coded; attack
+# override (atkT set 0.5 at :5142) replaces rotation.x
+# only. Returns PRIMITIVES ONLY {piv_rotation, piv_bob_y,
+# sk_inner_yaw, ph_after, deadA_after, skinned}:
+# sk_inner_yaw=PI only when skinned (0.0 = no inner
+# group). Creates/writes no node, mutates no record, no
+# production caller, no spawn, no playback claim.
+# {} when OFF, required fields missing/non-numeric/
+# non-finite, deadA outside [0,1], or dt/piv_z_before
+# non-finite or dt negative.
+func _bandit_piv_layout(member: Dictionary, mode: String, dt: float, skinned: bool, piv_z_before: float = 0.0) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(dt) or dt < 0.0 or not is_finite(piv_z_before):
+  return {}
+ if not member.has("dead") or not member.has("deadA") or not member.has("ph") or not member.has("mv") or not member.has("atkT"):
+  return {}
+ if (typeof(member["deadA"]) != TYPE_INT and typeof(member["deadA"]) != TYPE_FLOAT) or (typeof(member["ph"]) != TYPE_INT and typeof(member["ph"]) != TYPE_FLOAT) or (typeof(member["atkT"]) != TYPE_INT and typeof(member["atkT"]) != TYPE_FLOAT):
+  return {}
+ var dead_a: float = float(member["deadA"])
+ var ph_v: float = float(member["ph"])
+ var atk_t: float = float(member["atkT"])
+ if not is_finite(dead_a) or not is_finite(ph_v) or not is_finite(atk_t):
+  return {}
+ if dead_a < 0.0 or dead_a > 1.0:
+  return {}
+ var mv_v: bool = bool(member["mv"])
+ var dead_v: bool = bool(member["dead"])
+ if skinned:
+  return {"piv_rotation": Vector3.ZERO, "piv_bob_y": 0.0, "sk_inner_yaw": PI, "ph_after": ph_v, "deadA_after": dead_a, "skinned": true}
+ if dead_v or mode == "dead":
+  var da2: float = minf(1.0, dead_a + dt * 2.4)
+  var kk_dead: float = 1.0 - pow(1.0 - da2, 3.0)
+  return {"piv_rotation": Vector3(-1.52 * kk_dead, 0.0, piv_z_before), "piv_bob_y": -0.1 * kk_dead, "sk_inner_yaw": 0.0, "ph_after": ph_v, "deadA_after": da2, "skinned": false}
+ var ph2: float = ph_v + dt * (7.0 if mv_v else 1.6)
+ var s_v: float = sin(ph2)
+ var bob_v: float = absf(s_v) * 0.06 if mv_v else 0.01 * s_v
+ var rot_x: float = (0.2 if mode == "chase" else 0.09) if mv_v else 0.015 * s_v
+ var rot_z: float = s_v * 0.05 if mv_v else 0.0
+ if atk_t > 0.0:
+  var kk_atk: float = 1.0 - atk_t / 0.5
+  rot_x = 0.5 * sin(PI * kk_atk)
+ return {"piv_rotation": Vector3(rot_x, 0.0, rot_z), "piv_bob_y": bob_v, "sk_inner_yaw": 0.0, "ph_after": ph2, "deadA_after": 0.0, "skinned": false}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -3207,7 +3265,7 @@ func _bandit_node_layouts(members: Array, placement: Dictionary, player_pos: Vec
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4176), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4234), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
