@@ -3067,6 +3067,66 @@ func _bandit_pre_spawn_placement(random_values: Array, member_random: float, cit
   return {}
  return {"x": sx, "z": sz, "amb": amb, "camp_local": placement["camp_local"], "camp_height": placement["camp_height"], "ambush_local": placement["ambush_local"], "member_count": count, "members": placement["members"]}
 
+# Batch 31 (#2 production-wiring prep): pure node-layout mapping
+# for one already-placed member, behind enable_bandit_camps
+# (default OFF). Proven counterparts (details in checklist
+# Batch 31): _build_combat_encounter (single CharacterBody3D +
+# ORIGINAL_BANDIT visual + _find_animation play, no camp/member
+# record linkage); _add_guard and the village walker builders
+# (CharacterBody3D at Vector3(x, _terrain_height+offset, z),
+# rotation.y=face/yaw, visual instantiate, anim=_find_animation,
+# record {body,visual,anim} with ap.play(clip)); stage2
+# civilian/guard helpers only CONSUME pre-linked {body,visual,
+# anim} records; no tab NPC node factory exists. Source:
+# banMake (part-001.txt:5029-5037) creates g+piv, b={g,piv,x,z,y,
+# face}; banSkin36 (:5010-5015) sets b.sk; banAnimate (:5084,
+# :5097) sets g.position=(x-ORG.x,y,z-ORG.z), g.rotation.y=face;
+# banUpdateOne (:5108,:5113) sets g.visible (dead: 200m and
+# deadT at most corpse time; alive: 200m). This helper returns
+# PRIMITIVES ONLY, creates/writes no node, mutates no record:
+# position=Vector3(local.x, height, local.y) from a batch-30
+# placement member (NO factory +0.05/+0.1 offset invented),
+# yaw=member face, visible by the proven source formula
+# (player_pos is SOURCE coords like _bandit_update_one), clip =
+# _bandit_anim_state SELECTION only (no playback claim).
+# {} when OFF, placement/member missing or invalid, or any
+# checked value non-finite. Spawn/production caller/nodes/
+# trees/props/ENV.day/live guards/hurt-FX stay deferred.
+func _bandit_node_layout(member: Dictionary, placement_member: Dictionary, player_pos: Vector2, mode: String, current_anim: String, random_value: float) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(random_value):
+  return {}
+ if placement_member.is_empty() or not placement_member.has("local") or not placement_member.has("height"):
+  return {}
+ if not (placement_member["local"] is Vector2):
+  return {}
+ var local_pos: Vector2 = placement_member["local"]
+ var height_v: float = float(placement_member["height"])
+ if not is_finite(local_pos.x) or not is_finite(local_pos.y) or not is_finite(height_v):
+  return {}
+ if not member.has("x") or not member.has("z") or not member.has("face") or not member.has("dead") or not member.has("deadT") or not member.has("hitT") or not member.has("atkT") or not member.has("mv") or not member.has("camp"):
+  return {}
+ if not (member["camp"] is Dictionary):
+  return {}
+ var camp_rec: Dictionary = member["camp"]
+ if not camp_rec.has("alert"):
+  return {}
+ var mx: float = float(member["x"])
+ var mz: float = float(member["z"])
+ var face_v: float = float(member["face"])
+ var dead_t: float = float(member["deadT"])
+ if not is_finite(mx) or not is_finite(mz) or not is_finite(face_v) or not is_finite(dead_t):
+  return {}
+ var dist_player: float = player_pos.distance_to(Vector2(mx, mz))
+ var visible_v: bool = dist_player < 200.0
+ if bool(member["dead"]):
+  visible_v = visible_v and dead_t <= BANDIT_CAMP_CORPSE_TIME
+ var clip_v: String = _bandit_anim_state(member, mode, current_anim, random_value)
+ if clip_v.is_empty():
+  return {}
+ return {"position": Vector3(local_pos.x, height_v, local_pos.y), "yaw": face_v, "visible": visible_v, "clip": clip_v}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -3085,9 +3145,9 @@ func _bandit_pre_spawn_placement(random_values: Array, member_random: float, cit
 # instance _source_chunk_detail_v84 exists only when chunk detail is
 # enabled (main.gd:842-847); batch 26 adds a prep-only sampler adapter,
 # batch 27 world/local conversion, batch 28 record placement, batch 29
-# villages/roads parsing and batch 30 test-only pre-spawn assembler, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
+# villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4056), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4116), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo

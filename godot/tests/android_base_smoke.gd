@@ -872,5 +872,49 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit pre-spawn restored default-off with empty registries")
+ # Batch 31 (#2 production-wiring prep): pure node-layout
+ # mapping from a real batch-30 placement member + the member
+ # record, primitives only. Direct equivalence below calls the
+ # existing height/anim helpers separately. No node creation,
+ # spawn, playback, tree/prop/ENV.day/guard/hurt claim.
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ expect(game._bandit_node_layout(mem_b30, asm_b30["members"][0], Vector2(float(mem_b30["x"]), float(mem_b30["z"])), "camp", "", 0.0).is_empty(), "bandit node layout switch off gives empty")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = detail_b26
+ var asm_b31: Dictionary = game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0)
+ var am_b31: Dictionary = asm_b31["members"][0]
+ mem_b30["face"] = 1.25
+ var child_count_b31: int = game.get_child_count()
+ var face_b31: float = float(mem_b30["face"])
+ var mx_b31: float = float(mem_b30["x"])
+ var mz_b31: float = float(mem_b30["z"])
+ var mhp_b31: float = float(mem_b30["hp"])
+ var layout_b31: Dictionary = game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0)
+ expect(layout_b31.size() == 4 and layout_b31["position"] is Vector3 and layout_b31["position"] == Vector3((am_b31["local"] as Vector2).x, float(am_b31["height"]), (am_b31["local"] as Vector2).y), "bandit node layout position equals placement local plus height with no invented offset")
+ expect(is_equal_approx(float(layout_b31["position"].y), float(detail_b26.fields.height(mx_b31, mz_b31))), "bandit node layout height equals direct fields height at member source position")
+ expect(is_equal_approx(float(layout_b31["yaw"]), face_b31), "bandit node layout yaw equals member face record field")
+ expect(bool(layout_b31["visible"]) == true and String(layout_b31["clip"]) == "Idle", "bandit node layout alive near player visible and clip Idle via anim selection")
+ expect(game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31 + 500.0, mz_b31), "camp", "", 0.0)["visible"] == false, "bandit node layout alive far player invisible at 200m formula")
+ expect(is_equal_approx(float(mem_b30["face"]), face_b31) and is_equal_approx(float(mem_b30["x"]), mx_b31) and is_equal_approx(float(mem_b30["z"]), mz_b31) and is_equal_approx(float(mem_b30["hp"]), mhp_b31), "bandit node layout does not mutate member record scalars")
+ mem_b30["mv"] = true
+ expect(String(game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "chase", "", 0.0)["clip"]) == "Run" and String(game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "chase", "", 0.0)["clip"]) == game._bandit_anim_state(mem_b30, "chase", "", 0.0), "bandit node layout chase clip equals direct anim-state selection Run")
+ mem_b30["mv"] = false
+ mem_b30["dead"] = true
+ mem_b30["deadT"] = 5.0
+ var dead_layout_b31: Dictionary = game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "dead", "", 0.0)
+ expect(bool(dead_layout_b31["visible"]) == true and String(dead_layout_b31["clip"]) == "Death", "bandit node layout dead at corpse time boundary visible with Death clip")
+ mem_b30["deadT"] = 5.1
+ expect(bool(game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "dead", "", 0.0)["visible"]) == false, "bandit node layout dead past corpse time invisible")
+ mem_b30["dead"] = false
+ mem_b30["deadT"] = 0.0
+ expect(game._bandit_node_layout(mem_b30, {}, Vector2(mx_b31, mz_b31), "camp", "", 0.0).is_empty(), "bandit node layout empty placement gives empty")
+ expect(game._bandit_node_layout({"x": mx_b31, "z": mz_b31}, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0).is_empty(), "bandit node layout member missing required fields gives empty")
+ expect(game._bandit_node_layout(mem_b30, am_b31, Vector2(INF, mz_b31), "camp", "", 0.0).is_empty(), "bandit node layout non-finite player position gives empty")
+ expect(game._bandit_node_layout(mem_b30, {"local": am_b31["local"], "height": NAN}, Vector2(mx_b31, mz_b31), "camp", "", 0.0).is_empty(), "bandit node layout non-finite placement height gives empty")
+ expect(game.get_child_count() == child_count_b31, "bandit node layout creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit node layout restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
