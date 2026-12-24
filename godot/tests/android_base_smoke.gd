@@ -3166,5 +3166,94 @@ func run():
  expect(frustum_render_b74.get("on", true) == false and frustum_render_b74.get("mixer_update", true) == false and is_equal_approx(float(frustum_render_b74.get("acc_next", -9.0)), 0.2), "fauna tick render frustum off hides and accumulates")
  expect(game._fauna_tick_render_plan_v74(-1.0, true, true, true, 0.0, 0.1, 0, 0.0).is_empty() and game._fauna_tick_render_plan_v74(10.0, true, true, true, 0.0, -0.1, 0, 0.0).is_empty() and game._fauna_tick_render_plan_v74(10.0, true, true, true, 0.0, 0.1, -1, 0.0).is_empty() and game._fauna_tick_render_plan_v74(10.0, true, true, true, 0.0, 0.1, 0, INF).is_empty(), "fauna tick render negative dist dt frame and infinite hx give empty")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick decisions create no nodes and leave switches unchanged")
+ # Batch 75 (FAUNA perch decisions): pure perchThink() (part-002:1456)
+ # over inst() records with caller-injected act presence and random
+ # draws in source order. No node moved, no clip played; the hop arc
+ # height stays a decision for the caller tick y.
+ var perch_base_b75: Dictionary = {"x": 10.0, "z": 0.0, "face": 0.0, "t": 5.0, "state": "idle", "hop": 0.0, "hy": 0.0, "extra": "", "extra_t": 0.0}
+ var perch_hop_b75: Dictionary = perch_base_b75.duplicate()
+ perch_hop_b75["hop"] = 1.2
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perch_mid_b75: Dictionary = game._fauna_perch_plan_v75(perch_hop_b75, Vector2(100.0, 0.0), 0.3, rand_b73, true, true, {})
+ var perch_mid_out_b75: Dictionary = perch_mid_b75.get("member", {})
+ expect(perch_mid_b75.get("clip", "") == "Fly" and is_equal_approx(float(perch_mid_b75.get("fade", -9.0)), 0.15) and perch_mid_b75.get("hopping", false) == true and is_equal_approx(float(perch_mid_out_b75.get("hop", -9.0)), 0.9) and is_equal_approx(float(perch_mid_out_b75.get("hy", -9.0)), sin(PI * 0.625) * 1.5) and is_equal_approx(float(perch_mid_out_b75.get("face", -9.0)), 0.42) and is_equal_approx(float(perch_mid_out_b75.get("t", -9.0)), 4.7) and int(rand_state_b73["i"]) == 0 and is_equal_approx(float(perch_hop_b75["hop"]), 1.2), "fauna perch hop arc advances decrement face and hy with no draws and original untouched")
+ var perch_land_b75_in: Dictionary = perch_base_b75.duplicate()
+ perch_land_b75_in["hop"] = 0.2
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perch_land_b75: Dictionary = game._fauna_perch_plan_v75(perch_land_b75_in, Vector2(100.0, 0.0), 0.5, rand_b73, false, true, {})
+ var perch_land_out_b75: Dictionary = perch_land_b75.get("member", {})
+ expect(perch_land_b75.get("clip", "") == "Flap" and perch_land_b75.get("hopping", true) == false and is_equal_approx(float(perch_land_out_b75.get("hop", -9.0)), 0.0) and is_equal_approx(float(perch_land_out_b75.get("hy", -9.0)), 0.0) and String(perch_land_out_b75.get("state", "")) == "idle" and is_equal_approx(float(perch_land_out_b75.get("t", -9.0)), 4.5) and int(rand_state_b73["i"]) == 1, "fauna perch hop landing resets idle hy and random t with Flap intent")
+ var perch_start_b75_in: Dictionary = perch_base_b75.duplicate()
+ perch_start_b75_in["t"] = 0.1
+ rand_state_b73["vals"] = [0.1]
+ rand_state_b73["i"] = 0
+ var perch_start_b75: Dictionary = game._fauna_perch_plan_v75(perch_start_b75_in, Vector2(100.0, 0.0), 0.2, rand_b73, true, true, {})
+ var perch_start_out_b75: Dictionary = perch_start_b75.get("member", {})
+ expect(String(perch_start_b75.get("clip", "x")) == "" and perch_start_b75.get("hopping", false) == true and is_equal_approx(float(perch_start_out_b75.get("hop", -9.0)), 2.4) and String(perch_start_out_b75.get("state", "")) == "idle" and is_equal_approx(float(perch_start_out_b75.get("t", -9.0)), -0.1) and int(rand_state_b73["i"]) == 1, "fauna perch expired t low q starts hop with no play intent and one draw")
+ var perch_near_b75_in: Dictionary = perch_base_b75.duplicate()
+ rand_state_b73["vals"] = [0.05, 0.9]
+ rand_state_b73["i"] = 0
+ var perch_near_b75: Dictionary = game._fauna_perch_plan_v75(perch_near_b75_in, Vector2(12.0, 0.0), 0.1, rand_b73, false, true, {})
+ expect(String(perch_near_b75.get("clip", "x")) == "" and perch_near_b75.get("hopping", false) == true and is_equal_approx(float((perch_near_b75.get("member", {}) as Dictionary).get("hop", -9.0)), 2.4) and int(rand_state_b73["i"]) == 2, "fauna perch near player proximity draw then high q still starts hop")
+ var perch_noact_b75_in: Dictionary = perch_base_b75.duplicate()
+ perch_noact_b75_in["t"] = 0.05
+ rand_state_b73["vals"] = [0.1, 0.5, 0.9]
+ rand_state_b73["i"] = 0
+ var perch_noact_b75: Dictionary = game._fauna_perch_plan_v75(perch_noact_b75_in, Vector2(100.0, 0.0), 0.1, rand_b73, false, false, {})
+ var perch_noact_out_b75: Dictionary = perch_noact_b75.get("member", {})
+ expect(perch_noact_b75.get("clip", "") == "Peck" and String(perch_noact_out_b75.get("state", "")) == "graze" and is_equal_approx(float(perch_noact_out_b75.get("t", -9.0)), 4.0) and is_equal_approx(float(perch_noact_out_b75.get("face", -9.0)), 0.0) and int(rand_state_b73["i"]) == 3, "fauna perch low q without fly or flap falls through to graze Peck")
+ var perch_idle_b75_in: Dictionary = perch_base_b75.duplicate()
+ perch_idle_b75_in["t"] = 0.05
+ rand_state_b73["vals"] = [0.6, 0.25, 0.1, 0.75, 0.99]
+ rand_state_b73["i"] = 0
+ var perch_idle_b75: Dictionary = game._fauna_perch_plan_v75(perch_idle_b75_in, Vector2(100.0, 0.0), 0.1, rand_b73, true, true, {})
+ var perch_idle_out_b75: Dictionary = perch_idle_b75.get("member", {})
+ expect(perch_idle_b75.get("clip", "") == "Idle" and String(perch_idle_out_b75.get("state", "")) == "idle" and is_equal_approx(float(perch_idle_out_b75.get("t", -9.0)), 3.0) and is_equal_approx(float(perch_idle_out_b75.get("face", -9.0)), 0.55) and int(rand_state_b73["i"]) == 5, "fauna perch idle decision turns face on low draw then flap roll draw fails to Idle")
+ var perch_graze_b75_in: Dictionary = perch_base_b75.duplicate()
+ perch_graze_b75_in["state"] = "graze"
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perch_graze_b75: Dictionary = game._fauna_perch_plan_v75(perch_graze_b75_in, Vector2(100.0, 0.0), 0.1, rand_b73, true, true, {})
+ expect(perch_graze_b75.get("clip", "") == "Peck" and is_equal_approx(float(perch_graze_b75.get("fade", -9.0)), 0.3) and int(rand_state_b73["i"]) == 0, "fauna perch ongoing graze plays Peck with no draws")
+ var perch_extra_b75_in: Dictionary = perch_base_b75.duplicate()
+ perch_extra_b75_in["extra"] = "Flap"
+ perch_extra_b75_in["extra_t"] = 0.05
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perch_extra_b75: Dictionary = game._fauna_perch_plan_v75(perch_extra_b75_in, Vector2(100.0, 0.0), 0.1, rand_b73, true, true, {})
+ var perch_extra_out_b75: Dictionary = perch_extra_b75.get("member", {})
+ expect(perch_extra_b75.get("clip", "") == "Flap" and is_equal_approx(float(perch_extra_b75.get("fade", -9.0)), 0.2) and String(perch_extra_out_b75.get("extra", "x")) == "" and is_equal_approx(float(perch_extra_out_b75.get("extra_t", -9.0)), -0.05) and int(rand_state_b73["i"]) == 0, "fauna perch active extra decrements clears at zero and plays extra clip")
+ rand_state_b73["vals"] = [0.03]
+ rand_state_b73["i"] = 0
+ var perch_roll_b75: Dictionary = game._fauna_perch_plan_v75(perch_base_b75, Vector2(100.0, 0.0), 1.0, rand_b73, false, true, {"Flap": 1.7})
+ var perch_roll_out_b75: Dictionary = perch_roll_b75.get("member", {})
+ expect(perch_roll_b75.get("clip", "") == "Idle" and String(perch_roll_out_b75.get("extra", "")) == "Flap" and is_equal_approx(float(perch_roll_out_b75.get("extra_t", -9.0)), 1.7) and int(rand_state_b73["i"]) == 1, "fauna perch flap roll stamps extra with clip duration while Idle plays")
+ rand_state_b73["vals"] = [0.03]
+ rand_state_b73["i"] = 0
+ var perch_noflap_b75: Dictionary = game._fauna_perch_plan_v75(perch_base_b75, Vector2(100.0, 0.0), 1.0, rand_b73, false, false, {"Flap": 1.7})
+ expect(perch_noflap_b75.get("clip", "") == "Idle" and String((perch_noflap_b75.get("member", {}) as Dictionary).get("extra", "x")) == "" and int(rand_state_b73["i"]) == 1, "fauna perch flap roll without flap act stamps no extra")
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perch_rollmiss_b75: Dictionary = game._fauna_perch_plan_v75(perch_base_b75, Vector2(100.0, 0.0), 1.0, rand_b73, false, true, {"Flap": 1.7})
+ expect(perch_rollmiss_b75.get("clip", "") == "Idle" and String((perch_rollmiss_b75.get("member", {}) as Dictionary).get("extra", "x")) == "" and int(rand_state_b73["i"]) == 1, "fauna perch flap roll draw above threshold stamps no extra")
+ rand_state_b73["vals"] = [0.5, 0.99]
+ rand_state_b73["i"] = 0
+ var perch_proxmiss_b75: Dictionary = game._fauna_perch_plan_v75(perch_base_b75, Vector2(12.0, 0.0), 0.1, rand_b73, true, true, {"Flap": 1.7})
+ expect(perch_proxmiss_b75.get("clip", "") == "Idle" and is_equal_approx(float((perch_proxmiss_b75.get("member", {}) as Dictionary).get("t", -9.0)), 4.9) and int(rand_state_b73["i"]) == 2, "fauna perch proximity draw above dt threshold skips decision then rolls flap")
+ var perch_skip_b75_in: Dictionary = perch_base_b75.duplicate()
+ perch_skip_b75_in["t"] = 0.05
+ rand_state_b73["vals"] = [0.6, 0.5, 0.9, 0.99]
+ rand_state_b73["i"] = 0
+ var perch_skip_b75: Dictionary = game._fauna_perch_plan_v75(perch_skip_b75_in, Vector2(12.0, 0.0), 0.1, rand_b73, false, false, {})
+ var perch_skip_out_b75: Dictionary = perch_skip_b75.get("member", {})
+ expect(String(perch_skip_out_b75.get("state", "")) == "idle" and is_equal_approx(float(perch_skip_out_b75.get("t", -9.0)), 4.0) and int(rand_state_b73["i"]) == 4, "fauna perch expired t near player skips proximity draw in source order")
+ var bad_rand_b75 := func() -> float: return 2.0
+ expect(game._fauna_perch_plan_v75(perch_base_b75, Vector2(100.0, 0.0), -0.1, rand_b73, true, true, {}).is_empty() and game._fauna_perch_plan_v75({"x": 10.0, "z": 0.0, "face": 0.0, "state": "idle"}, Vector2(100.0, 0.0), 0.1, rand_b73, true, true, {}).is_empty() and game._fauna_perch_plan_v75({"x": 10.0, "z": 0.0, "face": 0.0, "t": 5.0, "state": "idle", "extra": 7}, Vector2(100.0, 0.0), 0.1, rand_b73, true, true, {}).is_empty(), "fauna perch negative dt missing t and non-string extra give empty")
+ rand_state_b73["vals"] = [0.03]
+ rand_state_b73["i"] = 0
+ expect(game._fauna_perch_plan_v75(perch_base_b75, Vector2(100.0, 0.0), 1.0, bad_rand_b75, false, true, {"Flap": 1.7}).is_empty() and game._fauna_perch_plan_v75(perch_base_b75, Vector2(100.0, 0.0), 1.0, rand_b73, false, true, {}).is_empty(), "fauna perch out-of-range random and flap roll without duration give empty")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and is_equal_approx(float(perch_base_b75["t"]), 5.0), "fauna perch decisions create no nodes leave switches unchanged and originals untouched")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

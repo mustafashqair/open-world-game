@@ -3802,6 +3802,105 @@ func _fauna_tick_render_plan_v74(dist: float, vis: bool, frustum_on: bool, shado
   acc_next = minf(acc + dt, 0.6)
  return {"on": on, "cast_shadow": cast_shadow, "mixer_update": mixer_update, "mixer_dt": mixer_dt, "acc_next": acc_next}
 
+func _fauna_perch_plan_v75(member: Dictionary, player_pos: Vector2, dt: float, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary) -> Dictionary:
+ # Source perchThink() (part-002:1456-1462) as pure state/play decisions
+ # on a duplicated member copy ({member, clip, fade, ts, via_step,
+ # hopping} or {} on any invalid shape, originals untouched). The hop
+ # arc, hop-start, graze/idle decisions and the Flap extra roll follow
+ # the source random draws exactly, including the JS short-circuits:
+ # an expired t skips the dp<5 proximity draw, and dp>=5 skips it too.
+ # Source extraT is kept as extra_t (batch-73 convention); hop/hy/
+ # extra/extra_t default to 0/0/""/0 on the copy when absent, exactly
+ # the falsy reads the source performs on a fresh inst() record. A hop
+ # start returns clip "" (the source returns with no play that tick);
+ # the hop arc returns Fly when the caller has Fly, else Flap. No node
+ # moved, no clip played, no production caller.
+ if not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(dt) or dt < 0.0 or not rand_at.is_valid():
+  return {}
+ for key in ["x", "z", "face", "t"]:
+  if _fauna_num_v73(member.get(key, null)) == null:
+   return {}
+ if not member.get("state", null) is String or String(member["state"]).is_empty():
+  return {}
+ if member.has("hop") and _fauna_num_v73(member["hop"]) == null:
+  return {}
+ if member.has("hy") and _fauna_num_v73(member["hy"]) == null:
+  return {}
+ if member.has("extra") and not member["extra"] is String:
+  return {}
+ if member.has("extra_t") and _fauna_num_v73(member["extra_t"]) == null:
+  return {}
+ var m: Dictionary = member.duplicate(true)
+ m["hop"] = float(m.get("hop", 0.0))
+ m["hy"] = float(m.get("hy", 0.0))
+ m["extra"] = String(m.get("extra", ""))
+ m["extra_t"] = float(m.get("extra_t", 0.0))
+ m["t"] = float(m["t"]) - dt
+ var hop: float = float(m["hop"])
+ if hop > 0.0:
+  hop -= dt
+  var hy: float = sin(PI * minf(1.0, 1.0 - hop / 2.4)) * 1.5
+  m["face"] = float(m["face"]) + dt * 1.4
+  if hop <= 0.0:
+   var rb: Variant = _fauna_rand_v73(rand_at)
+   if rb == null:
+    return {}
+   hop = 0.0
+   hy = 0.0
+   m["state"] = "idle"
+   m["t"] = 3.0 + float(rb) * 3.0
+  m["hop"] = hop
+  m["hy"] = hy
+  return {"member": m, "clip": "Fly" if has_fly else "Flap", "fade": 0.15, "ts": 1.0, "via_step": false, "hopping": hop > 0.0}
+ var dp: float = Vector2(float(m["x"]), float(m["z"])).distance_to(player_pos)
+ var decide: bool = float(m["t"]) <= 0.0
+ if not decide and dp < 5.0:
+  var rp: Variant = _fauna_rand_v73(rand_at)
+  if rp == null:
+   return {}
+  decide = float(rp) < dt * 2.0
+ if decide:
+  var rq: Variant = _fauna_rand_v73(rand_at)
+  if rq == null:
+   return {}
+  var q: float = float(rq)
+  if (q < 0.16 or dp < 5.0) and (has_fly or has_flap):
+   m["hop"] = 2.4
+   return {"member": m, "clip": "", "fade": 0.0, "ts": 1.0, "via_step": false, "hopping": true}
+  m["state"] = "graze" if q < 0.55 else "idle"
+  var rt: Variant = _fauna_rand_v73(rand_at)
+  if rt == null:
+   return {}
+  m["t"] = 2.0 + float(rt) * 4.0
+  var rf: Variant = _fauna_rand_v73(rand_at)
+  if rf == null:
+   return {}
+  if float(rf) < 0.35:
+   var rv: Variant = _fauna_rand_v73(rand_at)
+   if rv == null:
+    return {}
+   m["face"] = float(m["face"]) + (float(rv) - 0.5) * 2.2
+ if String(m["state"]) == "graze":
+  return {"member": m, "clip": "Peck", "fade": 0.3, "ts": 1.0, "via_step": false, "hopping": false}
+ if String(m["extra"]) != "" and float(m["extra_t"]) > 0.0:
+  m["extra_t"] = float(m["extra_t"]) - dt
+  var clip_name: String = String(m["extra"])
+  if float(m["extra_t"]) <= 0.0:
+   m["extra"] = ""
+  return {"member": m, "clip": clip_name, "fade": 0.2, "ts": 1.0, "via_step": false, "hopping": false}
+ var rroll: Variant = _fauna_rand_v73(rand_at)
+ if rroll == null:
+  return {}
+ if float(rroll) < dt * 0.06 and has_flap:
+  if not clip_durations.has("Flap"):
+   return {}
+  var dur: Variant = _fauna_num_v73(clip_durations["Flap"])
+  if dur == null or float(dur) < 0.0:
+   return {}
+  m["extra"] = "Flap"
+  m["extra_t"] = float(dur)
+ return {"member": m, "clip": "Idle", "fade": 0.3, "ts": 1.0, "via_step": false, "hopping": false}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
