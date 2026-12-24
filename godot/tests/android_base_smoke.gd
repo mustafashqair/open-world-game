@@ -1851,5 +1851,88 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit pre-spawn placements restored default-off with empty registries")
+ # Batch 45 (#2 production-wiring prep): pure
+ # banPlay36/banAnim36 playback-decision layer
+ # over batch-16 clip selection. No node, mixer,
+ # clip or playback claim; decision primitives only.
+ var child_count_b45: int = game.get_child_count()
+ var camp_b45: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(10.0, 0.0))
+ var mem_b45: Dictionary = game._make_bandit_member_record(camp_b45, 0, "viking")
+ camp_b45["members"].append(mem_b45)
+ var avail_b45: Array = ["Idle", "CombatIdle", "Walk", "Run", "Sneak", "Death", "Hit", "Attack1", "Attack2", "Attack3"]
+ game.enable_bandit_camps = false
+ expect(game._bandit_play_decision(mem_b45, "camp", "", 0.0, avail_b45, true).is_empty(), "bandit play decision switch off gives empty")
+ game.enable_bandit_camps = true
+ var res_b45: Dictionary = game._bandit_play_decision(mem_b45, "camp", "", 0.0, avail_b45, true)
+ expect(res_b45.size() == 9 and String(res_b45["desired"]) == game._bandit_anim_state(mem_b45, "camp", "", 0.0) and String(res_b45["action"]) == "Idle" and res_b45["play"] == true and String(res_b45["next_current"]) == "Idle" and res_b45["once"] == false and is_equal_approx(float(res_b45["fade"]), 0.3) and String(res_b45["crossfade_from"]) == "" and is_equal_approx(float(res_b45["crossfade"]), 0.0) and res_b45["mixer_update"] == true, "bandit play decision still calm plays Idle repeat fade 0.3 with direct anim-state desired")
+ res_b45 = game._bandit_play_decision(mem_b45, "camp", "Idle", 0.0, avail_b45, false)
+ expect(res_b45["play"] == false and String(res_b45["next_current"]) == "Idle" and String(res_b45["crossfade_from"]) == "" and is_equal_approx(float(res_b45["crossfade"]), 0.0) and res_b45["mixer_update"] == false, "bandit play decision already-current Idle does not play and mixer follows invisible group")
+ mem_b45["dead"] = true
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Idle", 0.0, avail_b45, true)
+ expect(String(res_b45["desired"]) == "Death" and String(res_b45["action"]) == "Death" and res_b45["play"] == true and String(res_b45["next_current"]) == "Death" and res_b45["once"] == true and is_equal_approx(float(res_b45["fade"]), 0.15) and String(res_b45["crossfade_from"]) == "Idle" and is_equal_approx(float(res_b45["crossfade"]), 0.15), "bandit play decision dead branch Death once fade 0.15 crossfading from Idle")
+ mem_b45["dead"] = false
+ mem_b45["hitT"] = 0.4
+ mem_b45["atkT"] = 0.5
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Idle", 0.0, avail_b45, true)
+ expect(String(res_b45["desired"]) == "Hit" and String(res_b45["action"]) == "Hit" and res_b45["play"] == true and String(res_b45["next_current"]) == "Hit" and res_b45["once"] == true and is_equal_approx(float(res_b45["fade"]), 0.08) and String(res_b45["crossfade_from"]) == "Idle" and is_equal_approx(float(res_b45["crossfade"]), 0.08), "bandit play decision hit branch takes precedence over attack once fade 0.08")
+ mem_b45["atkT"] = 0.0
+ res_b45 = game._bandit_play_decision(mem_b45, "camp", "Death", 0.0, avail_b45, true)
+ expect(String(res_b45["desired"]) == "Idle" and String(res_b45["action"]) == "Idle" and res_b45["play"] == true and String(res_b45["next_current"]) == "Idle" and res_b45["once"] == false and is_equal_approx(float(res_b45["fade"]), 0.3) and String(res_b45["crossfade_from"]) == "Death" and is_equal_approx(float(res_b45["crossfade"]), 0.3), "bandit play decision current Death suppresses Hit and falls through to Idle crossfading from Death")
+ mem_b45["hitT"] = 0.05
+ mem_b45["atkT"] = 0.5
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Idle", 0.0, avail_b45, true)
+ expect(String(res_b45["desired"]) == "Attack1" and String(res_b45["action"]) == "Attack1" and res_b45["play"] == true and res_b45["once"] == true and is_equal_approx(float(res_b45["fade"]), 0.08), "bandit play decision hit boundary strict above 0.05 then attack once fade 0.08")
+ mem_b45["hitT"] = 0.0
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Attack2", 0.0, avail_b45, true)
+ var res_atk_b45: Dictionary = game._bandit_play_decision(mem_b45, "chase", "Idle", 0.5, avail_b45, true)
+ expect(String(res_b45["desired"]) == "Attack2" and res_b45["play"] == false and String(res_b45["next_current"]) == "Attack2" and res_b45["once"] == true and String(res_b45["crossfade_from"]) == "" and String(res_atk_b45["desired"]) == "Attack2" and res_atk_b45["play"] == true and String(res_atk_b45["next_current"]) == "Attack2" and String(res_atk_b45["crossfade_from"]) == "Idle", "bandit play decision attack variant persists without replay and injected random picks variant with crossfade")
+ mem_b45["atkT"] = 0.0
+ mem_b45["mv"] = true
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Idle", 0.0, avail_b45, true)
+ var res_sneak_b45: Dictionary = game._bandit_play_decision(mem_b45, "hide", "Idle", 0.0, avail_b45, true)
+ var res_walk_b45: Dictionary = game._bandit_play_decision(mem_b45, "home", "Idle", 0.0, avail_b45, true)
+ expect(String(res_b45["desired"]) == game._bandit_anim_state(mem_b45, "chase", "Idle", 0.0) and String(res_b45["action"]) == "Run" and res_b45["once"] == false and is_equal_approx(float(res_b45["fade"]), 0.2) and String(res_b45["crossfade_from"]) == "Idle" and is_equal_approx(float(res_b45["crossfade"]), 0.2) and String(res_sneak_b45["action"]) == "Sneak" and String(res_walk_b45["action"]) == "Walk", "bandit play decision moving branches Run Sneak Walk repeat default fade 0.2")
+ mem_b45["mv"] = false
+ camp_b45["alert"] = true
+ res_b45 = game._bandit_play_decision(mem_b45, "camp", "Idle", 0.0, avail_b45, true)
+ expect(String(res_b45["desired"]) == "CombatIdle" and String(res_b45["action"]) == "CombatIdle" and res_b45["play"] == true and String(res_b45["next_current"]) == "CombatIdle" and res_b45["once"] == false and is_equal_approx(float(res_b45["fade"]), 0.3) and String(res_b45["crossfade_from"]) == "Idle" and is_equal_approx(float(res_b45["crossfade"]), 0.3), "bandit play decision still alert CombatIdle repeat fade 0.3")
+ camp_b45["alert"] = false
+ mem_b45["mv"] = true
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Idle", 0.0, ["Idle", "Walk"], true)
+ expect(String(res_b45["desired"]) == "Run" and String(res_b45["action"]) == "Idle" and res_b45["play"] == true and String(res_b45["next_current"]) == "Run" and String(res_b45["crossfade_from"]) == "" and is_equal_approx(float(res_b45["crossfade"]), 0.0), "bandit play decision missing Run falls back to Idle action and next current stays requested Run")
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "", 0.0, ["Walk"], true)
+ var res_noact_b45: Dictionary = game._bandit_play_decision(mem_b45, "chase", "Walk", 0.0, ["Walk"], true)
+ expect(String(res_b45["desired"]) == "Run" and String(res_b45["action"]) == "" and res_b45["play"] == false and String(res_b45["next_current"]) == "" and res_b45["mixer_update"] == true and String(res_noact_b45["action"]) == "" and res_noact_b45["play"] == false and String(res_noact_b45["next_current"]) == "Walk", "bandit play decision missing desired and Idle gives no action no play keeping current")
+ mem_b45["mv"] = false
+ res_b45 = game._bandit_play_decision(mem_b45, "camp", "Dance", 0.0, avail_b45, true)
+ expect(String(res_b45["desired"]) == "Idle" and String(res_b45["action"]) == "Idle" and res_b45["play"] == true and String(res_b45["next_current"]) == "Idle" and String(res_b45["crossfade_from"]) == "" and is_equal_approx(float(res_b45["crossfade"]), 0.0), "bandit play decision current not in available actions plays without crossfade")
+ mem_b45["dead"] = true
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Death", 0.0, avail_b45, false)
+ var res_mix_b45: Dictionary = game._bandit_play_decision(mem_b45, "chase", "Death", 0.0, avail_b45, true)
+ expect(res_b45["play"] == false and String(res_b45["next_current"]) == "Death" and res_b45["mixer_update"] == false and res_mix_b45["play"] == false and res_mix_b45["mixer_update"] == true, "bandit play decision mixer update follows camp group visibility independent of play")
+ mem_b45["dead"] = false
+ mem_b45["mv"] = true
+ camp_b45["alert"] = true
+ res_b45 = game._bandit_play_decision(mem_b45, "chase", "Idle", 0.0, avail_b45, true)
+ expect(mem_b45["dead"] == false and is_equal_approx(float(mem_b45["hitT"]), 0.0) and is_equal_approx(float(mem_b45["atkT"]), 0.0) and mem_b45["mv"] == true and camp_b45["alert"] == true and avail_b45.size() == 10, "bandit play decision leaves member camp and available lists unmutated")
+ mem_b45["mv"] = false
+ camp_b45["alert"] = false
+ expect(game._bandit_play_decision(mem_b45, "camp", "", NAN, avail_b45, true).is_empty(), "bandit play decision non-finite randomness gives empty")
+ mem_b45["dead"] = 1
+ expect(game._bandit_play_decision(mem_b45, "camp", "", 0.0, avail_b45, true).is_empty(), "bandit play decision non-bool dead gives empty")
+ mem_b45["dead"] = false
+ mem_b45.erase("hitT")
+ expect(game._bandit_play_decision(mem_b45, "camp", "", 0.0, avail_b45, true).is_empty(), "bandit play decision missing hitT gives empty")
+ mem_b45["hitT"] = 0.0
+ mem_b45["mv"] = 1
+ expect(game._bandit_play_decision(mem_b45, "camp", "", 0.0, avail_b45, true).is_empty(), "bandit play decision non-bool mv gives empty")
+ mem_b45["mv"] = false
+ camp_b45.erase("alert")
+ expect(game._bandit_play_decision(mem_b45, "camp", "", 0.0, avail_b45, true).is_empty(), "bandit play decision camp missing alert gives empty")
+ camp_b45["alert"] = false
+ expect(game._bandit_play_decision(mem_b45, "camp", "", 0.0, [123], true).is_empty(), "bandit play decision non-string available action gives empty")
+ expect(game.get_child_count() == child_count_b45, "bandit play decision creates no nodes in main scene")
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit play decision restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

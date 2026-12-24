@@ -3692,7 +3692,7 @@ func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: A
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:5184), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:5248), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
@@ -4097,6 +4097,70 @@ func _bandit_anim_state(member: Dictionary, mode: String, current_anim: String, 
   return "Walk"
  var camp: Dictionary = member["camp"]
  return "CombatIdle" if bool(camp["alert"]) else "Idle"
+# Batch 45 (#2 production-wiring prep): pure banPlay36/banAnim36
+# playback-decision layer over the batch-16 _bandit_anim_state clip
+# selection. Source banPlay36 (part-001.txt:5017-5019) resolves the
+# requested action (acts[nm] || acts.Idle), returns without playing
+# when there is no action or the current name already equals the
+# requested name, resets/enables it (LoopOnce+clamp when once, else
+# LoopRepeat), plays it, cross-fades from the previous action when
+# one exists and differs from the resolved action, then stores the
+# requested name as cur. banAnim36 (part-001.txt:5020-5028) chooses
+# the branch: Death once 0.15, Hit once 0.08 above hitT 0.05 unless
+# cur is Death, Attack1-3 once 0.08 while atkT>0, moving
+# Run/Sneak/Walk repeat with the default 0.2 fade, else
+# CombatIdle/Idle repeat 0.3, and updates the mixer only when the
+# camp group is visible. Returns primitives only; no node, mixer,
+# clip or playback is touched and there is no production caller.
+func _bandit_play_decision(member: Dictionary, mode: String, current_anim: String, random_value: float, available_anims: Array, group_visible: bool) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(random_value):
+  return {}
+ if not member.has("dead") or typeof(member["dead"]) != TYPE_BOOL:
+  return {}
+ if not member.has("hitT") or not (member["hitT"] is int or member["hitT"] is float) or not is_finite(float(member["hitT"])):
+  return {}
+ if not member.has("atkT") or not (member["atkT"] is int or member["atkT"] is float) or not is_finite(float(member["atkT"])):
+  return {}
+ if not member.has("mv") or typeof(member["mv"]) != TYPE_BOOL:
+  return {}
+ if not member.has("camp") or not (member["camp"] is Dictionary):
+  return {}
+ var camp_pd: Dictionary = member["camp"]
+ if not camp_pd.has("alert") or typeof(camp_pd["alert"]) != TYPE_BOOL:
+  return {}
+ for a_v in available_anims:
+  if typeof(a_v) != TYPE_STRING:
+   return {}
+ var desired_pd: String = _bandit_anim_state(member, mode, current_anim, random_value)
+ var once_pd := false
+ var fade_pd := 0.2
+ if bool(member["dead"]) or mode == "dead":
+  once_pd = true
+  fade_pd = 0.15
+ elif float(member["hitT"]) > 0.05 and current_anim != "Death":
+  once_pd = true
+  fade_pd = 0.08
+ elif float(member["atkT"]) > 0.0:
+  once_pd = true
+  fade_pd = 0.08
+ elif bool(member["mv"]):
+  once_pd = false
+  fade_pd = 0.2
+ else:
+  once_pd = false
+  fade_pd = 0.3
+ var action_pd := ""
+ if desired_pd in available_anims:
+  action_pd = desired_pd
+ elif "Idle" in available_anims:
+  action_pd = "Idle"
+ var play_pd: bool = action_pd != "" and current_anim != desired_pd
+ var crossfade_from_pd := ""
+ if play_pd and current_anim != "" and current_anim in available_anims and current_anim != action_pd:
+  crossfade_from_pd = current_anim
+ return {"desired": desired_pd, "action": action_pd, "play": play_pd, "next_current": desired_pd if play_pd else current_anim, "once": once_pd, "fade": fade_pd, "crossfade_from": crossfade_from_pd, "crossfade": fade_pd if crossfade_from_pd != "" else 0.0, "mixer_update": group_visible}
 
 # Batch 17 (#2 slice 6): guard DPS + banditsCalm + daily relocation on
 # the pure records, still under default-off enable_bandit_camps and
