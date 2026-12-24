@@ -4053,6 +4053,36 @@ func _fauna_tick_member_plan_v78(member_after: Dictionary, dt: float, dist: floa
  mcopy["y"] = y_new
  return {"skipped_hunt": false, "route": route, "route_runs": route_runs, "is_perch": is_perch, "y_set": true, "y": y_new, "pos_x": mx - org.x, "pos_y": y_new, "pos_z": mz - org.y, "rot_y": float(mcopy["face"]), "member": mcopy}
 
+func _fauna_tick_sphere_plan_v79(member: Dictionary, org: Vector2, frustum_on: bool) -> Dictionary:
+ # Source tick() frustum sphere decision (part-002:1536) as pure
+ # decisions over a caller-supplied member copy carrying x/z/y/sz
+ # and the batch-74 vis flag: on starts at vis and, only when vis
+ # is true, the sphere center (x - org.x, y + sz * 0.6, z - org.y)
+ # and radius (sz * 1.4 + 1.5) are tested by the caller camera
+ # frustum, whose result arrives as frustum_on. Center and radius
+ # decisions are returned whenever the shape is valid; vis false
+ # short-circuits sphere_needed/sphere_tested and forces on false
+ # regardless of frustum_on. {} on any invalid shape with the
+ # original untouched: missing or non-finite x/z/y/sz, negative sz,
+ # non-bool vis when present (absent vis defaults false), or a
+ # non-finite org. No frustum test is run here, no node visibility,
+ # shadow or mixer state is written, and no production caller.
+ if not is_finite(org.x) or not is_finite(org.y):
+  return {}
+ if _fauna_num_v73(member.get("x", null)) == null or _fauna_num_v73(member.get("z", null)) == null or _fauna_num_v73(member.get("y", null)) == null or _fauna_num_v73(member.get("sz", null)) == null:
+  return {}
+ if member.has("vis") and not member["vis"] is bool:
+  return {}
+ var sz_v: float = float(member["sz"])
+ if sz_v < 0.0:
+  return {}
+ var vis_v: bool = bool(member.get("vis", false))
+ var center_x: float = float(member["x"]) - org.x
+ var center_y: float = float(member["y"]) + sz_v * 0.6
+ var center_z: float = float(member["z"]) - org.y
+ var radius_v: float = sz_v * 1.4 + 1.5
+ return {"vis": vis_v, "frustum_on": frustum_on, "sphere_needed": vis_v, "sphere_tested": vis_v, "center_x": center_x, "center_y": center_y, "center_z": center_z, "radius": radius_v, "on": vis_v and frustum_on}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
