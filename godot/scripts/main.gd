@@ -3287,6 +3287,139 @@ func _farm_group_members_v71(plan: Dictionary, height_at: Callable) -> Dictionar
   out_groups.append({"kind": String(g.get("kind", "")), "key": String(g.get("key", "")), "x": gx, "z": gz, "rad": rad_out, "k2": bool(g.get("k2", false)), "members": descriptors})
  return {"groups": out_groups}
 
+func _fauna_manage_plan_v72(player_pos: Vector2, villages: Array, city_pos: Vector2, live_keys: Array, city_live: bool, wolf_ok: bool, crows_ok: bool, peacocks_ok: bool, wild_at: Callable) -> Dictionary:
+ # Source FAUNA manage() (part-002:1429-1441) as pure want/spawn/remove
+ # key decisions over caller-owned live keys. Villages: non-city within
+ # 430 m (or live within 650 m) want 'V'+seed and spawn farmFor when not
+ # live. City: within 520 m (or live within 750 m) want 'C' and spawn
+ # cityFarm when not live. Crows 'K': within 380 m of the city while the
+ # city is live (or live within 600 m while city live); when not live the
+ # source calls crows() and deletes 'K' on its null return, mirrored here
+ # by crows_ok (crows() non-null means live city solids exist :1446).
+ # Peacocks 'P': within 420 m while city live (or live within 650 m while
+ # city live); peacocks_ok mirrors peacocks() non-null (hill present
+ # :1391). Wild: cells ci-2..ci+2 / cj-2..cj+2 around the player cell
+ # (CELL 420 :1397), each caller plan within 480 m (or live within
+ # 700 m) wants 'W'+i+','+j+':'+n and spawns unless it is a wolf plan
+ # while wolf_ok is false. The 'H0' hunt branch (:1434) and the over
+ # 720 m wolf cull (:1440) are NOT ported: HUNT36 is deferred (batch 59)
+ # and wolves belong to the Stage-2 wolf pen. Nothing is spawned or
+ # killed here. {} on any invalid shape, pre-validated first.
+ if not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not wild_at.is_valid():
+  return {}
+ var live_set: Dictionary = {}
+ for k_v in live_keys:
+  if not k_v is String or String(k_v).is_empty() or live_set.has(String(k_v)):
+   return {}
+  live_set[String(k_v)] = true
+ var village_rows: Array = []
+ for v_v in villages:
+  if not v_v is Dictionary:
+   return {}
+  var v: Dictionary = v_v
+  if not v.has("x") or not v.has("z") or not v.has("seed"):
+   return {}
+  if not ((v["x"] is int or v["x"] is float) and (v["z"] is int or v["z"] is float) and (v["seed"] is int or v["seed"] is float)):
+   return {}
+  if v.has("city") and not v["city"] is bool:
+   return {}
+  var vx: float = float(v["x"])
+  var vz: float = float(v["z"])
+  if not is_finite(vx) or not is_finite(vz) or not is_finite(float(v["seed"])):
+   return {}
+  village_rows.append({"x": vx, "z": vz, "key": "V" + str(int(v["seed"])), "city": bool(v.get("city", false))})
+ var ci: int = int(floor(player_pos.x / 420.0))
+ var cj: int = int(floor(player_pos.y / 420.0))
+ var wild_cells: Array = []
+ for i in range(ci - 2, ci + 3):
+  for j in range(cj - 2, cj + 3):
+   var plans_v: Variant = wild_at.call(i, j)
+   if not plans_v is Array:
+    return {}
+   var plans: Array = []
+   for p_v in (plans_v as Array):
+    if not p_v is Dictionary:
+     return {}
+    var p: Dictionary = p_v
+    if not p.has("type") or not p.has("x") or not p.has("z"):
+     return {}
+    if not p["type"] is String or String(p["type"]).is_empty():
+     return {}
+    if not ((p["x"] is int or p["x"] is float) and (p["z"] is int or p["z"] is float)):
+     return {}
+    var pxx: float = float(p["x"])
+    var pzz: float = float(p["z"])
+    if not is_finite(pxx) or not is_finite(pzz):
+     return {}
+    plans.append({"type": String(p["type"]), "x": pxx, "z": pzz})
+   wild_cells.append({"i": i, "j": j, "plans": plans})
+ var want: Array = []
+ var want_set: Dictionary = {}
+ var spawn_farms: Array = []
+ var spawn_wild: Array = []
+ for row_v in village_rows:
+  var row: Dictionary = row_v
+  if bool(row["city"]):
+   continue
+  var key: String = String(row["key"])
+  var d: float = player_pos.distance_to(Vector2(float(row["x"]), float(row["z"])))
+  if d < 430.0 or (live_set.has(key) and d < 650.0):
+   if not want_set.has(key):
+    want.append(key)
+    want_set[key] = true
+   if not live_set.has(key) and not key in spawn_farms:
+    spawn_farms.append(key)
+ var city_d: float = player_pos.distance_to(city_pos)
+ var spawn_city: bool = false
+ if city_d < 520.0 or (live_set.has("C") and city_d < 750.0):
+  if not want_set.has("C"):
+   want.append("C")
+   want_set["C"] = true
+  spawn_city = not live_set.has("C")
+ var spawn_crows: bool = false
+ if (city_live and city_d < 380.0) or (live_set.has("K") and city_d < 600.0 and city_live):
+  if live_set.has("K"):
+   if not want_set.has("K"):
+    want.append("K")
+    want_set["K"] = true
+  elif crows_ok:
+   if not want_set.has("K"):
+    want.append("K")
+    want_set["K"] = true
+   spawn_crows = true
+ var spawn_peacocks: bool = false
+ if (city_live and city_d < 420.0) or (live_set.has("P") and city_d < 650.0 and city_live):
+  if live_set.has("P"):
+   if not want_set.has("P"):
+    want.append("P")
+    want_set["P"] = true
+  elif peacocks_ok:
+   if not want_set.has("P"):
+    want.append("P")
+    want_set["P"] = true
+   spawn_peacocks = true
+ for cell_v in wild_cells:
+  var cell: Dictionary = cell_v
+  var ci2: int = int(cell["i"])
+  var cj2: int = int(cell["j"])
+  var plans2: Array = cell["plans"]
+  for n in range(plans2.size()):
+   var plan: Dictionary = plans2[n]
+   var wkey: String = "W" + str(ci2) + "," + str(cj2) + ":" + str(n)
+   var wd: float = player_pos.distance_to(Vector2(float(plan["x"]), float(plan["z"])))
+   if wd < 480.0 or (live_set.has(wkey) and wd < 700.0):
+    if not want_set.has(wkey):
+     want.append(wkey)
+     want_set[wkey] = true
+    if not live_set.has(wkey) and not (String(plan["type"]) == "wolf" and not wolf_ok):
+     spawn_wild.append(wkey)
+ var remove_keys: Array = []
+ for k2_v in live_keys:
+  var k2: String = String(k2_v)
+  if not want_set.has(k2):
+   remove_keys.append(k2)
+ return {"want": want, "spawn_farms": spawn_farms, "spawn_city": spawn_city, "spawn_crows": spawn_crows, "spawn_peacocks": spawn_peacocks, "spawn_wild": spawn_wild, "remove": remove_keys}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

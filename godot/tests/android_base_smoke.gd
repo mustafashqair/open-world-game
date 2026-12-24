@@ -2955,5 +2955,45 @@ func run():
  else:
   expect(false, "wild west deer fill drops JS undefined empty kinds exactly (no west deer found)")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false, "fauna inst descriptors and wild fills create no nodes and leave switches unchanged")
+ # Batch 72 (FAUNA manage decisions): pure manage() want/spawn/remove
+ # key decisions (part-002:1429-1441) over caller live keys and caller
+ # wild plans. The H0 hunt branch and the over 720 m wolf cull stay
+ # deferred with HUNT36 / the wolf pen. No groups spawned or killed.
+ var wild_mix_b72 := func(i: int, j: int) -> Array: return [{"type": "deer", "x": 100.0, "z": 0.0, "n": 3}] if i == 0 and j == 0 else ([{"type": "wolf", "x": 200.0, "z": 0.0, "n": 2, "v": 0.1}] if i == 1 and j == 0 else [])
+ var wild_every_b72 := func(i: int, j: int) -> Array: return [{"type": "deer", "x": 10.0, "z": 0.0, "n": 3}]
+ var wild_far_b72 := func(i: int, j: int) -> Array: return [{"type": "deer", "x": 600.0, "z": 0.0, "n": 3}] if i == 0 and j == 0 else []
+ var wild_bad_b72 := func(i: int, j: int): return 7
+ var wild_badplan_b72 := func(i: int, j: int) -> Array: return [{"type": "deer", "x": 0.0}] if i == 0 and j == 0 else []
+ var wild_atpos_b72 := func(i: int, j: int) -> Array: return [{"type": "deer", "x": -490.0, "z": 0.0, "n": 3}]
+ var villages_b72: Array = [{"x": 100.0, "z": 0.0, "seed": 11, "city": false}, {"x": 500.0, "z": 0.0, "seed": 22, "city": false}, {"x": 500.0, "z": 0.0, "seed": 33, "city": false}, {"x": 800.0, "z": 0.0, "seed": 44, "city": false}, {"x": 50.0, "z": 0.0, "seed": 55, "city": true}]
+ var live_b72: Array = ["V22", "V44", "C", "K", "P", "W0,0:0", "W9,9:0"]
+ var manage_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), live_b72, true, false, true, true, wild_mix_b72)
+ var want_b72: Array = manage_b72.get("want", [])
+ expect(not manage_b72.is_empty() and want_b72.has("V11") and want_b72.has("V22") and not want_b72.has("V33") and not want_b72.has("V44") and not want_b72.has("V55"), "manage villages want near and live-mid, skip far not-live and city-flagged")
+ expect(want_b72.has("C") and want_b72.has("K") and want_b72.has("P") and want_b72.has("W0,0:0") and want_b72.has("W1,0:0"), "manage city crows peacocks and wild wants follow source distances and keys")
+ expect(manage_b72.get("spawn_farms", []) == ["V11"] and manage_b72.get("spawn_city", true) == false and manage_b72.get("spawn_crows", true) == false and manage_b72.get("spawn_peacocks", true) == false and manage_b72.get("spawn_wild", []) == [] and manage_b72.get("remove", []) == ["V44", "W9,9:0"], "manage live keys spawn nothing, wolf wild wanted but not spawned without wolf_ok, far live removed in order")
+ var fresh_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), [], true, true, true, true, wild_mix_b72)
+ expect(fresh_b72.get("spawn_farms", []) == ["V11"] and fresh_b72.get("spawn_city", false) == true and fresh_b72.get("spawn_crows", false) == true and fresh_b72.get("spawn_peacocks", false) == true and fresh_b72.get("spawn_wild", []) == ["W0,0:0", "W1,0:0"] and (fresh_b72.get("remove", []) as Array).is_empty(), "manage fresh keys spawn farms city crows peacocks and both wild incl wolf with wolf_ok")
+ var nulls_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), [], true, false, false, false, wild_mix_b72)
+ var nulls_want_b72: Array = nulls_b72.get("want", [])
+ expect(nulls_want_b72.has("C") and not nulls_want_b72.has("K") and not nulls_want_b72.has("P") and nulls_b72.get("spawn_crows", true) == false and nulls_b72.get("spawn_peacocks", true) == false and nulls_b72.get("spawn_wild", []) == ["W0,0:0"], "manage crows_ok and peacocks_ok false mirror source null returns deleting K and P")
+ var deadcity_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), ["K", "P"], false, false, true, true, wild_mix_b72)
+ var deadcity_want_b72: Array = deadcity_b72.get("want", [])
+ expect(deadcity_want_b72.has("C") and not deadcity_want_b72.has("K") and not deadcity_want_b72.has("P") and deadcity_b72.get("remove", []) == ["K", "P"], "manage city not live still wants C but removes live K and P")
+ var cells_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), [], Vector2(0.0, 10000.0), [], true, false, true, true, wild_every_b72)
+ var cells_want_b72: Array = cells_b72.get("want", [])
+ var cells_first_b72: Dictionary = {"k": String(cells_want_b72[0])} if cells_want_b72.size() == 25 else {}
+ expect(cells_want_b72.size() == 25 and (cells_b72.get("spawn_wild", []) as Array).size() == 25 and String(cells_first_b72.get("k", "")) == "W-2,-2:0", "manage wild scans the 5x5 cells around the player cell in source order")
+ var hyst_live_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), [], Vector2(0.0, 10000.0), ["W0,0:0"], true, false, true, true, wild_far_b72)
+ var hyst_fresh_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), [], Vector2(0.0, 10000.0), [], true, false, true, true, wild_far_b72)
+ expect((hyst_live_b72.get("want", []) as Array).has("W0,0:0") and (hyst_live_b72.get("spawn_wild", ["x"]) as Array).is_empty() and not (hyst_fresh_b72.get("want", []) as Array).has("W0,0:0"), "manage wild live hysteresis keeps 600 m plan wanted without spawn while fresh far plan is skipped")
+ expect(game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), [], true, false, true, true, wild_bad_b72).is_empty() and game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), [], true, false, true, true, wild_badplan_b72).is_empty(), "manage non-array wild result and malformed wild plan give empty")
+ expect(game._fauna_manage_plan_v72(Vector2(0.0, 0.0), [{"x": 0.0, "z": 0.0}], Vector2(0.0, 300.0), [], true, false, true, true, wild_mix_b72).is_empty() and game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), ["V11", "V11"], true, false, true, true, wild_mix_b72).is_empty() and game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), [], true, false, true, true, Callable()).is_empty(), "manage bad village shape duplicate live keys and invalid wild callable give empty")
+ var negcell_b72: Dictionary = game._fauna_manage_plan_v72(Vector2(-500.0, 0.0), [], Vector2(0.0, 10000.0), [], true, false, true, true, wild_atpos_b72)
+ var neg_want_b72: Array = negcell_b72.get("want", [])
+ var neg_first_b72: Dictionary = {"k": String(neg_want_b72[0])} if neg_want_b72.size() == 25 else {}
+ var neg_last_b72: Dictionary = {"k": String(neg_want_b72[neg_want_b72.size() - 1])} if neg_want_b72.size() == 25 else {}
+ expect(neg_want_b72.size() == 25 and String(neg_first_b72.get("k", "")) == "W-4,-2:0" and String(neg_last_b72.get("k", "")) == "W0,2:0", "manage negative player cell uses floor twin ci minus 2..ci plus 2")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false, "manage decisions create no nodes and leave switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
