@@ -5168,6 +5168,84 @@ func _fauna_tick_loop_apply_v91(live_list: Array, think_members: Array, ground_y
   results91.append({"index": i91, "route": String(applied91.get("route", "")), "applied": bool(applied91.get("applied", false)), "skipped_hunt": bool(applied91.get("skipped_hunt", false)), "on": applied91.get("on", null), "cast_shadow": applied91.get("cast_shadow", null), "mixer_advanced": bool(applied91.get("mixer_advanced", false)), "acc_next": applied91.get("acc_next", null), "played_clip": String(applied91.get("played_clip", ""))})
  return {"applied": true, "count": live_list.size(), "applied_count": live_list.size(), "hunt_skipped": hunt_skipped91, "vis_recomputed": vis_recomputed91, "vis": vis_out91, "results": results91}
 
+func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool, elapsed_ms: float, wq_done: bool, sp_t: float, vis_t: float, dt: float, wolf_ok: bool, manage_plan: Dictionary, spawn_groups: Dictionary, live_map: Dictionary, live_list: Array, groups: Array, parent: Node, think_members: Array, ground_ys: Array, frustum_ons: Array, wolves: Array, player_pos: Vector2, pop: float, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, org: Vector2, shadow_on: bool, frame_n: int) -> Dictionary:
+ # Source tick() whole composition (part-002:1521-1538) threading
+ # the batch-88 prologue/manage timing into the batch-91 whole
+ # loop: the prologue runs first exactly as source returns early
+ # on wait-load/start-now/lazy ticks (the loop never runs those
+ # ticks, timers stay caller-owned through the returned *_after
+ # values, and frame_n_after stays the caller's frame), then on
+ # run ticks manage() executes live through batch-88/batch-87
+ # when due (source :1524) before the loop, fN advances when the
+ # prologue reports frame_advance (source fN++ at :1527), and
+ # the batch-91 loop runs with the threaded vis_due (source
+ # visT at :1528). The caller-aligned think_members/ground_ys/
+ # frustum_ons must match the POST-manage live_list, exactly as
+ # source manage() runs before the loop reads F.list. The
+ # wolf_tick gate flag, need_wolf_reskin and frame parity stay
+ # caller-owned decisions returned for the caller, never
+ # executed here. frame_n/player_pos/rand_at are validated
+ # before manage() so an obviously invalid loop call changes
+ # nothing; {} from batch-88 propagates as {} (prologue/manage
+ # invalid, nothing changed). A batch-91 {} pre-loop failure
+ # (misaligned inputs etc.) returns a failure dictionary with
+ # the batch-88 fields kept (manage effects, if any, already
+ # happened in source order) and loop_ran false; a mid-loop
+ # batch-91 stop passes its failed_index/results through with
+ # loop_ran true, like the source F.tick catch stops the rest
+ # of that tick. wolfTick execution (source :1525, returned as
+ # the wolf_tick flag only), huntTick/HUNT36, the H0 branch,
+ # the over-720 m wolf cull, batch-73 think() execution inside
+ # the loop, think-route clip starting, real height/frustum
+ # sampling on spawned nodes, any production caller and any
+ # switch change stay separate/deferred; heights and frustum
+ # answers stay caller-aligned exactly as in batch 91.
+ if frame_n < 0 or not rand_at.is_valid() or not is_finite(player_pos.x) or not is_finite(player_pos.y):
+  return {}
+ var manage_out92: Dictionary = _fauna_manage_tick_v88(started, load_done, models_ready, elapsed_ms, wq_done, sp_t, vis_t, dt, wolf_ok, manage_plan, spawn_groups, live_map, live_list, groups, parent)
+ if manage_out92.is_empty():
+  return {}
+ var out92: Dictionary = {"phase": String(manage_out92.get("phase", "")), "started_after": bool(manage_out92.get("started_after", false)), "wq_after": bool(manage_out92.get("wq_after", false)), "need_wolf_reskin": bool(manage_out92.get("need_wolf_reskin", false)), "sp_t_after": float(manage_out92.get("sp_t_after", sp_t)), "vis_t_after": float(manage_out92.get("vis_t_after", vis_t)), "vis_due": bool(manage_out92.get("vis_due", false)), "wolf_tick": bool(manage_out92.get("wolf_tick", false)), "frame_advance": bool(manage_out92.get("frame_advance", false)), "manage_due": bool(manage_out92.get("manage_due", bool(manage_out92.get("manage_ran", false)))), "manage_ran": bool(manage_out92.get("manage_ran", false)), "spawned": manage_out92.get("spawned", []), "removed": manage_out92.get("removed", []), "spawned_groups": int(manage_out92.get("spawned_groups", 0)), "spawned_members": int(manage_out92.get("spawned_members", 0)), "removed_members": int(manage_out92.get("removed_members", 0)), "live_keys": manage_out92.get("live_keys", [])}
+ if String(out92["phase"]) != "run":
+  out92["loop_ran"] = false
+  out92["loop_failed"] = false
+  out92["applied"] = false
+  out92["count"] = live_list.size()
+  out92["applied_count"] = 0
+  out92["hunt_skipped"] = 0
+  out92["vis_recomputed"] = false
+  out92["vis"] = {}
+  out92["results"] = []
+  out92["frame_n_after"] = frame_n
+  return out92
+ var frame_eff92: int = frame_n + 1 if bool(out92["frame_advance"]) else frame_n
+ var loop_out92: Dictionary = _fauna_tick_loop_apply_v91(live_list, think_members, ground_ys, frustum_ons, groups, wolves, player_pos, pop, bool(out92["vis_due"]), dt, rand_at, has_fly, has_flap, clip_durations, org, shadow_on, frame_eff92)
+ if loop_out92.is_empty():
+  out92["loop_ran"] = false
+  out92["loop_failed"] = true
+  out92["applied"] = false
+  out92["count"] = live_list.size()
+  out92["applied_count"] = 0
+  out92["hunt_skipped"] = 0
+  out92["vis_recomputed"] = false
+  out92["vis"] = {}
+  out92["results"] = []
+  out92["frame_n_after"] = frame_eff92
+  return out92
+ out92["loop_ran"] = true
+ out92["loop_failed"] = not bool(loop_out92.get("applied", false))
+ out92["applied"] = bool(loop_out92.get("applied", false))
+ out92["count"] = int(loop_out92.get("count", live_list.size()))
+ out92["applied_count"] = int(loop_out92.get("applied_count", 0))
+ if loop_out92.has("failed_index"):
+  out92["failed_index"] = int(loop_out92["failed_index"])
+ out92["hunt_skipped"] = int(loop_out92.get("hunt_skipped", 0))
+ out92["vis_recomputed"] = bool(loop_out92.get("vis_recomputed", false))
+ out92["vis"] = loop_out92.get("vis", {})
+ out92["results"] = loop_out92.get("results", [])
+ out92["frame_n_after"] = frame_eff92
+ return out92
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
