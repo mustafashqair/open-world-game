@@ -5619,5 +5619,57 @@ func run():
  game._source_chunk_detail_v84 = saved_detail_b101
  parent_b101.free()
  expect(game._source_chunk_detail_v84 == saved_detail_b101 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and game.get_child_count() == children_before_b101, "fauna retained-fields ensure restores the prior retained instance leaving every switch off and no nodes added")
+ # Batch 102 (FAUNA retained-fields sample gate): the
+ # production ensure now consults the same
+ # source_world_sample_v71 gate _build_terrain checks
+ # before creating SourceChunkDetailV84, so a non-ok
+ # sample creates and retains nothing while an
+ # already-ready retained instance short-circuits.
+ var children_before_b102: int = game.get_child_count()
+ var saved_player_pos_b102: Vector3 = game.player.position
+ var saved_detail_b102: Variant = game._source_chunk_detail_v84
+ var saved_origin_b102: Vector2 = game._source_origin_v84
+ game._source_chunk_detail_v84 = null
+ expect(game._fauna_live_fields_v98() == null and game._fauna_region_w_at_v98(saved_origin_b102.x, saved_origin_b102.y).is_empty(), "fauna retained-fields gate absent fields give null and empty region before ensure")
+ var sample_ok_b102: Dictionary = game._source_world_adapter_v71.source_world_sample_v71(saved_origin_b102.x, saved_origin_b102.y, true)
+ expect(bool(sample_ok_b102.get("ok", false)), "fauna retained-fields gate source sample at the current origin returns ok before ensure creates")
+ var ensured_gate_b102: bool = game._fauna_ensure_live_fields_v101()
+ var gated_detail_b102: Variant = game._source_chunk_detail_v84
+ expect(ensured_gate_b102 and gated_detail_b102 != null and game._fauna_live_fields_v98() != null and bool(game._fauna_live_fields_v98().get("ready")), "fauna retained-fields gate ok sample lazily creates and retains a ready fields instance")
+ expect(game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 == gated_detail_b102, "fauna retained-fields gate ready instance short-circuits the second ensure with no recreation")
+ game._source_origin_v84 = Vector2(INF, 0.0)
+ expect(game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 == gated_detail_b102, "fauna retained-fields gate ready instance still short-circuits when the origin is invalid")
+ var sample_bad_b102: Dictionary = game._source_world_adapter_v71.source_world_sample_v71(INF, 0.0, true)
+ expect(not bool(sample_bad_b102.get("ok", false)) and String(sample_bad_b102.get("error", "")) == "invalid coordinates", "fauna retained-fields gate direct sample with invalid coordinates returns not ok")
+ game._source_chunk_detail_v84 = null
+ var ensured_bad_b102: bool = game._fauna_ensure_live_fields_v101()
+ expect(not ensured_bad_b102 and game._source_chunk_detail_v84 == null and game._fauna_live_fields_v98() == null, "fauna retained-fields gate failed sample returns false and retains nothing")
+ expect(game._fauna_region_w_at_v98(saved_origin_b102.x, saved_origin_b102.y).is_empty() and game._fauna_coast_at_v98(saved_origin_b102.x, saved_origin_b102.y) == -1000000000.0, "fauna retained-fields gate adapters keep fail-closed sentinels after a failed gate")
+ game._source_origin_v84 = Vector2(NAN, 0.0)
+ expect(not game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 == null, "fauna retained-fields gate NaN origin returns false and retains nothing")
+ game._source_origin_v84 = Vector2(INF, 0.0)
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ var gate_tick_b102: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(gate_tick_b102.is_empty() and game._source_chunk_detail_v84 == null and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1)) == -1, "fauna retained-fields gate invalid-origin live tick stays empty without creating fields or advancing the frame")
+ game._source_origin_v84 = saved_origin_b102
+ var ensured_recover_b102: bool = game._fauna_ensure_live_fields_v101()
+ var recovered_detail_b102: Variant = game._source_chunk_detail_v84
+ expect(ensured_recover_b102 and recovered_detail_b102 != null and recovered_detail_b102 != gated_detail_b102 and bool(game._fauna_live_fields_v98().get("ready")), "fauna retained-fields gate restored origin recovers by creating a new ready retained instance")
+ var fields_obj_b102: Variant = game._fauna_live_fields_v98()
+ var region_b102: Array = game._fauna_region_w_at_v98(saved_origin_b102.x, saved_origin_b102.y)
+ var region_direct_b102: Array = fields_obj_b102.region_w(saved_origin_b102.x, saved_origin_b102.y)
+ expect(region_b102.size() == 6 and region_b102 == region_direct_b102 and is_finite(game._fauna_coast_at_v98(saved_origin_b102.x, saved_origin_b102.y)), "fauna retained-fields gate region and coast adapters delegate to the recovered fields exactly as direct calls")
+ expect(game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 == recovered_detail_b102, "fauna retained-fields gate recovered instance short-circuits the next ensure with no recreation")
+ var sample_ok2_b102: Dictionary = game._source_world_adapter_v71.source_world_sample_v71(saved_origin_b102.x, saved_origin_b102.y, true)
+ expect(bool(sample_ok2_b102.get("ok", false)), "fauna retained-fields gate source sample still returns ok after recovery")
+ game._source_chunk_detail_v84 = null
+ var ensured_again_b102: bool = game._fauna_ensure_live_fields_v101()
+ expect(ensured_again_b102 and game._source_chunk_detail_v84 != null and game._source_chunk_detail_v84 != recovered_detail_b102 and bool(game._fauna_live_fields_v98().get("ready")), "fauna retained-fields gate failed attempts do not poison later ensures once the gate is ok")
+ game.player.position = saved_player_pos_b102
+ game._source_origin_v84 = saved_origin_b102
+ game._source_chunk_detail_v84 = saved_detail_b102
+ expect(game._source_chunk_detail_v84 == saved_detail_b102 and game._source_origin_v84 == saved_origin_b102 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and game.get_child_count() == children_before_b102, "fauna retained-fields gate restores the prior retained instance and origin leaving every switch off and no nodes added")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

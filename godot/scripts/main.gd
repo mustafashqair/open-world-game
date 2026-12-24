@@ -6409,10 +6409,16 @@ func _fauna_ensure_live_fields_v101() -> bool:
  # only when ready retained fields are available after
  # the call. No switch is consulted or lifted: this runs
  # only from the already-guarded live-loop production
- # branches in _fauna_live_tick_v97.
+ # branches in _fauna_live_tick_v97. Batch 102 first
+ # consults the same source_world_sample_v71 gate
+ # _build_terrain checks before creating the detail
+ # (main.gd:849): a non-ok sample creates and retains
+ # nothing, while an already-ready retained instance
+ # still short-circuits exactly as in batch 101.
  if _fauna_live_fields_v98() != null:
   return true
- if not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+ var sample102: Dictionary = _source_world_adapter_v71.source_world_sample_v71(_source_origin_v84.x, _source_origin_v84.y, true)
+ if not bool(sample102.get("ok", false)):
   return false
  var detail101 := SourceChunkDetailV84.new()
  if not detail101.configure(_source_origin_v84):
