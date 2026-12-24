@@ -86,6 +86,44 @@ func _run() -> void:
 	expect(w._rain_mesh.multimesh.visible_instance_count == 0, "weather fx: fx 0 shows 0 rain instances")
 	w.set_fx_scale(1.0)
 
+	# Weather must restore its own fog edits, without turning off a fog owner
+	# that runs immediately before it (world atmosphere/day cycle).
+	var weather_env: Environment = game.world_env_node.environment
+	var fog_base_begin: float = weather_env.fog_depth_begin
+	var fog_base_end: float = weather_env.fog_depth_end
+	w.set_weather("fog")
+	for i in range(200):
+		w.tick(0.1)
+	w.apply_frame(1.25, Vector3.ZERO)
+	expect(weather_env.fog_enabled and not is_equal_approx(weather_env.fog_depth_end, fog_base_end), "weather: fog state enables and applies its own depth")
+	w.set_weather("clear")
+	for i in range(200):
+		w.tick(0.1)
+	w.apply_frame(1.25, Vector3.ZERO)
+	expect(not weather_env.fog_enabled and is_equal_approx(weather_env.fog_depth_begin, fog_base_begin) and is_equal_approx(weather_env.fog_depth_end, fog_base_end), "weather: clear restores prior fog settings and disabled state")
+	game.enable_tab_day_cycle = true
+	game._mount_tab_atmosphere()
+	var atmo_color_before_weather: Color = weather_env.fog_light_color
+	w.set_weather("fog")
+	for i in range(200):
+		w.tick(0.1)
+	game._tick_tab_atmosphere(0.0)
+	w.apply_frame(game._stage2_sun_base(), Vector3.ZERO, true)
+	expect(weather_env.fog_enabled and not is_equal_approx(weather_env.fog_depth_end, fog_base_end), "weather + atmosphere: weather overlays fog while day-cycle owner stays enabled")
+	w.set_weather("clear")
+	for i in range(200):
+		w.tick(0.1)
+	game._tick_tab_atmosphere(0.0)
+	var atmo_clear_color: Color = weather_env.fog_light_color
+	w.apply_frame(game._stage2_sun_base(), Vector3.ZERO, true)
+	expect(weather_env.fog_enabled and is_equal_approx(weather_env.fog_depth_begin, fog_base_begin) and is_equal_approx(weather_env.fog_depth_end, fog_base_end), "weather + atmosphere: clear restores base depth without disabling atmosphere fog")
+	expect(weather_env.fog_light_color == atmo_clear_color, "weather + atmosphere: clear preserves this frame's atmosphere fog color")
+	w.restore()
+	game.tab_atmosphere.restore_defaults()
+	game.tab_atmosphere.queue_free()
+	game.tab_atmosphere = null
+	game.enable_tab_day_cycle = false
+
 	# 4. Wolf AI: conversion + chase + melee kill reward.
 	expect(game.wolf_ai.data.size() == game.wolves_v28.size(), "wolf: every v28 prop converted to a hunter")
 	var wd = game.wolf_ai.data[0]

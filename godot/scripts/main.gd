@@ -6877,7 +6877,7 @@ func _physics_process(dt: float) -> void:
  _update_camera()
  if tab_hud:_tick_tab_kit(dt)
  if tab_atmosphere != null:_tick_tab_atmosphere(dt)
- if weather_tab != null: weather_tab.apply_frame(_stage2_sun_base(), camera.global_position if camera != null else Vector3.ZERO)
+ if weather_tab != null: weather_tab.apply_frame(_stage2_sun_base(), camera.global_position if camera != null else Vector3.ZERO, enable_tab_day_cycle)
 
 func _unhandled_input(event: InputEvent) -> void:
  if not tab_hud:return

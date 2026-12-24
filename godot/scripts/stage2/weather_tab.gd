@@ -30,6 +30,8 @@ var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _base_sun_energy := 1.25
 var _fog_was_enabled := false
+var _weather_fog_active := false
+var _weather_fog_base: Dictionary = {}
 var _fx_scale := 1.0
 var _fx_set := false
 
@@ -79,19 +81,36 @@ func tick(dt: float) -> void:
 	wind = 0.4 + storm * 1.2 + rain * 0.3
 
 ## Call AFTER world_atmosphere_tab.apply_hour so base_energy is this frame's value.
-func apply_frame(base_energy: float, cam_pos: Vector3) -> void:
+func apply_frame(base_energy: float, cam_pos: Vector3, preserve_external_fog: bool = false) -> void:
 	if _sun != null:
 		_sun.light_energy = base_energy * (1.0 - cloud * 0.65) + flash * 1.5
 	if _env != null and _env.environment != null:
 		var e := _env.environment
 		if fog_k < 0.98:
-			if not e.fog_enabled:
-				e.fog_enabled = true
+			if not _weather_fog_active:
+				_weather_fog_base = {
+					"enabled": e.fog_enabled,
+					"begin": e.fog_depth_begin,
+					"end": e.fog_depth_end,
+					"color": e.fog_light_color,
+					"energy": e.fog_light_energy,
+				}
+				_weather_fog_active = true
+			e.fog_enabled = true
 			e.fog_depth_begin = BASE_FOG_FAR * 0.35 * fog_k
 			e.fog_depth_end = BASE_FOG_FAR * fog_k
 			e.fog_light_color = Color(0.62, 0.66, 0.72).lerp(Color(0.42, 0.45, 0.5), cloud * 0.6)
 			e.fog_light_energy = 0.6 + flash
-		elif e.fog_enabled and not _fog_was_enabled:
+		elif _weather_fog_active:
+			e.fog_depth_begin = float(_weather_fog_base["begin"])
+			e.fog_depth_end = float(_weather_fog_base["end"])
+			e.fog_light_energy = float(_weather_fog_base["energy"])
+			if not preserve_external_fog:
+				e.fog_light_color = _weather_fog_base["color"]
+				e.fog_enabled = bool(_weather_fog_base["enabled"])
+			_weather_fog_active = false
+			_weather_fog_base.clear()
+		elif not preserve_external_fog and e.fog_enabled and not _fog_was_enabled:
 			e.fog_enabled = false
 	if _rain_mat != null:
 		_rain_mat.set_shader_parameter("u_op", rain * 0.5)
@@ -104,7 +123,15 @@ func restore() -> void:
 	if _sun != null:
 		_sun.light_energy = _base_sun_energy
 	if _env != null and _env.environment != null:
-		_env.environment.fog_enabled = _fog_was_enabled
+		var e := _env.environment
+		if _weather_fog_active:
+			e.fog_depth_begin = float(_weather_fog_base["begin"])
+			e.fog_depth_end = float(_weather_fog_base["end"])
+			e.fog_light_color = _weather_fog_base["color"]
+			e.fog_light_energy = float(_weather_fog_base["energy"])
+			_weather_fog_active = false
+			_weather_fog_base.clear()
+		e.fog_enabled = _fog_was_enabled
 	if _rain_mesh != null:
 		_rain_mesh.visible = false
 
