@@ -2995,5 +2995,137 @@ func run():
  var neg_last_b72: Dictionary = {"k": String(neg_want_b72[neg_want_b72.size() - 1])} if neg_want_b72.size() == 25 else {}
  expect(neg_want_b72.size() == 25 and String(neg_first_b72.get("k", "")) == "W-4,-2:0" and String(neg_last_b72.get("k", "")) == "W0,2:0", "manage negative player cell uses floor twin ci minus 2..ci plus 2")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false, "manage decisions create no nodes and leave switches unchanged")
+ # Batch 73 (FAUNA think/step decisions): pure think()/step() state and
+ # movement decisions (part-002:1488-1516) over batch-71 member descriptors
+ # with caller-injected random draws and predicates. No node moved, no clip
+ # played, no switch lifted; perch/hunt/tick rendering stay deferred.
+ var rand_state_b73: Dictionary = {"vals": [0.5], "i": 0}
+ var rand_b73 := func() -> float:
+  var vals_b73: Array = rand_state_b73["vals"]
+  var at_b73: int = mini(int(rand_state_b73["i"]), vals_b73.size() - 1)
+  rand_state_b73["i"] = int(rand_state_b73["i"]) + 1
+  return float(vals_b73[at_b73])
+ var ok_t_b73 := func(x: float, z: float) -> bool: return true
+ var ok_f_b73 := func(x: float, z: float) -> bool: return false
+ var vil_far_b73 := func(x: float, z: float) -> float: return 100.0
+ var vil_near_b73 := func(x: float, z: float) -> float: return 10.0
+ expect(is_equal_approx(game._fauna_run_spd_v73("deer"), 3.6) and is_equal_approx(game._fauna_run_spd_v73("wolf"), 3.2) and is_equal_approx(game._fauna_run_spd_v73("cow"), 3.6), "fauna run speed twins deer wolf and fallback")
+ var step_member_b73: Dictionary = game._fauna_member_v71("cow", 0.0, 0.0, 0.0, 0.0, height_b71)
+ step_member_b73["t"] = 1.0
+ step_member_b73["face"] = 0.0
+ var plain_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 10.0, "members": [step_member_b73]}
+ var step_ok_b73: Dictionary = game._fauna_step_plan_v73(step_member_b73, plain_group_b73, 0.5, 0.0, 2.0, "Walk", 1.0, false, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73)
+ var step_ok_member_b73: Dictionary = step_ok_b73.get("member", {})
+ expect(not step_ok_b73.is_empty() and is_equal_approx(float(step_ok_member_b73.get("z", -9.0)), 1.0) and is_equal_approx(float(step_ok_member_b73.get("x", -9.0)), 0.0) and step_ok_b73.get("moved", false) == true and is_equal_approx(float(step_ok_b73.get("ts", -9.0)), 2.0) and is_equal_approx(float(step_ok_b73.get("fade", -9.0)), 0.35), "fauna step straight twin moves one metre with ts and walk fade")
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var step_block_b73: Dictionary = game._fauna_step_plan_v73(step_member_b73, plain_group_b73, 0.1, 0.0, 2.0, "Walk", 1.0, false, ok_f_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73)
+ var step_block_member_b73: Dictionary = step_block_b73.get("member", {})
+ expect(step_block_b73.get("moved", true) == false and String(step_block_member_b73.get("state", "")) == "idle" and is_equal_approx(float(step_block_member_b73.get("t", -9.0)), 2.0) and is_equal_approx(float(step_block_member_b73.get("z", -9.0)), 0.0), "fauna step blocked walk resets idle with random t")
+ var flee_member_b73: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b71)
+ flee_member_b73["t"] = 1.0
+ flee_member_b73["face"] = 0.0
+ flee_member_b73["fleeT"] = 2.0
+ var run_block_b73: Dictionary = game._fauna_step_plan_v73(flee_member_b73, plain_group_b73, 0.1, 0.0, 4.6, "Run", 3.6, true, ok_f_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_near_b73, rand_b73)
+ var run_block_member_b73: Dictionary = run_block_b73.get("member", {})
+ expect(run_block_b73.get("moved", true) == false and is_equal_approx(float(run_block_member_b73.get("fleeT", -9.0)), 0.3) and is_equal_approx(float(run_block_b73.get("fade", -9.0)), 0.2), "fauna step blocked run keeps flee fallback clamped")
+ var run_fallback_b73: Dictionary = game._fauna_step_plan_v73(flee_member_b73, plain_group_b73, 0.1, 0.0, 4.6, "Run", 3.6, true, ok_f_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73)
+ expect(run_fallback_b73.get("moved", false) == true, "fauna step run fallback moves when dry and far from city and villages")
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var run_vil_block_b73: Dictionary = game._fauna_step_plan_v73(flee_member_b73, plain_group_b73, 0.1, 0.0, 4.6, "Run", 3.6, true, ok_f_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_near_b73, rand_b73)
+ expect(run_vil_block_b73.get("moved", true) == false and game._fauna_step_plan_v73(flee_member_b73, plain_group_b73, 0.1, 0.0, 2.0, "Walk", 0.0, false, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73).is_empty(), "fauna step run fallback blocked near villages and zero ref gives empty")
+ var shy_member_b73: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b71)
+ shy_member_b73["t"] = 1.0
+ shy_member_b73["face"] = PI / 2.0
+ var shy_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 10.0, "flee": false, "members": [shy_member_b73]}
+ var shy_b73: Dictionary = game._fauna_think_plan_v73(shy_group_b73, 0, Vector2(-2.0, 0.0), 0.0, [], 0.5, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var shy_members_b73: Array = shy_b73.get("group", {}).get("members", [])
+ var shy_out_b73: Dictionary = shy_members_b73[0] if shy_members_b73.size() > 0 else {}
+ expect(shy_b73.get("clip", "") == "Walk" and shy_b73.get("via_step", false) == true and String(shy_out_b73.get("state", "")) == "shy" and is_equal_approx(float(shy_out_b73.get("tx", -9.0)), 5.0) and is_equal_approx(float(shy_out_b73.get("x", -9.0)), 0.72), "fauna think shy twin targets away and steps walk at ref times 2.4")
+ var arrive_member_b73: Dictionary = game._fauna_member_v71("cow", 0.0, 0.0, 0.0, 0.0, height_b71)
+ arrive_member_b73["t"] = 0.5
+ arrive_member_b73["state"] = "walk"
+ arrive_member_b73["tx"] = 0.0
+ arrive_member_b73["tz"] = 0.0
+ var arrive_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 10.0, "flee": false, "members": [arrive_member_b73]}
+ rand_state_b73["vals"] = [0.5, 0.99]
+ rand_state_b73["i"] = 0
+ var arrive_b73: Dictionary = game._fauna_think_plan_v73(arrive_group_b73, 0, Vector2(100.0, 0.0), 0.0, [], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var arrive_members_b73: Array = arrive_b73.get("group", {}).get("members", [])
+ var arrive_out_b73: Dictionary = arrive_members_b73[0] if arrive_members_b73.size() > 0 else {}
+ expect(arrive_b73.get("clip", "") == "Idle" and arrive_b73.get("via_step", true) == false and String(arrive_out_b73.get("state", "")) == "idle" and is_equal_approx(float(arrive_out_b73.get("t", -9.0)), 2.5), "fauna think walk arrival resets idle t 1 plus rand times 3")
+ var graze_member_b73: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b71)
+ graze_member_b73["t"] = 0.1
+ var graze_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 10.0, "flee": false, "members": [graze_member_b73]}
+ rand_state_b73["vals"] = [0.1, 0.5]
+ rand_state_b73["i"] = 0
+ var graze_b73: Dictionary = game._fauna_think_plan_v73(graze_group_b73, 0, Vector2(100.0, 0.0), 0.0, [], 0.2, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var graze_members_b73: Array = graze_b73.get("group", {}).get("members", [])
+ var graze_out_b73: Dictionary = graze_members_b73[0] if graze_members_b73.size() > 0 else {}
+ expect(graze_b73.get("clip", "") == "Graze" and is_equal_approx(float(graze_b73.get("fade", -9.0)), 0.7) and String(graze_out_b73.get("state", "")) == "graze" and is_equal_approx(float(graze_out_b73.get("t", -9.0)), 8.5), "fauna think graze decision q under half sets t 5 plus rand times 7")
+ var idle_member_b73: Dictionary = game._fauna_member_v71("cow", 0.0, 0.0, 0.0, 0.0, height_b71)
+ idle_member_b73["t"] = 0.1
+ var idle_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 10.0, "flee": false, "members": [idle_member_b73]}
+ rand_state_b73["vals"] = [0.6, 0.5, 0.99]
+ rand_state_b73["i"] = 0
+ var idle_b73: Dictionary = game._fauna_think_plan_v73(idle_group_b73, 0, Vector2(100.0, 0.0), 0.0, [], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var idle_members_b73: Array = idle_b73.get("group", {}).get("members", [])
+ var idle_out_b73: Dictionary = idle_members_b73[0] if idle_members_b73.size() > 0 else {}
+ expect(idle_b73.get("clip", "") == "Idle" and String(idle_out_b73.get("state", "")) == "idle" and is_equal_approx(float(idle_out_b73.get("t", -9.0)), 5.0) and int(rand_state_b73["i"]) == 3, "fauna think idle decision consumes q t and extra roll draws")
+ var pick_member_b73: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b71)
+ pick_member_b73["t"] = 0.05
+ var pick_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 10.0, "flee": false, "members": [pick_member_b73]}
+ rand_state_b73["vals"] = [0.9, 0.0, 0.25, 0.5]
+ rand_state_b73["i"] = 0
+ var pick_b73: Dictionary = game._fauna_think_plan_v73(pick_group_b73, 0, Vector2(100.0, 0.0), 0.0, [], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var pick_members_b73: Array = pick_b73.get("group", {}).get("members", [])
+ var pick_out_b73: Dictionary = pick_members_b73[0] if pick_members_b73.size() > 0 else {}
+ expect(String(pick_out_b73.get("state", "")) == "walk" and is_equal_approx(float(pick_out_b73.get("tx", -9.0)), 5.0) and is_equal_approx(float(pick_out_b73.get("tz", -9.0)), 0.0) and is_equal_approx(float(pick_out_b73.get("spd", -9.0)), 0.72) and is_equal_approx(float(pick_out_b73.get("t", -9.0)), 0.0), "fauna think walk pick twin angle zero rr sqrt quarter rad ten spd ref times 1.2")
+ var flee_a_b73: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b71)
+ flee_a_b73["t"] = 1.0
+ flee_a_b73["face"] = PI / 2.0 - 0.25
+ var flee_b_b73: Dictionary = game._fauna_member_v71("deer", 1.0, 0.0, 1.0, 0.0, height_b71)
+ flee_b_b73["t"] = 1.0
+ var flee_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 14.0, "flee": true, "members": [flee_a_b73, flee_b_b73]}
+ rand_state_b73["vals"] = [0.0, 0.5]
+ rand_state_b73["i"] = 0
+ var flee_b73: Dictionary = game._fauna_think_plan_v73(flee_group_b73, 0, Vector2(-5.0, 0.0), 0.0, [], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var flee_members_b73: Array = flee_b73.get("group", {}).get("members", [])
+ var flee_out_b73: Dictionary = flee_members_b73[0] if flee_members_b73.size() > 0 else {}
+ var flee_other_b73: Dictionary = flee_members_b73[1] if flee_members_b73.size() > 1 else {}
+ expect(flee_b73.get("clip", "") == "Run" and flee_b73.get("moved", false) == true and is_equal_approx(float(flee_out_b73.get("fleeT", -9.0)), 3.9) and is_equal_approx(float(flee_other_b73.get("fleeT", -9.0)), 4.5) and is_equal_approx(float(flee_other_b73.get("thx", -9.0)), -5.0), "fauna think flee group stamps every member then steps run")
+ var wolf_member_b73: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b71)
+ wolf_member_b73["t"] = 1.0
+ wolf_member_b73["face"] = PI / 2.0 - 0.25
+ var wolf_group_b73: Dictionary = {"x": 0.0, "z": 0.0, "rad": 14.0, "flee": true, "members": [wolf_member_b73]}
+ rand_state_b73["vals"] = [0.25]
+ rand_state_b73["i"] = 0
+ var wolf_b73: Dictionary = game._fauna_think_plan_v73(wolf_group_b73, 0, Vector2(100.0, 0.0), 0.0, [{"x": -5.0, "z": 0.0, "dead": false}, {"x": 0.0, "z": 0.0, "dead": true}], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var wolf_members_b73: Array = wolf_b73.get("group", {}).get("members", [])
+ var wolf_out_b73: Dictionary = wolf_members_b73[0] if wolf_members_b73.size() > 0 else {}
+ expect(wolf_b73.get("clip", "") == "Run" and is_equal_approx(float(wolf_out_b73.get("thx", -9.0)), -5.0) and is_equal_approx(float(wolf_out_b73.get("tz", -9.0)), 0.0), "fauna think flee wolf threat picks first live wolf inside box")
+ var exp_member_b73: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b71)
+ exp_member_b73["t"] = 9.0
+ exp_member_b73["fleeT"] = 0.05
+ exp_member_b73["thx"] = -5.0
+ exp_member_b73["thz"] = 0.0
+ exp_member_b73["face"] = PI / 2.0 - 0.25
+ var exp_group_b73: Dictionary = {"x": 10.0, "z": 0.0, "rad": 14.0, "flee": true, "members": [exp_member_b73]}
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var exp_b73: Dictionary = game._fauna_think_plan_v73(exp_group_b73, 0, Vector2(100.0, 0.0), 0.0, [], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {})
+ var exp_group_out_b73: Dictionary = exp_b73.get("group", {})
+ var exp_members_b73: Array = exp_group_out_b73.get("members", [])
+ var exp_out_b73: Dictionary = exp_members_b73[0] if exp_members_b73.size() > 0 else {}
+ expect(exp_b73.get("clip", "") == "Run" and String(exp_out_b73.get("state", "")) == "idle" and is_equal_approx(float(exp_out_b73.get("t", -9.0)), 3.0) and is_equal_approx(float(exp_group_out_b73.get("x", -9.0)), 5.0), "fauna think flee expiry resets idle t and drifts group halfway")
+ var bad_t_b73: Dictionary = graze_member_b73.duplicate(true)
+ bad_t_b73.erase("t")
+ var bad_rand_b73 := func() -> float: return 2.0
+ var before_bad_b73: float = float(graze_member_b73["t"])
+ var bad_think_b73: Dictionary = game._fauna_think_plan_v73(graze_group_b73, 0, Vector2(100.0, 0.0), 0.0, [], 0.2, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, bad_rand_b73, {})
+ expect(game._fauna_think_plan_v73({"x": 0.0, "z": 0.0, "rad": 10.0, "flee": false, "members": [bad_t_b73]}, 0, Vector2(100.0, 0.0), 0.0, [], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {}).is_empty() and bad_think_b73.is_empty() and is_equal_approx(before_bad_b73, float(graze_member_b73["t"])) and graze_member_b73["state"] == "idle", "fauna think missing t and bad random give empty without mutating originals")
+ expect(game._fauna_think_plan_v73(graze_group_b73, 7, Vector2(100.0, 0.0), 0.0, [], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {}).is_empty() and game._fauna_think_plan_v73(graze_group_b73, 0, Vector2(100.0, 0.0), 0.0, [{"x": 0.0}], 0.1, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {}).is_empty() and game._fauna_think_plan_v73(graze_group_b73, 0, Vector2(100.0, 0.0), 0.0, [], 0.1, Callable(), dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, rand_b73, {}).is_empty(), "fauna think bad index bad wolf and invalid ok give empty")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false, "fauna think step decisions create no nodes and leave switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

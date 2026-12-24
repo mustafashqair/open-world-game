@@ -3420,6 +3420,318 @@ func _fauna_manage_plan_v72(player_pos: Vector2, villages: Array, city_pos: Vect
    remove_keys.append(k2)
  return {"want": want, "spawn_farms": spawn_farms, "spawn_city": spawn_city, "spawn_crows": spawn_crows, "spawn_peacocks": spawn_peacocks, "spawn_wild": spawn_wild, "remove": remove_keys}
 
+func _fauna_num_v73(v: Variant) -> Variant:
+ if not (v is int or v is float) or not is_finite(float(v)):
+  return null
+ return float(v)
+
+func _fauna_rand_v73(rand_at: Callable) -> Variant:
+ # Source Math.random() twin: callers inject the draw sequence in source
+ # order; values outside [0, 1) are invalid shapes and give null.
+ if not rand_at.is_valid():
+  return null
+ var r: Variant = _fauna_num_v73(rand_at.call())
+ if r == null or float(r) >= 1.0:
+  return null
+ return float(r)
+
+func _fauna_run_spd_v73(kb: String) -> float:
+ # Source RUN table (part-002:1285) with think() fallback RUN[kb] || 3.6
+ # (part-002:1496): deer 3.6, wolf 3.2, everything else 3.6.
+ return 3.2 if kb == "wolf" else 3.6
+
+func _fauna_member_ok_v73(m: Dictionary) -> bool:
+ # think()/step() read these inst() fields (part-002:1334 record over the
+ # batch-71 primitives, plus caller-set t/thx/thz): all finite numbers,
+ # kb/state strings. extra/extra_t are optional with source defaults ""/0.
+ for key in ["x", "z", "face", "sz", "ref", "cref", "spd", "fleeT", "tx", "tz", "hx", "hz", "t"]:
+  if _fauna_num_v73(m.get(key, null)) == null:
+   return false
+ if not m.get("kb", null) is String or String(m["kb"]).is_empty():
+  return false
+ if not m.get("state", null) is String or String(m["state"]).is_empty():
+  return false
+ if m.has("graze") and not m["graze"] is String:
+  return false
+ if m.has("extra") and not m["extra"] is String:
+  return false
+ if m.has("extra_t") and _fauna_num_v73(m["extra_t"]) == null:
+  return false
+ return true
+
+func _fauna_step_apply_v73(m: Dictionary, dt: float, want: float, sp: float, clip: String, ref: float, run: bool, ok_at: Callable, dry_at: Callable, city_pos: Vector2, city_wall_r: float, vil_at: Callable, rand_at: Callable) -> Dictionary:
+ # Source step() (part-002:1511-1516) on an owned member copy: angD/aLerp
+ # facing (aLerp twin is _bandit_angle_lerp), cos-clamped speed with the
+ # df > 1.2 slowdown, grp.ok move gate with the run-only dry/city/village
+ # fallback in source short-circuit order, blocked non-run resets to idle
+ # with a fresh random t, blocked run clamps fleeT to 0.3. Returns the
+ # play() intent {clip, fade, ts, moved, v} with ts per :1516; actual
+ # mixer playback stays a separate node step. {} on invalid shapes.
+ if not is_finite(dt) or dt < 0.0 or not is_finite(want) or not is_finite(sp) or sp < 0.0 or not is_finite(ref) or ref <= 0.0 or clip.is_empty() or not ok_at.is_valid():
+  return {}
+ if run and (not dry_at.is_valid() or not vil_at.is_valid() or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_wall_r) or city_wall_r < 0.0):
+  return {}
+ var face0: float = float(m["face"])
+ var df: float = absf(atan2(sin(want - face0), cos(want - face0)))
+ m["face"] = _bandit_angle_lerp(face0, want, minf(1.0, dt * (5.0 if run else 2.6)))
+ var v: float = sp * maxf(0.0, cos(minf(df, PI / 2.0))) * (0.15 if df > 1.2 else 1.0)
+ var moved := false
+ if v > 0.01:
+  var nx: float = float(m["x"]) + sin(float(m["face"])) * v * dt
+  var nz: float = float(m["z"]) + cos(float(m["face"])) * v * dt
+  var ok_v: Variant = _fauna_call_bool_v70(ok_at, nx, nz)
+  if ok_v == null:
+   return {}
+  var can_move: bool = bool(ok_v)
+  if not can_move and run:
+   var dry_v: Variant = _fauna_call_bool_v70(dry_at, nx, nz)
+   if dry_v == null:
+    return {}
+   if bool(dry_v) and Vector2(nx, nz).distance_to(city_pos) > city_wall_r + 20.0:
+    var vil_v: Variant = _fauna_call_num_v70(vil_at, nx, nz)
+    if vil_v == null:
+     return {}
+    can_move = float(vil_v) > 75.0
+  if can_move:
+   m["x"] = nx
+   m["z"] = nz
+   moved = true
+  elif not run:
+   var rb: Variant = _fauna_rand_v73(rand_at)
+   if rb == null:
+    return {}
+   m["state"] = "idle"
+   m["t"] = 1.0 + float(rb) * 2.0
+  else:
+   m["fleeT"] = minf(float(m["fleeT"]), 0.3)
+ var ts: float = clampf(maxf(v, sp * 0.4) / ref, 0.35, 2.2)
+ return {"clip": clip, "fade": 0.2 if run else 0.35, "ts": ts, "moved": moved, "v": v}
+
+func _fauna_step_plan_v73(member: Dictionary, group: Dictionary, dt: float, want: float, sp: float, clip: String, ref: float, run: bool, ok_at: Callable, dry_at: Callable, city_pos: Vector2, city_wall_r: float, vil_at: Callable, rand_at: Callable) -> Dictionary:
+ # Pure step() wrapper: validates the batch-71 member + group shapes, runs
+ # _fauna_step_apply_v73 on a copy and returns {member, clip, fade, ts,
+ # moved, v}. No node moved, no clip played, no production caller.
+ if not _fauna_member_ok_v73(member):
+  return {}
+ if not group.has("x") or not group.has("z") or not group.has("rad"):
+  return {}
+ if _fauna_num_v73(group["x"]) == null or _fauna_num_v73(group["z"]) == null or _fauna_num_v73(group["rad"]) == null or float(group["rad"]) < 0.0:
+  return {}
+ var mcopy: Dictionary = member.duplicate(true)
+ var res: Dictionary = _fauna_step_apply_v73(mcopy, dt, want, sp, clip, ref, run, ok_at, dry_at, city_pos, city_wall_r, vil_at, rand_at)
+ if res.is_empty():
+  return {}
+ return {"member": mcopy, "clip": String(res["clip"]), "fade": float(res["fade"]), "ts": float(res["ts"]), "moved": bool(res["moved"]), "v": float(res["v"])}
+
+func _fauna_think_plan_v73(group: Dictionary, idx: int, player_pos: Vector2, player_speed: float, wolves: Array, dt: float, ok_at: Callable, dry_at: Callable, city_pos: Vector2, city_wall_r: float, vil_at: Callable, rand_at: Callable, clip_durations: Dictionary) -> Dictionary:
+ # Source think() (part-002:1488-1510) as pure state/movement decisions on
+ # a duplicated group copy ({group, index, clip, fade, ts, via_step} or {}
+ # on any invalid shape, originals untouched). Flee groups threaten from
+ # the player (dp < 12, or dp < 22 while player speed > 6) else the first
+ # live wolf inside the 22-box and 20 m hypot, stamping fleeT=4+rand and
+ # thx/thz on every member in source draw order; non-flee animals shy away
+ # under 3.2 m (sz < 0.6) or 2.4 m. fleeT/walk/shy branches return the
+ # step() Run/Walk intent; the t<=0 graze/idle/walk-pick decisions and the
+ # idle extra-clip roll follow the source random draws exactly (extra is
+ # only stamped when clip_durations carries that clip, mirroring the
+ # source acts[ex] gate; mixer playback itself stays a node step).
+ if not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(player_speed) or player_speed < 0.0 or not is_finite(dt) or dt < 0.0 or not ok_at.is_valid() or not rand_at.is_valid():
+  return {}
+ if not group.has("x") or not group.has("z") or not group.has("rad") or not group.has("members"):
+  return {}
+ if _fauna_num_v73(group["x"]) == null or _fauna_num_v73(group["z"]) == null or _fauna_num_v73(group["rad"]) == null or float(group["rad"]) < 0.0:
+  return {}
+ if group.has("flee") and not group["flee"] is bool:
+  return {}
+ if not group["members"] is Array or (group["members"] as Array).is_empty():
+  return {}
+ if idx < 0 or idx >= (group["members"] as Array).size():
+  return {}
+ for m_v in (group["members"] as Array):
+  if not m_v is Dictionary:
+   return {}
+ var target0: Dictionary = (group["members"] as Array)[idx]
+ if not _fauna_member_ok_v73(target0):
+  return {}
+ for w_v in wolves:
+  if not w_v is Dictionary:
+   return {}
+  var w0: Dictionary = w_v
+  if not w0.has("x") or not w0.has("z") or _fauna_num_v73(w0["x"]) == null or _fauna_num_v73(w0["z"]) == null:
+   return {}
+  if w0.has("dead") and not w0["dead"] is bool:
+   return {}
+ var gcopy: Dictionary = group.duplicate(true)
+ var members: Array = gcopy["members"]
+ var a: Dictionary = members[idx]
+ var ax0: float = float(a["x"])
+ var az0: float = float(a["z"])
+ var dxp: float = ax0 - player_pos.x
+ var dzp: float = az0 - player_pos.y
+ var dp: float = sqrt(dxp * dxp + dzp * dzp)
+ if bool(gcopy.get("flee", false)):
+  var th_found := false
+  var thx: float = 0.0
+  var thz: float = 0.0
+  if dp < 12.0 or (dp < 22.0 and player_speed > 6.0):
+   thx = player_pos.x
+   thz = player_pos.y
+   th_found = true
+  if not th_found:
+   for w_v2 in wolves:
+    var w2: Dictionary = w_v2
+    if bool(w2.get("dead", false)):
+     continue
+    var wdx: float = float(w2["x"]) - ax0
+    var wdz: float = float(w2["z"]) - az0
+    if absf(wdx) < 22.0 and absf(wdz) < 22.0 and sqrt(wdx * wdx + wdz * wdz) < 20.0:
+     thx = float(w2["x"])
+     thz = float(w2["z"])
+     th_found = true
+     break
+  if th_found:
+   for m2_v in members:
+    var m2: Dictionary = m2_v
+    var rf: Variant = _fauna_rand_v73(rand_at)
+    if rf == null:
+     return {}
+    m2["fleeT"] = 4.0 + float(rf)
+    m2["thx"] = thx
+    m2["thz"] = thz
+ else:
+  var shy_dist: float = 3.2 if float(a["sz"]) < 0.6 else 2.4
+  if dp < shy_dist and String(a["state"]) != "shy":
+   a["state"] = "shy"
+   a["t"] = 1.6
+   var shy_l: float = dp if dp != 0.0 else 1.0
+   a["tx"] = ax0 + dxp / shy_l * 5.0
+   a["tz"] = az0 + dzp / shy_l * 5.0
+ if float(a["fleeT"]) > 0.0:
+  a["fleeT"] = float(a["fleeT"]) - dt
+  if float(a["fleeT"]) <= 0.0:
+   a["state"] = "idle"
+   var r_exp: Variant = _fauna_rand_v73(rand_at)
+   if r_exp == null:
+    return {}
+   a["t"] = 2.0 + float(r_exp) * 2.0
+   gcopy["x"] = float(gcopy["x"]) + (float(a["x"]) - float(gcopy["x"])) * 0.5
+   gcopy["z"] = float(gcopy["z"]) + (float(a["z"]) - float(gcopy["z"])) * 0.5
+  var thx_v: Variant = _fauna_num_v73(a.get("thx", null))
+  var thz_v: Variant = _fauna_num_v73(a.get("thz", null))
+  if thx_v == null or thz_v == null:
+   return {}
+  var fx: float = float(a["x"]) - float(thx_v)
+  var fz: float = float(a["z"]) - float(thz_v)
+  var fl: float = sqrt(fx * fx + fz * fz)
+  if fl == 0.0:
+   fl = 1.0
+  var want_flee: float = atan2(fx / fl, fz / fl) + (0.25 if float(a["hx"]) > 0.0 else -0.25)
+  var res_flee: Dictionary = _fauna_step_apply_v73(a, dt, want_flee, 4.6, "Run", _fauna_run_spd_v73(String(a["kb"])), true, ok_at, dry_at, city_pos, city_wall_r, vil_at, rand_at)
+  if res_flee.is_empty():
+   return {}
+  return {"group": gcopy, "index": idx, "clip": "Run", "fade": 0.2, "ts": float(res_flee["ts"]), "moved": bool(res_flee["moved"]), "via_step": true}
+ a["t"] = float(a["t"]) - dt
+ if String(a["state"]) == "walk" or String(a["state"]) == "shy":
+  var wdx2: float = float(a["tx"]) - float(a["x"])
+  var wdz2: float = float(a["tz"]) - float(a["z"])
+  var wl: float = sqrt(wdx2 * wdx2 + wdz2 * wdz2)
+  if wl < 0.5 or float(a["t"]) < -14.0:
+   a["state"] = "idle"
+   var r_arr: Variant = _fauna_rand_v73(rand_at)
+   if r_arr == null:
+    return {}
+   a["t"] = 1.0 + float(r_arr) * 3.0
+  else:
+   var is_shy: bool = String(a["state"]) == "shy"
+   var walk_sp: float = float(a["ref"]) * 2.4 if is_shy else float(a["spd"])
+   var walk_ref: float = float(a["cref"]) if float(a["cref"]) != 0.0 else float(a["ref"])
+   var res_walk: Dictionary = _fauna_step_apply_v73(a, dt, atan2(wdx2, wdz2), walk_sp, "Walk", walk_ref, false, ok_at, dry_at, city_pos, city_wall_r, vil_at, rand_at)
+   if res_walk.is_empty():
+    return {}
+   return {"group": gcopy, "index": idx, "clip": "Walk", "fade": 0.35, "ts": float(res_walk["ts"]), "moved": bool(res_walk["moved"]), "via_step": true}
+ if float(a["t"]) <= 0.0:
+  var q_v: Variant = _fauna_rand_v73(rand_at)
+  if q_v == null:
+   return {}
+  var q: float = float(q_v)
+  if q < 0.5:
+   a["state"] = "graze"
+   var r_g: Variant = _fauna_rand_v73(rand_at)
+   if r_g == null:
+    return {}
+   a["t"] = 5.0 + float(r_g) * 7.0
+  elif q < 0.72:
+   a["state"] = "idle"
+   var r_i: Variant = _fauna_rand_v73(rand_at)
+   if r_i == null:
+    return {}
+   a["t"] = 3.0 + float(r_i) * 4.0
+  else:
+   var placed_walk := false
+   for k in range(5):
+    var r_ang: Variant = _fauna_rand_v73(rand_at)
+    var r_rr: Variant = _fauna_rand_v73(rand_at)
+    if r_ang == null or r_rr == null:
+     return {}
+    var cand_ang: float = float(r_ang) * TAU
+    var cand_rr: float = sqrt(float(r_rr)) * float(gcopy["rad"])
+    var cand_x: float = float(gcopy["x"]) + cos(cand_ang) * cand_rr
+    var cand_z: float = float(gcopy["z"]) + sin(cand_ang) * cand_rr
+    var cand_d: float = Vector2(cand_x, cand_z).distance_to(Vector2(float(a["x"]), float(a["z"])))
+    if cand_d > 1.5:
+     var ok_w: Variant = _fauna_call_bool_v70(ok_at, cand_x, cand_z)
+     if ok_w == null:
+      return {}
+     if bool(ok_w):
+      var r_spd: Variant = _fauna_rand_v73(rand_at)
+      if r_spd == null:
+       return {}
+      a["state"] = "walk"
+      a["tx"] = cand_x
+      a["tz"] = cand_z
+      a["t"] = 0.0
+      a["spd"] = float(a["ref"]) * (1.05 + float(r_spd) * 0.3)
+      placed_walk = true
+      break
+   if not placed_walk:
+    a["state"] = "idle"
+    a["t"] = 2.0
+ var clip_name: String = "Idle"
+ var fade: float = 0.45
+ if String(a["state"]) == "graze":
+  var graze_clip: String = String(a.get("graze", ""))
+  clip_name = graze_clip if not graze_clip.is_empty() else "Idle"
+  fade = 0.7
+ elif String(a["state"]) == "idle" and String(a.get("extra", "")) != "" and float(a.get("extra_t", 0.0)) > 0.0:
+  a["extra_t"] = float(a.get("extra_t", 0.0)) - dt
+  clip_name = String(a["extra"])
+  fade = 0.3
+  if float(a["extra_t"]) <= 0.0:
+   a["extra"] = ""
+ else:
+  if String(a["state"]) == "idle" and String(a.get("extra", "")) == "":
+   var r_ex: Variant = _fauna_rand_v73(rand_at)
+   if r_ex == null:
+    return {}
+   if float(r_ex) < dt * 0.04:
+    var kb_now: String = String(a["kb"])
+    var ex_name: String = ""
+    if kb_now == "peacock":
+     ex_name = "Display"
+    elif kb_now == "goose" or kb_now == "chicken" or kb_now == "raven" or kb_now == "crow":
+     ex_name = "Flap"
+    elif kb_now == "sheep" or kb_now == "ram" or kb_now == "woolsheep":
+     ex_name = "Bleat"
+    if not ex_name.is_empty() and clip_durations.has(ex_name):
+     var dur_v: Variant = _fauna_num_v73(clip_durations[ex_name])
+     if dur_v == null:
+      return {}
+     a["extra"] = ex_name
+     a["extra_t"] = float(dur_v) * (2.0 if ex_name == "Display" else 1.0)
+  clip_name = "Idle"
+  fade = 0.45
+ return {"group": gcopy, "index": idx, "clip": clip_name, "fade": fade, "ts": 1.0, "via_step": false}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
