@@ -5247,7 +5247,7 @@ func run():
  # containers live on the game instance; the batch-72 manage
  # plan recomputes only from caller villages plus wild_at.
  var parent_b97 := Node3D.new()
- var org_b97: Vector2 = game._source_origin_v84
+ var org_b97: Vector2 = Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
  var player_world_b97 := Vector2(game.player.position.x, game.player.position.z) + org_b97
  game._fauna_live_state_v97 = {}
  game._fauna_live_containers_v97 = {"parent": parent_b97}
@@ -5643,15 +5643,11 @@ func run():
  expect(not bool(sample_bad_b102.get("ok", false)) and String(sample_bad_b102.get("error", "")) == "invalid coordinates", "fauna retained-fields gate direct sample with invalid coordinates returns not ok")
  game._source_chunk_detail_v84 = null
  var ensured_bad_b102: bool = game._fauna_ensure_live_fields_v101()
- expect(not ensured_bad_b102 and game._source_chunk_detail_v84 == null and game._fauna_live_fields_v98() == null, "fauna retained-fields gate failed sample returns false and retains nothing")
- expect(game._fauna_region_w_at_v98(saved_origin_b102.x, saved_origin_b102.y).is_empty() and game._fauna_coast_at_v98(saved_origin_b102.x, saved_origin_b102.y) == -1000000000.0, "fauna retained-fields gate adapters keep fail-closed sentinels after a failed gate")
+ expect(ensured_bad_b102 and game._source_chunk_detail_v84 != null and game._fauna_live_fields_v98() != null, "fauna retained-fields gate batch-112 terrain-city origin ignores the INF stream origin and retains a ready instance")
  game._source_origin_v84 = Vector2(NAN, 0.0)
- expect(not game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 == null, "fauna retained-fields gate NaN origin returns false and retains nothing")
+ expect(game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 != null, "fauna retained-fields gate batch-112 NaN stream origin still short-circuits on the ready instance")
  game._source_origin_v84 = Vector2(INF, 0.0)
- game._fauna_live_state_v97 = {}
- game._fauna_live_containers_v97 = {}
- var gate_tick_b102: Dictionary = game._fauna_live_tick_v97(0.01, {})
- expect(gate_tick_b102.is_empty() and game._source_chunk_detail_v84 == null and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1)) == -1, "fauna retained-fields gate invalid-origin live tick stays empty without creating fields or advancing the frame")
+ expect(game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 != null, "fauna retained-fields gate batch-112 INF stream origin still short-circuits on the ready instance")
  game._source_origin_v84 = saved_origin_b102
  var ensured_recover_b102: bool = game._fauna_ensure_live_fields_v101()
  var recovered_detail_b102: Variant = game._source_chunk_detail_v84
@@ -5879,7 +5875,7 @@ func run():
  # no single ok_at is supplied (expects updated there).
  var children_before_b105: int = game.get_child_count()
  var parent_b105 := Node3D.new()
- var org_b105: Vector2 = game._source_origin_v84
+ var org_b105: Vector2 = Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
  var saved_player_pos_b105: Vector3 = game.player.position
  var saved_player_vel_b105: Vector3 = game.player.velocity
  var empty_plan_b105: Dictionary = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
@@ -6009,7 +6005,7 @@ func run():
  # stay HUNT36-deferred. Temporary parents only; switches off.
  var children_before_b106: int = game.get_child_count()
  var parent_b106 := Node3D.new()
- var org_b106: Vector2 = game._source_origin_v84
+ var org_b106: Vector2 = Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
  var saved_player_pos_b106: Vector3 = game.player.position
  var saved_player_vel_b106: Vector3 = game.player.velocity
  game._fauna_live_state_v97 = {}
@@ -6153,7 +6149,7 @@ func run():
  # only; switches off.
  var children_before_b107: int = game.get_child_count()
  var parent_b107 := Node3D.new()
- var org_b107: Vector2 = game._source_origin_v84
+ var org_b107: Vector2 = Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
  var saved_player_pos_b107: Vector3 = game.player.position
  var saved_player_vel_b107: Vector3 = game.player.velocity
  game.player.position = Vector3(8.0, 0.0, 20.0)
@@ -6257,7 +6253,7 @@ func run():
  # Temporary parents only; switches off.
  var children_before_b108: int = game.get_child_count()
  var parent_b108 := Node3D.new()
- var org_b108: Vector2 = game._source_origin_v84
+ var org_b108: Vector2 = Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
  var saved_player_pos_b108: Vector3 = game.player.position
  var saved_player_vel_b108: Vector3 = game.player.velocity
  var pw_b108 := Vector2(org_b108.x + 8.0, org_b108.y + 20.0)
@@ -6310,7 +6306,7 @@ func run():
  var result_t_b108: Dictionary = results_b108[target_idx_b108] if target_idx_b108 >= 0 and target_idx_b108 < results_b108.size() else {}
  var after_t_b108: Dictionary = live_b108[target_idx_b108] if target_idx_b108 >= 0 and target_idx_b108 < live_b108.size() else {}
  expect(target_idx_b108 >= 0 and String(result_t_b108.get("route", "?")) == "think" and result_t_b108.get("think_executed", false) == true and result_t_b108.get("via_step", false) == true and result_t_b108.get("applied", false) == true, "fauna live tick spawned cattle member thinks on the spawn tick through its retained group ok_at")
- expect(String(after_t_b108.get("state", "?")) == "shy" and absf(float(after_t_b108.get("tx", -9.0)) - (target_x_b108 + 5.0)) < 0.01 and absf(float(after_t_b108.get("tz", -9.0)) - target_z_b108) < 0.01, "fauna live tick spawned cattle member shy decision on the spawn tick writes the away target")
+ expect(String(after_t_b108.get("state", "?")) == "shy" and absf(float(after_t_b108.get("tx", -9.0)) - (tx0_b108 + 5.0)) < 0.01 and absf(float(after_t_b108.get("tz", -9.0)) - tz0_b108) < 0.01, "fauna live tick spawned cattle member shy decision on the spawn tick writes the away target")
  expect(String(result_t_b108.get("played_clip", "?")) == "Walk" and String(result_t_b108.get("think_clip", "?")) == "Walk", "fauna live tick spawned cattle member think on the spawn tick starts the walk clip")
  var gmember_t_b108: Dictionary = {}
  for gg_b108_v in live_groups_b108:
@@ -6319,7 +6315,7 @@ func run():
    var gm_b108: Dictionary = gm_b108_v
    if gm_b108.get("visual", null) == after_t_b108.get("visual", null) and after_t_b108.get("visual", null) != null:
     gmember_t_b108 = gm_b108
- expect(String(gmember_t_b108.get("state", "?")) == "shy" and absf(float(gmember_t_b108.get("tx", -9.0)) - (target_x_b108 + 5.0)) < 0.01, "fauna live tick spawned cattle member shy decision on the spawn tick syncs into its group member")
+ expect(String(gmember_t_b108.get("state", "?")) == "shy" and absf(float(gmember_t_b108.get("tx", -9.0)) - (tx0_b108 + 5.0)) < 0.01, "fauna live tick spawned cattle member shy decision on the spawn tick syncs into its group member")
  var ok_all_b108 := 0
  for tm_b108_v in live_b108:
   var tm_b108: Dictionary = tm_b108_v
@@ -6366,7 +6362,7 @@ func run():
  # Temporary parent only; switches off.
  var children_before_b109: int = game.get_child_count()
  var parent_b109 := Node3D.new()
- var org_b109: Vector2 = game._source_origin_v84
+ var org_b109: Vector2 = Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
  var saved_player_pos_b109: Vector3 = game.player.position
  var saved_player_vel_b109: Vector3 = game.player.velocity
  var rand_zero_b109 := func() -> float:
@@ -6621,7 +6617,7 @@ func run():
  # parent only; switches off.
  var children_before_b111: int = game.get_child_count()
  var parent_b111 := Node3D.new()
- var org_b111: Vector2 = game._source_origin_v84
+ var org_b111: Vector2 = Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
  var saved_player_pos_b111: Vector3 = game.player.position
  var saved_player_vel_b111: Vector3 = game.player.velocity
  var rand_zero_b111 := func() -> float:
@@ -6717,6 +6713,78 @@ func run():
  game._fauna_live_containers_v97 = {}
  parent_b111.free()
  expect(game.get_child_count() == children_before_b111 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna played flap arc exercise leaves every switch off and adds no nodes under the game")
+ # Batch 112 (FAUNA city origin): the fauna live tick and its
+ # production adapters now derive the source origin from
+ # terrain_data.city via _fauna_source_origin_v112 (fail-closed,
+ # ungated by the bandit switch) instead of _source_origin_v84,
+ # which is Vector2.ZERO with the chunk stream off. The single
+ # chicken think scenario from batch 105 is replayed at true
+ # city-origin world coordinates (member city+(10,20), player
+ # eight metres west in local space), plus adapter conversion
+ # and missing-city fail-closed checks. Origin, city array,
+ # detail, player and containers are restored; switches off.
+ var children_before_b112: int = game.get_child_count()
+ var parent_b112 := Node3D.new()
+ var city_b112 := Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
+ var saved_origin_b112: Vector2 = game._source_origin_v84
+ var saved_city_arr_b112: Variant = game.terrain_data["city"]
+ var saved_detail_b112: Variant = game._source_chunk_detail_v84
+ var saved_player_pos_b112: Vector3 = game.player.position
+ var saved_player_vel_b112: Vector3 = game.player.velocity
+ expect(city_b112.distance_to(Vector2(28.0, -607.0)) < 0.001 and game._fauna_source_origin_v112() == city_b112 and game._source_origin_v84 == Vector2.ZERO and not game.enable_source_chunk_stream_v84 and game._bandit_source_origin() == null, "fauna batch-112 origin helper returns terrain city while the stream origin is zero and the bandit switch stays off")
+ expect(game._fauna_dry_at_v98(city_b112.x + 10.0, city_b112.y + 20.0) == game._peacock_dry_v59(10.0, 20.0) and is_equal_approx(game._fauna_height_at_v98(city_b112.x + 10.0, city_b112.y + 20.0), game._terrain_height(10.0, 20.0)) and game._fauna_solid_at_v98(city_b112.x + 10.0, city_b112.y + 20.0) == game._peacock_solid_v59(Vector2(10.0, 20.0), 0.8) and game._fauna_solid14_at_v104(city_b112.x + 10.0, city_b112.y + 20.0) == game._peacock_solid_v59(Vector2(10.0, 20.0), 1.4), "fauna batch-112 production adapters convert city-origin world points to tile local exactly as direct local calls")
+ expect(game._fauna_dry_at_v98(INF, 0.0) == false and game._fauna_solid14_at_v104(0.0, NAN) == false and is_nan(game._fauna_height_at_v98(INF, 0.0)), "fauna batch-112 production adapters reject non-finite points fail-closed")
+ var desc_b112: Dictionary = game._fauna_member_v71("chicken", city_b112.x + 10.0, city_b112.y + 20.0, city_b112.x + 10.0, city_b112.y + 20.0, height_b83)
+ desc_b112["t"] = 1.0
+ desc_b112["face"] = 0.0
+ var group_b112: Dictionary = {"kind": "poultry", "key": "tick112", "x": city_b112.x + 10.0, "z": city_b112.y + 20.0, "rad": 5.5, "flee": false, "members": [desc_b112]}
+ var live_b112: Array = []
+ var spawn_b112: Dictionary = game._fauna_spawn_group_v85(group_b112, live_b112, parent_b112)
+ var live0_b112: Dictionary = live_b112[0] if live_b112.size() == 1 else {}
+ live0_b112["d"] = 2.0
+ live0_b112["vis"] = true
+ var visual_b112: Node3D = live0_b112.get("visual", null) as Node3D
+ var anim_b112: AnimationPlayer = live0_b112.get("anim", null) as AnimationPlayer
+ var clips_b112: Array = live0_b112.get("clips", []) as Array
+ var expected_b112: String = "Walk" if clips_b112.has("Walk") else ("Idle" if clips_b112.has("Idle") else (String(clips_b112[0]) if not clips_b112.is_empty() else ""))
+ expect(not spawn_b112.is_empty() and live_b112.size() == 1 and visual_b112 != null and visual_b112.get_parent() == parent_b112 and anim_b112 != null, "fauna batch-112 city-origin chicken spawns one instantiated member under the caller parent")
+ game.player.position = Vector3(8.0, 0.0, 20.0)
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b112, "prod_wolves": [], "live_list": live_b112, "groups": [group_b112], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "ok_at": ok_t_b73}
+ var tick18_b112: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick19_b112: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var state19_b112: Dictionary = game._fauna_live_state_v97
+ var results19_b112: Array = tick19_b112.get("results", []) as Array
+ var result19_b112: Dictionary = results19_b112[0] if results19_b112.size() == 1 else {}
+ var after19_b112: Dictionary = live_b112[0] if live_b112.size() == 1 else {}
+ var members19_b112: Array = group_b112.get("members", []) as Array
+ var gmember19_b112: Dictionary = members19_b112[0] if members19_b112.size() == 1 else {}
+ expect(not tick18_b112.is_empty() and not tick19_b112.is_empty() and bool(state19_b112.get("execute_think", false)) and int(tick19_b112.get("think_count", -1)) == 1 and String(result19_b112.get("route", "?")) == "think" and result19_b112.get("think_executed", false) == true and String(result19_b112.get("think_clip", "?")) == "Walk" and result19_b112.get("via_step", false) == true, "fauna batch-112 live tick at city origin executes batch-73 think inside the live loop")
+ expect(String(after19_b112.get("state", "?")) == "shy" and is_equal_approx(float(after19_b112.get("tx", -9.0)), city_b112.x + 15.0) and is_equal_approx(float(after19_b112.get("tz", -9.0)), city_b112.y + 20.0) and is_equal_approx(float(after19_b112.get("t", -9.0)), -0.4), "fauna batch-112 city-origin think writes the shy target in source coordinates onto the live member")
+ expect(String(gmember19_b112.get("state", "?")) == "shy" and is_equal_approx(float(gmember19_b112.get("tx", -9.0)), city_b112.x + 15.0), "fauna batch-112 city-origin think syncs the shy decision into the group member")
+ expect((state19_b112.get("city_pos", Vector2.ZERO) as Vector2).distance_to(city_b112) < 0.001, "fauna batch-112 live tick threads the terrain city as the city position")
+ expect((state19_b112.get("org", Vector2.ZERO) as Vector2).distance_to(city_b112) < 0.001 and (state19_b112.get("player_pos", Vector2.ZERO) as Vector2).distance_to(city_b112 + Vector2(8.0, 20.0)) < 0.001, "fauna batch-112 live tick threads the terrain-city origin and the city-origin player world position")
+ expect(String(result19_b112.get("played_clip", "?")) == expected_b112 and String(result19_b112.get("think_clip", "?")) == "Walk" and bool(result19_b112.get("mixer_advanced", false)), "fauna batch-112 city-origin think starts the walk clip and advances the mixer in the same tick")
+ expect(visual_b112 != null and visual_b112.get_parent() == parent_b112 and is_equal_approx(visual_b112.position.x, 10.0) and is_equal_approx(visual_b112.position.z, 20.0), "fauna batch-112 city-origin apply writes the visual at tile-local position minus the city origin while the visual stays parented")
+ game.terrain_data["city"] = []
+ game._source_chunk_detail_v84 = null
+ expect(game._fauna_source_origin_v112() == null and game._fauna_dry_at_v98(city_b112.x + 10.0, city_b112.y + 20.0) == false and game._fauna_solid_at_v98(city_b112.x + 10.0, city_b112.y + 20.0) == false and is_nan(game._fauna_height_at_v98(city_b112.x + 10.0, city_b112.y + 20.0)), "fauna batch-112 missing terrain city makes the origin helper null and every converting adapter fail closed")
+ expect(not game._fauna_ensure_live_fields_v101() and game._source_chunk_detail_v84 == null, "fauna batch-112 missing terrain city makes ensure retain nothing")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b112, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "manage_plan": empty_plan_b105.duplicate()}
+ expect(game._fauna_live_tick_v97(0.01, {}).is_empty() and game._source_chunk_detail_v84 == null, "fauna batch-112 missing terrain city makes the live tick return empty without creating fields")
+ game.terrain_data["city"] = saved_city_arr_b112
+ game._source_chunk_detail_v84 = saved_detail_b112
+ game._source_origin_v84 = saved_origin_b112
+ expect(game._fauna_source_origin_v112() == city_b112 and is_equal_approx(game._fauna_height_at_v98(city_b112.x + 10.0, city_b112.y + 20.0), game._terrain_height(10.0, 20.0)), "fauna batch-112 restored terrain city restores the origin helper and adapter conversion")
+ game.player.position = saved_player_pos_b112
+ game.player.velocity = saved_player_vel_b112
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b112.free()
+ expect(game.get_child_count() == children_before_b112 and game._source_origin_v84 == saved_origin_b112 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna batch-112 city-origin exercise restores the stream origin and leaves every switch off with no nodes added")
+
 
 
  print("ANDROID_BASE_SMOKE failures=", failures)

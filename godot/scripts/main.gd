@@ -6092,6 +6092,31 @@ func _fauna_live_lanes_rebuild_v108(post_list: Array, org: Vector2, wolves: Arra
  lanes108["has_flap"] = has_flap108
  return lanes108
 
+func _fauna_source_origin_v112() -> Variant:
+ # Batch 112 fauna source origin: terrain_data.city derived
+ # fail-closed (mirroring _bandit_source_origin validation but
+ # WITHOUT the bandit-camps switch, which must stay off), so the
+ # fauna live tick and its production adapters convert between
+ # source-world and tile-local coordinates with the proven city
+ # origin even when the chunk stream is off and
+ # _source_origin_v84 still defaults to Vector2.ZERO (set to the
+ # city only by _build_terrain when streaming is enabled).
+ # Null when terrain city is missing/not-an-array/truncated/
+ # non-finite, exactly like the bandit helper.
+ if terrain_data.is_empty() or not terrain_data.has("city"):
+  return null
+ var city112: Variant = terrain_data["city"]
+ if not (city112 is Array):
+  return null
+ var city_arr112: Array = city112
+ if city_arr112.size() < 2:
+  return null
+ var ox112 := float(city_arr112[0])
+ var oy112 := float(city_arr112[1])
+ if not is_finite(ox112) or not is_finite(oy112):
+  return null
+ return Vector2(ox112, oy112)
+
 func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # Production live-loop entry (batch 97): builds one tick of
  # batch-96 state from real _physics_process surroundings -
@@ -6187,7 +6212,13 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # groups, the composed tick rebuilds the lanes from the
  # post-manage live list and think runs on the spawn tick
  # itself, as source reads F.list after manage(); ticks
- # where manage does not run keep the pre-built lanes. wolfTick (batch 94)
+ # where manage does not run keep the pre-built lanes. Batch 112
+ # derives the tick origin (and the ensure/dry/solid/height
+ # adapters below) from _fauna_source_origin_v112
+ # (terrain_data.city, fail-closed) instead of
+ # _source_origin_v84, which defaults ZERO with the chunk
+ # stream off, so a live tick with streaming off still places
+ # think in true city-origin source coordinates. wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
  # normal tables; HUNT36 deferred). {} on any invalid input
  # with persistent timers/frame untouched; huntTick/HUNT36,
@@ -6242,9 +6273,10 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   city_wall97 = float(wall_v97)
  if player == null:
   return {}
- var org97: Vector2 = _source_origin_v84
- if not is_finite(org97.x) or not is_finite(org97.y):
+ var org112_v: Variant = _fauna_source_origin_v112()
+ if org112_v == null:
   return {}
+ var org97: Vector2 = org112_v as Vector2
  var player_world97 := Vector2(player.position.x, player.position.z) + org97
  if not is_finite(player_world97.x) or not is_finite(player_world97.y):
   return {}
@@ -6683,7 +6715,9 @@ func _fauna_ensure_live_fields_v101() -> bool:
  # production wild path: when no ready retained fields
  # instance exists, create SourceChunkDetailV84 exactly
  # as _build_terrain does (main.gd:850-852) with the
- # current _source_origin_v84 and retain it only when
+ # batch-112 fauna origin (terrain_data.city; _build_terrain
+ # passes the same city vector via _source_origin_v84 when
+ # streaming is on) and retain it only when
  # configure() succeeds there. A failed configure retains
  # nothing and the region/coast adapters keep their
  # batch-98 fail-closed sentinels, so the production
@@ -6699,11 +6733,15 @@ func _fauna_ensure_live_fields_v101() -> bool:
  # still short-circuits exactly as in batch 101.
  if _fauna_live_fields_v98() != null:
   return true
- var sample102: Dictionary = _source_world_adapter_v71.source_world_sample_v71(_source_origin_v84.x, _source_origin_v84.y, true)
+ var org101_v112: Variant = _fauna_source_origin_v112()
+ if org101_v112 == null:
+  return false
+ var org101: Vector2 = org101_v112 as Vector2
+ var sample102: Dictionary = _source_world_adapter_v71.source_world_sample_v71(org101.x, org101.y, true)
  if not bool(sample102.get("ok", false)):
   return false
  var detail101 := SourceChunkDetailV84.new()
- if not detail101.configure(_source_origin_v84):
+ if not detail101.configure(org101):
   return false
  _source_chunk_detail_v84 = detail101
  return _fauna_live_fields_v98() != null
@@ -6712,12 +6750,15 @@ func _fauna_dry_at_v98(x: float, z: float) -> bool:
  # Source dry() (part-002:1351-1353) for source-world points,
  # evaluated on the Godot tile height field exactly as
  # _peacock_dry_v59 does for tile-local points: source minus
- # _source_origin_v84 (the batch-27 proven conversion, local =
- # source - city origin) then the tile dry test. False on any
- # non-finite input, so every dry gate rejects fail-closed.
- if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+ # batch-112 fauna origin (terrain city; the batch-27 proven
+ # conversion, local = source - city origin) then the tile dry
+ # test. False on any non-finite input or unavailable origin,
+ # so every dry gate rejects fail-closed.
+ var org112d: Variant = _fauna_source_origin_v112()
+ if org112d == null or not is_finite(x) or not is_finite(z):
   return false
- return _peacock_dry_v59(x - _source_origin_v84.x, z - _source_origin_v84.y)
+ var org112dv: Vector2 = org112d as Vector2
+ return _peacock_dry_v59(x - org112dv.x, z - org112dv.y)
 
 func _fauna_solid_at_v98(x: float, z: float) -> bool:
  # Tile substitute for source solidHit(x, z, 0.8) at fill time
@@ -6725,18 +6766,22 @@ func _fauna_solid_at_v98(x: float, z: float) -> bool:
  # same 0.8 margin on org-relative local coordinates (only
  # placed v25 tree bodies exist in the Godot tile, as that
  # helper documents). False on non-finite input.
- if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+ var org112s: Variant = _fauna_source_origin_v112()
+ if org112s == null or not is_finite(x) or not is_finite(z):
   return false
- return _peacock_solid_v59(Vector2(x - _source_origin_v84.x, z - _source_origin_v84.y), 0.8)
+ var org112sv: Vector2 = org112s as Vector2
+ return _peacock_solid_v59(Vector2(x - org112sv.x, z - org112sv.y), 0.8)
 
 func _fauna_solid14_at_v104(x: float, z: float) -> bool:
  # Tile substitute for source solidHit(x, z, 1.4) at the
  # peacocks() centre search (part-002:1392): delegates to
  # _peacock_solid_v59 with the same 1.4 margin on org-relative
  # local coordinates. False on non-finite input.
- if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+ var org112s14: Variant = _fauna_source_origin_v112()
+ if org112s14 == null or not is_finite(x) or not is_finite(z):
   return false
- return _peacock_solid_v59(Vector2(x - _source_origin_v84.x, z - _source_origin_v84.y), 1.4)
+ var org112s14v: Vector2 = org112s14 as Vector2
+ return _peacock_solid_v59(Vector2(x - org112s14v.x, z - org112s14v.y), 1.4)
 
 func _fauna_height_at_v98(x: float, z: float) -> float:
  # Height for source-world member points: _terrain_height over
@@ -6744,9 +6789,11 @@ func _fauna_height_at_v98(x: float, z: float) -> float:
  # batch-97 live lanes use). NAN on non-finite input so the
  # _fauna_call_num_v70 gate in _fauna_member_v71 fails the
  # descriptor closed instead of inventing a height.
- if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+ var org112h: Variant = _fauna_source_origin_v112()
+ if org112h == null or not is_finite(x) or not is_finite(z):
   return NAN
- return _terrain_height(x - _source_origin_v84.x, z - _source_origin_v84.y)
+ var org112hv: Vector2 = org112h as Vector2
+ return _terrain_height(x - org112hv.x, z - org112hv.y)
 
 func _fauna_region_w_at_v98(x: float, z: float) -> Array:
  # Source regionW(x, z) (part-002:1401) on the retained fields
