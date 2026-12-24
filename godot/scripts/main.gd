@@ -6061,8 +6061,24 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # supplied peacocks_ok gate it is derived from city_live
  # plus the hill adapter, mirroring the source
  # peacocks() non-null test. Think
- # executes inside the composed tick only when ok_at/dry_at/
- # vil_at callables are supplied (batch 93); wolfTick (batch 94)
+ # executes inside the composed tick only when the think
+ # callable trio is complete (batch 93, completed for the
+ # production dry/village pair in batch 105): a valid
+ # container ok_at/dry_at/vil_at always wins; a missing or
+ # invalid dry_at falls back to the production
+ # _fauna_dry_at_v98 adapter and a missing or invalid
+ # vil_at falls back to a fresh _fauna_village_dist_v98
+ # lambda over the loaded villages (only when the lists
+ # are loaded, fail-closed otherwise), so a caller ok_at
+ # alone now completes the trio. ok_at itself is never
+ # invented: in the source it is a per-group closure
+ # (farm okF plus group-centre distance, city okC plus
+ # centre distance, peacock centre plus solid, wildOk for
+ # wild groups) and the batch-71 Godot group records retain
+ # no ok closure or village anchor, so no faithful single
+ # production ok_at exists to supply here; a valid ok_at
+ # retained in persistent state still counts when the
+ # containers no longer supply one. wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
  # normal tables; HUNT36 deferred). {} on any invalid input
  # with persistent timers/frame untouched; huntTick/HUNT36,
@@ -6334,10 +6350,23 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  state97["has_flap"] = has_flap97
  var think_callables97 := 0
  for tk97 in ["ok_at", "dry_at", "vil_at"]:
-  var cand97: Variant = containers97.get(tk97, state97.get(tk97, null))
+  var cand97: Variant = containers97.get(tk97, null)
   if cand97 is Callable and (cand97 as Callable).is_valid():
    state97[tk97] = cand97
    think_callables97 += 1
+  elif tk97 == "dry_at":
+   state97[tk97] = Callable(self, "_fauna_dry_at_v98")
+   think_callables97 += 1
+  elif tk97 == "vil_at" and lists_loaded98:
+   state97[tk97] = func(x: float, z: float) -> float:
+    return _fauna_village_dist_v98(x, z, villages98)
+   think_callables97 += 1
+  elif tk97 == "ok_at":
+   var sok97: Variant = state97.get(tk97, null)
+   if sok97 is Callable and (sok97 as Callable).is_valid():
+    think_callables97 += 1
+   elif state97.has(tk97):
+    state97.erase(tk97)
   elif state97.has(tk97):
    state97.erase(tk97)
  state97["execute_think"] = think_callables97 == 3

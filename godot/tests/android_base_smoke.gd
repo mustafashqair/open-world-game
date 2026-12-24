@@ -5858,5 +5858,134 @@ func run():
  game._fauna_live_containers_v97 = {}
  parent_b104.free()
  expect(game.get_child_count() == children_before_b104 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna peacocks-P spawn groups leave every switch off and add no nodes under the game")
+ # Batch 105 (FAUNA production think dry/village pair): the
+ # live tick now supplies the production dry_at adapter and
+ # a fresh production village-distance vil_at when the
+ # containers do not supply valid ones, so a caller ok_at
+ # alone completes the batch-93 think trio. ok_at is never
+ # invented (per-group source closures are not retained in
+ # batch-71 group records), so execute_think stays false
+ # without a caller or retained-state ok_at.
+ var children_before_b105: int = game.get_child_count()
+ var parent_b105 := Node3D.new()
+ var org_b105: Vector2 = game._source_origin_v84
+ var saved_player_pos_b105: Vector3 = game.player.position
+ var saved_player_vel_b105: Vector3 = game.player.velocity
+ var empty_plan_b105: Dictionary = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var villages_b105: Array = [{"x": 10000.0, "z": 10000.0, "seed": 777, "city": false}]
+ game.player.position = Vector3.ZERO
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate()}
+ var containers_b105: Dictionary = game._fauna_live_containers_v97
+ var tick1_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick2_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state_b105: Dictionary = game._fauna_live_state_v97
+ var dry_state_b105: Variant = state_b105.get("dry_at", null)
+ var vil_state_b105: Variant = state_b105.get("vil_at", null)
+ var dry_call_b105: Variant = null
+ var vil_dist_b105 := -9.0
+ if dry_state_b105 is Callable and (dry_state_b105 as Callable).is_valid():
+  dry_call_b105 = (dry_state_b105 as Callable).call(org_b105.x, org_b105.y)
+ if vil_state_b105 is Callable and (vil_state_b105 as Callable).is_valid():
+  vil_dist_b105 = float((vil_state_b105 as Callable).call(10003.0, 10004.0))
+ expect(not tick1_b105.is_empty() and not tick2_b105.is_empty() and dry_state_b105 is Callable and (dry_state_b105 as Callable).is_valid() and dry_state_b105 == Callable(game, "_fauna_dry_at_v98") and typeof(dry_call_b105) == TYPE_BOOL and dry_call_b105 == game._fauna_dry_at_v98(org_b105.x, org_b105.y) and vil_state_b105 is Callable and (vil_state_b105 as Callable).is_valid() and is_equal_approx(vil_dist_b105, 5.0) and is_equal_approx(game._fauna_village_dist_v98(10003.0, 10004.0, villages_b105), 5.0), "fauna live tick supplies the production dry adapter and a production village lambda computing the retained-list distance when containers supply neither")
+ var ok_state_b105: Variant = state_b105.get("ok_at", null)
+ expect(bool(state_b105.get("execute_think", true)) == false and not (ok_state_b105 is Callable and (ok_state_b105 as Callable).is_valid()), "fauna live tick never invents ok_at so execute_think stays false with only the production dry and village pair")
+ expect(game._fauna_dry_at_v98(INF, 0.0) == false and (dry_state_b105 as Callable).call(INF, 0.0) == false, "fauna live tick production dry callable rejects non-finite points fail-closed")
+ containers_b105["villages"] = [{"x": 10003.0, "z": 10004.0, "seed": 778, "city": false}]
+ var tick3_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state3_b105: Dictionary = game._fauna_live_state_v97
+ var vil3_b105: Variant = state3_b105.get("vil_at", null)
+ var vil3_dist_b105 := -9.0
+ if vil3_b105 is Callable and (vil3_b105 as Callable).is_valid():
+  vil3_dist_b105 = float((vil3_b105 as Callable).call(10003.0, 10004.0))
+ expect(not tick3_b105.is_empty() and is_equal_approx(vil3_dist_b105, 0.0), "fauna live tick rebuilds the production village lambda fresh from the current villages each tick")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "ok_at": ok_t_b73, "dry_at": dry_t_b98}
+ var tick4_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick5_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state5_b105: Dictionary = game._fauna_live_state_v97
+ expect(not tick4_b105.is_empty() and not tick5_b105.is_empty() and bool(state5_b105.get("execute_think", false)) and state5_b105.get("dry_at", null) == dry_t_b98 and state5_b105.get("ok_at", null) == ok_t_b73 and state5_b105.get("vil_at", null) is Callable and (state5_b105.get("vil_at", null) as Callable).is_valid() and (state5_b105.get("vil_at", null) as Callable) != dry_t_b98, "fauna live tick caller ok alone completes the trio with caller dry winning and production village supplied")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "ok_at": ok_t_b73, "dry_at": "yes", "vil_at": vil_far_b98}
+ var tick6_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick7_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state7b_b105: Dictionary = game._fauna_live_state_v97
+ expect(not tick6_b105.is_empty() and not tick7_b105.is_empty() and bool(state7b_b105.get("execute_think", false)) and state7b_b105.get("dry_at", null) == Callable(game, "_fauna_dry_at_v98") and state7b_b105.get("vil_at", null) == vil_far_b98, "fauna live tick malformed caller dry is replaced by the production adapter while caller village wins")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "ok_at": ok_t_b73, "dry_at": dry_t_b98, "vil_at": "yes"}
+ var tick8_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick9_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state9_b105: Dictionary = game._fauna_live_state_v97
+ var vil9_b105: Variant = state9_b105.get("vil_at", null)
+ var vil9_dist_b105 := -9.0
+ if vil9_b105 is Callable and (vil9_b105 as Callable).is_valid():
+  vil9_dist_b105 = float((vil9_b105 as Callable).call(10003.0, 10004.0))
+ expect(not tick8_b105.is_empty() and not tick9_b105.is_empty() and bool(state9_b105.get("execute_think", false)) and state9_b105.get("dry_at", null) == dry_t_b98 and is_equal_approx(vil9_dist_b105, 5.0), "fauna live tick malformed caller village is replaced by the production lambda while caller dry wins")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "ok_at": "yes", "dry_at": dry_t_b98, "vil_at": vil_far_b98}
+ var tick10_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick11_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state11_b105: Dictionary = game._fauna_live_state_v97
+ var ok11_b105: Variant = state11_b105.get("ok_at", null)
+ expect(not tick10_b105.is_empty() and not tick11_b105.is_empty() and bool(state11_b105.get("execute_think", true)) == false and not (ok11_b105 is Callable and (ok11_b105 as Callable).is_valid()) and state11_b105.get("vil_at", null) == vil_far_b98, "fauna live tick malformed caller ok is never replaced so execute_think stays false")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "ok_at": ok_t_b73, "dry_at": dry_t_b98, "vil_at": vil_far_b98}
+ var tick12_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick13_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state13_b105: Dictionary = game._fauna_live_state_v97
+ expect(not tick12_b105.is_empty() and not tick13_b105.is_empty() and bool(state13_b105.get("execute_think", false)) and state13_b105.get("ok_at", null) == ok_t_b73 and state13_b105.get("dry_at", null) == dry_t_b98 and state13_b105.get("vil_at", null) == vil_far_b98, "fauna live tick caller trio still wins every callable identity exactly as before")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "manage_plan": empty_plan_b105.duplicate(), "ok_at": ok_t_b73, "world_lists_path": "res://data/no_such_b105.json"}
+ var tick14_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick15_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state15_b105: Dictionary = game._fauna_live_state_v97
+ var vil15_b105: Variant = state15_b105.get("vil_at", null)
+ expect(not tick14_b105.is_empty() and not tick15_b105.is_empty() and bool(state15_b105.get("execute_think", true)) == false and not (vil15_b105 is Callable and (vil15_b105 as Callable).is_valid()) and state15_b105.get("dry_at", null) == Callable(game, "_fauna_dry_at_v98"), "fauna live tick without loaded lists supplies no production village so execute_think stays false despite caller ok")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": [{"x": 1.0}], "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "ok_at": ok_t_b73, "dry_at": dry_t_b98}
+ var tick16_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick17_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var state17_b105: Dictionary = game._fauna_live_state_v97
+ var vil17_b105: Variant = state17_b105.get("vil_at", null)
+ var vil17_dist_b105 := -9.0
+ if vil17_b105 is Callable and (vil17_b105 as Callable).is_valid():
+  vil17_dist_b105 = float((vil17_b105 as Callable).call(0.0, 0.0))
+ expect(not tick16_b105.is_empty() and not tick17_b105.is_empty() and bool(state17_b105.get("execute_think", false)) and is_equal_approx(vil17_dist_b105, -1.0), "fauna live tick production village lambda fails closed with the minus-one sentinel on a malformed village row")
+ var desc_e_b105: Dictionary = game._fauna_member_v71("chicken", org_b105.x + 10.0, org_b105.y + 20.0, org_b105.x + 10.0, org_b105.y + 20.0, height_b83)
+ desc_e_b105["t"] = 1.0
+ desc_e_b105["face"] = 0.0
+ var group_e_b105: Dictionary = {"kind": "poultry", "key": "tick105", "x": org_b105.x + 10.0, "z": org_b105.y + 20.0, "rad": 5.5, "flee": false, "members": [desc_e_b105]}
+ var live_e_b105: Array = []
+ var spawn_e_b105: Dictionary = game._fauna_spawn_group_v85(group_e_b105, live_e_b105, parent_b105)
+ var live0_e_b105: Dictionary = live_e_b105[0] if live_e_b105.size() == 1 else {}
+ live0_e_b105["d"] = 2.0
+ live0_e_b105["vis"] = true
+ var visual_e_b105: Node3D = live0_e_b105.get("visual", null) as Node3D
+ var anim_e_b105: AnimationPlayer = live0_e_b105.get("anim", null) as AnimationPlayer
+ var clips_e_b105: Array = live0_e_b105.get("clips", []) as Array
+ var expected_e_b105: String = "Walk" if clips_e_b105.has("Walk") else ("Idle" if clips_e_b105.has("Idle") else (String(clips_e_b105[0]) if not clips_e_b105.is_empty() else ""))
+ game.player.position = Vector3(8.0, 0.0, 20.0)
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": live_e_b105, "groups": [group_e_b105], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "ok_at": ok_t_b73}
+ var tick18_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick19_b105: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var state19_b105: Dictionary = game._fauna_live_state_v97
+ var results19_b105: Array = tick19_b105.get("results", []) as Array
+ var result19_b105: Dictionary = results19_b105[0] if results19_b105.size() == 1 else {}
+ var after19_b105: Dictionary = live_e_b105[0] if live_e_b105.size() == 1 else {}
+ var members19_b105: Array = group_e_b105.get("members", []) as Array
+ var gmember19_b105: Dictionary = members19_b105[0] if members19_b105.size() == 1 else {}
+ expect(not spawn_e_b105.is_empty() and not tick18_b105.is_empty() and not tick19_b105.is_empty() and bool(state19_b105.get("execute_think", false)) and int(tick19_b105.get("think_count", -1)) == 1 and String(result19_b105.get("route", "?")) == "think" and result19_b105.get("think_executed", false) == true and String(result19_b105.get("think_clip", "?")) == "Walk" and result19_b105.get("via_step", false) == true, "fauna live tick with caller ok and production dry and village executes batch-73 think shy walk inside the live loop")
+ expect(String(after19_b105.get("state", "?")) == "shy" and is_equal_approx(float(after19_b105.get("tx", -9.0)), org_b105.x + 15.0) and is_equal_approx(float(after19_b105.get("t", -9.0)), -0.4), "fauna live tick production-completed think writes the shy state target and timer back to the live member")
+ expect(String(gmember19_b105.get("state", "?")) == "shy" and is_equal_approx(float(gmember19_b105.get("tx", -9.0)), org_b105.x + 15.0), "fauna live tick production-completed think syncs the shy decision into the group member")
+ expect(visual_e_b105 != null and anim_e_b105 != null and String(result19_b105.get("played_clip", "?")) == expected_e_b105 and String(result19_b105.get("think_clip", "?")) == "Walk" and bool(result19_b105.get("mixer_advanced", false)), "fauna live tick production-completed think starts the walk clip through played_clip and the same two-second tick mixer advance finishes it")
+ game.player.position = saved_player_pos_b105
+ game.player.velocity = saved_player_vel_b105
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b105.free()
+ expect(game.get_child_count() == children_before_b105 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna production think dry and village pair leaves every switch off and adds no nodes under the game")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
