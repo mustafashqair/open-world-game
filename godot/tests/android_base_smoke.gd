@@ -1300,5 +1300,112 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit update frames restored default-off with empty registries")
+ # Batch 38 (#2 production-wiring prep): pure
+ # successive update-to-frames steps (direct
+ # batch-37 calls threaded step by step on the
+ # same records). Direct equivalence: a second
+ # identically built member runs the two steps as
+ # separate _bandit_update_frames calls threading
+ # the refreshed placement; wrapper steps/final
+ # placement/final frames must equal those direct
+ # results exactly. All steps pre-validated before
+ # the first update, so invalid later steps mutate
+ # nothing. No nodes/spawn/playback/caller.
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = detail_b26
+ var place_b38: Dictionary = game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0)
+ var orig_local_b38: Vector2 = place_b38["members"][0]["local"]
+ var steps_b38: Array = [{"dt": 0.1, "is_day": true, "player_pos": center_b30, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}, {"dt": 0.1, "is_day": true, "player_pos": center_b30, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}]
+ var camp_b38: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ var mem_b38: Dictionary = game._make_bandit_member_record(camp_b38, 0, "viking")
+ camp_b38["members"].append(mem_b38)
+ game._bandit_layout_camp(camp_b38, [], false)
+ mem_b38["x"] = float(mem_b38["homeX"])
+ mem_b38["z"] = float(mem_b38["homeZ"])
+ mem_b38["face"] = 0.75
+ mem_b38["ph"] = PI / 2.0
+ var campX_b38: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ var memX_b38: Dictionary = game._make_bandit_member_record(campX_b38, 0, "viking")
+ campX_b38["members"].append(memX_b38)
+ game._bandit_layout_camp(campX_b38, [], false)
+ memX_b38["x"] = float(memX_b38["homeX"])
+ memX_b38["z"] = float(memX_b38["homeZ"])
+ memX_b38["face"] = 0.75
+ memX_b38["ph"] = PI / 2.0
+ var child_count_b38: int = game.get_child_count()
+ var x_b38: float = float(mem_b38["x"])
+ game.enable_bandit_camps = false
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, steps_b38, city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps switch off gives empty")
+ game.enable_bandit_camps = true
+ expect(is_equal_approx(float(mem_b38["x"]), x_b38), "bandit update frames steps switch off does not mutate member")
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, [], city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps empty steps gives empty")
+ var terrain_backup_b38: Dictionary = game.terrain_data
+ game.terrain_data = {}
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, steps_b38, city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps unavailable source origin gives empty without update")
+ expect(is_equal_approx(float(mem_b38["x"]), x_b38), "bandit update frames steps unavailable origin does not mutate member")
+ game.terrain_data = terrain_backup_b38
+ var wrap_b38: Dictionary = game._bandit_update_frames_steps([mem_b38], place_b38, steps_b38, city_b30, 600.0, [], good_h_b37, [false], [0.0])
+ var dir1_b38: Dictionary = game._bandit_update_frames([memX_b38], place_b38, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0])
+ var dir2_b38: Dictionary = game._bandit_update_frames([memX_b38], dir1_b38["placement"], 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0])
+ expect(wrap_b38.size() == 3 and wrap_b38["steps"].size() == 2 and wrap_b38["steps"][0].size() == 3 and wrap_b38["steps"][1].size() == 3 and wrap_b38["frames"].size() == 3 and wrap_b38["frames"]["members"].size() == 1, "bandit update frames steps returns per-step results final placement and final frames")
+ expect(wrap_b38["steps"][0] == dir1_b38 and wrap_b38["steps"][1] == dir2_b38, "bandit update frames steps per-step results equal direct successive batch37 calls")
+ expect(wrap_b38["placement"] == dir2_b38["placement"] and wrap_b38["frames"] == dir2_b38["frames"], "bandit update frames steps final placement and frames equal direct second batch37 call")
+ expect(is_equal_approx(float(mem_b38["x"]), float(memX_b38["x"])) and is_equal_approx(float(mem_b38["z"]), float(memX_b38["z"])) and is_equal_approx(float(mem_b38["face"]), float(memX_b38["face"])), "bandit update frames steps member state after two steps equals direct successive calls")
+ expect(String(wrap_b38["steps"][0]["updates"][0]["mode"]) == "hide" and String(wrap_b38["steps"][1]["updates"][0]["mode"]) == "hide" and String(wrap_b38["steps"][0]["updates"][0]["anim"]) == "Sneak", "bandit update frames steps hide modes derived per step with first step Sneak")
+ expect(String(wrap_b38["steps"][0]["frames"]["members"][0]["node"]["clip"]) == "Sneak" and is_equal_approx(float(wrap_b38["steps"][0]["frames"]["members"][0]["piv"]["ph_after"]), PI / 2.0 + 0.7), "bandit update frames steps first step Sneak clip with ph advance dt times 7 while moving")
+ expect(is_equal_approx(float(mem_b38["ph"]), PI / 2.0), "bandit update frames steps ph stays returned-only and is not written back to member")
+ expect(place_b38["members"][0]["local"] == orig_local_b38, "bandit update frames steps does not mutate caller placement locals")
+ var campC_b38: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ campC_b38["alert"] = true
+ var memC_b38: Dictionary = game._make_bandit_member_record(campC_b38, 0, "viking")
+ campC_b38["members"].append(memC_b38)
+ game._bandit_layout_camp(campC_b38, [], false)
+ memC_b38["x"] = float(memC_b38["homeX"])
+ memC_b38["z"] = float(memC_b38["homeZ"])
+ memC_b38["ph"] = PI / 2.0
+ var campCX_b38: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ campCX_b38["alert"] = true
+ var memCX_b38: Dictionary = game._make_bandit_member_record(campCX_b38, 0, "viking")
+ campCX_b38["members"].append(memCX_b38)
+ game._bandit_layout_camp(campCX_b38, [], false)
+ memCX_b38["x"] = float(memCX_b38["homeX"])
+ memCX_b38["z"] = float(memCX_b38["homeZ"])
+ memCX_b38["ph"] = PI / 2.0
+ var playerC_b38 := Vector2(float(memC_b38["x"]) + 50.0, float(memC_b38["z"]))
+ var stepsC_b38: Array = [{"dt": 0.1, "is_day": false, "player_pos": playerC_b38, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}, {"dt": 0.1, "is_day": false, "player_pos": playerC_b38, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}]
+ var wrapC_b38: Dictionary = game._bandit_update_frames_steps([memC_b38], place_b38, stepsC_b38, city_b30, 600.0, [], good_h_b37, [false], [0.0])
+ var dirC1_b38: Dictionary = game._bandit_update_frames([memCX_b38], place_b38, 0.1, false, playerC_b38, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0])
+ var dirC2_b38: Dictionary = game._bandit_update_frames([memCX_b38], dirC1_b38["placement"], 0.1, false, playerC_b38, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0])
+ expect(String(wrapC_b38["steps"][0]["updates"][0]["mode"]) == "chase" and String(wrapC_b38["steps"][1]["updates"][0]["mode"]) == "chase" and String(wrapC_b38["steps"][0]["updates"][0]["anim"]) == "Run" and String(wrapC_b38["steps"][1]["updates"][0]["anim"]) == "Run", "bandit update frames steps chase modes and Run anims derived per step")
+ expect(absf(float(memC_b38["x"]) - (playerC_b38.x - 49.04)) < 0.001 and is_equal_approx(float(memC_b38["x"]), float(memCX_b38["x"])), "bandit update frames steps chase member moved two steps of 0.48 toward player")
+ expect(wrapC_b38["steps"][0] == dirC1_b38 and wrapC_b38["steps"][1] == dirC2_b38 and wrapC_b38["frames"] == dirC2_b38["frames"] and wrapC_b38["placement"] == dirC2_b38["placement"], "bandit update frames steps chase results equal direct successive batch37 calls")
+ expect(String(wrapC_b38["frames"]["members"][0]["node"]["clip"]) == "Run", "bandit update frames steps chase final frame clip Run")
+ var campD_b38: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ var memD_b38: Dictionary = game._make_bandit_member_record(campD_b38, 0, "viking")
+ campD_b38["members"].append(memD_b38)
+ game._bandit_layout_camp(campD_b38, [], false)
+ memD_b38["x"] = float(memD_b38["homeX"])
+ memD_b38["z"] = float(memD_b38["homeZ"])
+ memD_b38["dead"] = true
+ memD_b38["deadT"] = 0.0
+ memD_b38["deadA"] = 0.0
+ var stepsD_b38: Array = [{"dt": 0.1, "is_day": false, "player_pos": center_b30, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}, {"dt": 0.1, "is_day": false, "player_pos": center_b30, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}]
+ var wrapD_b38: Dictionary = game._bandit_update_frames_steps([memD_b38], place_b38, stepsD_b38, city_b30, 600.0, [], good_h_b37, [false], [0.33])
+ expect(is_equal_approx(float(memD_b38["deadT"]), 0.2), "bandit update frames steps dead member deadT advances in place on both steps")
+ expect(String(wrapD_b38["steps"][0]["updates"][0]["mode"]) == "dead" and String(wrapD_b38["steps"][1]["updates"][0]["mode"]) == "dead" and String(wrapD_b38["steps"][0]["frames"]["members"][0]["node"]["clip"]) == "Death" and String(wrapD_b38["steps"][1]["frames"]["members"][0]["node"]["clip"]) == "Death", "bandit update frames steps dead modes and Death clips per step")
+ expect(is_equal_approx(float(wrapD_b38["steps"][0]["frames"]["members"][0]["piv"]["deadA_after"]), 0.24) and is_equal_approx(float(wrapD_b38["steps"][1]["frames"]["members"][0]["piv"]["deadA_after"]), 0.24) and is_equal_approx(float(memD_b38["deadA"]), 0.0), "bandit update frames steps deadA_after returned per step and member deadA not written back")
+ var x_before_invalid_b38: float = float(mem_b38["x"])
+ var valid_step_b38: Dictionary = {"dt": 0.1, "is_day": true, "player_pos": center_b30, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, [valid_step_b38, {"dt": -0.1, "is_day": true, "player_pos": center_b30, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}], city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps invalid second step negative dt gives empty before any update")
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, [valid_step_b38, {"dt": 0.1, "is_day": true, "player_pos": center_b30, "player_dead": false, "random_values": [], "rob_random": 0.0}], city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps invalid second step random mismatch gives empty before any update")
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, [valid_step_b38, {"dt": NAN, "is_day": true, "player_pos": center_b30, "player_dead": false, "random_values": [0.0], "rob_random": 0.0}], city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps invalid second step NaN dt gives empty before any update")
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, [0.1], city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps non-dictionary step gives empty")
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, [{"dt": 0.1}], city_b30, 600.0, [], good_h_b37, [false], [0.0]).is_empty(), "bandit update frames steps step missing required keys gives empty")
+ expect(game._bandit_update_frames_steps([mem_b38], place_b38, steps_b38, city_b30, 600.0, [], good_h_b37, [1], [0.0]).is_empty(), "bandit update frames steps non-bool skinned entry gives empty before any update")
+ expect(is_equal_approx(float(mem_b38["x"]), x_before_invalid_b38), "bandit update frames steps pre-validated empty results do not mutate member")
+ expect(game.get_child_count() == child_count_b38, "bandit update frames steps creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit update frames steps restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

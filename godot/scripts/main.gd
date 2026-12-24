@@ -3517,6 +3517,103 @@ func _bandit_update_frames(members: Array, placement: Dictionary, dt: float, is_
   return {}
  return {"updates": updates, "placement": refreshed, "frames": frames}
 
+# Batch 38 (#2 production-wiring prep): pure
+# successive update-to-frames steps chaining the
+# proven batch-37 pipeline, behind
+# enable_bandit_camps (default OFF). Source order:
+# updateBandits(dt) (part-001.txt:5148) is called
+# once per rendered frame with that frame dt; each
+# call writes camp groups (:5154-5155) and loops
+# BANDITS with the SAME dt (:5164) via
+# banUpdateOne -> banAnimate (:5146), and the NEXT
+# frame call starts from the records the previous
+# call mutated (positions, timers, mv, deadT).
+# This wrapper closes that successive-frame shape
+# in one call: every step dict is pre-validated
+# BEFORE the first update (dt/is_day/player_pos/
+# player_dead/random_values/rob_random per step,
+# plus city/zone/height_at/origin and the aligned
+# skinneds/piv_z_befores), so a pre-validated {}
+# mutates nothing even when the invalid step is
+# not the first. Valid steps then run direct
+# batch-37 _bandit_update_frames calls in order,
+# threading each step refreshed placement into
+# the next step (stale pre-spawn locals are never
+# reused) on the SAME member/camp records, exactly
+# like repeated direct batch-37 calls. Returns
+# PRIMITIVES {steps:[direct batch-37 result per
+# step], placement:<final refreshed placement>,
+# frames:<final step frames>} (3 keys). A later
+# runtime {} (e.g. non-finite refreshed height in
+# step 2) cannot un-mutate steps already run,
+# documented in code, mirroring banUpdateOne
+# mutating before banAnimate; player_gold/bag/
+# ordered_ids/live_villages are forwarded
+# unchanged to every step (bag is the same
+# Dictionary reference, so _bandit_rob decrements
+# carry exactly as repeated direct calls do; gold
+# is NOT threaded from gold_after between steps).
+# Creates/writes no node, no spawn/production
+# caller, no playback claim; caller placement
+# dict is not mutated (batch 37 duplicates it).
+func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, skinneds: Array, piv_z_befores: Array, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], live_villages: Array = []) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if steps.is_empty():
+  return {}
+ if not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0:
+  return {}
+ if not height_at.is_valid():
+  return {}
+ if _bandit_source_origin() == null:
+  return {}
+ if placement.is_empty() or not placement.has("members") or not (placement["members"] is Array):
+  return {}
+ var pmember_count: int = (placement["members"] as Array).size()
+ if members.size() != pmember_count or skinneds.size() != pmember_count or piv_z_befores.size() != pmember_count:
+  return {}
+ for si in range(skinneds.size()):
+  if not (skinneds[si] is bool):
+   return {}
+  if (typeof(piv_z_befores[si]) != TYPE_INT and typeof(piv_z_befores[si]) != TYPE_FLOAT) or not is_finite(float(piv_z_befores[si])):
+   return {}
+ for step_v in steps:
+  if not (step_v is Dictionary):
+   return {}
+  var step: Dictionary = step_v
+  if not step.has("dt") or not step.has("is_day") or not step.has("player_pos") or not step.has("player_dead") or not step.has("random_values") or not step.has("rob_random"):
+   return {}
+  if (typeof(step["dt"]) != TYPE_INT and typeof(step["dt"]) != TYPE_FLOAT) or not is_finite(float(step["dt"])) or float(step["dt"]) < 0.0:
+   return {}
+  if not (step["is_day"] is bool) or not (step["player_dead"] is bool):
+   return {}
+  if not (step["player_pos"] is Vector2):
+   return {}
+  var pp: Vector2 = step["player_pos"]
+  if not is_finite(pp.x) or not is_finite(pp.y):
+   return {}
+  if not (step["random_values"] is Array):
+   return {}
+  var rvs: Array = step["random_values"]
+  if rvs.size() != pmember_count:
+   return {}
+  for rv in rvs:
+   if (typeof(rv) != TYPE_INT and typeof(rv) != TYPE_FLOAT) or not is_finite(float(rv)):
+    return {}
+  if (typeof(step["rob_random"]) != TYPE_INT and typeof(step["rob_random"]) != TYPE_FLOAT) or not is_finite(float(step["rob_random"])):
+   return {}
+ var cur_placement: Dictionary = placement
+ var step_results: Array = []
+ for step2_v in steps:
+  var step2: Dictionary = step2_v
+  var pp2: Vector2 = step2["player_pos"]
+  var res: Dictionary = _bandit_update_frames(members, cur_placement, float(step2["dt"]), bool(step2["is_day"]), pp2, bool(step2["player_dead"]), city_pos, city_zone_radius, villages, height_at, step2["random_values"], skinneds, piv_z_befores, player_gold, bag, ordered_ids, float(step2["rob_random"]), live_villages)
+  if res.is_empty():
+   return {}
+  step_results.append(res)
+  cur_placement = res["placement"]
+ return {"steps": step_results, "placement": cur_placement, "frames": step_results[step_results.size() - 1]["frames"]}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -3537,7 +3634,7 @@ func _bandit_update_frames(members: Array, placement: Dictionary, dt: float, is_
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4506), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4603), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
