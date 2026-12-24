@@ -5671,5 +5671,93 @@ func run():
  game._source_chunk_detail_v84 = saved_detail_b102
  expect(game._source_chunk_detail_v84 == saved_detail_b102 and game._source_origin_v84 == saved_origin_b102 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and game.get_child_count() == children_before_b102, "fauna retained-fields gate restores the prior retained instance and origin leaving every switch off and no nodes added")
 
+ # Batch 103 (FAUNA crows-K spawn groups): the batch-98
+ # spawn-groups computation now fills the K key in source
+ # order after C through the batch-82 crows plan, and the
+ # live tick fills/spawns it from production city solids
+ # (placed migrated houses) or a caller city_solids array.
+ # P keys stay deferred and fail closed.
+ var children_before_b103: int = game.get_child_count()
+ var org_b103 := Vector2.ZERO
+ var height0_b103 := func(x: float, z: float) -> float:
+  return 0.0
+ var height_inf_b103 := func(x: float, z: float) -> float:
+  return INF
+ var ray_null_b103 := func(x: float, z: float) -> Variant:
+  return null
+ var ray_high_b103 := func(x: float, z: float) -> float:
+  return 20.0
+ var ray_bad_b103 := func(x: float, z: float) -> String:
+  return "roof"
+ var solids_b103: Array = [{"x": 0.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}]
+ var k_plan_b103: Dictionary = {"want": ["K"], "spawn_farms": [], "spawn_city": false, "spawn_crows": true, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var adapted_b103: Dictionary = game._fauna_city_solids_v103(org_b103)
+ var houses_b103: Array = game.migrated_houses
+ var house0_ok_b103: bool = adapted_b103.get("solids", []).size() == houses_b103.size() and houses_b103.size() > 0
+ var first_house_b103: Dictionary = houses_b103[0] if house0_ok_b103 else {}
+ var first_solid_b103: Dictionary = (adapted_b103.get("solids", []) as Array)[0] if house0_ok_b103 else {}
+ var first_pos_b103: Vector3 = first_house_b103.get("position", Vector3.ZERO)
+ expect(house0_ok_b103 and is_equal_approx(float(first_solid_b103.get("x", -9.0)), first_pos_b103.x + org_b103.x) and is_equal_approx(float(first_solid_b103.get("z", -9.0)), first_pos_b103.z + org_b103.y) and is_equal_approx(float(first_solid_b103.get("top", -9.0)), float(first_house_b103.get("top", -9.0))) and is_equal_approx(float(first_solid_b103.get("hw", -9.0)), float(first_house_b103.get("half_width", -9.0))) and game._fauna_city_solids_v103(Vector2(INF, 0.0)).is_empty(), "fauna city solids adapter converts every placed migrated house to source records and fails closed on a non-finite origin")
+ var k_out_b103: Dictionary = game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, solids_b103, true, ray_null_b103)
+ var k_groups_b103: Array = k_out_b103.get("K", [])
+ var k_g0_b103: Dictionary = k_groups_b103[0] if k_groups_b103.size() == 1 else {}
+ var k_member_b103: Dictionary = k_g0_b103.get("member", {})
+ var k_expect_x_b103: float = (game._hash_v59(0, 0, 43) - 0.5) * 4.0 * 0.5
+ var k_expect_z_b103: float = (game._hash_v59(0, 0, 47) - 0.5) * 4.0 * 0.5
+ expect(k_groups_b103.size() == 1 and String(k_g0_b103.get("kind", "?")) == "perch" and String(k_g0_b103.get("key", "?")) == "perch0" and String(k_g0_b103.get("crow_kind", "?")) == "crow" and is_equal_approx(float(k_g0_b103.get("perch", -9.0)), 8.01) and is_equal_approx(float(k_g0_b103.get("x", -9.0)), k_expect_x_b103) and is_equal_approx(float(k_g0_b103.get("z", -9.0)), k_expect_z_b103) and String(k_member_b103.get("k", "?")) == "crow" and k_member_b103.get("has_perch", false) == true and is_equal_approx(float(k_member_b103.get("perch_y", -9.0)), 8.01) and is_equal_approx(float(k_member_b103.get("face", -9.0)), game._hash_v59(int(k_expect_x_b103), int(k_expect_z_b103), 51) * 6.283), "fauna spawn groups crows key composes batch-82 perch groups at the injected height")
+ var direct82_b103: Dictionary = game._fauna_crows_plan_v82(solids_b103, true, org_b103, 150.0, height0_b103, ray_null_b103)
+ expect(not k_out_b103.is_empty() and k_groups_b103 == direct82_b103.get("groups", []), "fauna spawn groups crows output equals the direct batch-82 crows plan groups exactly")
+ var k_ray_b103: Dictionary = game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, solids_b103, true, ray_high_b103)
+ var k_ray_groups_b103: Array = k_ray_b103.get("K", [])
+ expect(k_ray_groups_b103.size() == 1 and is_equal_approx(float((k_ray_groups_b103[0] as Dictionary).get("perch", -9.0)), 20.01), "fauna spawn groups crows ray twin above the find filter refines the perch height")
+ expect(game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, solids_b103, false, ray_null_b103).is_empty() and game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty(), "fauna spawn groups crows key without a solids pool stays fail-closed empty including the legacy signature")
+ var k_empty_b103: Dictionary = game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, [], true, ray_null_b103)
+ expect(k_empty_b103.has("K") and (k_empty_b103["K"] as Array).is_empty(), "fauna spawn groups crows empty solids pool is the valid empty K entry")
+ expect(game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, solids_b103, true, ray_bad_b103).is_empty(), "fauna spawn groups crows non-numeric ray twin gives empty")
+ expect(game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, [{"x": "bad", "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, ray_null_b103).is_empty(), "fauna spawn groups crows malformed solid record gives empty")
+ var kp_plan_b103: Dictionary = {"want": ["K", "P"], "spawn_farms": [], "spawn_city": false, "spawn_crows": true, "spawn_peacocks": true, "spawn_wild": [], "remove": []}
+ expect(game._fauna_spawn_groups_v98(kp_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, solids_b103, true, ray_null_b103).is_empty(), "fauna spawn groups crows plus peacocks plan stays fail-closed while P is deferred")
+ expect(game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_inf_b103, vil_far_b98, coast_100_b98, wild_deer_b98, solids_b103, true, ray_null_b103).is_empty(), "fauna spawn groups crows invalid height result gives empty")
+ var k_far_b103: Dictionary = game._fauna_spawn_groups_v98(k_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, [{"x": 141.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 0.0, "z": 0.0, "top": 3.0, "hw": 4.0, "hd": 4.0}], true, ray_null_b103)
+ expect(k_far_b103.has("K") and (k_far_b103["K"] as Array).is_empty(), "fauna spawn groups crows far and low solids are filtered by the batch-82 gates into a valid empty K entry")
+ var parent_b103 := Node3D.new()
+ var saved_player_pos_b103: Vector3 = game.player.position
+ game.player.position = Vector3(0.0, 0.0, 0.0)
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b103, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "city_live": true, "manage_plan": {"want": ["K"], "spawn_farms": [], "spawn_city": false, "spawn_crows": true, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers_b103: Dictionary = game._fauna_live_containers_v97
+ var ktick1_b103: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var ksg_fill_b103: Dictionary = containers_b103.get("spawn_groups", {})
+ var ktick2_b103: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var ksg_b103: Dictionary = containers_b103.get("spawn_groups", {})
+ var klive_b103: Array = containers_b103.get("live_list", [])
+ var kfirst_b103: Dictionary = klive_b103[0] if klive_b103.size() >= 1 else {}
+ var kgroups_live_b103: Array = (containers_b103.get("live_map", {}) as Dictionary).get("K", [])
+ expect(not ktick1_b103.is_empty() and not ktick2_b103.is_empty() and ksg_fill_b103.has("K") and (ksg_fill_b103["K"] as Array).size() >= 1 and ksg_b103.has("K") and kgroups_live_b103.size() >= 1 and klive_b103.size() >= 1 and (String(kfirst_b103.get("k", "")) == "crow" or String(kfirst_b103.get("k", "")) == "raven") and kfirst_b103.get("has_perch", false) == true and is_finite(float(kfirst_b103.get("perch_y", NAN))) and parent_b103.get_child_count() >= 1, "fauna live tick fills and spawns the crows K groups from production city solids with crows_ok derived on the run tick")
+ var klive_count_b103: int = klive_b103.size()
+ var ktick2b_b103: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var ksg2_b103: Dictionary = containers_b103.get("spawn_groups", {})
+ var klive2_b103: Array = containers_b103.get("live_list", [])
+ expect(not ktick2b_b103.is_empty() and ksg2_b103.has("K") and (containers_b103.get("live_map", {}) as Dictionary).has("K") and klive2_b103.size() == klive_count_b103 and klive_count_b103 >= 1, "fauna live tick retains the spawned crows K groups and live members on the next tick")
+ var wild_empty_b103 := func(i: int, j: int) -> Array:
+  return []
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b103, "prod_wolves": [], "city_live": true, "villages": [{"x": 10000.0, "z": 10000.0, "seed": 777, "city": false}], "roads": far_road_b98, "wild_at": wild_empty_b103, "manage_plan": {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers2_b103: Dictionary = game._fauna_live_containers_v97
+ var ktick3_b103: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var plan3_b103: Dictionary = containers2_b103.get("manage_plan", {})
+ var ksg3_b103: Dictionary = containers2_b103.get("spawn_groups", {})
+ expect(not ktick3_b103.is_empty() and bool(plan3_b103.get("spawn_crows", false)) and (plan3_b103.get("want", []) as Array).has("K") and ksg3_b103.has("K") and ksg3_b103.has("C"), "fauna live tick derives crows_ok from production solids so the strict recompute wants and fills K beside C")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b103, "prod_wolves": [], "city_solids": "yes"}
+ var bad1_b103: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ game._fauna_live_containers_v97 = {"parent": parent_b103, "prod_wolves": [], "crows_ray_at": "yes"}
+ var bad2_b103: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(bad1_b103.is_empty() and bad2_b103.is_empty(), "fauna live tick malformed city solids or crows ray containers give empty")
+ game.player.position = saved_player_pos_b103
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b103.free()
+ expect(game.get_child_count() == children_before_b103 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna crows-K spawn groups leave every switch off and add no nodes under the game")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
