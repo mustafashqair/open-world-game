@@ -439,6 +439,87 @@ func _run() -> void:
 	game.guard_ai_v2.castle["resp"] = []
 	game.player.global_position = ppos65
 
+	# Batch 66 (civilian activation-defect check): clip presence on both
+	# rigs, rest/sleep at home, wake to day, rain shelter, work/poi dwell
+	# toggles, stillT>6.5 no-route reset (source part-001:3736-3737), and
+	# freed self/other body skips in tick + separation (source dead skips).
+	game.weather_tab.rain = 0.0
+	var clips66_ok := true
+	for ci66 in range(game.civilians.size()):
+		var ap66: AnimationPlayer = game.civilians[ci66].get("anim")
+		if ap66 == null or not ap66.has_animation("Idle") or not ap66.has_animation("Walk"):
+			clips66_ok = false
+	expect(clips66_ok, "civilian66: both civilian rigs carry Idle/Walk clips")
+	var cv0: Dictionary = game.civilians[0]
+	var cb0: CharacterBody3D = cv0["body"]
+	cb0.position = Vector3(float(cv0["home"].x), cb0.position.y, float(cv0["home"].y))
+	cv0["night"] = false
+	cv0["sleeping"] = false
+	cv0["still_t"] = 0.0
+	game.civilian_schedule.tick(0.016, true)
+	expect(bool(cv0["night"]) and bool(cv0["sleeping"]) and not cv0["visual"].visible, "civilian66: night rest at home sleeps and hides the visual (source npcGoal sleep)")
+	game.civilian_schedule.tick(0.016, false)
+	expect(not bool(cv0["night"]) and cv0["day_target"] == cv0["day"] and cv0["route"].size() > 0, "civilian66: waking resets day_target to day and routes to it")
+	game.weather_tab.rain = 0.9
+	cv0["night"] = false
+	game.civilian_schedule.tick(0.016, false)
+	expect(bool(cv0["night"]), "civilian66: rain > 0.4 shelters at home (source npcGoal shelter)")
+	game.weather_tab.rain = 0.0
+	game.civilian_schedule.tick(0.016, false)
+	expect(not bool(cv0["night"]) and cv0["day_target"] == cv0["day"], "civilian66: shelter clears on dry weather and wakes to day target")
+	var cv1: Dictionary = game.civilians[1]
+	var cb1: CharacterBody3D = cv1["body"]
+	game.city_time = 10.0
+	cb1.position = Vector3(float(cv1["day"].x), cb1.position.y, float(cv1["day"].y))
+	cv1["day_target"] = cv1["day"]
+	cv1["pause"] = 0.05
+	cv1["night"] = false
+	cv1["sleeping"] = false
+	cv1["still_t"] = 0.0
+	game.civilian_schedule.tick(0.1, false)
+	expect(cv1["day_target"] == cv1["work"] and float(cv1["pause"]) >= 2.0, "civilian66: dwell expiry in work hours toggles day->work with a fresh pause")
+	game.city_time = 20.0
+	cb1.position = Vector3(float(cv1["work"].x), cb1.position.y, float(cv1["work"].y))
+	cv1["day_target"] = cv1["work"]
+	cv1["pause"] = 0.05
+	cv1["still_t"] = 0.0
+	game.civilian_schedule.tick(0.1, false)
+	expect(cv1["day_target"] == cv1["day"], "civilian66: dwell expiry toggles work->day")
+	cb1.position = Vector3(float(cv1["day"].x), cb1.position.y, float(cv1["day"].y))
+	cv1["day_target"] = cv1["day"]
+	cv1["pause"] = 0.05
+	cv1["still_t"] = 0.0
+	game.civilian_schedule.tick(0.1, false)
+	expect(cv1["day_target"] == cv1["poi"], "civilian66: dwell expiry outside work hours toggles day->poi")
+	cb0.position = Vector3(float(cv0["day"].x) + 30.0, cb0.position.y, float(cv0["day"].y))
+	cv0["day_target"] = cv0["day"]
+	cv0["route"] = []
+	cv0["route_index"] = 0
+	cv0["still_t"] = 0.0
+	cv0["pause"] = 2.0
+	cv0["night"] = false
+	cv0["sleeping"] = false
+	for si66 in range(80):
+		game.civilian_schedule.tick(0.1, false)
+	expect(cv0["day_target"] == cv0["poi"] and float(cv0["still_t"]) <= 6.5, "civilian66: no-route standing >6.5s resets still_t and forces the POI goal (source part-001:3737)")
+	var civs66_save: Array = game.civilians
+	var fb66 := CharacterBody3D.new()
+	game.add_child(fb66)
+	var frec66: Dictionary = {"body": fb66, "sleeping": false}
+	cb1.position = Vector3(float(cv1["home"].x), cb1.position.y, float(cv1["home"].y))
+	cv1["night"] = false
+	cv1["sleeping"] = false
+	cv1["still_t"] = 0.0
+	game.civilians = [frec66, cv1]
+	fb66.queue_free()
+	await physics_frame
+	await physics_frame
+	game.civilian_schedule.tick(0.016, true)
+	expect(bool(cv1["night"]) and bool(cv1["sleeping"]), "civilian66: freed self/other bodies are skipped and the tick loop continues")
+	game.civilians = civs66_save
+	cv1["night"] = false
+	cv1["sleeping"] = false
+	game.weather_tab.rain = 0.0
 	# 6. Horse riding: mount state + whistle + persistence.
 	expect(game.horse_ride.mounts.size() == 2, "horse: owned mounts converted")
 	game.player.global_position = game.horse_ride.mounts["hbay"]["body"].global_position + Vector3(1.0, 0, 0)

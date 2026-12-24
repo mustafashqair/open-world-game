@@ -21,9 +21,10 @@ func tick(dt: float, night: bool) -> void:
 		rain = float(game.weather_tab.rain)
 	var shelter := rain > 0.4
 	for c in game.civilians:
-		var b: CharacterBody3D = c.get("body")
-		if b == null or not is_instance_valid(b):
+		var b_raw = c.get("body")
+		if b_raw == null or not is_instance_valid(b_raw):
 			continue
+		var b: CharacterBody3D = b_raw
 		var rest := night or shelter
 		if rest != bool(c.get("night", false)):
 			c["night"] = rest
@@ -40,7 +41,11 @@ func tick(dt: float, night: bool) -> void:
 		var goal: Vector2 = c["home"] if rest else c["day_target"]
 		var offset := goal - Vector2(b.position.x, b.position.z)
 		var arrived := offset.length() < 0.45
-		c["still_t"] = 0.0 if not arrived else float(c.get("still_t", 0.0)) + dt
+		# Source stillT (part-001:3736-3737): standing time accumulates whenever
+		# the civilian is not moving (arrived at a goal, or no route left to
+		# follow), and the >6.5s reset below forces a fresh POI goal.
+		var has_route: bool = int(c.get("route_index", 0)) < c["route"].size()
+		c["still_t"] = float(c.get("still_t", 0.0)) + dt if arrived or not has_route else 0.0
 		if not rest and arrived:
 			c["pause"] = maxf(0.0, float(c.get("pause", 0.0)) - dt)
 			if float(c["pause"]) <= 0.0:
@@ -76,9 +81,10 @@ func tick(dt: float, night: bool) -> void:
 		for o in game.civilians:
 			if o == c:
 				continue
-			var ob: CharacterBody3D = o.get("body")
-			if ob == null or bool(o.get("sleeping", false)):
+			var ob_raw = o.get("body")
+			if ob_raw == null or not is_instance_valid(ob_raw) or bool(o.get("sleeping", false)):
 				continue
+			var ob: CharacterBody3D = ob_raw
 			var sx := b.position.x - ob.position.x
 			var sz := b.position.z - ob.position.z
 			var sd := Vector2(sx, sz).length()
