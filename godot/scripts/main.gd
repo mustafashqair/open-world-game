@@ -3901,6 +3901,35 @@ func _fauna_perch_plan_v75(member: Dictionary, player_pos: Vector2, dt: float, r
   m["extra_t"] = float(dur)
  return {"member": m, "clip": "Idle", "fade": 0.3, "ts": 1.0, "via_step": false, "hopping": false}
 
+func _fauna_tick_prologue_plan_v76(started: bool, load_done: bool, models_ready: bool, elapsed_ms: float, wq_done: bool, sp_t: float, vis_t: float, dt: float, wolf_ok: bool) -> Dictionary:
+ # Source tick() prologue (part-002:1521-1530) as pure caller-owned
+ # timer/gate decisions: before start, wait for LOADX.done and
+ # MODELS.ready then start and return that tick; after start, wait
+ # out the 1500 ms lazy window; then the one-shot wq/wolf-reskin
+ # need, spT manage timing (reset to 1 when due), the wolfTick gate,
+ # fN advance, and visT timing (reset to 0.25 when due, with the
+ # batch-74 visibility recomputation left to its own plan). Timers
+ # stay unchanged on every early-return tick exactly as the source
+ # returns before touching them. {} on any invalid shape; no gate
+ # written, no manage/wolfTick/visibility run, no production caller.
+ if not is_finite(elapsed_ms) or elapsed_ms < 0.0 or not is_finite(sp_t) or not is_finite(vis_t) or not is_finite(dt) or dt < 0.0:
+  return {}
+ if not started:
+  if not load_done or not models_ready:
+   return {"phase": "wait_load", "started_after": false, "wq_after": wq_done, "need_wolf_reskin": false, "sp_t_after": sp_t, "manage_due": false, "wolf_tick": false, "frame_advance": false, "vis_t_after": vis_t, "vis_due": false}
+  return {"phase": "start_now", "started_after": true, "wq_after": wq_done, "need_wolf_reskin": false, "sp_t_after": sp_t, "manage_due": false, "wolf_tick": false, "frame_advance": false, "vis_t_after": vis_t, "vis_due": false}
+ if elapsed_ms < 1500.0:
+  return {"phase": "wait_lazy", "started_after": true, "wq_after": wq_done, "need_wolf_reskin": false, "sp_t_after": sp_t, "manage_due": false, "wolf_tick": false, "frame_advance": false, "vis_t_after": vis_t, "vis_due": false}
+ var sp_after: float = sp_t - dt
+ var manage_due: bool = sp_after <= 0.0
+ if manage_due:
+  sp_after = 1.0
+ var vis_after: float = vis_t - dt
+ var vis_due: bool = vis_after <= 0.0
+ if vis_due:
+  vis_after = 0.25
+ return {"phase": "run", "started_after": true, "wq_after": true, "need_wolf_reskin": not wq_done, "sp_t_after": sp_after, "manage_due": manage_due, "wolf_tick": wolf_ok, "frame_advance": true, "vis_t_after": vis_after, "vis_due": vis_due}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
