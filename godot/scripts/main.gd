@@ -5959,7 +5959,15 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # branch re-runs instead and falls back to the persistent
  # plan exactly as in batch 98. The spawn fill prefers a
  # valid caller wild_at, then the stored production
- # callable, then a fresh production callable. Think
+ # callable, then a fresh production callable. Batch 101
+ # also ensures the retained fields instance for that
+ # production path: before a production manage recompute
+ # (and before a production spawn fill with no valid caller
+ # wild_at) _fauna_ensure_live_fields_v101 lazily creates
+ # the detail exactly as _build_terrain does, retaining it
+ # only on configure success, so the seeded recompute near
+ # a real village succeeds instead of falling back while
+ # region_w returns []. Think
  # executes inside the composed tick only when ok_at/dry_at/
  # vil_at callables are supplied (batch 93); wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
@@ -6099,6 +6107,7 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   plan97 = recomputed98
   containers97["manage_plan"] = recomputed98
  elif lists_loaded98 and supplied_villages98 and not bool(containers97.get("world_lists_loaded_v98", false)):
+  _fauna_ensure_live_fields_v101()
   var prod_wild98: Callable = _fauna_live_wild_at_v98(org97, spawn_world98, city_zone98, city_wall97, villages98, roads98)
   var live_keys98b: Array = (containers97.get("live_map", {}) as Dictionary).keys()
   var recomputed98b: Dictionary = _fauna_manage_plan_v72(player_world97, villages98, org97, live_keys98b, city_live97, bool(state97.get("wolf_ok", false)), crows_ok97, peacocks_ok97, prod_wild98)
@@ -6127,6 +6136,9 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
    var fill_wild98c: Callable = _fauna_live_wild_at_v98(org97, spawn_world98, city_zone98, city_wall97, villages98, roads98)
    if fill_wild98 is Callable and (fill_wild98 as Callable).is_valid():
     fill_wild98c = fill_wild98
+   var caller_fill98: Variant = containers97.get("wild_at", null)
+   if not (caller_fill98 is Callable and (caller_fill98 as Callable).is_valid()):
+    _fauna_ensure_live_fields_v101()
    var vil98f := func(x: float, z: float) -> float:
     return _fauna_village_dist_v98(x, z, villages98)
    var computed98: Dictionary = _fauna_spawn_groups_v98(plan98d, villages98, roads98, org97, spawn_world98, city_dr98, city_zone98, city_wall97, _fauna_pop_v70(pop97), Callable(self, "_fauna_dry_at_v98"), Callable(self, "_fauna_solid_at_v98"), Callable(self, "_fauna_height_at_v98"), vil98f, Callable(self, "_fauna_coast_at_v98"), fill_wild98c)
@@ -6383,6 +6395,30 @@ func _fauna_live_fields_v98() -> Variant:
  if f == null or not bool(f.get("ready")):
   return null
  return f
+
+func _fauna_ensure_live_fields_v101() -> bool:
+ # Batch 101 retained-fields availability for the fauna
+ # production wild path: when no ready retained fields
+ # instance exists, create SourceChunkDetailV84 exactly
+ # as _build_terrain does (main.gd:850-852) with the
+ # current _source_origin_v84 and retain it only when
+ # configure() succeeds there. A failed configure retains
+ # nothing and the region/coast adapters keep their
+ # batch-98 fail-closed sentinels, so the production
+ # recompute simply falls back as before. Returns true
+ # only when ready retained fields are available after
+ # the call. No switch is consulted or lifted: this runs
+ # only from the already-guarded live-loop production
+ # branches in _fauna_live_tick_v97.
+ if _fauna_live_fields_v98() != null:
+  return true
+ if not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+  return false
+ var detail101 := SourceChunkDetailV84.new()
+ if not detail101.configure(_source_origin_v84):
+  return false
+ _source_chunk_detail_v84 = detail101
+ return _fauna_live_fields_v98() != null
 
 func _fauna_dry_at_v98(x: float, z: float) -> bool:
  # Source dry() (part-002:1351-1353) for source-world points,

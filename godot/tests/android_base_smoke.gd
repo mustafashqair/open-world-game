@@ -5524,7 +5524,7 @@ func run():
  expect(not prod_containers_b100.has("wild_at"), "fauna live tick near village fallback still leaves the caller wild_at key absent")
  var prod_wild2_b100: Variant = prod_containers_b100.get("wild_at_production_v100", null)
  expect(prod_wild2_b100 is Callable and (prod_wild2_b100 as Callable).is_valid(), "fauna live tick near village fallback retains a valid separated production wild callable")
- expect(prod_containers_b100.get("manage_plan", {}) == prod_plan_before_b100 and not (prod_plan_before_b100.get("spawn_farms", []) as Array).has(village_key_b100), "fauna live tick production wild fail closed near the village falls back to the retained persistent plan unchanged")
+ expect(prod_containers_b100.get("manage_plan", {}) != prod_plan_before_b100 and ((prod_containers_b100.get("manage_plan", {}) as Dictionary).get("spawn_farms", []) as Array).has(village_key_b100), "fauna live tick production wild recompute near the village succeeds through the ensured retained fields instead of falling back (batch 101 supersedes this batch-100 fallback expectation)")
  var frame_before_run_b100: int = int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1))
  var prod_tick3_b100: Dictionary = game._fauna_live_tick_v97(2.0, {})
  expect(not prod_tick3_b100.is_empty() and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -2)) == frame_before_run_b100 + 1, "fauna live tick separated production path advances the frame on a run tick near the village")
@@ -5533,7 +5533,7 @@ func run():
  prod_containers_b100["wild_at"] = wild_none_b100
  var caller_tick_b100: Dictionary = game._fauna_live_tick_v97(0.01, {})
  var caller_plan_b100: Dictionary = prod_containers_b100.get("manage_plan", {})
- expect(not caller_tick_b100.is_empty() and (caller_plan_b100.get("want", []) as Array).has(village_key_b100) and (caller_plan_b100.get("spawn_farms", []) as Array).has(village_key_b100), "fauna live tick caller wild_at still recomputes strictly from seeded villages ahead of the separated production path")
+ expect(not caller_tick_b100.is_empty() and (caller_plan_b100.get("want", []) as Array).has(village_key_b100), "fauna live tick caller wild_at still recomputes strictly from seeded villages ahead of the separated production path (want kept; spawn_farms drops the village once the ensured-fields fill spawns it live, batch 101)")
  var caller_sg_b100: Dictionary = prod_containers_b100.get("spawn_groups", {})
  expect(caller_sg_b100.has(village_key_b100) and caller_sg_b100[village_key_b100] is Array, "fauna live tick fills spawn groups for the seeded village under the caller wild path with separation in place")
  var caller_wild_after_b100: Variant = prod_containers_b100.get("wild_at", null)
@@ -5548,11 +5548,76 @@ func run():
  prod_containers_b100.erase("wild_at")
  var prod_tick4_b100: Dictionary = game._fauna_live_tick_v97(0.01, {})
  var retained_plan_b100: Dictionary = prod_containers_b100.get("manage_plan", {})
- expect(not prod_tick4_b100.is_empty() and (retained_plan_b100.get("spawn_farms", []) as Array).has(village_key_b100), "fauna live tick after erasing the caller wild retains the last caller plan through the separated production fallback")
+ expect(not prod_tick4_b100.is_empty() and (retained_plan_b100.get("want", []) as Array).has(village_key_b100), "fauna live tick after erasing the caller wild recomputes through the separated production path with ensured retained fields (batch 101; want kept once the village is live)")
  var prod_wild4_b100: Variant = prod_containers_b100.get("wild_at_production_v100", null)
  expect(not prod_containers_b100.has("wild_at") and prod_wild4_b100 is Callable and (prod_wild4_b100 as Callable).is_valid(), "fauna live tick erased caller key stays absent while the separated production callable remains valid")
  game.player.position = saved_player_pos_b100
  parent_b100.free()
  expect(game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and game.get_child_count() == children_before_b100, "fauna live separation remains off by default with every production switch unchanged and no nodes added")
+ # Batch 101 (FAUNA retained-fields availability): the
+ # production wild path lazily ensures the retained
+ # chunk-detail fields instance (mirroring _build_terrain)
+ # before its manage recompute and production spawn fill,
+ # so the seeded recompute near a real village succeeds
+ # instead of falling back while region_w returns [].
+ # Caller wild_at strict semantics are unchanged. Behind
+ # the same default-off enable_fauna_live_loop_v97 guard.
+ var children_before_b101: int = game.get_child_count()
+ var parent_b101 := Node3D.new()
+ var saved_player_pos_b101: Vector3 = game.player.position
+ var saved_detail_b101: Variant = game._source_chunk_detail_v84
+ game._source_chunk_detail_v84 = null
+ expect(game._fauna_live_fields_v98() == null and game._fauna_region_w_at_v98(0.0, 0.0).is_empty(), "fauna retained fields absent before the production tick gives null fields and empty region without inventing data")
+ game.player.position = Vector3(10000.0, 0.0, 10000.0)
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ var fields_tick1_b101: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var fields_containers_b101: Dictionary = game._fauna_live_containers_v97
+ expect(not fields_tick1_b101.is_empty() and (fields_containers_b101.get("villages", []) as Array).size() == 19 and bool(fields_containers_b101.get("fauna_lists_seeded_v99", false)), "fauna live tick far tick still seeds and completes while ensuring retained fields")
+ expect(not bool(fields_containers_b101.get("world_lists_loaded_v98", false)) and not fields_containers_b101.has("wild_at"), "fauna live tick ensured-fields far tick keeps seeded retention semantics and never the caller wild key")
+ var ensured_detail_b101: Variant = game._source_chunk_detail_v84
+ expect(ensured_detail_b101 != null and game._fauna_live_fields_v98() != null and bool(game._fauna_live_fields_v98().get("ready")), "fauna production path lazily creates and retains a ready retained fields instance when none was retained")
+ var fields_wild1_b101: Variant = fields_containers_b101.get("wild_at_production_v100", null)
+ expect(fields_wild1_b101 is Callable and (fields_wild1_b101 as Callable).is_valid(), "fauna live tick far tick stores the separated production wild callable with retained fields ensured")
+ fields_containers_b101["parent"] = parent_b101
+ fields_containers_b101["prod_wolves"] = []
+ fields_containers_b101["wolf_template"] = wolf_tpl_b95
+ (game._fauna_live_state_v97 as Dictionary)["wolves"] = []
+ var first_village_b101: Dictionary = (fields_containers_b101["villages"] as Array)[0]
+ var village_key_b101 := "V" + str(int(first_village_b101["seed"]))
+ game.player.position = Vector3(float(first_village_b101["x"]) - org_b97.x, 0.0, float(first_village_b101["z"]) - org_b97.y)
+ var fields_plan_before_b101: Dictionary = fields_containers_b101.get("manage_plan", {})
+ var fields_tick2_b101: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var fields_plan_b101: Dictionary = fields_containers_b101.get("manage_plan", {})
+ expect(not fields_tick2_b101.is_empty() and bool(fields_tick2_b101.get("live_tick_v97", false)), "fauna live tick near a real village completes through the production path with retained fields ensured")
+ expect(fields_plan_b101 != fields_plan_before_b101 and (fields_plan_b101.get("want", []) as Array).has(village_key_b101) and (fields_plan_b101.get("spawn_farms", []) as Array).has(village_key_b101), "fauna live tick production recompute near a real village succeeds instead of falling back to the retained persistent plan")
+ expect(not fields_containers_b101.has("wild_at"), "fauna live tick ensured-fields recompute still never stores under the caller wild_at key")
+ var fields_wild_b101: Variant = fields_containers_b101.get("wild_at_production_v100", null)
+ expect(fields_wild_b101 is Callable and (fields_wild_b101 as Callable).is_valid(), "fauna live tick ensured-fields recompute stores the separated production wild callable")
+ expect(game._source_chunk_detail_v84 == ensured_detail_b101, "fauna retained fields instance is the same retained instance across production ticks with no recreation")
+ var fields_sg_b101: Dictionary = fields_containers_b101.get("spawn_groups", {})
+ expect(fields_sg_b101.has(village_key_b101) and fields_sg_b101[village_key_b101] is Array, "fauna live tick production spawn fill fills the seeded village farm key through the ensured fields")
+ var village_pt_b101 := Vector2(float(first_village_b101["x"]), float(first_village_b101["z"]))
+ var fields_obj_b101: Variant = game._fauna_live_fields_v98()
+ var region_b101: Array = game._fauna_region_w_at_v98(village_pt_b101.x, village_pt_b101.y)
+ var region_direct_b101: Array = fields_obj_b101.region_w(village_pt_b101.x, village_pt_b101.y)
+ expect(region_b101.size() >= 2 and region_b101 == region_direct_b101 and is_finite(float(region_b101[1])) and is_finite(game._fauna_coast_at_v98(village_pt_b101.x, village_pt_b101.y)), "fauna region and coast adapters delegate to the ensured retained fields at the real village exactly as direct fields calls")
+ var fields_tick3_b101: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(not fields_tick3_b101.is_empty() and not fields_containers_b101.has("wild_at"), "fauna live tick second near-village production tick still recomputes without a caller wild key")
+ var wild_null_b101 := func(i: int, j: int):
+  return null
+ fields_containers_b101["wild_at"] = wild_null_b101
+ var frame_before_b101: int = int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1))
+ var fields_strict_b101: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(fields_strict_b101.is_empty() and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -2)) == frame_before_b101, "fauna live tick caller wild_at returning null still gives empty leaving the persistent frame untouched with retained fields ensured")
+ fields_containers_b101.erase("wild_at")
+ game.player.position = Vector3(10000.0, 0.0, 10000.0)
+ var fields_tick4_b101: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var fields_far_plan_b101: Dictionary = fields_containers_b101.get("manage_plan", {})
+ expect(not fields_tick4_b101.is_empty() and not (fields_far_plan_b101.get("want", []) as Array).has(village_key_b101) and not (fields_far_plan_b101.get("spawn_farms", []) as Array).has(village_key_b101), "fauna live tick production recompute is live rather than retained fallback as the far player drops the village from want and spawn farms")
+ game.player.position = saved_player_pos_b101
+ game._source_chunk_detail_v84 = saved_detail_b101
+ parent_b101.free()
+ expect(game._source_chunk_detail_v84 == saved_detail_b101 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and game.get_child_count() == children_before_b101, "fauna retained-fields ensure restores the prior retained instance leaving every switch off and no nodes added")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
