@@ -4525,5 +4525,226 @@ func run():
  expect(not wolf_flag_b92.is_empty() and String(wolf_flag_b92.get("phase", "?")) == "run" and wolf_flag_b92.get("wolf_tick", false) == true and wolf_flag_b92.get("need_wolf_reskin", false) == true and wolf_flag_b92.get("wq_after", false) == true and wolf_flag_b92.get("frame_advance", false) == true and wolf_flag_b92.get("loop_ran", false) == true and wolf_flag_b92.get("applied", false) == true and int(wolf_flag_b92.get("count", -1)) == 0, "fauna tick composed run tick threads the wolf_tick gate reskin need and frame advance decisions to the caller without executing wolfTick")
  parent_b92.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick composed adds no nodes under the game and leaves switches unchanged")
+ # Batch 93 (FAUNA think in loop): batch-73 think() execution inside
+ # the batch-91 loop with think-route clip starting through batch-90
+ # (part-002:1488-1516, 1534, 1336), only when execute_think is set;
+ # legacy caller-copy behavior is unchanged when it is not. Temporary
+ # parent only; no production caller, no switch change.
+ var parent_b93 := Node3D.new()
+ var desc_a_b93: Dictionary = ground_member_b83.duplicate()
+ desc_a_b93["t"] = 1.0
+ desc_a_b93["face"] = 0.0
+ var group_a_b93: Dictionary = {"kind": "poultry", "key": "tick93a", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_a_b93]}
+ var live_a_b93: Array = []
+ var spawn_a_b93: Dictionary = game._fauna_spawn_group_v85(group_a_b93, live_a_b93, parent_b93)
+ var live0_a_b93: Dictionary = live_a_b93[0] if live_a_b93.size() == 1 else {}
+ live0_a_b93["d"] = 2.0
+ live0_a_b93["vis"] = true
+ var visual_a_b93: Node3D = live0_a_b93.get("visual", null) as Node3D
+ var anim_a_b93: AnimationPlayer = live0_a_b93.get("anim", null) as AnimationPlayer
+ var clips_a_b93: Array = live0_a_b93.get("clips", []) as Array
+ var expected_a_b93: String = "Walk" if clips_a_b93.has("Walk") else ("Idle" if clips_a_b93.has("Idle") else (String(clips_a_b93[0]) if not clips_a_b93.is_empty() else ""))
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var out_a_b93: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, live_a_b93, [group_a_b93], parent_b93, [{}], [7.0], [true], [], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var draws_a_b93: int = int(rand_state_b73["i"])
+ var results_a_b93: Array = out_a_b93.get("results", [])
+ var result_a_b93: Dictionary = results_a_b93[0] if results_a_b93.size() == 1 else {}
+ var after_a_b93: Dictionary = live_a_b93[0] if live_a_b93.size() == 1 else {}
+ var members_a_b93: Array = group_a_b93.get("members", []) as Array
+ var gmember_a_b93: Dictionary = members_a_b93[0] if members_a_b93.size() == 1 else {}
+ expect(not spawn_a_b93.is_empty() and out_a_b93.get("applied", false) == true and out_a_b93.get("loop_ran", false) == true and int(out_a_b93.get("think_count", -1)) == 1 and String(result_a_b93.get("route", "?")) == "think" and result_a_b93.get("think_executed", false) == true and String(result_a_b93.get("think_clip", "?")) == "Walk" and is_equal_approx(float(result_a_b93.get("think_fade", -9.0)), 0.35) and is_equal_approx(float(result_a_b93.get("think_ts", -9.0)), 0.96) and result_a_b93.get("via_step", false) == true and result_a_b93.get("think_moved", true) == false and draws_a_b93 == 0 and String(after_a_b93.get("state", "?")) == "shy" and is_equal_approx(float(after_a_b93.get("tx", -9.0)), 15.0) and is_equal_approx(float(after_a_b93.get("t", -9.0)), 1.1) and is_equal_approx(float(after_a_b93.get("face", -9.0)), PI / 2.0), "fauna tick composed execute_think runs batch-73 think inside the loop deciding shy walk with Walk clip fade and timeScale and no rand draws")
+ expect(visual_a_b93 != null and anim_a_b93 != null and String(result_a_b93.get("played_clip", "?")) == expected_a_b93 and anim_a_b93.current_animation == expected_a_b93 and is_equal_approx(anim_a_b93.speed_scale, 0.96) and is_equal_approx(visual_a_b93.position.x, 10.0) and is_equal_approx(visual_a_b93.position.y, 7.0) and is_equal_approx(visual_a_b93.position.z, 20.0) and is_equal_approx(visual_a_b93.rotation.y, PI / 2.0) and visual_a_b93.visible == true and String(gmember_a_b93.get("state", "?")) == "shy" and is_equal_approx(float(gmember_a_b93.get("tx", -9.0)), 15.0), "fauna tick composed execute_think starts the think clip with its timeScale writes the node and syncs the group member")
+ var desc_b0_b93: Dictionary = game._fauna_member_v71("deer", 0.0, 0.0, 0.0, 0.0, height_b83)
+ desc_b0_b93["t"] = 1.0
+ desc_b0_b93["face"] = 0.0
+ var desc_b1_b93: Dictionary = game._fauna_member_v71("deer", 2.0, 0.0, 0.0, 0.0, height_b83)
+ desc_b1_b93["t"] = 1.0
+ desc_b1_b93["face"] = 0.0
+ var group_b_b93: Dictionary = {"kind": "wild", "key": "tick93flee", "x": 0.0, "z": 0.0, "rad": 10.0, "flee": true, "members": [desc_b0_b93, desc_b1_b93]}
+ var live_b_b93: Array = []
+ var spawn_b_b93: Dictionary = game._fauna_spawn_group_v85(group_b_b93, live_b_b93, parent_b93)
+ var liveb0_b93: Dictionary = live_b_b93[0] if live_b_b93.size() == 2 else {}
+ var liveb1_b93: Dictionary = live_b_b93[1] if live_b_b93.size() == 2 else {}
+ liveb0_b93["d"] = 5.0
+ liveb0_b93["vis"] = true
+ liveb1_b93["d"] = 3.0
+ liveb1_b93["vis"] = true
+ var visual_b0_b93: Node3D = liveb0_b93.get("visual", null) as Node3D
+ var anim_b0_b93: AnimationPlayer = liveb0_b93.get("anim", null) as AnimationPlayer
+ var clips_b0_b93: Array = liveb0_b93.get("clips", []) as Array
+ var expected_b0_b93: String = "Run" if clips_b0_b93.has("Run") else ("Idle" if clips_b0_b93.has("Idle") else (String(clips_b0_b93[0]) if not clips_b0_b93.is_empty() else ""))
+ var visual_b1_b93: Node3D = liveb1_b93.get("visual", null) as Node3D
+ var anim_b1_b93: AnimationPlayer = liveb1_b93.get("anim", null) as AnimationPlayer
+ var clips_b1_b93: Array = liveb1_b93.get("clips", []) as Array
+ var expected_b1_b93: String = "Run" if clips_b1_b93.has("Run") else ("Idle" if clips_b1_b93.has("Idle") else (String(clips_b1_b93[0]) if not clips_b1_b93.is_empty() else ""))
+ rand_state_b73["vals"] = [0.1, 0.2, 0.3, 0.4]
+ rand_state_b73["i"] = 0
+ var out_b_b93: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, live_b_b93, [group_b_b93], parent_b93, [{}, {}], [7.0, 7.0], [true, true], [], Vector2(5.0, 0.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var draws_b_b93: int = int(rand_state_b73["i"])
+ var results_b_b93: Array = out_b_b93.get("results", [])
+ var result_b0_b93: Dictionary = results_b_b93[0] if results_b_b93.size() == 2 else {}
+ var result_b1_b93: Dictionary = results_b_b93[1] if results_b_b93.size() == 2 else {}
+ var after_b0_b93: Dictionary = live_b_b93[0] if live_b_b93.size() == 2 else {}
+ var after_b1_b93: Dictionary = live_b_b93[1] if live_b_b93.size() == 2 else {}
+ var members_b_b93: Array = group_b_b93.get("members", []) as Array
+ var gmember_b0_b93: Dictionary = members_b_b93[0] if members_b_b93.size() == 2 else {}
+ var gmember_b1_b93: Dictionary = members_b_b93[1] if members_b_b93.size() == 2 else {}
+ expect(not spawn_b_b93.is_empty() and out_b_b93.get("applied", false) == true and int(out_b_b93.get("think_count", -1)) == 2 and draws_b_b93 == 4 and String(result_b0_b93.get("think_clip", "?")) == "Run" and String(result_b1_b93.get("think_clip", "?")) == "Run" and result_b0_b93.get("via_step", false) == true and result_b1_b93.get("via_step", false) == true and result_b0_b93.get("think_moved", true) == false and result_b1_b93.get("think_moved", false) == true and is_equal_approx(float(after_b0_b93.get("fleeT", -9.0)), 4.3) and is_equal_approx(float(after_b0_b93.get("thx", -9.0)), 5.0) and is_equal_approx(float(after_b1_b93.get("fleeT", -9.0)), 3.9) and is_equal_approx(float(gmember_b0_b93.get("fleeT", -9.0)), 4.3) and is_equal_approx(float(gmember_b0_b93.get("thx", -9.0)), 5.0) and is_equal_approx(float(gmember_b1_b93.get("fleeT", -9.0)), 3.9), "fauna tick composed execute_think flee deer pair stamps group flee timers in source draw order with four draws and only the second member moving")
+ expect(visual_b0_b93 != null and visual_b1_b93 != null and anim_b0_b93 != null and anim_b1_b93 != null and String(result_b0_b93.get("played_clip", "?")) == expected_b0_b93 and String(result_b1_b93.get("played_clip", "?")) == expected_b1_b93 and anim_b0_b93.current_animation == expected_b0_b93 and anim_b1_b93.current_animation == expected_b1_b93 and is_equal_approx(anim_b0_b93.speed_scale, 1.84 / 3.6) and is_equal_approx(anim_b1_b93.speed_scale, 1.84 / 3.6) and is_equal_approx(visual_b0_b93.position.x, 0.0) and is_equal_approx(visual_b0_b93.position.y, 7.0) and is_equal_approx(visual_b0_b93.position.z, 0.0) and is_equal_approx(visual_b1_b93.position.x, float(after_b1_b93.get("x", -9.0))) and is_equal_approx(visual_b1_b93.position.z, float(after_b1_b93.get("z", -9.0))) and float(after_b1_b93.get("x", -9.0)) > 1.8 and 2.0 > float(after_b1_b93.get("x", -9.0)), "fauna tick composed execute_think flee pair starts Run clips at the flee timeScale and writes the moved member node from the think step")
+ var desc_c_b93: Dictionary = ground_member_b83.duplicate()
+ desc_c_b93["t"] = 0.1
+ desc_c_b93["face"] = 0.0
+ var group_c_b93: Dictionary = {"kind": "poultry", "key": "tick93graze", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_c_b93]}
+ var live_c_b93: Array = []
+ var spawn_c_b93: Dictionary = game._fauna_spawn_group_v85(group_c_b93, live_c_b93, parent_b93)
+ var live0_c_b93: Dictionary = live_c_b93[0] if live_c_b93.size() == 1 else {}
+ live0_c_b93["d"] = 90.0
+ live0_c_b93["vis"] = true
+ var visual_c_b93: Node3D = live0_c_b93.get("visual", null) as Node3D
+ var anim_c_b93: AnimationPlayer = live0_c_b93.get("anim", null) as AnimationPlayer
+ var clips_c_b93: Array = live0_c_b93.get("clips", []) as Array
+ var expected_c_b93: String = "Peck" if clips_c_b93.has("Peck") else ("Idle" if clips_c_b93.has("Idle") else (String(clips_c_b93[0]) if not clips_c_b93.is_empty() else ""))
+ rand_state_b73["vals"] = [0.4, 0.5]
+ rand_state_b73["i"] = 0
+ var out_c_b93: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.1, false, {}, {}, {}, live_c_b93, [group_c_b93], parent_b93, [{}], [7.0], [true], [], Vector2(100.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var draws_c_b93: int = int(rand_state_b73["i"])
+ var results_c_b93: Array = out_c_b93.get("results", [])
+ var result_c_b93: Dictionary = results_c_b93[0] if results_c_b93.size() == 1 else {}
+ var after_c_b93: Dictionary = live_c_b93[0] if live_c_b93.size() == 1 else {}
+ var members_c_b93: Array = group_c_b93.get("members", []) as Array
+ var gmember_c_b93: Dictionary = members_c_b93[0] if members_c_b93.size() == 1 else {}
+ expect(not spawn_c_b93.is_empty() and out_c_b93.get("applied", false) == true and int(out_c_b93.get("think_count", -1)) == 1 and String(result_c_b93.get("route", "?")) == "think" and result_c_b93.get("think_executed", false) == true and String(result_c_b93.get("think_clip", "?")) == "Peck" and is_equal_approx(float(result_c_b93.get("think_fade", -9.0)), 0.7) and is_equal_approx(float(result_c_b93.get("think_ts", -9.0)), 1.0) and result_c_b93.get("via_step", true) == false and result_c_b93.get("think_moved", true) == false and draws_c_b93 == 2 and String(after_c_b93.get("state", "?")) == "graze" and is_equal_approx(float(after_c_b93.get("t", -9.0)), 8.5) and String(gmember_c_b93.get("state", "?")) == "graze" and is_equal_approx(float(gmember_c_b93.get("t", -9.0)), 8.5) and String(result_c_b93.get("played_clip", "?")) == expected_c_b93 and anim_c_b93 != null and anim_c_b93.current_animation == expected_c_b93 and is_equal_approx(anim_c_b93.speed_scale, 1.0) and visual_c_b93 != null and is_equal_approx(visual_c_b93.position.x, 10.0) and is_equal_approx(visual_c_b93.position.y, 7.0) and is_equal_approx(visual_c_b93.position.z, 20.0) and is_equal_approx(visual_c_b93.rotation.y, 0.0) and is_equal_approx(float(after_c_b93.get("x", -9.0)), 10.0) and is_equal_approx(float(after_c_b93.get("z", -9.0)), 20.0), "fauna tick composed execute_think expired idle timer decides graze Peck in place with unit timeScale and group sync")
+ var perchdesc_d_b93: Dictionary = one_member_b82.duplicate()
+ perchdesc_d_b93["t"] = 5.0
+ perchdesc_d_b93["state"] = "graze"
+ perchdesc_d_b93["hop"] = 0.0
+ perchdesc_d_b93["hy"] = 0.0
+ perchdesc_d_b93["extra"] = ""
+ perchdesc_d_b93["extra_t"] = 0.0
+ var perchgroup_d_b93: Dictionary = {"kind": "perch", "key": "perch93", "member": perchdesc_d_b93}
+ var live_d_b93: Array = []
+ var spawn_perch_d_b93: Dictionary = game._fauna_spawn_group_v85(perchgroup_d_b93, live_d_b93, parent_b93)
+ var huntinst_d_b93: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b93)
+ huntinst_d_b93["hunt"] = true
+ huntinst_d_b93["acc"] = 0.25
+ var huntgroup_d_b93: Dictionary = {"kind": "hunt", "key": "hunt93", "members": []}
+ var huntreg_d_b93: Dictionary = game._fauna_register_instantiated_v84(huntinst_d_b93, live_d_b93, huntgroup_d_b93)
+ var desc_far_d_b93: Dictionary = ground_member_b83.duplicate()
+ desc_far_d_b93["t"] = 1.0
+ desc_far_d_b93["face"] = 0.0
+ var fargroup_d_b93: Dictionary = {"kind": "poultry", "key": "tick93far", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_far_d_b93]}
+ var spawn_far_d_b93: Dictionary = game._fauna_spawn_group_v85(fargroup_d_b93, live_d_b93, parent_b93)
+ var crowlive_d_b93: Dictionary = live_d_b93[0] if live_d_b93.size() == 3 else {}
+ crowlive_d_b93["d"] = 10.0
+ crowlive_d_b93["vis"] = true
+ var huntlive_d_b93: Dictionary = live_d_b93[1] if live_d_b93.size() == 3 else {}
+ var farlive_d_b93: Dictionary = live_d_b93[2] if live_d_b93.size() == 3 else {}
+ farlive_d_b93["d"] = 500.0
+ farlive_d_b93["vis"] = false
+ var crowvisual_d_b93: Node3D = crowlive_d_b93.get("visual", null) as Node3D
+ var crowanim_d_b93: AnimationPlayer = crowlive_d_b93.get("anim", null) as AnimationPlayer
+ var huntvisual_d_b93: Node3D = huntlive_d_b93.get("visual", null) as Node3D
+ if huntvisual_d_b93 != null:
+  huntvisual_d_b93.position = Vector3(-3.0, -4.0, -5.0)
+  huntvisual_d_b93.visible = true
+ var farvisual_d_b93: Node3D = farlive_d_b93.get("visual", null) as Node3D
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var out_d_b93: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.1, false, {}, {}, {}, live_d_b93, [], parent_b93, [{}, {}, {}], [7.0, 99.0, 7.0], [true, true, true], [], Vector2(100.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var draws_d_b93: int = int(rand_state_b73["i"])
+ var results_d_b93: Array = out_d_b93.get("results", [])
+ var result_d0_b93: Dictionary = results_d_b93[0] if results_d_b93.size() == 3 else {}
+ var result_d1_b93: Dictionary = results_d_b93[1] if results_d_b93.size() == 3 else {}
+ var result_d2_b93: Dictionary = results_d_b93[2] if results_d_b93.size() == 3 else {}
+ var huntafter_d_b93: Dictionary = live_d_b93[1] if live_d_b93.size() == 3 else {}
+ var farafter_d_b93: Dictionary = live_d_b93[2] if live_d_b93.size() == 3 else {}
+ expect(not spawn_perch_d_b93.is_empty() and not huntreg_d_b93.is_empty() and not spawn_far_d_b93.is_empty() and out_d_b93.get("applied", false) == true and int(out_d_b93.get("think_count", -1)) == 0 and draws_d_b93 == 0 and String(result_d0_b93.get("route", "?")) == "perch" and String(result_d1_b93.get("route", "?")) == "hunt_skip" and String(result_d2_b93.get("route", "?")) == "none" and result_d0_b93.get("think_executed", true) == false and result_d1_b93.get("think_executed", true) == false and result_d2_b93.get("think_executed", true) == false, "fauna tick composed execute_think with perch hunt and far members runs no think and draws no rand")
+ expect(crowvisual_d_b93 != null and crowanim_d_b93 != null and String(result_d0_b93.get("played_clip", "")) != "" and crowanim_d_b93.current_animation == String(result_d0_b93.get("played_clip", "?")) and huntvisual_d_b93 != null and is_equal_approx(huntvisual_d_b93.position.x, -3.0) and is_equal_approx(huntvisual_d_b93.position.y, -4.0) and is_equal_approx(huntvisual_d_b93.position.z, -5.0) and huntvisual_d_b93.visible == true and is_equal_approx(float(huntafter_d_b93.get("acc", -9.0)), 0.25), "fauna tick composed execute_think trio still starts the perch clip and leaves the hunt node untouched")
+ expect(String(result_d2_b93.get("think_clip", "x")) == "" and String(result_d2_b93.get("played_clip", "x")) == "" and is_equal_approx(float(farafter_d_b93.get("d", -9.0)), 500.0) and farvisual_d_b93 != null and farvisual_d_b93.visible == false and is_equal_approx(farvisual_d_b93.position.y, 7.0) and is_equal_approx(farvisual_d_b93.position.x, 10.0) and is_equal_approx(farvisual_d_b93.position.z, 20.0), "fauna tick composed execute_think far member routes none with no think clip starts hidden at ground height and keeps its distance")
+ var desc_e_b93: Dictionary = ground_member_b83.duplicate()
+ desc_e_b93["t"] = 1.0
+ desc_e_b93["face"] = 0.0
+ var group_e_b93: Dictionary = {"kind": "poultry", "key": "tick93inv", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_e_b93]}
+ var live_e_b93: Array = []
+ var spawn_e_b93: Dictionary = game._fauna_spawn_group_v85(group_e_b93, live_e_b93, parent_b93)
+ var live0_e_b93: Dictionary = live_e_b93[0] if live_e_b93.size() == 1 else {}
+ live0_e_b93["d"] = 2.0
+ live0_e_b93["vis"] = true
+ var visual_e_b93: Node3D = live0_e_b93.get("visual", null) as Node3D
+ var pos_e_b93: Vector3 = visual_e_b93.position if visual_e_b93 != null else Vector3.ZERO
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var bad_a_b93: Dictionary = game._fauna_tick_loop_apply_v91(live_e_b93, [{}], [7.0], [true], [group_e_b93], [], Vector2(8.0, 20.0), 0.5, false, 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, Callable(), dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var bad_b_b93: Dictionary = game._fauna_tick_loop_apply_v91(live_e_b93, [{}], [7.0], [true], [group_e_b93], [], Vector2(8.0, 20.0), 0.5, false, 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, INF, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var bad_c_b93: Dictionary = game._fauna_tick_loop_apply_v91(live_e_b93, [{}], [7.0], [true], [group_e_b93], ["bad"], Vector2(8.0, 20.0), 0.5, false, 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var draws_e1_b93: int = int(rand_state_b73["i"])
+ expect(not spawn_e_b93.is_empty() and bad_a_b93.is_empty() and bad_b_b93.is_empty() and bad_c_b93.is_empty() and draws_e1_b93 == 0 and visual_e_b93 != null and is_equal_approx(visual_e_b93.position.x, pos_e_b93.x) and is_equal_approx(visual_e_b93.position.y, pos_e_b93.y) and is_equal_approx(visual_e_b93.position.z, pos_e_b93.z), "fauna tick loop execute_think with invalid ok callable player speed or wolf gives empty before any node write or rand draw")
+ var bad_d_b93: Dictionary = game._fauna_tick_loop_apply_v91(live_e_b93, [{}], [7.0], [true], [], [], Vector2(8.0, 20.0), 0.5, false, 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var bad_e_b93: Dictionary = game._fauna_tick_loop_apply_v91(live_e_b93, [{}], [7.0], [true], [group_e_b93, group_e_b93.duplicate()], [], Vector2(8.0, 20.0), 0.5, false, 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var bad_f_b93: Dictionary = game._fauna_tick_loop_apply_v91(live_e_b93, [{}], [7.0], [true], [group_e_b93], [], Vector2(8.0, 20.0), 0.5, false, 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), -1.0, vil_far_b73, true)
+ var draws_e2_b93: int = int(rand_state_b73["i"])
+ expect(bad_d_b93.is_empty() and bad_e_b93.is_empty() and bad_f_b93.is_empty() and draws_e2_b93 == 0 and visual_e_b93 != null and is_equal_approx(visual_e_b93.position.x, pos_e_b93.x) and is_equal_approx(visual_e_b93.position.y, pos_e_b93.y) and is_equal_approx(visual_e_b93.position.z, pos_e_b93.z), "fauna tick loop execute_think with missing or duplicate group or negative city wall gives empty before any node write or rand draw")
+ var desc_f0_b93: Dictionary = ground_member_b83.duplicate()
+ desc_f0_b93["t"] = 0.1
+ desc_f0_b93["face"] = 0.0
+ var desc_f1_b93: Dictionary = game._fauna_member_v71("chicken", 12.0, 20.0, 10.0, 20.0, height_b83)
+ desc_f1_b93["t"] = 0.1
+ desc_f1_b93["face"] = 0.0
+ var group_f_b93: Dictionary = {"kind": "poultry", "key": "tick93mid", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_f0_b93, desc_f1_b93]}
+ var live_f_b93: Array = []
+ var spawn_f_b93: Dictionary = game._fauna_spawn_group_v85(group_f_b93, live_f_b93, parent_b93)
+ var livef0_b93: Dictionary = live_f_b93[0] if live_f_b93.size() == 2 else {}
+ var livef1_b93: Dictionary = live_f_b93[1] if live_f_b93.size() == 2 else {}
+ livef0_b93["d"] = 90.0
+ livef0_b93["vis"] = true
+ livef1_b93["d"] = 88.0
+ livef1_b93["vis"] = true
+ var visual_f0_b93: Node3D = livef0_b93.get("visual", null) as Node3D
+ var visual_f1_b93: Node3D = livef1_b93.get("visual", null) as Node3D
+ var pos_f1_b93: Vector3 = visual_f1_b93.position if visual_f1_b93 != null else Vector3.ZERO
+ rand_state_b73["vals"] = [0.4, 0.5, 2.0, 0.5]
+ rand_state_b73["i"] = 0
+ var out_f_b93: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.1, false, {}, {}, {}, live_f_b93, [group_f_b93], parent_b93, [{}, {}], [7.0, 7.0], [true, true], [], Vector2(100.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true)
+ var draws_f_b93: int = int(rand_state_b73["i"])
+ var results_f_b93: Array = out_f_b93.get("results", [])
+ var result_f0_b93: Dictionary = results_f_b93[0] if results_f_b93.size() == 1 else {}
+ var after_f0_b93: Dictionary = live_f_b93[0] if live_f_b93.size() == 2 else {}
+ var after_f1_b93: Dictionary = live_f_b93[1] if live_f_b93.size() == 2 else {}
+ var members_f_b93: Array = group_f_b93.get("members", []) as Array
+ var gmember_f_b93: Dictionary = members_f_b93[1] if members_f_b93.size() == 2 else {}
+ expect(not spawn_f_b93.is_empty() and not out_f_b93.is_empty() and out_f_b93.get("loop_ran", false) == true and out_f_b93.get("loop_failed", false) == true and out_f_b93.get("applied", true) == false and int(out_f_b93.get("failed_index", -1)) == 1 and int(out_f_b93.get("applied_count", -1)) == 1 and int(out_f_b93.get("think_count", -1)) == 1 and results_f_b93.size() == 1 and result_f0_b93.get("think_executed", false) == true and String(result_f0_b93.get("think_clip", "?")) == "Peck" and draws_f_b93 == 3, "fauna tick composed execute_think mid-loop invalid rand stops at the second member with one think counted and three draws")
+ expect(String(after_f0_b93.get("state", "?")) == "graze" and visual_f0_b93 != null and is_equal_approx(visual_f0_b93.position.x, 10.0) and is_equal_approx(visual_f0_b93.position.y, 7.0) and is_equal_approx(visual_f0_b93.position.z, 20.0) and String(after_f1_b93.get("state", "?")) == "idle" and String(gmember_f_b93.get("state", "?")) == "idle" and visual_f1_b93 != null and is_equal_approx(visual_f1_b93.position.x, pos_f1_b93.x) and is_equal_approx(visual_f1_b93.position.y, pos_f1_b93.y) and is_equal_approx(visual_f1_b93.position.z, pos_f1_b93.z), "fauna tick composed execute_think mid-loop stop keeps the first member graze write and leaves the second member record group and node untouched")
+ var inst_g_b93: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b93)
+ var visual_g_b93: Node3D = inst_g_b93.get("visual", null) as Node3D
+ var pos_g_b93: Vector3 = visual_g_b93.position if visual_g_b93 != null else Vector3.ZERO
+ inst_g_b93["d"] = 10.0
+ inst_g_b93["vis"] = true
+ var think_g_b93: Dictionary = inst_g_b93.duplicate()
+ var out_g_b93: Dictionary = game._fauna_tick_member_apply_v90(inst_g_b93, think_g_b93, 0.1, 10.0, Vector2(0.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0, "Walk", 0.35, -1.0)
+ expect(out_g_b93.is_empty() and visual_g_b93 != null and is_equal_approx(visual_g_b93.position.x, pos_g_b93.x) and is_equal_approx(visual_g_b93.position.y, pos_g_b93.y) and is_equal_approx(visual_g_b93.position.z, pos_g_b93.z), "fauna tick member apply rejects a non-positive think timeScale before any node write")
+ var desc_h_b93: Dictionary = ground_member_b83.duplicate()
+ var group_h_b93: Dictionary = {"kind": "poultry", "key": "tick93leg", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_h_b93]}
+ var live_h_b93: Array = []
+ var spawn_h_b93: Dictionary = game._fauna_spawn_group_v85(group_h_b93, live_h_b93, parent_b93)
+ var live0_h_b93: Dictionary = live_h_b93[0] if live_h_b93.size() == 1 else {}
+ live0_h_b93["d"] = 2.0
+ live0_h_b93["vis"] = true
+ var think_h_b93: Dictionary = live0_h_b93.duplicate()
+ think_h_b93["x"] = 16.0
+ think_h_b93["z"] = 26.0
+ think_h_b93["face"] = 1.25
+ var visual_h_b93: Node3D = live0_h_b93.get("visual", null) as Node3D
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var out_h_b93: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, live_h_b93, [], parent_b93, [think_h_b93], [7.0], [true], [], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, INF, Callable(), Callable(), Vector2(INF, 0.0), -1.0, Callable(), false)
+ var draws_h_b93: int = int(rand_state_b73["i"])
+ var results_h_b93: Array = out_h_b93.get("results", [])
+ var result_h_b93: Dictionary = results_h_b93[0] if results_h_b93.size() == 1 else {}
+ expect(not spawn_h_b93.is_empty() and out_h_b93.get("applied", false) == true and int(out_h_b93.get("think_count", -1)) == 0 and out_h_b93.get("execute_think", true) == false and String(result_h_b93.get("route", "?")) == "think" and result_h_b93.get("think_executed", true) == false and String(result_h_b93.get("played_clip", "x")) == "" and visual_h_b93 != null and is_equal_approx(visual_h_b93.position.x, 16.0) and is_equal_approx(visual_h_b93.position.y, 7.0) and is_equal_approx(visual_h_b93.position.z, 26.0) and is_equal_approx(visual_h_b93.rotation.y, 1.25) and draws_h_b93 == 0, "fauna tick composed legacy mode never consults think inputs and drives the caller think copy exactly as batches 91 and 92")
+ var out_i_b93: Dictionary = game._fauna_tick_composed_v92(false, false, false, 0.0, false, 0.0, 0.0, 0.1, false, {}, {}, {}, [], [], parent_b93, [], [], [], [], Vector2(0.0, 0.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 3, INF, Callable(), Callable(), Vector2(INF, 0.0), -1.0, Callable(), true)
+ expect(not out_i_b93.is_empty() and String(out_i_b93.get("phase", "?")) == "wait_load" and out_i_b93.get("loop_ran", true) == false and int(out_i_b93.get("think_count", -1)) == 0 and out_i_b93.get("execute_think", false) == true and int(out_i_b93.get("frame_n_after", -1)) == 3, "fauna tick composed wait phase never validates or runs think even when execute_think is set with invalid think inputs")
+ parent_b93.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick composed execute_think adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
