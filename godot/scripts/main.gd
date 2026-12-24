@@ -5073,6 +5073,100 @@ func _fauna_tick_member_apply_v90(member: Dictionary, think_member_after: Dictio
  out_member90["acc"] = float(plan["acc_next"])
  out_member90["tick_applied"] = true
  return {"applied": true, "skipped_hunt": false, "route": String(plan.get("route", "")), "route_runs": bool(plan.get("route_runs", false)), "is_perch": bool(plan.get("is_perch", false)), "perch_runs": bool(plan.get("perch_runs", false)), "clip": want_clip90, "fade": float(plan["fade"]), "played_clip": played_clip90, "y": float(plan["y"]), "pos_x": float(plan["pos_x"]), "pos_y": float(plan["pos_y"]), "pos_z": float(plan["pos_z"]), "rot_y": float(plan["rot_y"]), "on": on90, "cast_shadow": cast90, "shadow_meshes": meshes90.size(), "mixer_update": mixer90, "mixer_dt": float(plan["mixer_dt"]), "mixer_advanced": mixer_advanced90, "acc_next": float(plan["acc_next"]), "member": out_member90, "visual": visual, "anim": anim}
+func _fauna_tick_loop_apply_v91(live_list: Array, think_members: Array, ground_ys: Array, frustum_ons: Array, groups: Array, wolves: Array, player_pos: Vector2, pop: float, vis_due: bool, dt: float, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, org: Vector2, shadow_on: bool, frame_n: int) -> Dictionary:
+ # Source tick() whole per-animal loop segment (part-002:1533-1538)
+ # composed over the caller-owned live list: when vis_due (the
+ # batch-76/88 prologue decision) the batch-89 visT recomputation
+ # runs first and writes d/vis on each live record exactly as
+ # source assigns a.d/a.vis before the loop; then each member is
+ # driven through _fauna_tick_member_apply_v90 (batch-81 wiring,
+ # batch-75/80 perch execution inside, batch-73 think copy
+ # caller-supplied per member and aligned by index) with dist
+ # read from the record d (the stale source a.d when vis is not
+ # due), heights and frustum answers caller-aligned by index,
+ # and the applied copy written back into the live list slot.
+ # Aligned sizes, think shapes, non-hunt ground/frustum inputs,
+ # org (when any non-hunt member exists), dt/player/rand/frame
+ # and the d pre-check (after the vis recomputation, which
+ # validates coordinates) all fail with {} before any node
+ # write; a mid-loop {} from batch-90 stops the loop like the
+ # source F.tick catch stops the rest of that tick, returning
+ # applied false with failed_index and the earlier results.
+ # Hunt members short-circuit inside batch-90 exactly as the
+ # source continue: their ground/frustum/d inputs are never
+ # consulted. Prologue/manage timing (batch-88), wolfTick,
+ # huntTick/HUNT36, the H0 branch and the over-720 m wolf cull
+ # stay separate/deferred, batch-73 think execution and
+ # think-route clip starting stay caller-owned, heights stay
+ # caller-injected, and there is no production caller and no
+ # switch change.
+ if not is_finite(dt) or dt < 0.0 or frame_n < 0 or not is_finite(player_pos.x) or not is_finite(player_pos.y) or not rand_at.is_valid():
+  return {}
+ if think_members.size() != live_list.size() or ground_ys.size() != live_list.size() or frustum_ons.size() != live_list.size():
+  return {}
+ var any_nonhunt91 := false
+ for i91 in range(live_list.size()):
+  if not (live_list[i91] is Dictionary):
+   return {}
+  if not (think_members[i91] is Dictionary):
+   return {}
+  var md91: Dictionary = live_list[i91]
+  if md91.has("hunt") and not (md91["hunt"] is bool):
+   return {}
+  if bool(md91.get("hunt", false)):
+   continue
+  any_nonhunt91 = true
+  if _fauna_num_v73(ground_ys[i91]) == null:
+   return {}
+  if not (frustum_ons[i91] is bool):
+   return {}
+ if any_nonhunt91 and (not is_finite(org.x) or not is_finite(org.y)):
+  return {}
+ var vis_out91: Dictionary = {}
+ var vis_recomputed91 := false
+ if vis_due:
+  vis_out91 = _fauna_vis_apply_v89(live_list, groups, wolves, player_pos, pop, true)
+  if vis_out91.is_empty():
+   return {}
+  vis_recomputed91 = true
+ for i91 in range(live_list.size()):
+  var md91b: Dictionary = live_list[i91]
+  if bool(md91b.get("hunt", false)):
+   continue
+  var d91: Variant = _fauna_num_v73(md91b.get("d", null))
+  if d91 == null or float(d91) < 0.0:
+   return {}
+ var results91: Array = []
+ var hunt_skipped91 := 0
+ for i91 in range(live_list.size()):
+  var live91: Dictionary = live_list[i91]
+  var is_hunt91: bool = bool(live91.get("hunt", false))
+  var ground_eff91 := 0.0
+  if not is_hunt91:
+   ground_eff91 = float(_fauna_num_v73(ground_ys[i91]))
+  var frustum_eff91 := true
+  if frustum_ons[i91] is bool:
+   frustum_eff91 = bool(frustum_ons[i91])
+  var dist_eff91 := 0.0
+  var d_eff91: Variant = _fauna_num_v73(live91.get("d", null))
+  if d_eff91 != null and float(d_eff91) >= 0.0:
+   dist_eff91 = float(d_eff91)
+  var think_eff91: Dictionary = {}
+  if not is_hunt91:
+   think_eff91 = (think_members[i91] as Dictionary).duplicate()
+   if live91.has("vis"):
+    think_eff91["vis"] = live91["vis"]
+   if live91.has("d"):
+    think_eff91["d"] = live91["d"]
+  var applied91: Dictionary = _fauna_tick_member_apply_v90(live91, think_eff91, dt, dist_eff91, player_pos, rand_at, has_fly, has_flap, clip_durations, ground_eff91, org, frustum_eff91, shadow_on, frame_n)
+  if applied91.is_empty():
+   return {"applied": false, "count": live_list.size(), "applied_count": i91, "failed_index": i91, "hunt_skipped": hunt_skipped91, "vis_recomputed": vis_recomputed91, "vis": vis_out91, "results": results91}
+  var applied_member91: Dictionary = applied91.get("member", live91.duplicate())
+  live_list[i91] = applied_member91
+  if bool(applied91.get("skipped_hunt", false)):
+   hunt_skipped91 += 1
+  results91.append({"index": i91, "route": String(applied91.get("route", "")), "applied": bool(applied91.get("applied", false)), "skipped_hunt": bool(applied91.get("skipped_hunt", false)), "on": applied91.get("on", null), "cast_shadow": applied91.get("cast_shadow", null), "mixer_advanced": bool(applied91.get("mixer_advanced", false)), "acc_next": applied91.get("acc_next", null), "played_clip": String(applied91.get("played_clip", ""))})
+ return {"applied": true, "count": live_list.size(), "applied_count": live_list.size(), "hunt_skipped": hunt_skipped91, "vis_recomputed": vis_recomputed91, "vis": vis_out91, "results": results91}
 
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
