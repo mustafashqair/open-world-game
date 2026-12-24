@@ -674,6 +674,101 @@ func _run() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(ps_size59, true)
 	expect(game.renderer_preset_apply_enabled == false and game.lowauto_auto_enabled == false and game.quality_tier_auto_enabled == false, "batch59 switches restored OFF after production-wiring section")
 
+
+	# Batch 69 (#11 renderer-apply activation-defect check): successful
+	# entered transitions with the renderer applicator ON — leaving high,
+	# first mobile, high with ultra preset, same-tier early return, and
+	# the lowauto low branch — plus stream/detail/weather following the
+	# same entered transition. Headless entered-signal proof only.
+	var wt69 = load("res://scripts/stage2/weather_tab.gd").new()
+	root.add_child(wt69)
+	await physics_frame
+	game.weather_tab = wt69
+	wt69.attach(game.world_env_node, game.sun_light_node)
+	var stream69 = load("res://scripts/source_chunk_stream_v84.gd").new()
+	game._source_chunk_stream_v84 = stream69
+	var detail69 = load("res://scripts/source_chunk_detail_v84.gd").new()
+	game._source_chunk_detail_v84 = detail69
+	game.renderer_preset_apply_enabled = true
+	game.quality_tier_auto_enabled = true
+	game.lowauto_auto_enabled = true
+	# Leaving high restores snapshot render values through the tier entry.
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.show_fps = false
+	game.settings_auto = false
+	game.quality_prev = game._settings_snapshot()
+	game.quality_prev_has_snapshot = true
+	game.quality_preset = "high"
+	game._apply_preset_values("high")
+	game.quality_tier_applied = "high"
+	var t69_leave: Dictionary = game._run_quality_tier_once("mobile", TMP_TIER)
+	expect(t69_leave.get("applied", false) == true and game.quality_preset == "low" and is_equal_approx(vp9.scaling_3d_scale, 0.75) and env9.fog_enabled and is_equal_approx(env9.fog_depth_end, 486.4) and game.sun_light_node.shadow_enabled == false, "batch69 leaving high with renderer ON restores low render through tier entry")
+	expect(stream69.radius_tiles == 4 and is_equal_approx(detail69.vegetation_density, 0.2) and wt69._rain_mesh.multimesh.visible_instance_count == 360, "batch69 stream/veg/weather follow restored low view/veg/fx on same transition")
+	# First mobile from the empty sentinel records the tier and applies current values.
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.quality_tier_applied = ""
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	vp9.scaling_3d_scale = 1.11
+	var t69_first: Dictionary = game._run_quality_tier_once("mobile", TMP_TIER)
+	expect(t69_first.get("applied", false) == true and game.quality_tier_applied == "mobile" and is_equal_approx(vp9.scaling_3d_scale, 0.75) and is_equal_approx(env9.fog_depth_end, 486.4), "batch69 first mobile from empty sentinel records tier and applies current low render")
+	# High tier with ultra preset already selected keeps ultra values.
+	game.quality_preset = "ultra"
+	game._apply_preset_values("ultra")
+	game.quality_tier_applied = "mobile"
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	var t69_ultra: Dictionary = game._run_quality_tier_once("high", TMP_TIER)
+	expect(t69_ultra.get("applied", false) == true and game.quality_preset == "ultra" and game.quality_tier_applied == "high" and is_equal_approx(vp9.scaling_3d_scale, 2.0) and is_equal_approx(env9.fog_depth_end, 1580.8) and game.sun_light_node.shadow_enabled == true, "batch69 high tier with ultra preset keeps ultra render (Godot-clamped pr)")
+	expect(int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size")) == 4096 and stream69.radius_tiles == 13 and is_equal_approx(detail69.vegetation_density, 1.5) and wt69._rain_mesh.multimesh.visible_instance_count == 1200, "batch69 ultra render drives atlas4096/radius13/veg1.5/weather fx1.0")
+	# Same tier is the source early return: no render application.
+	vp9.scaling_3d_scale = 1.11
+	var t69_same: Dictionary = game._run_quality_tier_once("high", TMP_TIER)
+	expect(t69_same.get("applied", true) == false and String(t69_same.get("reason", "")) == "same_tier" and is_equal_approx(vp9.scaling_3d_scale, 1.11), "batch69 same-tier entered transition returns early without touching render")
+	# Weather fog snapshots the renderer-entered fog and restores it clear.
+	wt69.fog_k = 0.22
+	wt69.apply_frame(1.0, Vector3.ZERO, true)
+	wt69.fog_k = 1.0
+	wt69.apply_frame(1.0, Vector3.ZERO, true)
+	expect(env9.fog_enabled and is_equal_approx(env9.fog_depth_begin, 748.8) and is_equal_approx(env9.fog_depth_end, 1580.8), "batch69 weather fog clear restores renderer-entered fog base")
+	# Lowauto low branch (vlow marker seen, low unseen) applies low render.
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = true
+	game.lowauto_seen = false
+	var r69_low: Dictionary = game._run_lowauto_once(true, false, 2.0, "", TMP_LOW)
+	expect(String(r69_low.get("apply_preset", "")) == "low" and game.quality_preset == "low" and is_equal_approx(vp9.scaling_3d_scale, 0.75) and is_equal_approx(env9.fog_depth_end, 486.4) and game.sun_light_node.shadow_enabled == false and game.lowauto_seen == true, "batch69 lowauto low branch applies low render and sets low marker")
+	expect(stream69.radius_tiles == 4 and is_equal_approx(detail69.vegetation_density, 0.2) and wt69._rain_mesh.multimesh.visible_instance_count == 360, "batch69 stream/veg/weather follow low on lowauto entry")
+	# Restore: switches OFF, nodes detached, render/project-settings baseline.
+	game.renderer_preset_apply_enabled = false
+	game.lowauto_auto_enabled = false
+	game.quality_tier_auto_enabled = false
+	game.weather_tab = null
+	wt69.queue_free()
+	game._source_chunk_stream_v84 = null
+	stream69.free()
+	game._source_chunk_detail_v84 = null
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.show_fps = true
+	game.settings_auto = true
+	game.quality_tier_applied = ""
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	vp9.scaling_3d_scale = base_scale59
+	env9.fog_enabled = base_fog59
+	env9.fog_depth_begin = base_fog_begin59
+	env9.fog_depth_end = base_fog_end59
+	game.sun_light_node.shadow_enabled = base_shadow59
+	ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size", ps_size59)
+	ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size.mobile", ps_mobile59)
+	RenderingServer.directional_shadow_atlas_set_size(ps_size59, true)
+	expect(game.renderer_preset_apply_enabled == false and game.lowauto_auto_enabled == false and game.quality_tier_auto_enabled == false, "batch69 switches restored OFF after renderer entered-transition section")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

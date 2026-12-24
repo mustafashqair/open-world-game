@@ -101,6 +101,13 @@ func _run() -> void:
 		w.tick(0.1)
 	w.apply_frame(1.25, Vector3.ZERO)
 	expect(not weather_env.fog_enabled and is_equal_approx(weather_env.fog_depth_begin, fog_base_begin) and is_equal_approx(weather_env.fog_depth_end, fog_base_end), "weather: clear restores prior fog settings and disabled state")
+	# Batch 69: a clear weather frame must not disable fog enabled by an
+	# external owner after attach (renderer applicator / atmosphere).
+	weather_env.fog_enabled = true
+	w.fog_k = 1.0
+	w.apply_frame(1.25, Vector3.ZERO)
+	expect(weather_env.fog_enabled and is_equal_approx(weather_env.fog_depth_end, fog_base_end), "weather: clear frame leaves externally enabled fog on")
+	weather_env.fog_enabled = false
 	game.enable_tab_day_cycle = true
 	game._mount_tab_atmosphere()
 	var atmo_color_before_weather: Color = weather_env.fog_light_color

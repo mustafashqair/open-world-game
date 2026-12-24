@@ -110,8 +110,11 @@ func apply_frame(base_energy: float, cam_pos: Vector3, preserve_external_fog: bo
 				e.fog_enabled = bool(_weather_fog_base["enabled"])
 			_weather_fog_active = false
 			_weather_fog_base.clear()
-		elif not preserve_external_fog and e.fog_enabled and not _fog_was_enabled:
-			e.fog_enabled = false
+		# Batch 69: weather never disables fog it did not snapshot itself.
+		# External owners acting before apply_frame (day-cycle atmosphere,
+		# batch-59 renderer applicator on entered tier/lowauto transitions)
+		# keep fog_enabled; only the _weather_fog_active branch above
+		# restores the snapshot taken when weather fog began.
 	if _rain_mat != null:
 		_rain_mat.set_shader_parameter("u_op", rain * 0.5)
 		_rain_mat.set_shader_parameter("u_wind", wind)
