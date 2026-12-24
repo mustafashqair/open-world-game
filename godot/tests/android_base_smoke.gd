@@ -1207,5 +1207,98 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit pre-spawn frames restored default-off with empty registries")
+ # Batch 37 (#2 production-wiring prep): pure
+ # update-to-frames pipeline (batch-14 update_one
+ # per member, mode/anim derived from its return,
+ # refreshed local via batch-27 converter, then
+ # batch-35 frames). Direct equivalence: frames
+ # equal a direct _bandit_frame_layouts call on
+ # the refreshed placement with returned
+ # modes/anims, refreshed locals equal direct
+ # _bandit_world_to_local calls on updated records.
+ # Updates mutate records in place exactly like
+ # direct _bandit_update_one calls (batch 14);
+ # pre-validated {} mutate nothing. No nodes/
+ # spawn/playback/caller.
+ var good_h_b37 := func(_x: float, _z: float) -> float: return 10.0
+ game._source_chunk_detail_v84 = detail_b26
+ game.enable_bandit_camps = true
+ var place_b37: Dictionary = game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0)
+ var orig_local_b37: Vector2 = place_b37["members"][0]["local"]
+ var camp_b37: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ var mem_b37: Dictionary = game._make_bandit_member_record(camp_b37, 0, "viking")
+ camp_b37["members"].append(mem_b37)
+ game._bandit_layout_camp(camp_b37, [], false)
+ mem_b37["x"] = float(mem_b37["homeX"])
+ mem_b37["z"] = float(mem_b37["homeZ"])
+ mem_b37["face"] = 0.75
+ mem_b37["ph"] = PI / 2.0
+ var child_count_b37: int = game.get_child_count()
+ var x_b37: float = float(mem_b37["x"])
+ game.enable_bandit_camps = false
+ expect(game._bandit_update_frames([mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames switch off gives empty")
+ game.enable_bandit_camps = true
+ expect(is_equal_approx(float(mem_b37["x"]), x_b37), "bandit update frames switch off does not mutate member")
+ var terrain_backup_b37: Dictionary = game.terrain_data
+ game.terrain_data = {}
+ expect(game._bandit_update_frames([mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames unavailable source origin gives empty without update")
+ expect(is_equal_approx(float(mem_b37["x"]), x_b37), "bandit update frames unavailable origin does not mutate member")
+ game.terrain_data = terrain_backup_b37
+ var pipe_b37: Dictionary = game._bandit_update_frames([mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0])
+ var direct_frames_b37: Dictionary = game._bandit_frame_layouts([mem_b37], pipe_b37["placement"], center_b30, [String(pipe_b37["updates"][0]["mode"])], [String(pipe_b37["updates"][0]["anim"])], [0.0], 0.1, [false], [0.0])
+ expect(pipe_b37.size() == 3 and pipe_b37["updates"].size() == 1 and pipe_b37["frames"].size() == 3 and pipe_b37["frames"]["members"].size() == 1, "bandit update frames pipeline returns updates refreshed placement and aggregate frames")
+ expect(pipe_b37["frames"] == direct_frames_b37, "bandit update frames frames equal direct batch35 aggregate on refreshed placement with derived mode and anim")
+ expect(String(pipe_b37["updates"][0]["mode"]) == "hide" and bool(pipe_b37["updates"][0]["mv"]) == true and String(pipe_b37["updates"][0]["anim"]) == "Sneak", "bandit update frames day member derives hide mode moving Sneak from update result")
+ expect(String(pipe_b37["frames"]["members"][0]["node"]["clip"]) == "Sneak" and is_equal_approx(float(pipe_b37["frames"]["members"][0]["piv"]["ph_after"]), PI / 2.0 + 0.7), "bandit update frames hide member Sneak clip with ph advance dt times 7 while moving")
+ expect(pipe_b37["placement"]["members"][0]["local"] == game._bandit_world_to_local(Vector2(float(mem_b37["x"]), float(mem_b37["z"]))) and is_equal_approx(float(pipe_b37["placement"]["members"][0]["height"]), 10.0), "bandit update frames refreshed local and height equal direct conversion and caller height on updated record")
+ expect(place_b37["members"][0]["local"] == orig_local_b37, "bandit update frames does not mutate caller placement locals")
+ var x_after_b37: float = float(mem_b37["x"])
+ var campC_b37: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ campC_b37["alert"] = true
+ var memC_b37: Dictionary = game._make_bandit_member_record(campC_b37, 0, "viking")
+ campC_b37["members"].append(memC_b37)
+ game._bandit_layout_camp(campC_b37, [], false)
+ memC_b37["x"] = float(memC_b37["homeX"])
+ memC_b37["z"] = float(memC_b37["homeZ"])
+ memC_b37["ph"] = PI / 2.0
+ var playerC_b37 := Vector2(float(memC_b37["x"]) + 50.0, float(memC_b37["z"]))
+ var pipeC_b37: Dictionary = game._bandit_update_frames([memC_b37], place_b37, 0.1, false, playerC_b37, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0])
+ var directC_b37: Dictionary = game._bandit_frame_layouts([memC_b37], pipeC_b37["placement"], playerC_b37, ["chase"], ["Run"], [0.0], 0.1, [false], [0.0])
+ var directpivC_b37: Dictionary = game._bandit_piv_layout(memC_b37, "chase", 0.1, false, 0.0)
+ expect(String(pipeC_b37["updates"][0]["mode"]) == "chase" and bool(pipeC_b37["updates"][0]["mv"]) == true and String(pipeC_b37["updates"][0]["anim"]) == "Run" and absf(float(memC_b37["x"]) - (playerC_b37.x - 49.52)) < 0.001, "bandit update frames alert member derives chase mode moving Run toward player")
+ expect(String(pipeC_b37["frames"]["members"][0]["node"]["clip"]) == "Run" and is_equal_approx(float(pipeC_b37["frames"]["members"][0]["piv"]["ph_after"]), float(directpivC_b37["ph_after"])), "bandit update frames chase member Run clip with piv equal to direct piv layout")
+ expect(pipeC_b37["placement"]["members"][0]["local"] == game._bandit_world_to_local(Vector2(float(memC_b37["x"]), float(memC_b37["z"]))) and pipeC_b37["placement"]["members"][0]["local"] != orig_local_b37, "bandit update frames chase refreshed local follows updated record not stale placement local")
+ expect(pipeC_b37["frames"] == directC_b37 and bool(pipeC_b37["frames"]["camp_group_visible"]) == true, "bandit update frames chase frames equal direct aggregate with camp group visible")
+ var campD_b37: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ var memD_b37: Dictionary = game._make_bandit_member_record(campD_b37, 0, "viking")
+ campD_b37["members"].append(memD_b37)
+ game._bandit_layout_camp(campD_b37, [], false)
+ memD_b37["x"] = float(memD_b37["homeX"])
+ memD_b37["z"] = float(memD_b37["homeZ"])
+ memD_b37["dead"] = true
+ memD_b37["deadT"] = 0.0
+ memD_b37["deadA"] = 0.0
+ var pipeD_b37: Dictionary = game._bandit_update_frames([memD_b37], place_b37, 0.1, false, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.33])
+ var directD_b37: Dictionary = game._bandit_frame_layouts([memD_b37], pipeD_b37["placement"], center_b30, ["dead"], ["Death"], [0.0], 0.1, [false], [0.33])
+ expect(String(pipeD_b37["updates"][0]["mode"]) == "dead" and is_equal_approx(float(memD_b37["deadT"]), 0.1), "bandit update frames dead member derives dead mode and advances deadT in place")
+ expect(String(pipeD_b37["frames"]["members"][0]["node"]["clip"]) == "Death" and is_equal_approx(float(pipeD_b37["frames"]["members"][0]["piv"]["deadA_after"]), 0.24) and is_equal_approx(float(pipeD_b37["frames"]["members"][0]["piv"]["piv_rotation"].z), 0.33), "bandit update frames dead member Death clip with deadA advance and carried piv z")
+ expect(pipeD_b37["frames"] == directD_b37, "bandit update frames dead frames equal direct aggregate on refreshed placement")
+ expect(game._bandit_update_frames([mem_b37], place_b37, -0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames negative dt gives empty")
+ expect(game._bandit_update_frames([mem_b37], place_b37, 0.1, true, Vector2(INF, 0.0), false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames non-finite player gives empty")
+ expect(game._bandit_update_frames([], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames empty members size mismatch gives empty")
+ expect(game._bandit_update_frames([mem_b37, mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames too many members size mismatch gives empty")
+ expect(game._bandit_update_frames([mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [], [false], [0.0]).is_empty(), "bandit update frames random values size mismatch gives empty")
+ expect(game._bandit_update_frames([mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [1], [0.0]).is_empty(), "bandit update frames non-bool skinned entry gives empty")
+ expect(game._bandit_update_frames([mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], []).is_empty(), "bandit update frames piv z befores size mismatch gives empty")
+ expect(game._bandit_update_frames([mem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], Callable(), [0.0], [false], [0.0]).is_empty(), "bandit update frames invalid height callable gives empty")
+ expect(game._bandit_update_frames([{"x": mx_b31, "z": mz_b31}], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames invalid member gives empty before any update")
+ var rangemem_b37: Dictionary = mem_b37.duplicate()
+ rangemem_b37["deadA"] = 1.5
+ expect(game._bandit_update_frames([rangemem_b37], place_b37, 0.1, true, center_b30, false, city_b30, 600.0, [], good_h_b37, [0.0], [false], [0.0]).is_empty(), "bandit update frames deadA out of range gives empty before any update")
+ expect(is_equal_approx(float(mem_b37["x"]), x_after_b37), "bandit update frames pre-validated empty results do not mutate member")
+ expect(game.get_child_count() == child_count_b37, "bandit update frames creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit update frames restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
