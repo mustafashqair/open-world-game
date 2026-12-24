@@ -2150,5 +2150,73 @@ func run():
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit make assembly restored default-off with empty registries")
 
+ # Batch 51 (#2 production-wiring prep): pure
+ # spawnBandits assembly (batch-30 route per
+ # camp with CAMP_GAP threading, batch-48
+ # props on the placement, batch-50 member
+ # assemblies laid out and set home on a
+ # local synthetic camp). No spawn/nodes.
+ var child_count_b51: int = game.get_child_count()
+ var raw_b51: Array = ["tpl|Idle", "Walk", "tpl|Run", "Idle"]
+ var m0_b51: Dictionary = {"random_value": 0.25, "prop_present": true, "bounds_height": 1.85, "ok_before": 0, "outcome": "loaded", "raw_anim_names": raw_b51, "material_transparent": [false, true, false], "charenv_present": true, "tpl_present_before": false, "clip_names_before": []}
+ var specs_b51: Array = [{"random_values": rand_b30, "member_random": 0.0, "members": [m0_b51]}, {"random_values": rand2_b44, "member_random": 0.5, "members": [{"random_value": 0.75, "prop_present": false, "bounds_height": NAN, "ok_before": 1, "outcome": "bogus", "raw_anim_names": [123], "material_transparent": [1], "charenv_present": true, "tpl_present_before": true, "clip_names_before": ["Idle", "Run"]}, {"random_value": 0.25, "prop_present": true, "bounds_height": 1.85, "ok_before": 0, "outcome": "reskin_fail", "raw_anim_names": raw_b51, "material_transparent": [false], "charenv_present": true, "tpl_present_before": false, "clip_names_before": []}]}]
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ expect(game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0).is_empty(), "bandit spawn assemblies switch off gives empty despite retained sampler")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = null
+ expect(game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0).is_empty(), "bandit spawn assemblies absent sampler places no camp and gives empty")
+ game._source_chunk_detail_v84 = detail_b26
+ var res_b51: Dictionary = game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0)
+ expect(res_b51.size() == 1 and res_b51["camps"].size() == 2 and int(res_b51["camps"][0]["member_count"]) == 1 and res_b51["camps"][0]["assemblies"].size() == 1 and res_b51["camps"][0]["placement_members"].size() == 1 and res_b51["camps"][0]["props"]["props"].size() == 4 and int(res_b51["camps"][1]["member_count"]) == 2 and res_b51["camps"][1]["assemblies"].size() == 2, "bandit spawn assemblies shape is one key with both camps counts props and assemblies")
+ var direct0_b51: Dictionary = game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0)
+ var direct1_b51: Dictionary = game._bandit_pre_spawn_placement(rand2_b44, 0.5, city_b30, 600.0, [{"x": float(direct0_b51["x"]), "z": float(direct0_b51["z"])}])
+ expect(is_equal_approx(float(res_b51["camps"][0]["x"]), float(direct0_b51["x"])) and is_equal_approx(float(res_b51["camps"][0]["z"]), float(direct0_b51["z"])) and res_b51["camps"][0]["amb"] == direct0_b51["amb"] and res_b51["camps"][0]["camp_local"] == direct0_b51["camp_local"] and is_equal_approx(float(res_b51["camps"][0]["camp_height"]), float(direct0_b51["camp_height"])) and res_b51["camps"][0]["ambush_local"] == direct0_b51["ambush_local"] and res_b51["camps"][0]["placement_members"] == direct0_b51["members"], "bandit spawn assemblies first camp placement equals direct batch30 twin")
+ expect(is_equal_approx(float(res_b51["camps"][1]["x"]), float(direct1_b51["x"])) and is_equal_approx(float(res_b51["camps"][1]["z"]), float(direct1_b51["z"])) and res_b51["camps"][1]["amb"] == direct1_b51["amb"] and res_b51["camps"][1]["camp_local"] == direct1_b51["camp_local"] and is_equal_approx(float(res_b51["camps"][1]["camp_height"]), float(direct1_b51["camp_height"])) and res_b51["camps"][1]["ambush_local"] == direct1_b51["ambush_local"] and res_b51["camps"][1]["placement_members"] == direct1_b51["members"], "bandit spawn assemblies second camp placement equals direct threaded batch30 twin")
+ expect(res_b51["camps"][0]["props"] == game._bandit_camp_prop_positions(direct0_b51) and res_b51["camps"][1]["props"] == game._bandit_camp_prop_positions(direct1_b51), "bandit spawn assemblies props equal direct batch48 twins on placements")
+ var campM0_b51: Dictionary = game._make_bandit_camp_record(float(direct0_b51["x"]), float(direct0_b51["z"]), direct0_b51["amb"])
+ var asmM0_b51: Dictionary = game._bandit_make_assembly(0.25, true, 1.85, campM0_b51, 0, 0, "loaded", raw_b51, [false, true, false], true, false, [])
+ campM0_b51["members"].append(asmM0_b51["record"])
+ game._bandit_layout_camp(campM0_b51, [], false)
+ asmM0_b51["record"]["x"] = float(asmM0_b51["record"]["homeX"])
+ asmM0_b51["record"]["z"] = float(asmM0_b51["record"]["homeZ"])
+ expect(res_b51["camps"][0]["assemblies"][0]["visual"] == asmM0_b51["visual"] and res_b51["camps"][0]["assemblies"][0]["init"] == asmM0_b51["init"] and res_b51["camps"][0]["assemblies"][0]["skin"] == asmM0_b51["skin"] and String(res_b51["camps"][0]["assemblies"][0]["kind"]) == String(asmM0_b51["kind"]), "bandit spawn assemblies first camp visual init skin equal direct make assembly twin")
+ expect(String(res_b51["camps"][0]["assemblies"][0]["record"]["kind"]) == String(asmM0_b51["record"]["kind"]) and is_equal_approx(float(res_b51["camps"][0]["assemblies"][0]["record"]["hp"]), float(asmM0_b51["record"]["hp"])) and int(res_b51["camps"][0]["assemblies"][0]["record"]["ph"]) == int(asmM0_b51["record"]["ph"]) and is_equal_approx(float(res_b51["camps"][0]["assemblies"][0]["record"]["x"]), float(asmM0_b51["record"]["x"])) and is_equal_approx(float(res_b51["camps"][0]["assemblies"][0]["record"]["z"]), float(asmM0_b51["record"]["z"])) and is_equal_approx(float(res_b51["camps"][0]["assemblies"][0]["record"]["homeX"]), float(asmM0_b51["record"]["homeX"])) and is_equal_approx(float(res_b51["camps"][0]["assemblies"][0]["record"]["homeZ"]), float(asmM0_b51["record"]["homeZ"])) and is_equal_approx(float(res_b51["camps"][0]["assemblies"][0]["record"]["hideX"]), float(asmM0_b51["record"]["hideX"])) and is_equal_approx(float(res_b51["camps"][0]["assemblies"][0]["record"]["hideZ"]), float(asmM0_b51["record"]["hideZ"])), "bandit spawn assemblies first camp record laid out and set home equals manual twin")
+ var campM1_b51: Dictionary = game._make_bandit_camp_record(float(direct1_b51["x"]), float(direct1_b51["z"]), direct1_b51["amb"])
+ var asmM10_b51: Dictionary = game._bandit_make_assembly(0.75, false, NAN, campM1_b51, 0, 1, "bogus", [123], [1], true, true, ["Idle", "Run"])
+ var asmM11_b51: Dictionary = game._bandit_make_assembly(0.25, true, 1.85, campM1_b51, 1, 0, "reskin_fail", raw_b51, [false], true, false, [])
+ campM1_b51["members"].append(asmM10_b51["record"])
+ campM1_b51["members"].append(asmM11_b51["record"])
+ game._bandit_layout_camp(campM1_b51, [], false)
+ asmM10_b51["record"]["x"] = float(asmM10_b51["record"]["homeX"])
+ asmM10_b51["record"]["z"] = float(asmM10_b51["record"]["homeZ"])
+ asmM11_b51["record"]["x"] = float(asmM11_b51["record"]["homeX"])
+ asmM11_b51["record"]["z"] = float(asmM11_b51["record"]["homeZ"])
+ expect(res_b51["camps"][1]["assemblies"][0]["visual"] == asmM10_b51["visual"] and res_b51["camps"][1]["assemblies"][0]["init"] == {"started": false, "ok": 1} and res_b51["camps"][1]["assemblies"][0]["skin"]["acts"] == ["Idle", "Run"] and String(res_b51["camps"][1]["assemblies"][0]["kind"]) == "berserk" and String(res_b51["camps"][1]["assemblies"][0]["visual"]["visual"]) == "capsule" and int(res_b51["camps"][1]["assemblies"][0]["record"]["ph"]) == 0, "bandit spawn assemblies second camp first member capsule already-ready assembly equals direct twin")
+ expect(res_b51["camps"][1]["assemblies"][1]["visual"] == asmM11_b51["visual"] and int(res_b51["camps"][1]["assemblies"][1]["init"]["ok"]) == -1 and res_b51["camps"][1]["assemblies"][1]["skin"]["acts"] == ["Idle", "Walk", "Run"] and String(res_b51["camps"][1]["assemblies"][1]["kind"]) == "viking" and int(res_b51["camps"][1]["assemblies"][1]["record"]["ph"]) == 1, "bandit spawn assemblies second camp second member reskin-fail assembly equals direct twin")
+ expect(is_equal_approx(float(res_b51["camps"][1]["assemblies"][0]["record"]["homeX"]), float(asmM10_b51["record"]["homeX"])) and is_equal_approx(float(res_b51["camps"][1]["assemblies"][0]["record"]["x"]), float(asmM10_b51["record"]["x"])) and is_equal_approx(float(res_b51["camps"][1]["assemblies"][1]["record"]["hideZ"]), float(asmM11_b51["record"]["hideZ"])) and is_equal_approx(float(res_b51["camps"][1]["assemblies"][1]["record"]["z"]), float(asmM11_b51["record"]["z"])), "bandit spawn assemblies second camp records laid out and set home equal manual twins")
+ expect(specs_b51.size() == 2 and specs_b51[1]["members"].size() == 2 and specs_b51[1]["members"][0]["clip_names_before"] == ["Idle", "Run"] and specs_b51[1]["members"][0]["tpl_present_before"] == true and raw_b51 == ["tpl|Idle", "Walk", "tpl|Run", "Idle"] and m0_b51["outcome"] == "loaded", "bandit spawn assemblies specs and raw names are not mutated")
+ expect(game.get_child_count() == child_count_b51, "bandit spawn assemblies creates no nodes in main scene")
+ var pos0_b51 := Vector2(float(res_b51["camps"][0]["x"]), float(res_b51["camps"][0]["z"]))
+ var pos1_b51 := Vector2(float(res_b51["camps"][1]["x"]), float(res_b51["camps"][1]["z"]))
+ expect(pos1_b51.distance_to(pos0_b51) >= 500.0, "bandit spawn assemblies respects five hundred metre camp gap")
+ expect(game._bandit_spawn_assemblies([], city_b30, 600.0).is_empty(), "bandit spawn assemblies empty spec list gives empty")
+ expect(game._bandit_spawn_assemblies([123], city_b30, 600.0).is_empty(), "bandit spawn assemblies non-dictionary spec gives empty")
+ expect(game._bandit_spawn_assemblies([{"random_values": rand_b30, "member_random": 0.0}], city_b30, 600.0).is_empty(), "bandit spawn assemblies spec missing members gives empty")
+ expect(game._bandit_spawn_assemblies([{"random_values": rand_b30, "member_random": 0.0, "members": []}], city_b30, 600.0).is_empty(), "bandit spawn assemblies member count mismatch gives empty")
+ expect(game._bandit_spawn_assemblies([{"random_values": rand_b30, "member_random": 0.0, "members": [{"random_value": 0.25}]}], city_b30, 600.0).is_empty(), "bandit spawn assemblies member spec missing inputs gives empty")
+ var badm_b51: Dictionary = m0_b51.duplicate()
+ badm_b51["random_value"] = NAN
+ expect(game._bandit_spawn_assemblies([{"random_values": rand_b30, "member_random": 0.0, "members": [badm_b51]}], city_b30, 600.0).is_empty(), "bandit spawn assemblies member non-finite random gives empty")
+ expect(game._bandit_spawn_assemblies(specs_b51, Vector2(INF, 0.0), 600.0).is_empty(), "bandit spawn assemblies non-finite city gives empty")
+ expect(game._bandit_spawn_assemblies(specs_b51, city_b30, -1.0).is_empty(), "bandit spawn assemblies negative city zone gives empty")
+ expect(game._bandit_spawn_assemblies([{"random_values": [0.5], "member_random": 0.0, "members": [m0_b51]}], city_b30, 600.0).is_empty(), "bandit spawn assemblies exhausted injected randomness places no camp and gives empty")
+ var specs_gap_b51: Array = [{"random_values": rand_b30, "member_random": 0.0, "members": [m0_b51.duplicate()]}, {"random_values": rand_b30, "member_random": 0.0, "members": [m0_b51.duplicate()]}, {"random_values": rand3_b44, "member_random": 0.0, "members": [m0_b51.duplicate()]}]
+ var res_gap_b51: Dictionary = game._bandit_spawn_assemblies(specs_gap_b51, city_b30, 600.0)
+ expect(res_gap_b51.size() == 1 and res_gap_b51["camps"].size() == 2 and is_equal_approx(float(res_gap_b51["camps"][1]["x"]), center3_b44.x) and is_equal_approx(float(res_gap_b51["camps"][1]["z"]), center3_b44.y) and res_gap_b51["camps"][1]["assemblies"].size() == 1, "bandit spawn assemblies camp inside gap is skipped and later camp still placed")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn assemblies restored default-off with empty registries")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

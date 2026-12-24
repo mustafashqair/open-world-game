@@ -4083,6 +4083,180 @@ func _bandit_make_assembly(random_value: float, prop_present: bool, bounds_heigh
  var skin50: Dictionary = _bandit_skin36_setup(tpl50, false, 1, clips50)
  return {"kind": String(visual50["kind"]), "visual": visual50, "record": record50, "init": init50, "skin": skin50}
 
+# Batch 51 (#2 production-wiring prep): pure
+# spawnBandits assembly mapping. Source
+# spawnBandits (part-001.txt:5039-5049) in
+# order: GROUPS loop (:5040), banFindCamp
+# (:5041, a failed site skipped via continue
+# :5042), camp record (:5043), CAMPS.push
+# then banBuildCamp (:5044), member count
+# draw (:5045), banMake per member (:5046,
+# direct batch-50 _bandit_make_assembly),
+# banLayout (:5047, direct
+# _bandit_layout_camp), then members set to
+# home (:5048). This helper threads each
+# placed site into the next find exactly like
+# batch 44 (CAMP_GAP 500, part-001.txt:4936
+# and :4958) and delegates site finding to
+# the batch-30 route (real batch-29 lists,
+# real batch-26 sampler, direct
+# _bandit_find_camp_site), member creation to
+# direct batch-50 assemblies on a local
+# synthetic camp record, layout/to-home to
+# the same direct steps batch 30 uses, local
+# placement to direct _bandit_local_placement,
+# and prop positions to direct batch-48
+# _bandit_camp_prop_positions on that
+# placement (the banBuildCamp prop values are
+# independent of member records; composing
+# them on the placement is the batch-48
+# proven route). Every spec is pre-validated
+# before the first find (Dictionary with
+# finite numeric random_values/member_random
+# and a members Array whose size equals the
+# batch-30 member count for member_random,
+# each member spec carrying the ten batch-50
+# inputs with the right primitive types); an
+# invalid spec or an invalid direct batch-50
+# assembly gives {} for the whole call. A
+# spec with no site (lists/sampler
+# unavailable or find returns null) is
+# skipped exactly like the source continue
+# and is not threaded into existing. Returns
+# {"camps":[{x,z,amb,camp_local,camp_height,
+# ambush_local,member_count,placement_members,
+# props,assemblies}]} where the placement
+# fields and placement_members equal the
+# direct batch-30 twin, props equals direct
+# batch-48 on that placement, and assemblies
+# are the direct batch-50 results whose
+# records have then been laid out and set to
+# home on the LOCAL synthetic camp only.
+# Specs are never mutated; nothing is
+# appended to game registries, no production
+# caller, no node/mesh/mixer created or
+# written, no spawn.
+func _bandit_spawn_assemblies(specs: Array, city_pos: Vector2, city_zone_radius: float) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0:
+  return {}
+ for spec_v in specs:
+  if not (spec_v is Dictionary):
+   return {}
+  var spec51: Dictionary = spec_v
+  if not spec51.has("random_values") or not spec51.has("member_random") or not spec51.has("members"):
+   return {}
+  if not (spec51["random_values"] is Array) or not (spec51["members"] is Array):
+   return {}
+  var mr51: Variant = spec51["member_random"]
+  if not (mr51 is float or mr51 is int) or not is_finite(float(mr51)):
+   return {}
+  for r51 in (spec51["random_values"] as Array):
+   if not (r51 is float or r51 is int) or not is_finite(float(r51)):
+    return {}
+  var members51: Array = spec51["members"]
+  if members51.size() != _bandit_camp_member_count(float(mr51)):
+   return {}
+  for ms_v in members51:
+   if not (ms_v is Dictionary):
+    return {}
+   var ms51: Dictionary = ms_v
+   if not ms51.has("random_value") or not ms51.has("prop_present") or not ms51.has("bounds_height") or not ms51.has("ok_before") or not ms51.has("outcome") or not ms51.has("raw_anim_names") or not ms51.has("material_transparent") or not ms51.has("charenv_present") or not ms51.has("tpl_present_before") or not ms51.has("clip_names_before"):
+    return {}
+   if not (ms51["random_value"] is float or ms51["random_value"] is int):
+    return {}
+   if not (ms51["bounds_height"] is float or ms51["bounds_height"] is int):
+    return {}
+   if not (ms51["prop_present"] is bool) or not (ms51["charenv_present"] is bool) or not (ms51["tpl_present_before"] is bool):
+    return {}
+   if not (ms51["ok_before"] is int):
+    return {}
+   if not (ms51["outcome"] is String):
+    return {}
+   if not (ms51["raw_anim_names"] is Array) or not (ms51["material_transparent"] is Array) or not (ms51["clip_names_before"] is Array):
+    return {}
+ var existing51: Array = []
+ var camps51: Array = []
+ for spec_v2 in specs:
+  var spec52: Dictionary = spec_v2
+  var lists51: Dictionary = _bandit_world_lists()
+  if lists51.is_empty() or not lists51.has("villages") or not lists51.has("roads"):
+   continue
+  if not (lists51["villages"] is Array) or not (lists51["roads"] is Array):
+   continue
+  var villages51: Array = lists51["villages"]
+  var roads51: Array = lists51["roads"]
+  if villages51.is_empty() or roads51.is_empty():
+   continue
+  var sampler51: Dictionary = _bandit_sampler_callables()
+  if sampler51.is_empty() or not sampler51.has("height_at") or not sampler51.has("region_w_at") or not sampler51.has("coast_at"):
+   continue
+  var height51: Callable = sampler51["height_at"] as Callable
+  var region51: Callable = sampler51["region_w_at"] as Callable
+  var coast51: Callable = sampler51["coast_at"] as Callable
+  if not height51.is_valid() or not region51.is_valid() or not coast51.is_valid():
+   continue
+  var site51: Variant = _bandit_find_camp_site(spec52["random_values"] as Array, existing51, null, Vector2.ZERO, 0.0, city_pos, city_zone_radius, villages51, roads51, height51, region51, coast51)
+  if site51 == null or not (site51 is Dictionary):
+   continue
+  var site52: Dictionary = site51
+  if not site52.has("x") or not site52.has("z") or not site52.has("amb"):
+   continue
+  if not (site52["amb"] is Vector2):
+   continue
+  var sx51: float = float(site52["x"])
+  var sz51: float = float(site52["z"])
+  var amb51: Vector2 = site52["amb"]
+  if not is_finite(sx51) or not is_finite(sz51) or not is_finite(amb51.x) or not is_finite(amb51.y):
+   continue
+  var count51: int = _bandit_camp_member_count(float(spec52["member_random"]))
+  var camp51: Dictionary = _make_bandit_camp_record(sx51, sz51, amb51)
+  var assemblies51: Array = []
+  var members52: Array = spec52["members"]
+  var bad51: bool = false
+  for k51 in range(count51):
+   var msp51: Dictionary = members52[k51]
+   var asm51: Dictionary = _bandit_make_assembly(float(msp51["random_value"]), bool(msp51["prop_present"]), float(msp51["bounds_height"]), camp51, k51, int(msp51["ok_before"]), String(msp51["outcome"]), msp51["raw_anim_names"] as Array, msp51["material_transparent"] as Array, bool(msp51["charenv_present"]), bool(msp51["tpl_present_before"]), msp51["clip_names_before"] as Array)
+   if asm51.is_empty():
+    bad51 = true
+    break
+   assemblies51.append(asm51)
+   camp51["members"].append(asm51["record"])
+  if bad51:
+   return {}
+  _bandit_layout_camp(camp51, [], false)
+  var home_bad51: bool = false
+  for mv51 in camp51["members"]:
+   var mm51: Dictionary = mv51
+   if not mm51.has("homeX") or not mm51.has("homeZ"):
+    home_bad51 = true
+    break
+   var hx51: float = float(mm51["homeX"])
+   var hz51: float = float(mm51["homeZ"])
+   if not is_finite(hx51) or not is_finite(hz51):
+    home_bad51 = true
+    break
+   mm51["x"] = hx51
+   mm51["z"] = hz51
+  if home_bad51:
+   continue
+  var placement51: Dictionary = _bandit_local_placement(camp51)
+  if placement51.is_empty() or not placement51.has("camp_local") or not placement51.has("camp_height") or not placement51.has("ambush_local") or not placement51.has("members"):
+   continue
+  if not (placement51["members"] is Array) or (placement51["members"] as Array).size() != count51:
+   continue
+  if not is_finite(float(placement51["camp_height"])):
+   continue
+  var props51: Dictionary = _bandit_camp_prop_positions(placement51)
+  if props51.is_empty():
+   continue
+  camps51.append({"x": sx51, "z": sz51, "amb": amb51, "camp_local": placement51["camp_local"], "camp_height": placement51["camp_height"], "ambush_local": placement51["ambush_local"], "member_count": count51, "placement_members": placement51["members"], "props": props51, "assemblies": assemblies51})
+  existing51.append({"x": sx51, "z": sz51})
+ if camps51.is_empty():
+  return {}
+ return {"camps": camps51}
+
 # Batch 14 (#2 slice 3): bandit alert + movement-mode logic on the pure
 # batch-10/13 records, under the same default-off enable_bandit_camps
 # switch; never called from production in this slice. Mirrors the alert
