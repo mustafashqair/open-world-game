@@ -6453,6 +6453,158 @@ func run():
  game._fauna_live_containers_v97 = {}
  parent_b109.free()
  expect(game.get_child_count() == children_before_b109 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna flyer-spawn lane-rebuild override leaves every switch off and adds no nodes under the game")
+ # Batch 110 (FAUNA malformed-rebuild fail-closed exercise):
+ # the second named gap in the batch-108 Not-proven tail - the
+ # rebuild fail-closed return was implemented but never directly
+ # exercised, because the live lanes builder over a
+ # manage-produced list cannot produce a malformed result. A
+ # composed tick with a custom lanes_rebuild_at callable can:
+ # every malformed return shape (empty dict, null, non-dict,
+ # missing lane key, wrong lane type) fails the loop closed
+ # with loop_failed and the manage spawn kept exactly like a
+ # batch-91 pre-loop failure, well-typed wrong-size lanes fail
+ # the same way through batch-91 alignment, and a valid aligned
+ # rebuild is adopted even over an invalid caller lane (the
+ # non-bool has_fly case is ignored, never fatal). The rebuild
+ # runs only when manage actually ran; on an undue tick it is
+ # never called and the aligned caller lanes drive the loop.
+ # Exercise only, no code change expected; temporary parent
+ # only; switches off.
+ var children_before_b110: int = game.get_child_count()
+ var parent_b110 := Node3D.new()
+ var visuals_b110: Array = []
+ var think_tpl_b110: Dictionary = ground_member_b83.duplicate()
+ think_tpl_b110["x"] = 16.0
+ think_tpl_b110["z"] = 26.0
+ think_tpl_b110["face"] = 1.25
+ var cnt_b110: Dictionary = {"n": 0, "sz": -1}
+ var rb_empty_b110 := func(lst: Array):
+  cnt_b110["n"] = int(cnt_b110["n"]) + 1
+  cnt_b110["sz"] = lst.size()
+  return {}
+ var live_map_a_b110: Dictionary = {}
+ var live_a_b110: Array = []
+ var groups_a_b110: Array = []
+ var plan_a_b110: Dictionary = {"want": ["B110a"], "spawn_farms": ["B110a"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_a_b110: Dictionary = {"kind": "poultry", "key": "tick110a", "members": [ground_member_b83.duplicate()]}
+ var out_a_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_a_b110, {"B110a": [group_a_b110]}, live_map_a_b110, live_a_b110, groups_a_b110, parent_b110, [think_tpl_b110.duplicate()], [7.0], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_empty_b110)
+ var spawned_a_b110: Dictionary = live_a_b110[0] if live_a_b110.size() == 1 else {}
+ var vis_a_b110: Node3D = spawned_a_b110.get("visual", null) as Node3D
+ if vis_a_b110 != null:
+  visuals_b110.append(vis_a_b110)
+ expect(int(cnt_b110.get("n", -1)) == 1 and int(cnt_b110.get("sz", -1)) == 1, "fauna tick composed empty rebuild is called once over the post-manage live list")
+ expect(not out_a_b110.is_empty() and String(out_a_b110.get("phase", "?")) == "run" and out_a_b110.get("manage_ran", false) == true and out_a_b110.get("loop_ran", true) == false and out_a_b110.get("loop_failed", false) == true and out_a_b110.get("applied", true) == false and int(out_a_b110.get("count", -1)) == 1 and int(out_a_b110.get("applied_count", -1)) == 0 and int(out_a_b110.get("think_count", -1)) == 0 and (out_a_b110.get("results", [1]) as Array).is_empty() and (out_a_b110.get("vis", null) as Dictionary).is_empty() and out_a_b110.get("vis_recomputed", true) == false and int(out_a_b110.get("frame_n_after", -1)) == 1 and is_equal_approx(float(out_a_b110.get("sp_t_after", -9.0)), 1.0) and is_equal_approx(float(out_a_b110.get("vis_t_after", -9.0)), 0.25), "fauna tick composed empty rebuild fails the loop closed with timers and frame threaded")
+ expect(out_a_b110.get("spawned", []) == ["B110a"] and live_map_a_b110.size() == 1 and live_a_b110.size() == 1 and groups_a_b110.size() == 1 and vis_a_b110 != null and vis_a_b110.get_parent() == parent_b110 and is_equal_approx(vis_a_b110.position.x, 10.0) and is_equal_approx(vis_a_b110.position.y, 5.0) and is_equal_approx(vis_a_b110.position.z, 20.0) and vis_a_b110.visible == false, "fauna tick composed empty rebuild keeps the manage spawn at its initial hidden transform")
+ var rb_null_b110 := func(lst: Array):
+  return null
+ var live_map_b_b110: Dictionary = {}
+ var live_b_b110: Array = []
+ var groups_b_b110: Array = []
+ var plan_b_b110: Dictionary = {"want": ["B110b"], "spawn_farms": ["B110b"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_b_b110: Dictionary = {"kind": "poultry", "key": "tick110b", "members": [ground_member_b83.duplicate()]}
+ var out_b_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_b_b110, {"B110b": [group_b_b110]}, live_map_b_b110, live_b_b110, groups_b_b110, parent_b110, [think_tpl_b110.duplicate()], [7.0], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_null_b110)
+ var spawned_b_b110: Dictionary = live_b_b110[0] if live_b_b110.size() == 1 else {}
+ var vis_b_b110: Node3D = spawned_b_b110.get("visual", null) as Node3D
+ if vis_b_b110 != null:
+  visuals_b110.append(vis_b_b110)
+ expect(out_b_b110.get("loop_failed", false) == true and out_b_b110.get("applied", true) == false and out_b_b110.get("spawned", []) == ["B110b"] and live_b_b110.size() == 1 and vis_b_b110 != null and is_equal_approx(vis_b_b110.position.y, 5.0) and vis_b_b110.visible == false, "fauna tick composed null rebuild fails the loop closed keeping the spawn untouched")
+ var rb_text_b110 := func(lst: Array):
+  return "bad"
+ var live_map_c_b110: Dictionary = {}
+ var live_c_b110: Array = []
+ var groups_c_b110: Array = []
+ var plan_c_b110: Dictionary = {"want": ["B110c"], "spawn_farms": ["B110c"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_c_b110: Dictionary = {"kind": "poultry", "key": "tick110c", "members": [ground_member_b83.duplicate()]}
+ var out_c_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_c_b110, {"B110c": [group_c_b110]}, live_map_c_b110, live_c_b110, groups_c_b110, parent_b110, [think_tpl_b110.duplicate()], [7.0], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_text_b110)
+ var spawned_c_b110: Dictionary = live_c_b110[0] if live_c_b110.size() == 1 else {}
+ var vis_c_b110: Node3D = spawned_c_b110.get("visual", null) as Node3D
+ if vis_c_b110 != null:
+  visuals_b110.append(vis_c_b110)
+ expect(out_c_b110.get("loop_failed", false) == true and out_c_b110.get("applied", true) == false and out_c_b110.get("spawned", []) == ["B110c"] and live_c_b110.size() == 1 and vis_c_b110 != null and vis_c_b110.visible == false, "fauna tick composed non-dictionary rebuild fails the loop closed keeping the spawn")
+ var rb_missing_b110 := func(lst: Array):
+  return {"think_members": [think_tpl_b110], "ground_ys": [7.0]}
+ var live_map_d_b110: Dictionary = {}
+ var live_d_b110: Array = []
+ var groups_d_b110: Array = []
+ var plan_d_b110: Dictionary = {"want": ["B110d"], "spawn_farms": ["B110d"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_d_b110: Dictionary = {"kind": "poultry", "key": "tick110d", "members": [ground_member_b83.duplicate()]}
+ var out_d_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_d_b110, {"B110d": [group_d_b110]}, live_map_d_b110, live_d_b110, groups_d_b110, parent_b110, [think_tpl_b110.duplicate()], [7.0], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_missing_b110)
+ var spawned_d_b110: Dictionary = live_d_b110[0] if live_d_b110.size() == 1 else {}
+ var vis_d_b110: Node3D = spawned_d_b110.get("visual", null) as Node3D
+ if vis_d_b110 != null:
+  visuals_b110.append(vis_d_b110)
+ expect(out_d_b110.get("loop_failed", false) == true and out_d_b110.get("applied", true) == false and out_d_b110.get("spawned", []) == ["B110d"] and live_d_b110.size() == 1 and vis_d_b110 != null and vis_d_b110.visible == false, "fauna tick composed rebuild missing a lane key fails the loop closed keeping the spawn")
+ var rb_wrongtype_b110 := func(lst: Array):
+  return {"think_members": 5, "ground_ys": [7.0], "frustum_ons": [true]}
+ var live_map_e_b110: Dictionary = {}
+ var live_e_b110: Array = []
+ var groups_e_b110: Array = []
+ var plan_e_b110: Dictionary = {"want": ["B110e"], "spawn_farms": ["B110e"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_e_b110: Dictionary = {"kind": "poultry", "key": "tick110e", "members": [ground_member_b83.duplicate()]}
+ var out_e_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_e_b110, {"B110e": [group_e_b110]}, live_map_e_b110, live_e_b110, groups_e_b110, parent_b110, [think_tpl_b110.duplicate()], [7.0], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_wrongtype_b110)
+ var spawned_e_b110: Dictionary = live_e_b110[0] if live_e_b110.size() == 1 else {}
+ var vis_e_b110: Node3D = spawned_e_b110.get("visual", null) as Node3D
+ if vis_e_b110 != null:
+  visuals_b110.append(vis_e_b110)
+ expect(out_e_b110.get("loop_failed", false) == true and out_e_b110.get("applied", true) == false and out_e_b110.get("spawned", []) == ["B110e"] and live_e_b110.size() == 1 and vis_e_b110 != null and vis_e_b110.visible == false, "fauna tick composed rebuild with a wrong lane type fails the loop closed keeping the spawn")
+ var rb_wrongsize_b110 := func(lst: Array):
+  return {"think_members": [], "ground_ys": [], "frustum_ons": []}
+ var live_map_f_b110: Dictionary = {}
+ var live_f_b110: Array = []
+ var groups_f_b110: Array = []
+ var plan_f_b110: Dictionary = {"want": ["B110f"], "spawn_farms": ["B110f"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_f_b110: Dictionary = {"kind": "poultry", "key": "tick110f", "members": [ground_member_b83.duplicate()]}
+ var out_f_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_f_b110, {"B110f": [group_f_b110]}, live_map_f_b110, live_f_b110, groups_f_b110, parent_b110, [think_tpl_b110.duplicate()], [7.0], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_wrongsize_b110)
+ var spawned_f_b110: Dictionary = live_f_b110[0] if live_f_b110.size() == 1 else {}
+ var vis_f_b110: Node3D = spawned_f_b110.get("visual", null) as Node3D
+ if vis_f_b110 != null:
+  visuals_b110.append(vis_f_b110)
+ expect(out_f_b110.get("loop_failed", false) == true and out_f_b110.get("applied", true) == false and out_f_b110.get("spawned", []) == ["B110f"] and live_f_b110.size() == 1 and vis_f_b110 != null and is_equal_approx(vis_f_b110.position.y, 5.0) and vis_f_b110.visible == false, "fauna tick composed rebuild with empty wrong-size lanes fails the loop closed through batch-91 alignment keeping the spawn")
+ var rb_wrongsize2_b110 := func(lst: Array):
+  return {"think_members": [think_tpl_b110, think_tpl_b110], "ground_ys": [7.0, 7.0], "frustum_ons": [true, true]}
+ var live_map_g_b110: Dictionary = {}
+ var live_g_b110: Array = []
+ var groups_g_b110: Array = []
+ var plan_g_b110: Dictionary = {"want": ["B110g"], "spawn_farms": ["B110g"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_g_b110: Dictionary = {"kind": "poultry", "key": "tick110g", "members": [ground_member_b83.duplicate()]}
+ var out_g_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_g_b110, {"B110g": [group_g_b110]}, live_map_g_b110, live_g_b110, groups_g_b110, parent_b110, [think_tpl_b110.duplicate()], [7.0], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_wrongsize2_b110)
+ var spawned_g_b110: Dictionary = live_g_b110[0] if live_g_b110.size() == 1 else {}
+ var vis_g_b110: Node3D = spawned_g_b110.get("visual", null) as Node3D
+ if vis_g_b110 != null:
+  visuals_b110.append(vis_g_b110)
+ expect(out_g_b110.get("loop_failed", false) == true and out_g_b110.get("applied", true) == false and out_g_b110.get("spawned", []) == ["B110g"] and live_g_b110.size() == 1 and vis_g_b110 != null and vis_g_b110.visible == false, "fauna tick composed rebuild with oversized lanes fails the loop closed through batch-91 alignment keeping the spawn")
+ var rb_valid_b110 := func(lst: Array):
+  return {"think_members": [think_tpl_b110], "ground_ys": [7.0], "frustum_ons": [true], "has_fly": "yes", "has_flap": true}
+ var live_map_h_b110: Dictionary = {}
+ var live_h_b110: Array = []
+ var groups_h_b110: Array = []
+ var plan_h_b110: Dictionary = {"want": ["B110h"], "spawn_farms": ["B110h"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var group_h_b110: Dictionary = {"kind": "poultry", "key": "tick110h", "members": [ground_member_b83.duplicate()]}
+ var out_h_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.0, 0.0, 0.1, false, plan_h_b110, {"B110h": [group_h_b110]}, live_map_h_b110, live_h_b110, groups_h_b110, parent_b110, [think_tpl_b110.duplicate()], [INF], [true], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_valid_b110)
+ var spawned_h_b110: Dictionary = live_h_b110[0] if live_h_b110.size() == 1 else {}
+ var vis_h_b110: Node3D = spawned_h_b110.get("visual", null) as Node3D
+ if vis_h_b110 != null:
+  visuals_b110.append(vis_h_b110)
+ expect(not out_h_b110.is_empty() and out_h_b110.get("loop_ran", false) == true and out_h_b110.get("loop_failed", true) == false and out_h_b110.get("applied", false) == true and int(out_h_b110.get("applied_count", -1)) == 1 and (out_h_b110.get("results", []) as Array).size() == 1 and vis_h_b110 != null and is_equal_approx(vis_h_b110.position.x, 12.0) and is_equal_approx(vis_h_b110.position.y, 7.0) and is_equal_approx(vis_h_b110.position.z, 21.0) and vis_h_b110.visible == true, "fauna tick composed valid rebuild is adopted over an invalid caller ground lane and drives the spawned member")
+ expect(out_h_b110.get("loop_failed", true) == false and out_h_b110.get("applied", false) == true and String(out_h_b110.get("phase", "?")) == "run" and int(out_h_b110.get("frame_n_after", -1)) == 1, "fauna tick composed valid rebuild ignores a non-bool has_fly instead of failing closed")
+ var cnt2_b110: Dictionary = {"n": 0}
+ var rb_notdue_b110 := func(lst: Array):
+  cnt2_b110["n"] = int(cnt2_b110["n"]) + 1
+  return {}
+ var out_i_b110: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 0.5, 0.05, 0.1, false, {}, {}, {}, [], [], parent_b110, [], [], [], [], Vector2(10.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(4.0, 5.0), true, 0, 0.0, Callable(), Callable(), Vector2.ZERO, 0.0, Callable(), false, false, false, false, null, false, rb_notdue_b110)
+ expect(int(cnt2_b110.get("n", -1)) == 0, "fauna tick composed rebuild is never called on a tick where manage did not run")
+ expect(not out_i_b110.is_empty() and String(out_i_b110.get("phase", "?")) == "run" and out_i_b110.get("manage_ran", true) == false and out_i_b110.get("loop_ran", false) == true and out_i_b110.get("applied", false) == true and int(out_i_b110.get("count", -1)) == 0 and int(out_i_b110.get("frame_n_after", -1)) == 1 and is_equal_approx(float(out_i_b110.get("sp_t_after", -9.0)), 0.4) and is_equal_approx(float(out_i_b110.get("vis_t_after", -9.0)), 0.25), "fauna tick composed undue tick loop applies over the aligned caller lanes with timers and frame advanced")
+ var state_b110: Dictionary = {"started": true, "load_done": true, "models_ready": true, "elapsed_ms": 2000.0, "wq_done": true, "sp_t": 0.0, "vis_t": 0.0, "dt": 0.1, "wolf_ok": false, "manage_plan": {}, "spawn_groups": {}, "live_map": {}, "live_list": [], "groups": [], "parent": parent_b110, "think_members": [], "ground_ys": [], "frustum_ons": [], "wolves": [], "player_pos": Vector2(10.0, 20.0), "pop": 0.5, "rand_at": rand_b73, "has_fly": false, "has_flap": false, "clip_durations": {}, "org": Vector2(4.0, 5.0), "shadow_on": true, "frame_n": 7, "note_b110": "keep", "lanes_rebuild_at": "bad"}
+ expect(game._fauna_tick_state_apply_v96(state_b110).is_empty() and int(state_b110.get("frame_n", -1)) == 7 and is_equal_approx(float(state_b110.get("sp_t", -9.0)), 0.0) and String(state_b110.get("note_b110", "")) == "keep", "fauna tick state non-callable lanes_rebuild_at gives empty leaving the state untouched")
+ var parented_b110 := 0
+ for v_b110_v in visuals_b110:
+  var v_b110: Node3D = v_b110_v as Node3D
+  if v_b110 != null and v_b110.get_parent() == parent_b110:
+   parented_b110 += 1
+ expect(parent_b110.get_child_count() == 8 and visuals_b110.size() == 8 and parented_b110 == 8, "fauna tick composed every malformed and valid scenario spawn stays parented under the caller parent")
+ parent_b110.free()
+ expect(game.get_child_count() == children_before_b110 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna malformed-rebuild fail-closed exercise leaves every switch off and adds no nodes under the game")
+
 
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
