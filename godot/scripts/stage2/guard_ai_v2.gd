@@ -183,6 +183,10 @@ func tick_guard(g: Dictionary, dt: float) -> bool:
 			else:
 				game._notify_tab_toast("حارس: اخفض سلاحك فوراً!")
 		return true
+	if g.get("heard") != null and g.get("inv") == null and not hostile:
+		var heard_pos: Array = g["heard"]
+		g["inv"] = [heard_pos[0], heard_pos[1], 10.0]
+		g["heard"] = null
 	if g.get("inv") != null:
 		g["ai_state"] = "investigate"
 		var p: Array = g["inv"]
@@ -301,6 +305,7 @@ func castle_tick(dt: float) -> void:
 				break
 			else:
 				g["alert_t"] = maxf(float(g.get("alert_t", 0.0)), 1.2)
+				g["heard"] = null
 		elif float(g.get("gsusp", 0.0)) > 0.0:
 			g["gsusp"] = maxf(0.0, float(g["gsusp"]) - dt * 0.4)
 	if spotter != null:

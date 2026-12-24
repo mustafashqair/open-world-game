@@ -331,6 +331,114 @@ func _run() -> void:
 	game.guard_ai_v2._calm()
 	expect(game.guard_ai_v2.castle["resp"].is_empty() and not bool(g2.get("pal_r", false)), "guard: calm clears responders")
 
+	# Batch 65 (guard activation-defect check): clip presence on every rig,
+	# fight strike, warn, heard->investigate (source part-001.txt:3762),
+	# castle suspicion heard clear (source :3510), spotter/calm, archer
+	# pool-empty strike (source grdStartAtk :3373: no Attack clip -> damage
+	# lands, no clip invented), null-body entry skips.
+	var clips65_ok := true
+	for gi in range(game.guards.size()):
+		var gg65: Dictionary = game.guards[gi]
+		var ap65: AnimationPlayer = gg65.get("anim")
+		if ap65 == null or not ap65.has_animation(String(gg65.get("idle", "Idle"))) or not ap65.has_animation("Walk") or not ap65.has_animation("Run"):
+			clips65_ok = false
+		if String(gg65.get("model", "")) == "rgA":
+			if ap65 != null and ap65.has_animation("Attack1"):
+				clips65_ok = false
+		elif ap65 == null or not ap65.has_animation("Attack1"):
+			clips65_ok = false
+	expect(clips65_ok, "guard65: every rig carries its idle/Walk/Run clips; Attack1 present except rgA archer (source pool-empty design)")
+	var ppos65: Vector3 = game.player.global_position
+	var gf0: Dictionary = game.guards[0]
+	var bf0: CharacterBody3D = gf0["body"]
+	bf0.global_position = Vector3(0, bf0.global_position.y, 0)
+	bf0.rotation.y = 0.0
+	game.player.global_position = bf0.global_position + Vector3(0, 0, -1.5)
+	gf0["angry"] = true
+	gf0["cd"] = 0.0
+	gf0["los_ok"] = true
+	gf0["los_t"] = 0.0
+	gf0["hp"] = float(gf0["max_hp"])
+	game.player_hp = 100.0
+	var fight65: bool = game.guard_ai_v2.tick_guard(gf0, 0.016)
+	var apf0: AnimationPlayer = gf0["anim"]
+	expect(fight65 and String(gf0["ai_state"]) == "fight" and game.player_hp < 100.0 and apf0.current_animation == "Attack1", "guard65: hostile spear guard fights, strike damages player and plays Attack1")
+	var gw65: Dictionary = game.guards[1]
+	var bw65: CharacterBody3D = gw65["body"]
+	game.player.global_position = Vector3(0, game.player.global_position.y, -10)
+	bw65.global_position = Vector3(0, game.player.global_position.y, 0)
+	bw65.rotation.y = 0.0
+	gw65["angry"] = false
+	gw65["susp"] = 0.0
+	gw65["warn_t"] = 0.0
+	gw65["los_ok"] = true
+	gw65["los_t"] = 0.0
+	gw65["inv"] = null
+	gw65["heard"] = null
+	gw65["alert_t"] = 0.0
+	game.player_attack_t = 0.5
+	var warn65: bool = game.guard_ai_v2.tick_guard(gw65, 0.016)
+	expect(warn65 and String(gw65["ai_state"]) == "warn" and float(gw65["susp"]) > 0.0, "guard65: drawn weapon seen at 10m warns (source warn branch)")
+	game.player_attack_t = 0.0
+	gw65["heard"] = [bw65.global_position.x + 20.0, bw65.global_position.z]
+	gw65["alert_t"] = 4.0
+	gw65["inv"] = null
+	var heard65: bool = game.guard_ai_v2.tick_guard(gw65, 0.016)
+	var aph65: AnimationPlayer = gw65["anim"]
+	expect(heard65 and String(gw65["ai_state"]) == "investigate" and gw65["heard"] == null and gw65["inv"] != null and aph65.current_animation == "Run", "guard65: heard noise becomes investigate walk to the sound (source part-001.txt:3762)")
+	var gc65: Dictionary = game.guards[14]
+	var bc65: CharacterBody3D = gc65["body"]
+	bc65.global_position = Vector3(0, bc65.global_position.y, -190)
+	bc65.rotation.y = 0.0
+	gc65["g0"] = 0.0
+	gc65["ph"] = 0.0
+	gc65["gsusp"] = 0.0
+	gc65["heard"] = [1.0, 2.0]
+	gc65["alert_t"] = 0.0
+	gc65["los_ok"] = true
+	gc65["angry"] = false
+	game.guard_ai_v2.castle["alarm"] = 0.0
+	game.guard_ai_v2.castle["clock"] = 0.0
+	game.guard_ai_v2.castle["resp"] = []
+	game.player.global_position = bc65.global_position + Vector3(0, 0, -10)
+	game.player_hp = 100.0
+	game.guard_ai_v2.castle_tick(0.1)
+	expect(float(gc65["gsusp"]) > 0.0 and gc65["heard"] == null and float(gc65["alert_t"]) >= 1.2 and float(game.guard_ai_v2.castle["alarm"]) <= 0.0, "guard65: castle suspicion under alarm threshold clears heard (source part-001.txt:3510)")
+	gc65["angry"] = true
+	game.guard_ai_v2.castle_tick(0.016)
+	expect(float(game.guard_ai_v2.castle["alarm"]) > 0.0 and game.guard_ai_v2.castle["resp"].has(gc65), "guard65: angry castle guard inside chase range spots the player and raises the alarm")
+	game.player.global_position = ppos65
+	game.guard_ai_v2.castle_tick(18.0)
+	expect(float(game.guard_ai_v2.castle["alarm"]) <= 0.0 and game.guard_ai_v2.castle["resp"].is_empty() and not bool(gc65["angry"]), "guard65: long lost -> castle calm clears responders and anger")
+	var ga65: Dictionary = game.guards[16]
+	var ba65: CharacterBody3D = ga65["body"]
+	ba65.global_position = Vector3(0, ba65.global_position.y, -190)
+	ba65.rotation.y = 0.0
+	game.player.global_position = ba65.global_position + Vector3(0, 0, -1.5)
+	ga65["angry"] = true
+	ga65["cd"] = 0.0
+	ga65["los_ok"] = true
+	ga65["los_t"] = 0.0
+	ga65["hp"] = float(ga65["max_hp"])
+	game.player_hp = 100.0
+	var archer65: bool = game.guard_ai_v2.tick_guard(ga65, 0.016)
+	var apa65: AnimationPlayer = ga65["anim"]
+	expect(archer65 and String(ga65["ai_state"]) == "fight" and game.player_hp < 100.0 and not apa65.has_animation("Attack1") and apa65.current_animation != "Attack1", "guard65: archer strike lands damage with no Attack1 clip invented (source grdStartAtk pool-empty)")
+	game.player_hp = 100.0
+	var nd65: Dictionary = {"body": null, "dead": false, "castle": true, "alert_t": 0.0, "heard": null, "model": "nullprobe65"}
+	game.guards.append(nd65)
+	game.guard_ai_v2.make_noise(30.0, game.player.global_position)
+	game.guard_ai_v2.on_guard_hit(gw65)
+	game.guard_ai_v2.castle_tick(0.016)
+	game.guard_ai_v2._alarm_on(gw65)
+	expect(nd65["heard"] == null and nd65.get("angry") == null and not game.guard_ai_v2.castle["resp"].has(nd65), "guard65: null-body guard entries are skipped by noise/witness/castle/alarm entry points")
+	game.guards.erase(nd65)
+	gw65["angry"] = false
+	gw65["pal_r"] = false
+	game.guard_ai_v2.castle["alarm"] = 0.0
+	game.guard_ai_v2.castle["resp"] = []
+	game.player.global_position = ppos65
+
 	# 6. Horse riding: mount state + whistle + persistence.
 	expect(game.horse_ride.mounts.size() == 2, "horse: owned mounts converted")
 	game.player.global_position = game.horse_ride.mounts["hbay"]["body"].global_position + Vector3(1.0, 0, 0)
