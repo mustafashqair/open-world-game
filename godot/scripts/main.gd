@@ -5777,6 +5777,8 @@ func _bandit_update_one(member: Dictionary, dt: float, is_day: bool, player_pos:
  return {"mode": mode, "mv": moved, "sp": sp, "hit_player": hit_player, "stolen_gold": stolen_gold, "gold_after": gold_after, "stolen_item": stolen_item, "guard_dmg": guard_dmg, "anim": _bandit_anim_state(member, mode, "", 0.0)}
 
 func _bandit_update_all(dt: float, env_t: float, player_pos: Vector2, player_dead: bool, tree_ready: bool, tree_positions: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0, live_villages: Array = [], relocate_random: Array = [], relocate_roads: Array = [], region_w_at: Callable = Callable(), coast_at: Callable = Callable()) -> void:
+ if not enable_bandit_camps:
+  return
  if not bandit_camp_tree_done and tree_ready:
   bandit_camp_tree_done = true
   for c_v in bandit_camps:

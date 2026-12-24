@@ -348,6 +348,7 @@ func run():
  campT_b14["members"].append(memT_b14)
  memT_b14["homeX"] = 999.0
  memT_b14["hideX"] = 999.0
+ game.enable_bandit_camps = true
  game.bandit_camps.append(campT_b14)
  game.bandit_camp_members.append(memT_b14)
  game._bandit_update_all(0.1, 12.0, Vector2(1000.0, 1000.0), false, true, [], far_city_b14, zone_b14, [], good_h_b14)
@@ -358,6 +359,7 @@ func run():
  game.bandit_camps.clear()
  game.bandit_camp_members.clear()
  game.bandit_camp_tree_done = false
+ game.enable_bandit_camps = false
  expect(game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit registries cleaned after slice 3 checks")
  # Batch 15 (#2 slice 4): hit-alert / melee cone / chase hit+steal once / flee,
  # injected player gold/bag and member states; hurt()/FX/guard/corpse parts excluded.
@@ -453,6 +455,7 @@ func run():
  memT_b15["x"] = 0.0
  memT_b15["z"] = 0.0
  campT_b15["alert"] = true
+ game.enable_bandit_camps = true
  game.bandit_camps.append(campT_b15)
  game.bandit_camp_members.append(memT_b15)
  var bagT_b15: Dictionary = {"bread": 1}
@@ -461,6 +464,7 @@ func run():
  game.bandit_camps.clear()
  game.bandit_camp_members.clear()
  game.bandit_camp_tree_done = false
+ game.enable_bandit_camps = false
  expect(game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit registries cleaned after slice 4 checks")
  # Batch 16 (#2 slice 5): corpse/respawn timers + pure anim-state selection.
  var campC_b16: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
@@ -582,6 +586,7 @@ func run():
  memR_b17["z"] = 999.0
  memR_b17["fleeT"] = 7.0
  expect(game._bandit_on_new_day([campR_b17]) == 1 and campR_b17["pendingMove"] == true and campR_b17["alert"] == true, "bandit onNewDay marks camp pendingMove without relocating yet")
+ game.enable_bandit_camps = true
  game.bandit_camps.append(campR_b17)
  game.bandit_camp_members.append(memR_b17)
  var r2000_b17 := (2000.0 / 4500.0 + 1.0) * 0.5
@@ -596,6 +601,7 @@ func run():
  expect(game._bandit_relocate(campR_b17, game.bandit_camps, [0.5], far_city_b14, zone_b14, [], roads_fc_b17, good_h_b14, region_b17, coast_b17, []) == false and campR_b17["pendingMove"] == true and is_equal_approx(float(campR_b17["x"]), 2000.0), "bandit relocation with no site returns false and keeps pendingMove")
  game.bandit_camps.clear()
  game.bandit_camp_members.clear()
+ game.enable_bandit_camps = false
  # Batch 39 (#2 production-wiring prep): pure ENV day-wrap step
  # (updateEnv part-000.txt:1938 any-decrease test -> onNewDay
  # part-001.txt:5053 pendingMove). No caller/spawn/nodes/city_time.
@@ -2769,5 +2775,30 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn relocated update frames play restored default-off with empty registries")
+ # Batch 60 (#2 GS-audit defect D8): _bandit_update_all honors the
+ # enable_bandit_camps kill switch like its guarded siblings - OFF is a
+ # no-op (no treeDone relayout, alert update or member update), ON keeps
+ # the pre-existing behavior. No production caller/spawn/nodes added.
+ var campG_b60: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memG_b60: Dictionary = game._make_bandit_member_record(campG_b60, 0, "viking")
+ campG_b60["members"].append(memG_b60)
+ memG_b60["homeX"] = 999.0
+ memG_b60["hideX"] = 999.0
+ memG_b60["x"] = 42.0
+ memG_b60["z"] = 43.0
+ game.bandit_camps.append(campG_b60)
+ game.bandit_camp_members.append(memG_b60)
+ expect(game.enable_bandit_camps == false and game.bandit_camp_tree_done == false, "bandit update_all guard starts default-off with treeDone false")
+ game._bandit_update_all(0.1, 12.0, Vector2(0.0, 0.0), false, true, [], far_city_b14, zone_b14, [], good_h_b14)
+ expect(game.bandit_camp_tree_done == false and is_equal_approx(float(memG_b60["homeX"]), 999.0) and is_equal_approx(float(memG_b60["hideX"]), 999.0) and campG_b60["alert"] == false and is_equal_approx(float(campG_b60["lostT"]), 0.0) and is_equal_approx(float(memG_b60["x"]), 42.0) and is_equal_approx(float(memG_b60["z"]), 43.0), "bandit update_all switch off is a no-op mutating nothing")
+ game.enable_bandit_camps = true
+ game._bandit_update_all(0.1, 12.0, Vector2(0.0, 0.0), false, true, [], far_city_b14, zone_b14, [], good_h_b14)
+ expect(game.bandit_camp_tree_done == true and absf(float(memG_b60["homeX"]) - 4.5)  < 0.01 and absf(float(memG_b60["hideX"]) - 93.0) < 0.001 and campG_b60["alert"] == true, "bandit update_all switch on relayouts treeDone and sets alert as before")
+ game.bandit_camps.clear()
+ game.bandit_camp_members.clear()
+ campG_b60["members"].clear()
+ game.bandit_camp_tree_done = false
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit update_all guard restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
