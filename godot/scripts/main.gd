@@ -3732,6 +3732,76 @@ func _fauna_think_plan_v73(group: Dictionary, idx: int, player_pos: Vector2, pla
   fade = 0.45
  return {"group": gcopy, "index": idx, "clip": clip_name, "fade": fade, "ts": 1.0, "via_step": false}
 
+func _fauna_tick_vis_plan_v74(members: Array, player_pos: Vector2, pop: float, group_count: int, wolves: Array) -> Dictionary:
+ # Source tick() visibility (part-002:1528-1530, HIDE 150 at :1283) as
+ # pure decisions: d per member, vis only for nearest MAXV candidates
+ # strictly inside 150 m (MAXV 14 when pop < 0.6 else 24, ties keep
+ # input order), plus F.stats counts with caller-owned group/wolf
+ # totals (wolvesV14 counted from the v14 flags). Originals untouched,
+ # {} on any invalid shape. No visibility written, no frustum or
+ # camera work, no production caller.
+ if not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(pop) or pop < 0.0 or group_count < 0:
+  return {}
+ var wolves_v14: int = 0
+ for w_v in wolves:
+  if not w_v is Dictionary:
+   return {}
+  var w0: Dictionary = w_v
+  if w0.has("v14") and not w0["v14"] is bool:
+   return {}
+  if bool(w0.get("v14", false)):
+   wolves_v14 += 1
+ var dists: Array = []
+ var cand: Array = []
+ for idx_v in range(members.size()):
+  var m_v: Variant = members[idx_v]
+  if not m_v is Dictionary:
+   return {}
+  var m0: Dictionary = m_v
+  if _fauna_num_v73(m0.get("x", null)) == null or _fauna_num_v73(m0.get("z", null)) == null:
+   return {}
+  var d_v: float = Vector2(float(m0["x"]), float(m0["z"])).distance_to(player_pos)
+  dists.append(d_v)
+  if d_v < 150.0:
+   cand.append({"i": idx_v, "d": d_v})
+ cand.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["d"]) < float(b["d"]) or (is_equal_approx(float(a["d"]), float(b["d"])) and int(a["i"]) < int(b["i"])))
+ var maxv: int = 14 if pop < 0.6 else 24
+ var vis: Array = []
+ vis.resize(members.size())
+ vis.fill(false)
+ var order: Array = []
+ for c_v in cand:
+  var ci: int = int(c_v["i"])
+  order.append(ci)
+  if order.size() <= maxv:
+   vis[ci] = true
+ return {"d": dists, "vis": vis, "order": order, "near": cand.size(), "maxv": maxv, "stats": {"n": members.size(), "near": cand.size(), "groups": group_count, "wolves": wolves.size(), "wolves_v14": wolves_v14}}
+
+func _fauna_tick_render_plan_v74(dist: float, vis: bool, frustum_on: bool, shadow_on: bool, acc: float, dt: float, frame_n: int, hx: float) -> Dictionary:
+ # Source tick() per-animal render/mixer gating (part-002:1537-1538,
+ # SHD 45 / MIXD 80 at :1283) as pure decisions: on = vis and the
+ # caller frustum result (sphere test stays camera work), cast_shadow
+ # = shadow_on and dist < 45 regardless of on, mixer updates only
+ # when on and dist < 80 and (dist < 35 or (frame_n + int(hx*7)) is
+ # even), acc otherwise clamped to 0.6. {} on invalid shapes; no
+ # node or mixer touched, no production caller.
+ if not is_finite(dist) or dist < 0.0 or not is_finite(acc) or acc < 0.0 or not is_finite(dt) or dt < 0.0 or frame_n < 0 or _fauna_num_v73(hx) == null:
+  return {}
+ var on: bool = vis and frustum_on
+ var cast_shadow: bool = shadow_on and dist < 45.0
+ var acc_next: float = acc
+ var mixer_update: bool = false
+ var mixer_dt: float = 0.0
+ if on and dist < 80.0:
+  acc_next = acc + dt
+  if dist < 35.0 or (frame_n + int(hx * 7.0)) % 2 == 0:
+   mixer_update = true
+   mixer_dt = acc_next
+   acc_next = 0.0
+ else:
+  acc_next = minf(acc + dt, 0.6)
+ return {"on": on, "cast_shadow": cast_shadow, "mixer_update": mixer_update, "mixer_dt": mixer_dt, "acc_next": acc_next}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
