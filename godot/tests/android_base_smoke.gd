@@ -3725,5 +3725,72 @@ func run():
  expect(game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, bothof_group_b84).is_empty() and game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, badmember_group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a group with both member slots or a non-dictionary singular slot")
  parent_b84.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna registration adds no nodes under the game and leaves switches unchanged")
+ # Batch 85 (FAUNA group spawn wiring): decided farm/perch group
+ # plans fed through batch-83 instantiation into batch-84
+ # registration in caller-owned containers (part-002:1334/1354).
+ # The parent is a temporary test node freed below; no production
+ # caller and no switch change.
+ var parent_b85 := Node3D.new()
+ var live_b85: Array = []
+ var chicken_b85: Dictionary = game._fauna_member_v71("chicken", 12.0, 22.0, 10.0, 20.0, height_b83)
+ var group_b85: Dictionary = {"kind": "poultry", "key": "test85", "x": 10.0, "z": 20.0, "rad": 5.5, "members": [ground_member_b83.duplicate(), chicken_b85.duplicate()]}
+ var spawn_b85: Dictionary = game._fauna_spawn_group_v85(group_b85, live_b85, parent_b85)
+ var spawn_members_b85: Array = group_b85.get("members", [])
+ var spawn_ret_b85: Array = spawn_b85.get("members", [])
+ var spawn_vis0_b85: Node = null
+ var spawn_vis1_b85: Node = null
+ if spawn_ret_b85.size() == 2:
+  spawn_vis0_b85 = (spawn_ret_b85[0] as Dictionary).get("visual", null) as Node
+  spawn_vis1_b85 = (spawn_ret_b85[1] as Dictionary).get("visual", null) as Node
+ expect(not spawn_b85.is_empty() and int(spawn_b85.get("count", -1)) == 2 and String(spawn_b85.get("group_key", "?")) == "test85" and parent_b85.get_child_count() == 2 and live_b85.size() == 2 and spawn_members_b85.size() == 2 and spawn_ret_b85.size() == 2 and spawn_vis0_b85 != null and spawn_vis1_b85 != null and spawn_vis0_b85 != spawn_vis1_b85 and spawn_vis0_b85.get_parent() == parent_b85 and spawn_vis1_b85.get_parent() == parent_b85 and (spawn_ret_b85[0] as Dictionary).get("registered", false) == true and (spawn_ret_b85[1] as Dictionary).get("registered", false) == true and String((spawn_ret_b85[0] as Dictionary).get("group_key", "?")) == "test85" and (live_b85[0] as Dictionary).get("visual", null) == spawn_vis0_b85 and (live_b85[1] as Dictionary).get("visual", null) == spawn_vis1_b85 and (spawn_members_b85[0] as Dictionary).get("visual", null) == spawn_vis0_b85 and (spawn_members_b85[1] as Dictionary).get("visual", null) == spawn_vis1_b85, "fauna group spawn instantiates and registers a members group into caller live list and parent")
+ expect(not ground_member_b83.has("visual") and not ground_member_b83.has("instantiated") and not ground_member_b83.has("registered") and not chicken_b85.has("visual") and not chicken_b85.has("instantiated") and not chicken_b85.has("registered") and spawn_vis0_b85 != null and is_equal_approx(float((spawn_ret_b85[0] as Dictionary).get("node_y", -9.0)), 5.0) and is_equal_approx(spawn_vis0_b85.position.y, 5.0) and String((spawn_ret_b85[0] as Dictionary).get("k", "?")) == "chicken", "fauna group spawn leaves input descriptors untouched and starts ground members at caller height")
+ var perch_group_b85: Dictionary = {"kind": "perch", "key": "perch0", "x": 0.0, "z": 0.0, "rad": 0.3, "member": one_member_b82.duplicate()}
+ var spawn_perch_b85: Dictionary = game._fauna_spawn_group_v85(perch_group_b85, live_b85, parent_b85)
+ var perch_member_b85: Dictionary = perch_group_b85.get("member", {})
+ var perch_visual_b85: Node3D = perch_member_b85.get("visual", null) as Node3D
+ expect(not spawn_perch_b85.is_empty() and int(spawn_perch_b85.get("count", -1)) == 1 and parent_b85.get_child_count() == 3 and live_b85.size() == 3 and perch_visual_b85 != null and perch_member_b85.get("visual", null) == perch_visual_b85 and perch_member_b85.get("registered", false) == true and String(perch_member_b85.get("group_key", "?")) == "perch0" and is_equal_approx(float(perch_member_b85.get("node_y", -9.0)), 8.01) and is_equal_approx(perch_visual_b85.position.y, 8.01) and perch_visual_b85.visible == false and (live_b85[2] as Dictionary).get("visual", null) == perch_visual_b85, "fauna group spawn spawns a singular perch group registered at perch_y hidden")
+ var group_b85b: Dictionary = {"kind": "poultry", "key": "test85b", "members": [ground_member_b83.duplicate()]}
+ var spawn_b85b: Dictionary = game._fauna_spawn_group_v85(group_b85b, live_b85, parent_b85)
+ var members_b85b: Array = group_b85b.get("members", [])
+ var vis_b85b: Node = (members_b85b[0] as Dictionary).get("visual", null) as Node if members_b85b.size() == 1 else null
+ expect(not spawn_b85b.is_empty() and int(spawn_b85b.get("count", -1)) == 1 and parent_b85.get_child_count() == 4 and live_b85.size() == 4 and members_b85b.size() == 1 and vis_b85b != null and vis_b85b != spawn_vis0_b85 and String((members_b85b[0] as Dictionary).get("group_key", "?")) == "test85b", "fauna group spawn of the same descriptor again creates a distinct registered node")
+ var empty_group_b85: Dictionary = {"kind": "poultry", "key": "empty85", "members": []}
+ var spawn_empty_b85: Dictionary = game._fauna_spawn_group_v85(empty_group_b85, live_b85, parent_b85)
+ expect(not spawn_empty_b85.is_empty() and int(spawn_empty_b85.get("count", -1)) == 0 and (spawn_empty_b85.get("members", [1]) as Array).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn empty members group is a valid no-op spawn")
+ var badface_b85: Dictionary = ground_member_b83.duplicate()
+ badface_b85.erase("face")
+ var bad_group_b85: Dictionary = {"kind": "poultry", "key": "bad85x", "members": [ground_member_b83.duplicate(), badface_b85]}
+ var bad_members_b85: Array = bad_group_b85.get("members", [])
+ expect(game._fauna_spawn_group_v85(bad_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4 and bad_members_b85.size() == 2 and not (bad_members_b85[0] as Dictionary).has("visual") and not (bad_members_b85[0] as Dictionary).has("registered"), "fauna group spawn missing face in any member gives empty spawns nothing and leaves group untouched")
+ var wolf_group_b85: Dictionary = {"kind": "wolf", "key": "wolf85", "members": [{"k": "wolf", "x": 0.0, "z": 0.0, "y": 0.0, "face": 0.0}]}
+ expect(game._fauna_spawn_group_v85(wolf_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4 and (wolf_group_b85.get("members", []) as Array).size() == 1, "fauna group spawn wolf kind stays with the deferred wolf pen and spawns nothing")
+ var null_parent_group_b85: Dictionary = {"kind": "poultry", "key": "null85", "members": [ground_member_b83.duplicate()]}
+ var null_parent_members_b85: Array = null_parent_group_b85.get("members", [])
+ expect(game._fauna_spawn_group_v85(null_parent_group_b85, live_b85, null).is_empty() and live_b85.size() == 4 and null_parent_members_b85.size() == 1 and not (null_parent_members_b85[0] as Dictionary).has("visual"), "fauna group spawn without a parent gives empty and leaves group untouched")
+ var both_group_b85: Dictionary = {"kind": "perch", "key": "both85", "members": [], "member": {}}
+ expect(game._fauna_spawn_group_v85(both_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects a group with both member slots")
+ var bare_group_b85: Dictionary = {"kind": "poultry", "key": "bare85"}
+ var badmembers_group_b85: Dictionary = {"kind": "poultry", "key": "bad85m", "members": "nope"}
+ expect(game._fauna_spawn_group_v85(bare_group_b85, live_b85, parent_b85).is_empty() and game._fauna_spawn_group_v85(badmembers_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects a group with neither member slot or a non-array members slot")
+ var already_b85: Dictionary = ground_member_b83.duplicate()
+ already_b85["instantiated"] = true
+ var already_group_b85: Dictionary = {"kind": "poultry", "key": "already85", "members": [already_b85]}
+ expect(game._fauna_spawn_group_v85(already_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects an already instantiated descriptor")
+ var infx_b85: Dictionary = ground_member_b83.duplicate()
+ infx_b85["x"] = INF
+ var infx_group_b85: Dictionary = {"kind": "poultry", "key": "infx85", "members": [infx_b85]}
+ expect(game._fauna_spawn_group_v85(infx_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects an infinite x descriptor")
+ var badperch_b85: Dictionary = one_member_b82.duplicate()
+ badperch_b85.erase("perch_y")
+ var badperch_group_b85: Dictionary = {"kind": "perch", "key": "badperch85", "member": badperch_b85}
+ expect(game._fauna_spawn_group_v85(badperch_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects a perch member without perch_y")
+ var badflag_b85: Dictionary = one_member_b82.duplicate()
+ badflag_b85["has_perch"] = "yes"
+ var badflag_group_b85: Dictionary = {"kind": "perch", "key": "badflag85", "member": badflag_b85}
+ expect(game._fauna_spawn_group_v85(badflag_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects a non-bool has_perch")
+ var badkey_group_b85: Dictionary = {"kind": "poultry", "key": 85, "members": [ground_member_b83.duplicate()]}
+ expect(game._fauna_spawn_group_v85(badkey_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects a non-string group key")
+ parent_b85.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna group spawn adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

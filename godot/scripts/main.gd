@@ -4404,6 +4404,115 @@ func _fauna_register_instantiated_v84(member: Dictionary, live_list: Array, grou
   group["member"] = out
  return out
 
+func _fauna_spawn_group_v85(group: Dictionary, live_list: Array, parent: Node) -> Dictionary:
+ # Source fill()+inst() composition (part-002:1354 fill tries inst
+ # per kind; part-002:1329-1336 inst() creates the node and pushes
+ # the same actor to F.list and grp.mem) as the first caller-side
+ # wiring step over already decided plans: a batch-71 farm/wild
+ # group {members: [inst descriptors]} or a batch-82 perch group
+ # {member: descriptor}. Every descriptor is pre-validated with
+ # the batch-83 instantiation preconditions (non-empty kind with
+ # a lite scene, finite x/z/y/face, bool has_perch with finite
+ # perch_y when true, no visual/instantiated yet) and the group
+ # slot/key shapes with the batch-84 registration preconditions
+ # before any node is created, so {} leaves the parent, the live
+ # list and the group untouched. On success each descriptor is
+ # instantiated via _fauna_instantiate_v83 and registered via
+ # _fauna_register_instantiated_v84 into the caller-owned live
+ # list; a members group then has its descriptor list replaced
+ # by the registered copies (a singular member is replaced by
+ # registration itself). Returns {members, count, group_key};
+ # an empty members list is a valid no-op {members: [], count: 0}.
+ # If instantiation or registration ever fails after creation,
+ # the created visuals are freed, earlier registrations are
+ # removed and the original members list is restored. No live
+ # keyed map, no killGroup(), no tick driving, no production
+ # caller and no switch change.
+ if parent == null:
+  return {}
+ var has_members: bool = group.has("members")
+ var has_member: bool = group.has("member")
+ if has_members == has_member:
+  return {}
+ if group.has("key") and not (group["key"] is String):
+  return {}
+ var descriptors: Array = []
+ var saved_members: Array = []
+ if has_members:
+  if not (group["members"] is Array):
+   return {}
+  saved_members = (group["members"] as Array).duplicate()
+  for m_v in (group["members"] as Array):
+   if not (m_v is Dictionary):
+    return {}
+   descriptors.append(m_v)
+ else:
+  if not (group["member"] is Dictionary):
+   return {}
+  var existing: Dictionary = group["member"]
+  if existing.get("instantiated", false) == true:
+   return {}
+  descriptors.append(existing)
+ for d_v in descriptors:
+  var d: Dictionary = d_v
+  if d.has("visual") or d.get("instantiated", false) == true:
+   return {}
+  if not d.has("k") or not (d["k"] is String) or String(d["k"]).is_empty():
+   return {}
+  if _fauna_scene_v71(String(d["k"])) == null:
+   return {}
+  if _fauna_num_v73(d.get("x", null)) == null or _fauna_num_v73(d.get("z", null)) == null or _fauna_num_v73(d.get("y", null)) == null or _fauna_num_v73(d.get("face", null)) == null:
+   return {}
+  if d.has("has_perch"):
+   if not (d["has_perch"] is bool):
+    return {}
+   if bool(d["has_perch"]) and _fauna_num_v73(d.get("perch_y", null)) == null:
+    return {}
+ var instantiated: Array = []
+ for d_v in descriptors:
+  var dd: Dictionary = d_v
+  var inst_out: Dictionary = _fauna_instantiate_v83(dd, parent)
+  if inst_out.is_empty():
+   for c_v in instantiated:
+    var cvis := (c_v as Dictionary).get("visual", null) as Node
+    if cvis != null and is_instance_valid(cvis):
+     if cvis.get_parent() != null:
+      cvis.get_parent().remove_child(cvis)
+     cvis.free()
+   return {}
+  instantiated.append(inst_out)
+ var registered_members: Array = []
+ for inst_v in instantiated:
+  var inst_dict: Dictionary = inst_v
+  var reg: Dictionary = _fauna_register_instantiated_v84(inst_dict, live_list, group)
+  if reg.is_empty():
+   var spawned_visuals: Array = []
+   for c_v in instantiated:
+    var cv: Variant = (c_v as Dictionary).get("visual", null)
+    if cv != null:
+     spawned_visuals.append(cv)
+   var li: int = live_list.size() - 1
+   while li >= 0:
+    var e_v: Variant = live_list[li]
+    if e_v is Dictionary and spawned_visuals.has((e_v as Dictionary).get("visual", null)):
+     live_list.remove_at(li)
+    li -= 1
+   if has_members:
+    group["members"] = saved_members
+   else:
+    group["member"] = descriptors[0]
+   for c_v in instantiated:
+    var rvis := (c_v as Dictionary).get("visual", null) as Node
+    if rvis != null and is_instance_valid(rvis):
+     if rvis.get_parent() != null:
+      rvis.get_parent().remove_child(rvis)
+     rvis.free()
+   return {}
+  registered_members.append(reg)
+ if has_members:
+  group["members"] = registered_members
+ return {"members": registered_members, "count": registered_members.size(), "group_key": String(group.get("key", "")) if group.get("key", "") is String else ""}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
