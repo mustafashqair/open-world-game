@@ -4374,6 +4374,190 @@ func _bandit_spawn_frames_play(spawn_result: Dictionary, player_pos: Vector2, fr
   out52.append({"x": float(camp52b["x"]), "z": float(camp52b["z"]), "camp_local": camp52b["camp_local"], "camp_height": float(camp52b["camp_height"]), "member_count": int(float(camp52b["member_count"])), "frames": frames52})
  return {"camps": out52}
 
+# Batch 53 (#2 production-wiring prep): pure
+# spawn-to-update-to-frames/play composition
+# over the direct batch-51 spawnBandits
+# output, behind enable_bandit_camps
+# (default OFF). Source order: spawnBandits
+# (part-001.txt:5039-5049) creates camps and
+# members and sets members home, then
+# updateBandits(dt) (:5148) writes each camp
+# group (:5154-5155), updates alert state
+# (:5157-5162, the batch-41/43 pipeline) and
+# loops BANDITS with the SAME dt (:5164) via
+# banUpdateOne -> banAnimate (:5146), where
+# banUpdateOne (:5104-5147) derives mode and
+# moves the member in source coords and
+# banAnimate (:5083-5098) then writes from
+# the UPDATED record (skinned branch
+# banAnim36 :5020-5028). Batch 52 chained
+# spawn output straight to frames/play with
+# caller modes (no update); this helper
+# closes the remaining link in source order:
+# per placed camp in order it builds the
+# batch-37 placement {x,z,camp_local,
+# camp_height,members:placement_members},
+# takes the aligned member records from the
+# direct batch-50 assemblies, calls direct
+# batch-37 _bandit_update_frames once (runs
+# direct batch-14 _bandit_update_one per
+# member at the single dt, mutating records
+# in place exactly like direct calls, takes
+# mode/anim from the update returns and
+# refreshes locals from the UPDATED x/z),
+# then calls direct batch-47
+# _bandit_frame_layouts_play on the updated
+# records and refreshed placement with those
+# derived modes/anims and caller play random
+# values. Returns PRIMITIVES ONLY
+# {camps:[{x,z,camp_local,camp_height,
+# member_count,updates:<direct batch-37>,
+# placement:<refreshed>,frames:<direct
+# batch-47>}]} (1 key; camp dict 8 keys).
+# {} WITHOUT any update when OFF, player/
+# dt/city/rob non-finite, dt/zone negative,
+# height_at invalid, source origin
+# unavailable, spawn/camp/placement/assembly/
+# record shape invalid (incl. the batch-37
+# numeric member fields, deadA range and camp
+# amb/alert/robbed), update_inputs size or
+# per-camp key/size mismatch, non-finite
+# update/play random or piv values, non-bool
+# skinned, or non-string available anims:
+# every camp/input/record is prevalidated
+# before the first batch-37 call. Valid
+# calls mutate member records in place
+# exactly as direct batch-37 calls do; a
+# later camp/play {} cannot un-mutate camps
+# already updated, mirroring banUpdateOne
+# mutating before banAnimate. Creates/writes
+# no node/mixer/clip, no load/clone/spawn/
+# playback, no production caller.
+func _bandit_spawn_update_frames_play(spawn_result: Dictionary, player_pos: Vector2, player_dead: bool, is_day: bool, dt: float, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, update_inputs: Array, available_anims: Array, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0, live_villages: Array = []) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(dt) or dt < 0.0 or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0 or not is_finite(rob_random):
+  return {}
+ if not height_at.is_valid():
+  return {}
+ var origin53: Variant = _bandit_source_origin()
+ if origin53 == null:
+  return {}
+ if not spawn_result.has("camps") or not (spawn_result["camps"] is Array):
+  return {}
+ var camps53_res: Array = spawn_result["camps"]
+ if camps53_res.is_empty() or update_inputs.size() != camps53_res.size():
+  return {}
+ for a53 in available_anims:
+  if typeof(a53) != TYPE_STRING:
+   return {}
+ var num_fields53: Array = ["x", "z", "y", "face", "deadT", "deadA", "cd", "atkT", "hitT", "flash", "ph", "fleeT", "hp", "maxHp", "homeX", "homeZ", "hideX", "hideZ"]
+ for i53 in range(camps53_res.size()):
+  var camp53_v: Variant = camps53_res[i53]
+  if not (camp53_v is Dictionary):
+   return {}
+  var camp53: Dictionary = camp53_v
+  if not camp53.has("x") or not camp53.has("z") or not camp53.has("camp_local") or not camp53.has("camp_height") or not camp53.has("placement_members") or not camp53.has("assemblies") or not camp53.has("member_count"):
+   return {}
+  if (typeof(camp53["x"]) != TYPE_INT and typeof(camp53["x"]) != TYPE_FLOAT) or (typeof(camp53["z"]) != TYPE_INT and typeof(camp53["z"]) != TYPE_FLOAT) or (typeof(camp53["camp_height"]) != TYPE_INT and typeof(camp53["camp_height"]) != TYPE_FLOAT) or (typeof(camp53["member_count"]) != TYPE_INT and typeof(camp53["member_count"]) != TYPE_FLOAT):
+   return {}
+  if not is_finite(float(camp53["x"])) or not is_finite(float(camp53["z"])) or not is_finite(float(camp53["camp_height"])) or not is_finite(float(camp53["member_count"])):
+   return {}
+  if not (camp53["camp_local"] is Vector2):
+   return {}
+  var cl53: Vector2 = camp53["camp_local"]
+  if not is_finite(cl53.x) or not is_finite(cl53.y):
+   return {}
+  var mc53: int = int(float(camp53["member_count"]))
+  if not (camp53["placement_members"] is Array) or not (camp53["assemblies"] is Array):
+   return {}
+  if (camp53["placement_members"] as Array).size() != mc53 or (camp53["assemblies"] as Array).size() != mc53:
+   return {}
+  for pm53_v in (camp53["placement_members"] as Array):
+   if not (pm53_v is Dictionary):
+    return {}
+   var pm53: Dictionary = pm53_v
+   if not pm53.has("local") or not pm53.has("height") or not (pm53["local"] is Vector2):
+    return {}
+   var pml53: Vector2 = pm53["local"]
+   if not is_finite(pml53.x) or not is_finite(pml53.y) or (typeof(pm53["height"]) != TYPE_INT and typeof(pm53["height"]) != TYPE_FLOAT) or not is_finite(float(pm53["height"])):
+    return {}
+  for asm53_v in (camp53["assemblies"] as Array):
+   if not (asm53_v is Dictionary):
+    return {}
+   var asm53: Dictionary = asm53_v
+   if not asm53.has("record") or not (asm53["record"] is Dictionary):
+    return {}
+   var rec53: Dictionary = asm53["record"]
+   if not rec53.has("dead") or not rec53.has("mv") or not rec53.has("camp"):
+    return {}
+   for fname53_v in num_fields53:
+    var fname53: String = fname53_v
+    if not rec53.has(fname53):
+     return {}
+    var fv53: Variant = rec53[fname53]
+    if (typeof(fv53) != TYPE_INT and typeof(fv53) != TYPE_FLOAT) or not is_finite(float(fv53)):
+     return {}
+   if float(rec53["deadA"]) < 0.0 or float(rec53["deadA"]) > 1.0:
+    return {}
+   if not (rec53["camp"] is Dictionary):
+    return {}
+   var camprec53: Dictionary = rec53["camp"]
+   if not camprec53.has("amb") or not camprec53.has("alert") or not camprec53.has("robbed") or not (camprec53["amb"] is Vector2):
+    return {}
+   var amb53: Vector2 = camprec53["amb"]
+   if not is_finite(amb53.x) or not is_finite(amb53.y):
+    return {}
+  var ui53_v: Variant = update_inputs[i53]
+  if not (ui53_v is Dictionary):
+   return {}
+  var ui53: Dictionary = ui53_v
+  if not ui53.has("update_random_values") or not ui53.has("play_random_values") or not ui53.has("skinneds") or not ui53.has("piv_z_befores"):
+   return {}
+  if not (ui53["update_random_values"] is Array) or not (ui53["play_random_values"] is Array) or not (ui53["skinneds"] is Array) or not (ui53["piv_z_befores"] is Array):
+   return {}
+  if (ui53["update_random_values"] as Array).size() != mc53 or (ui53["play_random_values"] as Array).size() != mc53 or (ui53["skinneds"] as Array).size() != mc53 or (ui53["piv_z_befores"] as Array).size() != mc53:
+   return {}
+  for ur53 in (ui53["update_random_values"] as Array):
+   if (typeof(ur53) != TYPE_INT and typeof(ur53) != TYPE_FLOAT) or not is_finite(float(ur53)):
+    return {}
+  for pr53 in (ui53["play_random_values"] as Array):
+   if (typeof(pr53) != TYPE_INT and typeof(pr53) != TYPE_FLOAT) or not is_finite(float(pr53)):
+    return {}
+  for sk53 in (ui53["skinneds"] as Array):
+   if not (sk53 is bool):
+    return {}
+  for pz53 in (ui53["piv_z_befores"] as Array):
+   if (typeof(pz53) != TYPE_INT and typeof(pz53) != TYPE_FLOAT) or not is_finite(float(pz53)):
+    return {}
+ var out53: Array = []
+ for j53 in range(camps53_res.size()):
+  var camp53b: Dictionary = camps53_res[j53]
+  var members53: Array = []
+  for asm53b_v in (camp53b["assemblies"] as Array):
+   var asm53b: Dictionary = asm53b_v
+   members53.append(asm53b["record"])
+  var placement53: Dictionary = {"x": float(camp53b["x"]), "z": float(camp53b["z"]), "camp_local": camp53b["camp_local"], "camp_height": float(camp53b["camp_height"]), "members": camp53b["placement_members"]}
+  var ui53b: Dictionary = update_inputs[j53]
+  var upd53: Dictionary = _bandit_update_frames(members53, placement53, dt, is_day, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at, ui53b["update_random_values"] as Array, ui53b["skinneds"] as Array, ui53b["piv_z_befores"] as Array, player_gold, bag, ordered_ids, rob_random, live_villages)
+  if upd53.is_empty() or not upd53.has("updates") or not upd53.has("placement"):
+   return {}
+  var modes53: Array = []
+  var anims53: Array = []
+  for upd53_v in (upd53["updates"] as Array):
+   if not (upd53_v is Dictionary):
+    return {}
+   var upd53d: Dictionary = upd53_v
+   if not upd53d.has("mode") or not upd53d.has("anim"):
+    return {}
+   modes53.append(String(upd53d["mode"]))
+   anims53.append(String(upd53d["anim"]))
+  var frames53: Dictionary = _bandit_frame_layouts_play(members53, upd53["placement"], player_pos, modes53, anims53, ui53b["play_random_values"] as Array, dt, ui53b["skinneds"] as Array, ui53b["piv_z_befores"] as Array, available_anims)
+  if frames53.is_empty():
+   return {}
+  out53.append({"x": float(camp53b["x"]), "z": float(camp53b["z"]), "camp_local": camp53b["camp_local"], "camp_height": float(camp53b["camp_height"]), "member_count": int(float(camp53b["member_count"])), "updates": upd53["updates"], "placement": upd53["placement"], "frames": frames53})
+ return {"camps": out53}
+
 
 # Batch 14 (#2 slice 3): bandit alert + movement-mode logic on the pure
 # batch-10/13 records, under the same default-off enable_bandit_camps
