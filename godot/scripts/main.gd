@@ -2984,6 +2984,89 @@ func _bandit_world_lists(path: String = "res://data/source_world_roads_v68.raw.j
    return {}
  return {"villages": villages, "roads": roads}
 
+# Batch 30 (#2 production-wiring prep): pure pre-spawn assembler
+# chaining the proven helpers in source spawnBandits order
+# (part-001.txt:5041 find, :5043 camp record, :5045-5046 members
+# via banMake :5029, :5047 banLayout :4978, :5048 members set to
+# home). It requests the REAL gated lists (batch 29) and the REAL
+# sampler callables (batch 26), calls the existing
+# _bandit_find_camp_site with the caller-injected random values
+# exactly as given (existing camps empty, no except camp, no
+# min-distance: the spawnBandits initial-camp call at :5041),
+# builds the factory records, lays them out with no tree grid
+# ([]/false, as banLayout's tree branch at :4986 has no Godot
+# treeCandidate/TREESET counterpart yet), sets each member to
+# its home (:5048), then returns ONLY the batch-28 local
+# placement primitives plus the site x/z/amb and member count.
+# The member kind string is record-only (factory input) and does
+# not appear in the returned primitives. Behind
+# enable_bandit_camps (default OFF): {} when OFF, lists or
+# sampler unavailable, no site found, placement invalid, or any
+# checked value non-finite - never an invented site. No
+# production caller, no spawn, no nodes, no record retention:
+# the camp/member records stay local to this call.
+func _bandit_pre_spawn_placement(random_values: Array, member_random: float, city_pos: Vector2, city_zone_radius: float) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(member_random) or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0:
+  return {}
+ var lists: Dictionary = _bandit_world_lists()
+ if lists.is_empty() or not lists.has("villages") or not lists.has("roads"):
+  return {}
+ if not (lists["villages"] is Array) or not (lists["roads"] is Array):
+  return {}
+ var villages: Array = lists["villages"]
+ var roads: Array = lists["roads"]
+ if villages.is_empty() or roads.is_empty():
+  return {}
+ var sampler: Dictionary = _bandit_sampler_callables()
+ if sampler.is_empty() or not sampler.has("height_at") or not sampler.has("region_w_at") or not sampler.has("coast_at"):
+  return {}
+ var height_at: Callable = sampler["height_at"] as Callable
+ var region_w_at: Callable = sampler["region_w_at"] as Callable
+ var coast_at: Callable = sampler["coast_at"] as Callable
+ if not height_at.is_valid() or not region_w_at.is_valid() or not coast_at.is_valid():
+  return {}
+ var site: Variant = _bandit_find_camp_site(random_values, [], null, Vector2.ZERO, 0.0, city_pos, city_zone_radius, villages, roads, height_at, region_w_at, coast_at)
+ if site == null or not (site is Dictionary):
+  return {}
+ var site_dict: Dictionary = site
+ if not site_dict.has("x") or not site_dict.has("z") or not site_dict.has("amb"):
+  return {}
+ if not (site_dict["amb"] is Vector2):
+  return {}
+ var sx: float = float(site_dict["x"])
+ var sz: float = float(site_dict["z"])
+ var amb: Vector2 = site_dict["amb"]
+ if not is_finite(sx) or not is_finite(sz) or not is_finite(amb.x) or not is_finite(amb.y):
+  return {}
+ var count: int = _bandit_camp_member_count(member_random)
+ if count < BANDIT_CAMP_MEMBERS_MIN or count > BANDIT_CAMP_MEMBERS_MAX:
+  return {}
+ var camp: Dictionary = _make_bandit_camp_record(sx, sz, amb)
+ for i in range(count):
+  var member: Dictionary = _make_bandit_member_record(camp, i, "viking")
+  camp["members"].append(member)
+ _bandit_layout_camp(camp, [], false)
+ for m_v in camp["members"]:
+  var m: Dictionary = m_v
+  if not m.has("homeX") or not m.has("homeZ"):
+   return {}
+  var hx: float = float(m["homeX"])
+  var hz: float = float(m["homeZ"])
+  if not is_finite(hx) or not is_finite(hz):
+   return {}
+  m["x"] = hx
+  m["z"] = hz
+ var placement: Dictionary = _bandit_local_placement(camp)
+ if placement.is_empty() or not placement.has("camp_local") or not placement.has("camp_height") or not placement.has("ambush_local") or not placement.has("members"):
+  return {}
+ if not (placement["members"] is Array) or (placement["members"] as Array).size() != count:
+  return {}
+ if not is_finite(float(placement["camp_height"])):
+  return {}
+ return {"x": sx, "z": sz, "amb": amb, "camp_local": placement["camp_local"], "camp_height": placement["camp_height"], "ambush_local": placement["ambush_local"], "member_count": count, "members": placement["members"]}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -3001,10 +3084,10 @@ func _bandit_world_lists(path: String = "res://data/source_world_roads_v68.raw.j
 # BLOCKED, documented, no silent substitutes: the production sampler
 # instance _source_chunk_detail_v84 exists only when chunk detail is
 # enabled (main.gd:842-847); batch 26 adds a prep-only sampler adapter,
-# batch 27 world/local conversion, batch 28 record placement and batch 29
-# villages/roads parsing, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
+# batch 27 world/local conversion, batch 28 record placement, batch 29
+# villages/roads parsing and batch 30 test-only pre-spawn assembler, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:3973), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4056), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo

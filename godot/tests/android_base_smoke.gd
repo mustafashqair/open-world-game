@@ -823,5 +823,54 @@ func run():
   DirAccess.remove_absolute(mismatch_abs_b29)
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit world lists restored default-off with empty registries")
+ # Batch 30 (#2 production-wiring prep): pure pre-spawn assembler
+ # chaining real lists + real sampler + site-finding + layout +
+ # local placement, test-only execution. Direct equivalence below
+ # calls the original helpers separately in spawnBandits order.
+ # No spawn/node/tree/prop/anim/ENV.day/guard/hurt claim.
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ var center_b30 := Vector2(249.9876251220703, -1624.888671875)
+ var rx_b30 := (center_b30.x / 4500.0 + 1.0) * 0.5
+ var rz_b30 := (center_b30.y / 4500.0 + 1.0) * 0.5
+ var rand_b30: Array = [rx_b30, rz_b30, 0.0]
+ var city_b30 := Vector2(28.0, -607.0)
+ expect(game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0).is_empty(), "bandit pre-spawn switch off gives empty despite retained sampler")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = null
+ expect(game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0).is_empty(), "bandit pre-spawn absent sampler gives empty")
+ game._source_chunk_detail_v84 = detail_b26
+ var asm_b30: Dictionary = game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0)
+ expect(asm_b30.size() == 8 and int(asm_b30.get("member_count", -1)) == 1 and asm_b30["members"].size() == 1 and asm_b30["amb"] is Vector2 and asm_b30["camp_local"] is Vector2 and is_equal_approx(float(asm_b30["x"]), center_b30.x) and is_equal_approx(float(asm_b30["z"]), center_b30.y), "bandit pre-spawn assembler returns site member count and placement primitives")
+ var sampler_b30: Dictionary = game._bandit_sampler_callables()
+ var lists_b30: Dictionary = game._bandit_world_lists()
+ var site_b30: Variant = game._bandit_find_camp_site(rand_b30.duplicate(), [], null, Vector2.ZERO, 0.0, city_b30, 600.0, lists_b30["villages"], lists_b30["roads"], sampler_b30["height_at"] as Callable, sampler_b30["region_w_at"] as Callable, sampler_b30["coast_at"] as Callable)
+ expect(site_b30 != null and is_equal_approx(float(asm_b30["x"]), float(site_b30["x"])) and is_equal_approx(float(asm_b30["z"]), float(site_b30["z"])) and asm_b30["amb"] == site_b30["amb"], "bandit pre-spawn site equals direct find-camp-site call with same injected randomness")
+ var camp_b30: Dictionary = game._make_bandit_camp_record(float(site_b30["x"]), float(site_b30["z"]), site_b30["amb"])
+ var mem_b30: Dictionary = game._make_bandit_member_record(camp_b30, 0, "viking")
+ camp_b30["members"].append(mem_b30)
+ game._bandit_layout_camp(camp_b30, [], false)
+ mem_b30["x"] = float(mem_b30["homeX"])
+ mem_b30["z"] = float(mem_b30["homeZ"])
+ var place_b30: Dictionary = game._bandit_local_placement(camp_b30)
+ expect(asm_b30["camp_local"] == place_b30["camp_local"] and asm_b30["ambush_local"] == place_b30["ambush_local"] and is_equal_approx(float(asm_b30["camp_height"]), float(place_b30["camp_height"])), "bandit pre-spawn camp locals equal direct local-placement after layout")
+ var am_b30: Dictionary = asm_b30["members"][0]
+ var pm_b30: Dictionary = place_b30["members"][0]
+ expect(am_b30["local"] == pm_b30["local"] and am_b30["home_local"] == pm_b30["home_local"] and am_b30["hide_local"] == pm_b30["hide_local"] and is_equal_approx(float(am_b30["height"]), float(pm_b30["height"])), "bandit pre-spawn member locals equal direct local-placement after layout")
+ var site_pos_b30 := Vector2(float(site_b30["x"]), float(site_b30["z"]))
+ var rw_site_b30: Array = detail_b26.fields.region_w(site_pos_b30.x, site_pos_b30.y)
+ var h_site_b30: float = float(detail_b26.fields.height(site_pos_b30.x, site_pos_b30.y))
+ expect(h_site_b30 >= 3.0 and h_site_b30 <= 40.0 and rw_site_b30.size() >= 2 and float(rw_site_b30[1]) >= 0.9 and float(detail_b26.fields.coast_dist(site_pos_b30.x, site_pos_b30.y)) >= 200.0 and is_equal_approx(float(asm_b30["camp_height"]), h_site_b30), "bandit pre-spawn site passes real height region and coast gates")
+ expect(not game._bandit_near_village(site_pos_b30, 380.0, city_b30, 600.0, lists_b30["villages"]) and site_pos_b30.distance_to(city_b30) >= 980.0, "bandit pre-spawn site passes city and village distance gates")
+ var cands_b30: Array = game._bandit_ambush_candidates(site_pos_b30, lists_b30["roads"], city_b30, 600.0, lists_b30["villages"], sampler_b30["height_at"] as Callable)
+ expect(not cands_b30.is_empty() and cands_b30.has(asm_b30["amb"]) and site_pos_b30.distance_to(asm_b30["amb"]) >= 70.0 and site_pos_b30.distance_to(asm_b30["amb"]) <= 170.0, "bandit pre-spawn ambush is a real candidate at distance 70 to 170")
+ expect(int(asm_b30["member_count"]) == camp_b30["members"].size() and int(asm_b30["member_count"]) == place_b30["members"].size(), "bandit pre-spawn member count preserved through layout and placement")
+ expect(game._bandit_pre_spawn_placement([0.5], 0.0, city_b30, 600.0).is_empty(), "bandit pre-spawn exhausted injected randomness gives empty and invents no site")
+ expect(game._bandit_pre_spawn_placement(rand_b30, NAN, city_b30, 600.0).is_empty(), "bandit pre-spawn non-finite member randomness gives empty")
+ expect(game._bandit_pre_spawn_placement(rand_b30, 0.0, Vector2(INF, 0.0), 600.0).is_empty(), "bandit pre-spawn non-finite city gives empty")
+ expect(game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, -1.0).is_empty(), "bandit pre-spawn negative city zone gives empty")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit pre-spawn restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
