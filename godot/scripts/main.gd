@@ -4106,6 +4106,115 @@ func _fauna_wolf_tick_apply_v94(wolves: Array, dt: float, w36: bool) -> Dictiona
   processed94 += 1
  return {"applied": true, "count": wolves.size(), "processed": processed94, "decisions": decisions94}
 
+func _fauna_reskin_wolves_v95(wolves: Array, wolf_ok: bool, wolf_template: Variant, parent: Node) -> Dictionary:
+ # Source reskinWolves(T) execution (part-002:1418-1421) over
+ # caller-owned live wolf records in the batch-94 record
+ # contract: while the caller wolf_ok gate is false and a
+ # caller-supplied loaded PackedScene template exists (the
+ # Godot counterpart of the source need() synchronous callback
+ # for an already-loaded template, part-002:1307), every
+ # non-v14 wolf swaps its old visual for a fresh template
+ # instantiation copying position, rotation.y and visible
+ # only, then takes {visual, anim, clips, cur: null,
+ # v14: true} exactly as source Object.assign does; px/pz/vs/tl
+ # and every other field stay untouched. Already-v14 records
+ # are skipped untouched exactly as source continues. The
+ # MODELS.wolf assignment stays caller-owned (there is no
+ # shared MODELS store in this record contract); wolf_ok_after
+ # is returned for the caller to thread. {applied: false}
+ # no-op when the template is null or wolf_ok is already true
+ # (source early return); an empty or all-v14 list still flips
+ # the gate through the applied path exactly as source sets
+ # F.wolfOk before the loop. {} on any invalid shape with
+ # every record pre-validated and every fresh instance
+ # pre-created before any swap, so a failure changes no record
+ # and frees no old visual. The old visual is freed after
+ # removal (documented Godot expansion of source
+ # scene.remove(o)); no clip is played on the fresh node
+ # (source cur null, no current action). x/z are not required
+ # here because source reskin never reads them. No production
+ # caller.
+ if wolf_template == null or wolf_ok:
+  return {"applied": false, "wolf_ok_after": wolf_ok, "count": wolves.size(), "reskinned_count": 0, "decisions": []}
+ if not (wolf_template is PackedScene):
+  return {}
+ var seen_visuals95: Array = []
+ for idx95 in range(wolves.size()):
+  var wv95: Variant = wolves[idx95]
+  if not wv95 is Dictionary:
+   return {}
+  var wrec95: Dictionary = wv95
+  if wrec95.has("v14") and not (wrec95["v14"] is bool):
+   return {}
+  for nkey95 in ["x", "z", "px", "pz", "vs", "tl"]:
+   if wrec95.has(nkey95) and _fauna_num_v73(wrec95[nkey95]) == null:
+    return {}
+  if wrec95.has("clips") and not (wrec95["clips"] is Array):
+   return {}
+  if wrec95.has("visual") and wrec95["visual"] != null:
+   var vis95v: Variant = wrec95["visual"]
+   if not (vis95v is Node3D) or not is_instance_valid(vis95v):
+    return {}
+  if wrec95.has("anim") and wrec95["anim"] != null:
+   var anim95v: Variant = wrec95["anim"]
+   if not (anim95v is AnimationPlayer) or not is_instance_valid(anim95v):
+    return {}
+  if not bool(wrec95.get("v14", false)):
+   var hvis95: Node3D = wrec95.get("visual", null) as Node3D
+   if hvis95 == null:
+    return {}
+   if seen_visuals95.has(hvis95):
+    return {}
+   seen_visuals95.append(hvis95)
+   if hvis95.get_parent() == null and parent == null:
+    return {}
+ var fresh95: Dictionary = {}
+ for idx95b in range(wolves.size()):
+  var wrec95b: Dictionary = wolves[idx95b]
+  if bool(wrec95b.get("v14", false)):
+   continue
+  var fnode95: Node = (wolf_template as PackedScene).instantiate()
+  if fnode95 == null or not (fnode95 is Node3D):
+   for fkey95 in fresh95.keys():
+    var fexist95: Node = fresh95[fkey95] as Node
+    if fexist95 != null and is_instance_valid(fexist95):
+     fexist95.free()
+   return {}
+  fresh95[idx95b] = fnode95
+ var decisions95: Array = []
+ for idx95c in range(wolves.size()):
+  if not fresh95.has(idx95c):
+   continue
+  var wrec95c: Dictionary = wolves[idx95c]
+  var oldvis95: Node3D = wrec95c["visual"] as Node3D
+  var freshnode95: Node3D = fresh95[idx95c] as Node3D
+  freshnode95.position = oldvis95.position
+  var frot95: Vector3 = freshnode95.rotation
+  frot95.y = oldvis95.rotation.y
+  freshnode95.rotation = frot95
+  freshnode95.visible = oldvis95.visible
+  var oldparent95: Node = oldvis95.get_parent()
+  if oldparent95 != null:
+   oldparent95.remove_child(oldvis95)
+  var addparent95: Node = parent if parent != null else oldparent95
+  if addparent95 != null:
+   addparent95.add_child(freshnode95)
+  oldvis95.free()
+  var fanim95: AnimationPlayer = _find_animation(freshnode95)
+  var fclips95: Array = []
+  if fanim95 != null:
+   for cname95 in fanim95.get_animation_list():
+    fclips95.append(String(cname95))
+  wrec95c["visual"] = freshnode95
+  wrec95c["anim"] = fanim95
+  wrec95c["clips"] = fclips95
+  wrec95c["cur"] = null
+  wrec95c["v14"] = true
+  wrec95c["g_visible"] = freshnode95.visible
+  wrec95c["has_child"] = freshnode95.get_child_count() > 0
+  decisions95.append({"index": idx95c})
+ return {"applied": true, "wolf_ok_after": true, "count": wolves.size(), "reskinned_count": decisions95.size(), "decisions": decisions95}
+
 func _fauna_tick_member_plan_v78(member_after: Dictionary, dt: float, dist: float, ground_y: float, org: Vector2) -> Dictionary:
  # Source tick() per-animal route/y/transform decisions
  # (part-002:1533-1535) as pure decisions over a caller-supplied
@@ -5430,7 +5539,7 @@ func _fauna_tick_loop_apply_v91(live_list: Array, think_members: Array, ground_y
   results91.append({"index": i91, "route": String(applied91.get("route", "")), "applied": bool(applied91.get("applied", false)), "skipped_hunt": bool(applied91.get("skipped_hunt", false)), "on": applied91.get("on", null), "cast_shadow": applied91.get("cast_shadow", null), "mixer_advanced": bool(applied91.get("mixer_advanced", false)), "acc_next": applied91.get("acc_next", null), "played_clip": String(applied91.get("played_clip", "")), "think_executed": think_ran91, "think_clip": String(applied91.get("think_clip", "")), "think_fade": float(applied91.get("think_fade", 0.0)), "think_ts": float(applied91.get("think_ts", 1.0)), "via_step": via_step91, "think_moved": think_moved91})
  return {"applied": true, "count": live_list.size(), "applied_count": live_list.size(), "hunt_skipped": hunt_skipped91, "vis_recomputed": vis_recomputed91, "vis": vis_out91, "results": results91, "think_count": think_count91, "execute_think": execute_think}
 
-func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool, elapsed_ms: float, wq_done: bool, sp_t: float, vis_t: float, dt: float, wolf_ok: bool, manage_plan: Dictionary, spawn_groups: Dictionary, live_map: Dictionary, live_list: Array, groups: Array, parent: Node, think_members: Array, ground_ys: Array, frustum_ons: Array, wolves: Array, player_pos: Vector2, pop: float, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, org: Vector2, shadow_on: bool, frame_n: int, player_speed: float = 0.0, ok_at: Callable = Callable(), dry_at: Callable = Callable(), city_pos: Vector2 = Vector2.ZERO, city_wall_r: float = 0.0, vil_at: Callable = Callable(), execute_think: bool = false, execute_wolf_tick: bool = false, wolf_w36: bool = false) -> Dictionary:
+func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool, elapsed_ms: float, wq_done: bool, sp_t: float, vis_t: float, dt: float, wolf_ok: bool, manage_plan: Dictionary, spawn_groups: Dictionary, live_map: Dictionary, live_list: Array, groups: Array, parent: Node, think_members: Array, ground_ys: Array, frustum_ons: Array, wolves: Array, player_pos: Vector2, pop: float, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, org: Vector2, shadow_on: bool, frame_n: int, player_speed: float = 0.0, ok_at: Callable = Callable(), dry_at: Callable = Callable(), city_pos: Vector2 = Vector2.ZERO, city_wall_r: float = 0.0, vil_at: Callable = Callable(), execute_think: bool = false, execute_wolf_tick: bool = false, wolf_w36: bool = false, execute_wolf_reskin: bool = false, wolf_template: Variant = null) -> Dictionary:
  # Source tick() whole composition (part-002:1521-1538) threading
  # the batch-88 prologue/manage timing into the batch-91 whole
  # loop: the prologue runs first exactly as source returns early
@@ -5449,6 +5558,15 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
  # executed here (wolfTick execution itself runs opt-in
  # since batch 94, between manage and the loop, when
  # execute_wolf_tick and the wolf_tick gate are both set).
+ # Batch-95 reskinWolves execution runs before manage() on
+ # run ticks when execute_wolf_reskin is set and the
+ # prologue need is true (source :1523 before :1524; a
+ # loaded template fires synchronously per need() :1307),
+ # flipping the same-tick wolfTick gate exactly as
+ # F.wolfOk flips at :1418 before :1525. The
+ # caller-precomputed manage_plan still reflects the input
+ # wolf_ok for this tick; wolf_ok_after and wq_after are
+ # threaded back for the next tick.
  # Batch-73 think() execution inside the loop
  # with think-route clip starting runs only when the caller
  # sets execute_think (batch 93) and supplies its inputs;
@@ -5468,6 +5586,24 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
  # answers stay caller-aligned exactly as in batch 91.
  if frame_n < 0 or not rand_at.is_valid() or not is_finite(player_pos.x) or not is_finite(player_pos.y):
   return {}
+ var reskin_ran95 := false
+ var reskinned95 := 0
+ var wolf_ok_after95: bool = wolf_ok
+ var reskin_gate95 := false
+ if execute_wolf_reskin:
+  var prologue95: Dictionary = _fauna_tick_prologue_plan_v76(started, load_done, models_ready, elapsed_ms, wq_done, sp_t, vis_t, dt, wolf_ok)
+  if prologue95.is_empty():
+   return {}
+  if String(prologue95.get("phase", "")) == "run" and bool(prologue95.get("need_wolf_reskin", false)):
+   var reskin_out95: Dictionary = _fauna_reskin_wolves_v95(wolves, wolf_ok, wolf_template, parent)
+   if reskin_out95.is_empty():
+    var fail92: Dictionary = {"phase": "run", "started_after": bool(prologue95.get("started_after", false)), "wq_after": bool(prologue95.get("wq_after", true)), "need_wolf_reskin": true, "sp_t_after": sp_t, "vis_t_after": vis_t, "vis_due": false, "wolf_tick": bool(prologue95.get("wolf_tick", false)), "frame_advance": true, "manage_due": false, "manage_ran": false, "spawned": [], "removed": [], "spawned_groups": 0, "spawned_members": 0, "removed_members": 0, "live_keys": live_map.keys(), "loop_ran": false, "loop_failed": false, "applied": false, "count": live_list.size(), "applied_count": 0, "hunt_skipped": 0, "vis_recomputed": false, "vis": {}, "results": [], "think_count": 0, "execute_think": execute_think, "wolf_failed": false, "wolf_tick_ran": false, "wolf_processed": 0, "wolf_count": wolves.size(), "wolf_decisions": [], "execute_wolf_tick": execute_wolf_tick, "wolf_reskin_ran": false, "wolf_reskinned": 0, "wolf_ok_after": wolf_ok, "reskin_failed": true, "execute_wolf_reskin": execute_wolf_reskin, "frame_n_after": frame_n}
+    return fail92
+   wolf_ok_after95 = bool(reskin_out95.get("wolf_ok_after", wolf_ok))
+   if bool(reskin_out95.get("applied", false)):
+    reskin_ran95 = true
+    reskinned95 = int(reskin_out95.get("reskinned_count", 0))
+    reskin_gate95 = wolf_ok_after95
  var manage_out92: Dictionary = _fauna_manage_tick_v88(started, load_done, models_ready, elapsed_ms, wq_done, sp_t, vis_t, dt, wolf_ok, manage_plan, spawn_groups, live_map, live_list, groups, parent)
  if manage_out92.is_empty():
   return {}
@@ -5490,13 +5626,18 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
   out92["wolf_count"] = wolves.size()
   out92["wolf_decisions"] = []
   out92["execute_wolf_tick"] = execute_wolf_tick
+  out92["wolf_reskin_ran"] = reskin_ran95
+  out92["wolf_reskinned"] = reskinned95
+  out92["wolf_ok_after"] = wolf_ok_after95
+  out92["reskin_failed"] = false
+  out92["execute_wolf_reskin"] = execute_wolf_reskin
   out92["frame_n_after"] = frame_n
   return out92
  var frame_eff92: int = frame_n + 1 if bool(out92["frame_advance"]) else frame_n
  var wolf_ran92 := false
  var wolf_processed92 := 0
  var wolf_decisions92: Array = []
- if execute_wolf_tick and bool(out92["wolf_tick"]):
+ if execute_wolf_tick and (bool(out92["wolf_tick"]) or reskin_gate95):
   var wolf_out92: Dictionary = _fauna_wolf_tick_apply_v94(wolves, dt, wolf_w36)
   if wolf_out92.is_empty():
    out92["loop_ran"] = false
@@ -5516,6 +5657,11 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
    out92["wolf_count"] = wolves.size()
    out92["wolf_decisions"] = []
    out92["execute_wolf_tick"] = execute_wolf_tick
+   out92["wolf_reskin_ran"] = reskin_ran95
+   out92["wolf_reskinned"] = reskinned95
+   out92["wolf_ok_after"] = wolf_ok_after95
+   out92["reskin_failed"] = false
+   out92["execute_wolf_reskin"] = execute_wolf_reskin
    out92["frame_n_after"] = frame_eff92
    return out92
   wolf_ran92 = true
@@ -5540,6 +5686,11 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
   out92["wolf_count"] = wolves.size()
   out92["wolf_decisions"] = wolf_decisions92
   out92["execute_wolf_tick"] = execute_wolf_tick
+  out92["wolf_reskin_ran"] = reskin_ran95
+  out92["wolf_reskinned"] = reskinned95
+  out92["wolf_ok_after"] = wolf_ok_after95
+  out92["reskin_failed"] = false
+  out92["execute_wolf_reskin"] = execute_wolf_reskin
   out92["frame_n_after"] = frame_eff92
   return out92
  out92["loop_ran"] = true
@@ -5561,6 +5712,11 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
  out92["wolf_count"] = wolves.size()
  out92["wolf_decisions"] = wolf_decisions92
  out92["execute_wolf_tick"] = execute_wolf_tick
+ out92["wolf_reskin_ran"] = reskin_ran95
+ out92["wolf_reskinned"] = reskinned95
+ out92["wolf_ok_after"] = wolf_ok_after95
+ out92["reskin_failed"] = false
+ out92["execute_wolf_reskin"] = execute_wolf_reskin
  out92["frame_n_after"] = frame_eff92
  return out92
 

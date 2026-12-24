@@ -4933,5 +4933,114 @@ func run():
  expect(out_o_b94.get("applied", false) == true and int(out_o_b94.get("processed", -1)) == 1 and is_equal_approx(float(wolf_o_b94.get("tl", -9.0)), 0.5) and is_equal_approx(wchild_o_b94.rotation.z, 0.725) and is_equal_approx(wchild_o_b94.position.y, 0.05), "fauna wolfTick apply visual without anim writes the tilt and syncs tl with no clip write")
  parent_b94.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna wolfTick apply adds no nodes under the game and leaves switches unchanged")
+  # Batch 95 (FAUNA reskinWolves apply): source
+ # reskinWolves(T) execution (part-002:1418-1421) over
+ # caller wolf records through a caller-supplied loaded
+ # wolf template, before manage inside the composed tick
+ # (source :1523 before :1524), flipping the same-tick
+ # wolfTick gate exactly as F.wolfOk flips before :1525.
+ # Temporary parent only; no production caller.
+ var parent_b95 := Node3D.new()
+ var wolf_tpl_b95: PackedScene = ResourceLoader.load("res://assets/wolf/wolf-grey-lite.glb", "PackedScene") as PackedScene
+ var wold_a_b95 := Node3D.new()
+ parent_b95.add_child(wold_a_b95)
+ wold_a_b95.position = Vector3(1.0, 2.0, 3.0)
+ wold_a_b95.rotation.y = 0.7
+ wold_a_b95.visible = true
+ var wolf_a_b95: Dictionary = {"x": 1.0, "z": 3.0, "px": 99.0, "pz": 98.0, "vs": 1.0, "tl": 0.0, "v14": false, "visual": wold_a_b95, "anim": null, "clips": ["Old"]}
+ var wold_b_b95 := Node3D.new()
+ parent_b95.add_child(wold_b_b95)
+ wold_b_b95.position = Vector3(5.0, 6.0, 7.0)
+ var wolf_b_b95: Dictionary = {"x": 5.0, "z": 7.0, "px": 55.0, "pz": 56.0, "vs": 2.0, "tl": 0.0, "v14": true, "visual": wold_b_b95, "anim": null, "clips": ["Stay"]}
+ var out_a_b95: Dictionary = game._fauna_reskin_wolves_v95([wolf_a_b95, wolf_b_b95], false, wolf_tpl_b95, parent_b95)
+ var fresh_a_b95: Node3D = wolf_a_b95.get("visual", null) as Node3D
+ var anim_a_b95: AnimationPlayer = wolf_a_b95.get("anim", null) as AnimationPlayer
+ var clips_a_b95: Array = wolf_a_b95.get("clips", []) as Array
+ var exp_clips_a_b95: int = anim_a_b95.get_animation_list().size() if anim_a_b95 != null else 0
+ var decs_a_b95: Array = out_a_b95.get("decisions", [])
+ var dec_a_b95: Dictionary = decs_a_b95[0] if decs_a_b95.size() == 1 else {}
+ expect(wolf_tpl_b95 != null and out_a_b95.get("applied", false) == true and out_a_b95.get("wolf_ok_after", false) == true and int(out_a_b95.get("count", -1)) == 2 and int(out_a_b95.get("reskinned_count", -1)) == 1 and decs_a_b95.size() == 1 and int(dec_a_b95.get("index", -1)) == 0 and bool(wolf_a_b95.get("v14", false)) == true and wolf_a_b95.get("cur", "x") == null and fresh_a_b95 != null and not is_instance_valid(wold_a_b95) and fresh_a_b95.get_parent() == parent_b95 and is_equal_approx(fresh_a_b95.position.x, 1.0) and is_equal_approx(fresh_a_b95.position.y, 2.0) and is_equal_approx(fresh_a_b95.position.z, 3.0) and is_equal_approx(fresh_a_b95.rotation.y, 0.7) and fresh_a_b95.visible == true and is_equal_approx(float(wolf_a_b95.get("px", -9.0)), 99.0) and wolf_a_b95.get("g_visible", null) == true and bool(wolf_a_b95.get("has_child", false)) == (fresh_a_b95.get_child_count() > 0) and anim_a_b95 == game._find_animation(fresh_a_b95) and clips_a_b95.size() == exp_clips_a_b95 and (anim_a_b95 == null or anim_a_b95.current_animation == "") and wolf_b_b95.get("visual", null) == wold_b_b95 and (wolf_b_b95.get("clips", []) as Array) == ["Stay"], "fauna reskinWolves apply swaps a non-v14 wolf copying position rotation.y and visible with anim clips bound and cur null while an already-v14 wolf stays untouched")
+ var wold_c_b95 := Node3D.new()
+ parent_b95.add_child(wold_c_b95)
+ wold_c_b95.position = Vector3(4.0, 5.0, 6.0)
+ wold_c_b95.rotation.y = 1.1
+ wold_c_b95.visible = false
+ var wolf_c_b95: Dictionary = {"x": 4.0, "z": 6.0, "px": 42.0, "v14": false, "visual": wold_c_b95}
+ var out_c_b95: Dictionary = game._fauna_reskin_wolves_v95([wolf_c_b95], false, wolf_tpl_b95, parent_b95)
+ var fresh_c_b95: Node3D = wolf_c_b95.get("visual", null) as Node3D
+ expect(out_c_b95.get("applied", false) == true and int(out_c_b95.get("reskinned_count", -1)) == 1 and fresh_c_b95 != null and fresh_c_b95.visible == false and wolf_c_b95.get("g_visible", null) == false and is_equal_approx(fresh_c_b95.position.z, 6.0) and is_equal_approx(fresh_c_b95.rotation.y, 1.1) and is_equal_approx(float(wolf_c_b95.get("px", -9.0)), 42.0) and not is_instance_valid(wold_c_b95), "fauna reskinWolves apply copies invisible state onto the fresh node and keeps px untouched")
+ var out_d_b95: Dictionary = game._fauna_reskin_wolves_v95([], false, wolf_tpl_b95, parent_b95)
+ expect(out_d_b95.get("applied", false) == true and out_d_b95.get("wolf_ok_after", false) == true and int(out_d_b95.get("count", -1)) == 0 and int(out_d_b95.get("reskinned_count", -1)) == 0 and (out_d_b95.get("decisions", [1]) as Array).is_empty(), "fauna reskinWolves apply on an empty list still flips the wolf gate with zero reskinned")
+ var wold_e_b95 := Node3D.new()
+ parent_b95.add_child(wold_e_b95)
+ var wolf_e_b95: Dictionary = {"x": 1.0, "z": 1.0, "px": 3.0, "v14": false, "visual": wold_e_b95, "clips": ["Keep"]}
+ var out_e_b95: Dictionary = game._fauna_reskin_wolves_v95([wolf_e_b95], true, wolf_tpl_b95, parent_b95)
+ expect(out_e_b95.get("applied", true) == false and out_e_b95.get("wolf_ok_after", false) == true and int(out_e_b95.get("reskinned_count", -1)) == 0 and wolf_e_b95.get("visual", null) == wold_e_b95 and bool(wolf_e_b95.get("v14", false)) == false and (wolf_e_b95.get("clips", []) as Array) == ["Keep"], "fauna reskinWolves apply with wolf_ok already true is a no-op leaving the record untouched")
+ var wold_f_b95 := Node3D.new()
+ parent_b95.add_child(wold_f_b95)
+ var wolf_f_b95: Dictionary = {"x": 1.0, "z": 1.0, "px": 3.0, "v14": false, "visual": wold_f_b95}
+ var out_f_b95: Dictionary = game._fauna_reskin_wolves_v95([wolf_f_b95], false, null, parent_b95)
+ expect(out_f_b95.get("applied", true) == false and out_f_b95.get("wolf_ok_after", true) == false and int(out_f_b95.get("reskinned_count", -1)) == 0 and wolf_f_b95.get("visual", null) == wold_f_b95 and bool(wolf_f_b95.get("v14", false)) == false, "fauna reskinWolves apply with a null template is a no-op keeping the gate false")
+ var wold_s_b95 := Node3D.new()
+ parent_b95.add_child(wold_s_b95)
+ var wolf_s_b95: Dictionary = {"x": 1.0, "z": 3.0, "px": 0.0, "v14": false, "visual": wold_s_b95, "clips": ["Keep"]}
+ var badvis_b95: Dictionary = wolf_s_b95.duplicate()
+ badvis_b95["visual"] = 5
+ var badnovis_b95: Dictionary = {"x": 1.0, "z": 1.0, "v14": false}
+ var badanim_b95: Dictionary = wolf_s_b95.duplicate()
+ badanim_b95["anim"] = 5
+ var badclips_b95: Dictionary = wolf_s_b95.duplicate()
+ badclips_b95["clips"] = 5
+ expect(game._fauna_reskin_wolves_v95(["wolf"], false, wolf_tpl_b95, parent_b95).is_empty() and game._fauna_reskin_wolves_v95([badvis_b95], false, wolf_tpl_b95, parent_b95).is_empty() and game._fauna_reskin_wolves_v95([badnovis_b95], false, wolf_tpl_b95, parent_b95).is_empty() and game._fauna_reskin_wolves_v95([badanim_b95], false, wolf_tpl_b95, parent_b95).is_empty() and game._fauna_reskin_wolves_v95([badclips_b95], false, wolf_tpl_b95, parent_b95).is_empty() and game._fauna_reskin_wolves_v95([wolf_s_b95], false, "bad", parent_b95).is_empty() and wolf_s_b95.get("visual", null) == wold_s_b95 and is_instance_valid(wold_s_b95) and bool(wolf_s_b95.get("v14", false)) == false, "fauna reskinWolves apply invalid shapes give empty before any record or node write")
+ var worphan_b95 := Node3D.new()
+ var wolf_orphan_b95: Dictionary = {"x": 1.0, "z": 1.0, "v14": false, "visual": worphan_b95}
+ var wold_dup_b95 := Node3D.new()
+ parent_b95.add_child(wold_dup_b95)
+ var wolf_dup1_b95: Dictionary = {"x": 1.0, "z": 1.0, "v14": false, "visual": wold_dup_b95}
+ var wolf_dup2_b95: Dictionary = wolf_dup1_b95.duplicate()
+ var out_orphan_b95: Dictionary = game._fauna_reskin_wolves_v95([wolf_orphan_b95], false, wolf_tpl_b95, null)
+ var out_dup_b95: Dictionary = game._fauna_reskin_wolves_v95([wolf_dup1_b95, wolf_dup2_b95], false, wolf_tpl_b95, parent_b95)
+ var orphan_empty_b95: bool = out_orphan_b95.is_empty()
+ worphan_b95.free()
+ expect(orphan_empty_b95 and out_dup_b95.is_empty() and wolf_dup1_b95.get("visual", null) == wold_dup_b95 and bool(wolf_dup1_b95.get("v14", false)) == false and is_instance_valid(wold_dup_b95), "fauna reskinWolves apply rejects an orphan candidate with no parent and a duplicated candidate visual before any swap")
+ var wold_j_b95 := Node3D.new()
+ parent_b95.add_child(wold_j_b95)
+ wold_j_b95.position = Vector3(8.0, 9.0, 10.0)
+ wold_j_b95.rotation.y = 0.3
+ wold_j_b95.visible = true
+ var wolf_j_b95: Dictionary = {"px": 77.0, "v14": false, "visual": wold_j_b95}
+ var out_j_b95: Dictionary = game._fauna_reskin_wolves_v95([wolf_j_b95], false, wolf_tpl_b95, parent_b95)
+ var fresh_j_b95: Node3D = wolf_j_b95.get("visual", null) as Node3D
+ expect(out_j_b95.get("applied", false) == true and int(out_j_b95.get("reskinned_count", -1)) == 1 and bool(wolf_j_b95.get("v14", false)) == true and is_equal_approx(float(wolf_j_b95.get("px", -9.0)), 77.0) and fresh_j_b95 != null and is_equal_approx(fresh_j_b95.position.z, 10.0) and is_equal_approx(fresh_j_b95.rotation.y, 0.3) and not is_instance_valid(wold_j_b95), "fauna reskinWolves apply reskins a candidate without x z from its old visual transform keeping px")
+ var wold_k_b95 := Node3D.new()
+ parent_b95.add_child(wold_k_b95)
+ wold_k_b95.position = Vector3(3.0, 0.0, 4.0)
+ wold_k_b95.visible = true
+ var wolf_k_b95: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": false, "dead": false, "visual": wold_k_b95}
+ var out_k_b95: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, false, 2.0, 2.0, 0.5, false, {}, {}, {}, [], [], parent_b95, [], [], [], [wolf_k_b95], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false, true, wolf_tpl_b95)
+ var fresh_k_b95: Node3D = wolf_k_b95.get("visual", null) as Node3D
+ expect(out_k_b95.get("applied", false) == true and out_k_b95.get("loop_ran", false) == true and out_k_b95.get("wolf_reskin_ran", false) == true and int(out_k_b95.get("wolf_reskinned", -1)) == 1 and out_k_b95.get("wolf_ok_after", false) == true and out_k_b95.get("reskin_failed", true) == false and out_k_b95.get("execute_wolf_reskin", false) == true and out_k_b95.get("wolf_tick_ran", false) == true and int(out_k_b95.get("wolf_processed", -1)) == 1 and bool(wolf_k_b95.get("v14", false)) == true and is_equal_approx(float(wolf_k_b95.get("px", -9.0)), 3.0) and is_equal_approx(float(wolf_k_b95.get("pz", -9.0)), 4.0) and is_equal_approx(float(wolf_k_b95.get("vs", -9.0)), 9.0) and fresh_k_b95 != null and fresh_k_b95.get_parent() == parent_b95 and int(out_k_b95.get("frame_n_after", -1)) == 1, "fauna tick composed reskin before manage flips the same-tick wolfTick gate and syncs px pz vs on the fresh wolf")
+ var out_l_b95: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, false, 2.0, 2.0, 0.5, false, {}, {}, {}, [], [], parent_b95, [], [], [], ["bad"], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, false, false, false, "bad")
+ expect(not out_l_b95.is_empty() and out_l_b95.get("applied", false) == true and out_l_b95.get("loop_ran", false) == true and out_l_b95.get("wolf_reskin_ran", true) == false and int(out_l_b95.get("wolf_reskinned", -1)) == 0 and out_l_b95.get("wolf_ok_after", true) == false and out_l_b95.get("reskin_failed", true) == false and out_l_b95.get("execute_wolf_reskin", true) == false, "fauna tick composed legacy mode never consults wolves or template and ignores invalid reskin inputs")
+ var out_m_b95: Dictionary = game._fauna_tick_composed_v92(false, false, false, 0.0, false, 0.0, 0.0, 0.1, false, {}, {}, {}, [], [], parent_b95, [], [], [], ["bad"], Vector2(0.0, 0.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 3, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false, true, "bad")
+ expect(not out_m_b95.is_empty() and String(out_m_b95.get("phase", "?")) == "wait_load" and out_m_b95.get("wolf_reskin_ran", true) == false and out_m_b95.get("wolf_ok_after", true) == false and out_m_b95.get("reskin_failed", true) == false and int(out_m_b95.get("frame_n_after", -1)) == 3, "fauna tick composed wait phase never validates or runs reskinWolves even when execute_wolf_reskin is set")
+ var out_n_b95: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, [], [], parent_b95, [], [], [], ["bad"], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, false, false, true, "bad")
+ expect(not out_n_b95.is_empty() and out_n_b95.get("applied", false) == true and out_n_b95.get("loop_ran", false) == true and out_n_b95.get("wolf_reskin_ran", true) == false and out_n_b95.get("wolf_ok_after", true) == false and out_n_b95.get("reskin_failed", true) == false, "fauna tick composed with the reskin need already done never consults wolves or template on a run tick")
+ var wolf_bad_o_b95: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "v14": false, "visual": 5}
+ var out_o_b95: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, false, 2.0, 2.0, 0.5, false, {}, {}, {}, [], [], parent_b95, [], [], [], [wolf_bad_o_b95], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 2, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false, true, wolf_tpl_b95)
+ expect(not out_o_b95.is_empty() and out_o_b95.get("reskin_failed", false) == true and out_o_b95.get("wolf_reskin_ran", true) == false and int(out_o_b95.get("wolf_reskinned", -1)) == 0 and out_o_b95.get("wolf_ok_after", true) == false and out_o_b95.get("loop_ran", true) == false and out_o_b95.get("applied", true) == false and out_o_b95.get("manage_ran", true) == false and out_o_b95.get("wolf_tick_ran", true) == false and int(out_o_b95.get("frame_n_after", -1)) == 2 and out_o_b95.get("execute_wolf_reskin", false) == true, "fauna tick composed reskin failure returns a failure dictionary with the frame unadvanced and no manage or wolf effect")
+ var wold_p_b95 := Node3D.new()
+ parent_b95.add_child(wold_p_b95)
+ var wolf_p_b95: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "v14": false, "visual": wold_p_b95}
+ var wolf_q_b95: Dictionary = {"x": 2.0, "z": 2.0, "v14": false, "visual": 5}
+ var out_p_b95: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, false, 2.0, 2.0, 0.5, false, {}, {}, {}, [], [], parent_b95, [], [], [], [wolf_p_b95, wolf_q_b95], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, false, false, true, wolf_tpl_b95)
+ expect(out_p_b95.get("reskin_failed", false) == true and wolf_p_b95.get("visual", null) == wold_p_b95 and bool(wolf_p_b95.get("v14", false)) == false and is_instance_valid(wold_p_b95), "fauna tick composed reskin pre-validates the whole wolf list leaving a valid first wolf untouched when a later wolf is invalid")
+ var wold_r_b95 := Node3D.new()
+ parent_b95.add_child(wold_r_b95)
+ var wolf_r_b95: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": false, "dead": false, "visual": wold_r_b95, "clips": []}
+ var out_r_b95: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, false, 2.0, 2.0, 0.5, true, {}, {}, {}, [], [], parent_b95, [], [], [], [wolf_r_b95], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false, true, wolf_tpl_b95)
+ expect(out_r_b95.get("applied", false) == true and out_r_b95.get("wolf_reskin_ran", true) == false and int(out_r_b95.get("wolf_reskinned", -1)) == 0 and out_r_b95.get("wolf_ok_after", false) == true and out_r_b95.get("wolf_tick_ran", false) == true and int(out_r_b95.get("wolf_processed", -1)) == 0 and wolf_r_b95.get("visual", null) == wold_r_b95 and bool(wolf_r_b95.get("v14", false)) == false and is_equal_approx(float(wolf_r_b95.get("px", -9.0)), 0.0), "fauna tick composed with wolf_ok already true reskins nothing while wolfTick still runs and skips the non-v14 wolf")
+ parent_b95.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna reskinWolves apply adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
