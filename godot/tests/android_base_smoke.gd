@@ -1524,5 +1524,119 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit relocated placement restored default-off with empty registries")
+ # Batch 41 (#2 production-wiring prep): pure
+ # single-camp relocated-update-frames pipeline
+ # (pendingMove/>170 gate + camp alert + batch-37
+ # update-to-frames). Direct equivalence below
+ # calls _bandit_relocated_placement (gate twin),
+ # _bandit_update_camp_alert and
+ # _bandit_update_frames separately on identical
+ # twin camps. No spawn/node/tree/prop claim.
+ var child_count_b41: int = game.get_child_count()
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ var campA_b41: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memA_b41: Dictionary = game._make_bandit_member_record(campA_b41, 0, "viking")
+ campA_b41["members"].append(memA_b41)
+ game._bandit_layout_camp(campA_b41, [], false)
+ memA_b41["x"] = float(memA_b41["homeX"])
+ memA_b41["z"] = float(memA_b41["homeZ"])
+ campA_b41["pendingMove"] = true
+ campA_b41["alert"] = true
+ campA_b41["lostT"] = 3.0
+ expect(game._bandit_relocated_update_frames(campA_b41, [campA_b41], [memA_b41], {}, rand_b40, roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0]).is_empty() and is_equal_approx(float(campA_b41["x"]), 0.0) and campA_b41["pendingMove"] == true and campA_b41["alert"] == true and is_equal_approx(float(campA_b41["lostT"]), 3.0) and is_equal_approx(float(memA_b41["x"]), float(memA_b41["homeX"])), "bandit relocated update frames switch off gives empty and mutates nothing despite retained sampler")
+ game.enable_bandit_camps = true
+ campA_b41["robbed"] = true
+ campA_b41["lostT"] = 2.0
+ var resA_b41: Dictionary = game._bandit_relocated_update_frames(campA_b41, [campA_b41], [memA_b41], {}, rand_b40, roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0])
+ expect(resA_b41.size() == 5 and resA_b41["relocated"] == true and resA_b41["updates"].size() == 1 and int(resA_b41["placement"].get("member_count", -1)) == 1 and is_equal_approx(float(resA_b41["placement"]["x"]), 2000.0) and is_equal_approx(float(resA_b41["placement"]["z"]), 2000.0) and resA_b41["placement"]["amb"] == Vector2(2100, 2000), "bandit relocated update frames gate fires returns five-key result at the batch40 relocation site")
+ expect(campA_b41["pendingMove"] == false and campA_b41["alert"] == false and campA_b41["robbed"] == false and is_equal_approx(float(campA_b41["lostT"]), 0.0), "bandit relocated update frames relocation clears camp fields and far alert stays cleared")
+ var campB_b41: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memB_b41: Dictionary = game._make_bandit_member_record(campB_b41, 0, "viking")
+ campB_b41["members"].append(memB_b41)
+ game._bandit_layout_camp(campB_b41, [], false)
+ memB_b41["x"] = float(memB_b41["homeX"])
+ memB_b41["z"] = float(memB_b41["homeZ"])
+ campB_b41["pendingMove"] = true
+ campB_b41["alert"] = true
+ campB_b41["robbed"] = true
+ campB_b41["lostT"] = 2.0
+ var direct_place_b41: Dictionary = game._bandit_relocated_placement(campB_b41, [campB_b41], rand_b40.duplicate(), far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, [])
+ game._bandit_update_camp_alert(campB_b41, Vector2(1000.0, 0.0), false, true, 0.1)
+ var direct_res_b41: Dictionary = game._bandit_update_frames([memB_b41], direct_place_b41, 0.1, true, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0])
+ expect(resA_b41["placement"] == direct_place_b41 and resA_b41["updates"] == direct_res_b41["updates"] and resA_b41["refreshed_placement"] == direct_res_b41["placement"] and resA_b41["frames"] == direct_res_b41["frames"], "bandit relocated update frames gate result equals direct relocated placement plus alert plus batch37 calls on identical twin")
+ expect(is_equal_approx(float(memA_b41["x"]), float(memB_b41["x"])) and is_equal_approx(float(memA_b41["z"]), float(memB_b41["z"])), "bandit relocated update frames member updated in place exactly as twin")
+ var campC_b41: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memC_b41: Dictionary = game._make_bandit_member_record(campC_b41, 0, "viking")
+ campC_b41["members"].append(memC_b41)
+ game._bandit_layout_camp(campC_b41, [], false)
+ memC_b41["x"] = float(memC_b41["homeX"])
+ memC_b41["z"] = float(memC_b41["homeZ"])
+ campC_b41["pendingMove"] = true
+ var placeC_b41: Dictionary = game._bandit_local_placement(campC_b41)
+ placeC_b41["x"] = float(campC_b41["x"])
+ placeC_b41["z"] = float(campC_b41["z"])
+ placeC_b41["amb"] = campC_b41["amb"]
+ placeC_b41["member_count"] = 1
+ var resC_b41: Dictionary = game._bandit_relocated_update_frames(campC_b41, [campC_b41], [memC_b41], placeC_b41, [0.5], roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0])
+ expect(resC_b41.size() == 5 and resC_b41["relocated"] == false and is_equal_approx(float(campC_b41["x"]), 0.0) and campC_b41["pendingMove"] == true and resC_b41["placement"] == placeC_b41, "bandit relocated update frames near gate false keeps site and pendingMove and uses caller placement")
+ expect(campC_b41["alert"] == true and is_equal_approx(float(campC_b41["lostT"]), 0.0) and String(resC_b41["updates"][0]["mode"]) == "chase", "bandit relocated update frames alert update runs before member update giving chase mode")
+ expect(String(resC_b41["frames"]["members"][0]["node"]["clip"]) == "Run", "bandit relocated update frames chase frame clip is Run")
+ var campD_b41: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memD_b41: Dictionary = game._make_bandit_member_record(campD_b41, 0, "viking")
+ campD_b41["members"].append(memD_b41)
+ game._bandit_layout_camp(campD_b41, [], false)
+ memD_b41["x"] = float(memD_b41["homeX"])
+ memD_b41["z"] = float(memD_b41["homeZ"])
+ campD_b41["pendingMove"] = true
+ var placeD_b41: Dictionary = game._bandit_local_placement(campD_b41)
+ placeD_b41["x"] = float(campD_b41["x"])
+ placeD_b41["z"] = float(campD_b41["z"])
+ placeD_b41["amb"] = campD_b41["amb"]
+ placeD_b41["member_count"] = 1
+ game._bandit_update_camp_alert(campD_b41, Vector2(10.0, 0.0), false, true, 0.1)
+ var direct_resC_b41: Dictionary = game._bandit_update_frames([memD_b41], placeD_b41, 0.1, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0])
+ expect(resC_b41["updates"] == direct_resC_b41["updates"] and resC_b41["refreshed_placement"] == direct_resC_b41["placement"] and resC_b41["frames"] == direct_resC_b41["frames"] and is_equal_approx(float(memC_b41["x"]), float(memD_b41["x"])) and is_equal_approx(float(memC_b41["z"]), float(memD_b41["z"])), "bandit relocated update frames near result equals direct alert plus batch37 calls on identical twin")
+ var campE_b41: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memE_b41: Dictionary = game._make_bandit_member_record(campE_b41, 0, "viking")
+ campE_b41["members"].append(memE_b41)
+ game._bandit_layout_camp(campE_b41, [], false)
+ memE_b41["x"] = float(memE_b41["homeX"])
+ memE_b41["z"] = float(memE_b41["homeZ"])
+ campE_b41["pendingMove"] = true
+ var placeE_b41: Dictionary = game._bandit_local_placement(campE_b41)
+ placeE_b41["x"] = float(campE_b41["x"])
+ placeE_b41["z"] = float(campE_b41["z"])
+ placeE_b41["amb"] = campE_b41["amb"]
+ placeE_b41["member_count"] = 1
+ var resE_b41: Dictionary = game._bandit_relocated_update_frames(campE_b41, [campE_b41], [memE_b41], placeE_b41, rand_b40, roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(170.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0])
+ expect(resE_b41.size() == 5 and resE_b41["relocated"] == false and is_equal_approx(float(campE_b41["x"]), 0.0) and campE_b41["pendingMove"] == true, "bandit relocated update frames exactly 170m does not fire strict greater-than gate")
+ var campF_b41: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memF_b41: Dictionary = game._make_bandit_member_record(campF_b41, 0, "viking")
+ campF_b41["members"].append(memF_b41)
+ game._bandit_layout_camp(campF_b41, [], false)
+ memF_b41["x"] = float(memF_b41["homeX"])
+ memF_b41["z"] = float(memF_b41["homeZ"])
+ campF_b41["alert"] = true
+ campF_b41["lostT"] = 3.0
+ var placeF_b41: Dictionary = game._bandit_local_placement(campF_b41)
+ placeF_b41["x"] = float(campF_b41["x"])
+ placeF_b41["z"] = float(campF_b41["z"])
+ placeF_b41["amb"] = campF_b41["amb"]
+ placeF_b41["member_count"] = 1
+ var memF_x0_b41: float = float(memF_b41["x"])
+ expect(game._bandit_relocated_update_frames(campF_b41, [campF_b41], [memF_b41], placeF_b41, rand_b40, roads_b40, [], region_b40, coast_b40, -0.1, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0]).is_empty() and is_equal_approx(float(memF_b41["x"]), memF_x0_b41) and campF_b41["alert"] == true and is_equal_approx(float(campF_b41["lostT"]), 3.0), "bandit relocated update frames negative dt gives empty before relocation alert or update")
+ expect(game._bandit_relocated_update_frames(campF_b41, [campF_b41], [memF_b41], placeF_b41, rand_b40, roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(INF, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0]).is_empty() and campF_b41["alert"] == true and is_equal_approx(float(campF_b41["lostT"]), 3.0), "bandit relocated update frames non-finite player gives empty before any mutation")
+ expect(game._bandit_relocated_update_frames(campF_b41, [campF_b41], [memF_b41], placeF_b41, rand_b40, roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [1], [0.0]).is_empty() and is_equal_approx(float(memF_b41["x"]), memF_x0_b41) and is_equal_approx(float(campF_b41["lostT"]), 3.0), "bandit relocated update frames non-bool skinned gives empty before alert or update")
+ memF_b41.erase("ph")
+ expect(game._bandit_relocated_update_frames(campF_b41, [campF_b41], [memF_b41], placeF_b41, rand_b40, roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(10.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0]).is_empty() and is_equal_approx(float(campF_b41["lostT"]), 3.0), "bandit relocated update frames member missing numeric field gives empty before alert or update")
+ memF_b41["ph"] = 0.0
+ campF_b41["pendingMove"] = true
+ expect(game._bandit_relocated_update_frames(campF_b41, [campF_b41], [memF_b41], {}, [0.5], roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0]).is_empty() and is_equal_approx(float(campF_b41["x"]), 0.0) and campF_b41["pendingMove"] == true and campF_b41["alert"] == true and is_equal_approx(float(campF_b41["lostT"]), 3.0) and is_equal_approx(float(memF_b41["x"]), memF_x0_b41), "bandit relocated update frames gate relocation with exhausted randomness gives empty before alert or update")
+ expect(game._bandit_relocated_update_frames(campF_b41, [campF_b41], [memF_b41], {}, rand_b40, roads_b40, [], region_b40, coast_b40, 0.1, true, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], Callable(), [0.0], [false], [0.0]).is_empty() and is_equal_approx(float(campF_b41["x"]), 0.0) and campF_b41["pendingMove"] == true, "bandit relocated update frames invalid height callable gives empty before relocation")
+ expect(game.get_child_count() == child_count_b41, "bandit relocated update frames creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit relocated update frames restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
