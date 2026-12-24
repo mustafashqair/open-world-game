@@ -2660,6 +2660,463 @@ func _update_crows_v60(dt: float) -> void:
    if ap.has_animation("Idle") and ap.current_animation != "Idle":
     ap.play("Idle", 0.3)
 
+# Batch 70 (V58/V61 farm placements): pure placement plans for the source
+# FAUNA farm groups. Source farmFor (part-002:1362-1376) picks up to three
+# group centres around a non-city village (spec radii 84/86/73 m, group radii
+# 12/10/5.5 m) ring-checked against okF (dry, >68 m from the village,
+# roadD > 5); cityFarm (part-002:1377-1388) picks centres outside the city
+# wall clear of the shipped fields/mills (rr = 178 + CITY_DR + rad + (t%5)*9
+# from CITY; CITY_DR = CITY_WR-150, CITY_WR = 210 when CITY2, part-000:682-683,
+# so the caller passes city_dr explicitly); wildPlan (part-002:1398-1419)
+# plans deer/wolf/eagle-raven groups per 420 m cell. These helpers return
+# ONLY primitives (groups/picks/plans with member x/z/face from fill/inst,
+# part-002:1354/:1334) and consume caller-injected dry/road/solid/coast/
+# region/village-distance predicates, reusing the ported _hash_v59 and
+# _rngf_next_v59 (part-002:1297-1298). No nodes, no spawn, no production
+# caller: the source centres sit mostly outside the +-170 m sampled Godot
+# tile where _terrain_height clamps heights without chunk streaming, so node
+# placement stays a separate step. The wolf wild branch is planned (type
+# wolf) but its kinds/spawn belong to the deferred HUNT36 system (batch 59).
+# fill plans assume the V58/V61 lite templates are preloaded (main.gd:29-33
+# and :49-57), matching the source need() fast path once TPL[k] exists.
+# Invalid shapes or predicate results return {} with nothing produced.
+func _fauna_call_bool_v70(c: Callable, x: float, z: float) -> Variant:
+ if not c.is_valid():
+  return null
+ var r: Variant = c.call(x, z)
+ return r if r is bool else null
+
+func _fauna_call_num_v70(c: Callable, x: float, z: float) -> Variant:
+ if not c.is_valid():
+  return null
+ var r: Variant = c.call(x, z)
+ if not (r is int or r is float) or not is_finite(float(r)):
+  return null
+ return float(r)
+
+func _fauna_pop_v70(s_pop: float) -> float:
+ # Source POP() (part-002:1361): S.pop < 0.5 ? 0.6 : 1.
+ return 0.6 if s_pop < 0.5 else 1.0
+
+func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
+ # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
+ # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
+ # !(k2 && solidHit(x, z, 0.8)); face = hash(x*10, z*10, 7)*6.283 (inst :1334).
+ if not is_finite(center.x) or not is_finite(center.y) or not is_finite(rad) or rad <= 0.0 or kinds.is_empty() or not ok_at.is_valid():
+  return {}
+ if use_solid and not solid_at.is_valid():
+  return {}
+ for kind_v in kinds:
+  if not kind_v is String or String(kind_v).is_empty():
+   return {}
+ var st: Array = [seed_value & 0xFFFFFFFF]
+ var members: Array = []
+ for kind_v in kinds:
+  var placed := false
+  for attempt in range(10):
+   var ang: float = _rngf_next_v59(st) * 6.283
+   var rr: float = (0.25 + 0.7 * _rngf_next_v59(st)) * rad
+   var x: float = center.x + cos(ang) * rr
+   var z: float = center.y + sin(ang) * rr
+   var ok_v: Variant = _fauna_call_bool_v70(ok_at, x, z)
+   if ok_v == null:
+    return {}
+   if not bool(ok_v):
+    continue
+   if use_solid:
+    var solid_v: Variant = _fauna_call_bool_v70(solid_at, x, z)
+    if solid_v == null:
+     return {}
+    if bool(solid_v):
+     continue
+   members.append({"kind": String(kind_v), "x": x, "z": z, "face": _hash_v59(int(x * 10.0), int(z * 10.0), 7) * 6.283})
+   placed = true
+   break
+ return {"members": members}
+
+func _farm_kinds_v70(kind: String, village_seed: int, pop_factor: float) -> Array:
+ # Source farmFor kind lists (part-002:1372-1374). The cattle roll uses a
+ # FRESH rngF(s) with s = (seed ^ kind.length*7919)>>>0 (cattle length 6)
+ # while fill() below restarts rngF(s), exactly as the source does.
+ if kind == "cattle":
+  var st: Array = [((village_seed ^ (6 * 7919)) & 0xFFFFFFFF)]
+  return ["cow", "cow", "bull" if _rngf_next_v59(st) < 0.65 else "cow"]
+ if kind == "sheep":
+  var sheep_kinds: Array = ["sheep", "sheep", "ram", "woolsheep"]
+  if pop_factor > 0.8:
+   sheep_kinds.append_array(["sheep", "raven"])
+  return sheep_kinds
+ if kind == "poultry":
+  var poultry_kinds: Array = ["chicken", "chicken", "chicken", "goose"]
+  if pop_factor > 0.8:
+   poultry_kinds.append("goose")
+  return poultry_kinds
+ return []
+
+func _farm_ok_f_v70(x: float, z: float, vx: float, vz: float, dry_at: Callable, road_at: Callable) -> int:
+ # Source okF (part-002:1364): dry && dist to village > 68 && roadD > 5.
+ # Returns 1 ok, 0 rejected, -1 invalid predicate result.
+ var dry_v: Variant = _fauna_call_bool_v70(dry_at, x, z)
+ if dry_v == null:
+  return -1
+ if not bool(dry_v):
+  return 0
+ var road_v: Variant = _fauna_call_num_v70(road_at, x, z)
+ if road_v == null:
+  return -1
+ if Vector2(x, z).distance_to(Vector2(vx, vz)) <= 68.0 or float(road_v) <= 5.0:
+  return 0
+ return 1
+
+func _farm_for_plan_v70(village: Dictionary, dry_at: Callable, road_at: Callable, solid_at: Callable, pop_factor: float) -> Dictionary:
+ # Source farmFor(v) (part-002:1362-1376) as primitives. spec order
+ # cattle/sheep/poultry; per pick up to 24 tries at the fixed spec radius,
+ # skipped within 26 m of an earlier pick, requiring roadD > rad+9 and okF
+ # at the 8 ring points (k*0.785). Member ok adds dist < rad+3 (group ok).
+ if not village.has("x") or not village.has("z") or not village.has("seed"):
+  return {}
+ if not ((village["x"] is int or village["x"] is float) and (village["z"] is int or village["z"] is float) and (village["seed"] is int or village["seed"] is float)):
+  return {}
+ var vx: float = float(village["x"])
+ var vz: float = float(village["z"])
+ if not is_finite(vx) or not is_finite(vz) or not is_finite(float(village["seed"])) or not dry_at.is_valid() or not road_at.is_valid() or not solid_at.is_valid() or not is_finite(pop_factor) or pop_factor <= 0.0:
+  return {}
+ var vseed: int = int(village["seed"])
+ var st: Array = [((vseed ^ 0xa11a) & 0xFFFFFFFF)]
+ var a0: float = _rngf_next_v59(st) * 6.283
+ var picks: Array = []
+ for row in [[84.0, 12.0, "cattle"], [86.0, 10.0, "sheep"], [73.0, 5.5, "poultry"]]:
+  var spec_rr: float = float(row[0])
+  var grad: float = float(row[1])
+  var gkind: String = String(row[2])
+  for t in range(24):
+   var a: float = a0 + float(t) * 0.53 + float(picks.size()) * 2.1
+   var x: float = vx + cos(a) * spec_rr
+   var z: float = vz + sin(a) * spec_rr
+   var near_pick := false
+   for p in picks:
+    if Vector2(x, z).distance_to(Vector2(float(p["x"]), float(p["z"]))) < 26.0:
+     near_pick = true
+     break
+   if near_pick:
+    continue
+   var road_v: Variant = _fauna_call_num_v70(road_at, x, z)
+   if road_v == null:
+    return {}
+   var good: bool = float(road_v) > grad + 9.0
+   for k in range(8):
+    if not good:
+     break
+    var rx: float = x + cos(float(k) * 0.785) * grad
+    var rz: float = z + sin(float(k) * 0.785) * grad
+    var ok_v: int = _farm_ok_f_v70(rx, rz, vx, vz, dry_at, road_at)
+    if ok_v < 0:
+     return {}
+    good = ok_v == 1
+   if not good:
+    continue
+   picks.append({"x": x, "z": z, "rad": grad, "kind": gkind})
+   break
+ var groups: Array = []
+ for p in picks:
+  var gx: float = float(p["x"])
+  var gz: float = float(p["z"])
+  var grad2: float = float(p["rad"])
+  var gkind2: String = String(p["kind"])
+  var seed_s: int = ((vseed ^ (gkind2.length() * 7919)) & 0xFFFFFFFF)
+  var kinds: Array = _farm_kinds_v70(gkind2, vseed, pop_factor)
+  var group_ok := func(px: float, pz: float) -> bool:
+   return _farm_ok_f_v70(px, pz, vx, vz, dry_at, road_at) == 1 and Vector2(px, pz).distance_to(Vector2(gx, gz)) < grad2 + 3.0
+  var fill_plan: Dictionary = _fauna_fill_plan_v70(Vector2(gx, gz), grad2, kinds, seed_s, group_ok, solid_at, true)
+  if fill_plan.is_empty():
+   return {}
+  groups.append({"kind": gkind2, "x": gx, "z": gz, "rad": grad2, "key": "v" + str(vseed) + gkind2, "k2": true, "seed": seed_s, "kinds": kinds, "members": fill_plan.get("members", [])})
+ return {"groups": groups, "picks": picks}
+
+func _city_farm_kinds_v70(kind: String) -> Array:
+ # Source cityFarm kind lists (part-002:1387-1388), fixed per kind.
+ if kind == "cattle":
+  return ["cow", "bull", "cow"]
+ if kind == "sheep":
+  return ["sheep", "woolsheep", "sheep", "ram", "raven"]
+ if kind == "poultry":
+  return ["chicken", "chicken", "goose", "chicken", "goose"]
+ return []
+
+func _city_ok_c_v70(x: float, z: float, city_pos: Vector2, spawn_pos: Vector2, city_dr: float, fldr: Array, mill: Array, dry_at: Callable, road_at: Callable) -> int:
+ # Source okC (part-002:1381): dry && cityD > 168+CITY_DR && roadD > 5 &&
+ # outside every field rect && not within 13 m of a mill && >18 m from SPAWN.
+ # Returns 1 ok, 0 rejected, -1 invalid predicate result.
+ var dry_v: Variant = _fauna_call_bool_v70(dry_at, x, z)
+ if dry_v == null:
+  return -1
+ if not bool(dry_v):
+  return 0
+ var road_v: Variant = _fauna_call_num_v70(road_at, x, z)
+ if road_v == null:
+  return -1
+ var pos := Vector2(x, z)
+ if pos.distance_to(city_pos) <= 168.0 + city_dr or float(road_v) <= 5.0:
+  return 0
+ for r in fldr:
+  if x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3]):
+   return 0
+ for m in mill:
+  if pos.distance_to(m as Vector2) < 13.0:
+   return 0
+ if pos.distance_to(spawn_pos) <= 18.0:
+  return 0
+ return 1
+
+func _city_farm_plan_v70(city_pos: Vector2, spawn_pos: Vector2, city_dr: float, dry_at: Callable, road_at: Callable, solid_at: Callable) -> Dictionary:
+ # Source cityFarm() (part-002:1377-1388) as primitives. Field rects use
+ # CITY_FSH and mills CITY_MSH (part-000:684-685): when CITY_DR > 0 the raw
+ # [fx, fy] centres shift radially outward by CITY_DR; city_dr = 0 is the
+ # CITY2-off shape. Per kind up to 80 tries with the source spiral angle and
+ # rr = 178 + CITY_DR + rad + (t%5)*9, skipped within 28 m of an earlier
+ # pick, requiring roadD > rad+8, okC at the 8 ring points and okC centre.
+ if not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(spawn_pos.x) or not is_finite(spawn_pos.y) or not is_finite(city_dr) or city_dr < 0.0 or not dry_at.is_valid() or not road_at.is_valid() or not solid_at.is_valid():
+  return {}
+ var fldr: Array = []
+ for row in [[-90.0, 175.0, 80.0, 50.0], [10.0, 175.0, 80.0, 50.0], [110.0, 150.0, 60.0, 60.0], [160.0, 60.0, 60.0, 70.0], [165.0, -40.0, 60.0, 60.0], [-210.0, 60.0, 50.0, 80.0], [-200.0, -60.0, 50.0, 60.0]]:
+  var fx: float = float(row[0])
+  var fy: float = float(row[1])
+  var fw: float = float(row[2])
+  var fh: float = float(row[3])
+  if city_dr > 0.0:
+   var fa: float = fx + fw * 0.5
+   var fb: float = fy + fh * 0.5
+   var fl: float = sqrt(fa * fa + fb * fb)
+   if fl <= 0.0:
+    fl = 1.0
+   fx += fa / fl * city_dr
+   fy += fb / fl * city_dr
+  fldr.append([city_pos.x + fx - 4.0, city_pos.y - fy - fh - 4.0, city_pos.x + fx + fw + 4.0, city_pos.y - fy + 4.0])
+ var mill: Array = []
+ for row in [[-150.0, 190.0], [190.0, 110.0], [-215.0, -130.0]]:
+  var mx: float = float(row[0])
+  var my: float = float(row[1])
+  if city_dr > 0.0:
+   var ml: float = sqrt(mx * mx + my * my)
+   if ml <= 0.0:
+    ml = 1.0
+   mx += mx / ml * city_dr
+   my += my / ml * city_dr
+  mill.append(Vector2(city_pos.x + mx, city_pos.y - my))
+ var picks: Array = []
+ for row in [[12.0, "cattle", 0.0], [10.0, "sheep", 0.45], [5.5, "poultry", -0.4]]:
+  var grad: float = float(row[0])
+  var gkind: String = String(row[1])
+  var offset: float = float(row[2])
+  for t in range(80):
+   var sign: float = 1.0 if t % 2 == 1 else -1.0
+   var a: float = 1.05 + sign * float(int(t / 2)) * 0.05 + offset
+   var rr: float = 178.0 + city_dr + grad + float(t % 5) * 9.0
+   var x: float = city_pos.x + cos(a) * rr
+   var z: float = city_pos.y + sin(a) * rr
+   var near_pick := false
+   for p in picks:
+    if Vector2(x, z).distance_to(Vector2(float(p["x"]), float(p["z"]))) < 28.0:
+     near_pick = true
+     break
+   if near_pick:
+    continue
+   var road_v: Variant = _fauna_call_num_v70(road_at, x, z)
+   if road_v == null:
+    return {}
+   var good: bool = float(road_v) > grad + 8.0
+   for k in range(8):
+    if not good:
+     break
+    var rx: float = x + cos(float(k) * 0.785) * grad
+    var rz: float = z + sin(float(k) * 0.785) * grad
+    var ok_v: int = _city_ok_c_v70(rx, rz, city_pos, spawn_pos, city_dr, fldr, mill, dry_at, road_at)
+    if ok_v < 0:
+     return {}
+    good = ok_v == 1
+   if not good:
+    continue
+   var centre_ok: int = _city_ok_c_v70(x, z, city_pos, spawn_pos, city_dr, fldr, mill, dry_at, road_at)
+   if centre_ok < 0:
+    return {}
+   if centre_ok != 1:
+    continue
+   picks.append({"x": x, "z": z, "rad": grad, "kind": gkind})
+   break
+ var groups: Array = []
+ for p in picks:
+  var gx: float = float(p["x"])
+  var gz: float = float(p["z"])
+  var grad2: float = float(p["rad"])
+  var gkind2: String = String(p["kind"])
+  var kinds: Array = _city_farm_kinds_v70(gkind2)
+  var group_ok := func(px: float, pz: float) -> bool:
+   return _city_ok_c_v70(px, pz, city_pos, spawn_pos, city_dr, fldr, mill, dry_at, road_at) == 1 and Vector2(px, pz).distance_to(Vector2(gx, gz)) < grad2 + 3.0
+  var fill_plan: Dictionary = _fauna_fill_plan_v70(Vector2(gx, gz), grad2, kinds, 4242 + gkind2.length(), group_ok, solid_at, true)
+  if fill_plan.is_empty():
+   return {}
+  groups.append({"kind": gkind2, "x": gx, "z": gz, "rad": grad2, "key": "city" + gkind2, "k2": true, "seed": 4242 + gkind2.length(), "kinds": kinds, "members": fill_plan.get("members", [])})
+ return {"groups": groups, "picks": picks, "city_dr": city_dr}
+
+func _fauna_nat_v70(x: float, z: float, region_w_at: Callable) -> int:
+ # Source nat() (part-002:1401): LIB.regionW(x, z)[1] > 0.85.
+ # Returns 1 yes, 0 no, -1 invalid region result.
+ if not region_w_at.is_valid():
+  return -1
+ var r: Variant = region_w_at.call(x, z)
+ if not r is Array or (r as Array).size() < 2:
+  return -1
+ var second: Variant = (r as Array)[1]
+ if not (second is int or second is float) or not is_finite(float(second)):
+  return -1
+ return 1 if float(second) > 0.85 else 0
+
+func _wild_find_v70(i: int, j: int, salt: int, test: Callable, half_w: float, half_h: float) -> Variant:
+ # Source find() (part-002:1403-1405): up to 16 tries inside the 420 m cell,
+ # skipped outside CFG.HW/HH-150 bounds. Returns [x, z], [] when no try
+ # passes, or null on an invalid test result.
+ if not test.is_valid():
+  return null
+ for t in range(16):
+  var x: float = (float(i) + 0.1 + 0.8 * _hash_v59(i, j, salt + t * 2)) * 420.0
+  var z: float = (float(j) + 0.1 + 0.8 * _hash_v59(i, j, salt + t * 2 + 1)) * 420.0
+  if absf(x) > half_w - 150.0 or absf(z) > half_h - 150.0:
+   continue
+  var r: Variant = test.call(x, z)
+  if r == null:
+   return null
+  if not r is bool:
+   return null
+  if bool(r):
+   return [x, z]
+ return []
+
+func _wild_plan_v70(i: int, j: int, city_pos: Vector2, spawn_pos: Vector2, city_zone_radius: float, city_wall_r: float, half_w: float, half_h: float, dry_at: Callable, coast_at: Callable, road_at: Callable, vil_at: Callable, region_w_at: Callable, camp_at: Callable) -> Dictionary:
+ # Source wildPlan(i, j) (part-002:1398-1419) as primitives: hash(i,j,11)
+ # picks deer (<0.42) or wolf (<0.62); an independent hash<0.3 roll may add
+ # eagle/raven. Deer/wolf centres use find() salts 100/200, eagle salts 300.
+ # The wolf entry is planned only; spawnWild's wolf branch is HUNT36.
+ if not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(spawn_pos.x) or not is_finite(spawn_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0 or not is_finite(city_wall_r) or city_wall_r < 0.0 or not is_finite(half_w) or not is_finite(half_h) or half_w <= 150.0 or half_h <= 150.0:
+  return {}
+ if not dry_at.is_valid() or not coast_at.is_valid() or not road_at.is_valid() or not vil_at.is_valid() or not region_w_at.is_valid() or not camp_at.is_valid():
+  return {}
+ var plans: Array = []
+ var r0: float = _hash_v59(i, j, 11)
+ var city_d := func(x: float, z: float) -> float:
+  return Vector2(x, z).distance_to(city_pos)
+ if r0 < 0.42:
+  var deer_test := func(x: float, z: float):
+   var nat_v: int = _fauna_nat_v70(x, z, region_w_at)
+   if nat_v < 0:
+    return null
+   if nat_v == 0:
+    return false
+   var dry_v: Variant = _fauna_call_bool_v70(dry_at, x, z)
+   if dry_v == null:
+    return null
+   if not bool(dry_v):
+    return false
+   var coast_v: Variant = _fauna_call_num_v70(coast_at, x, z)
+   var road_v: Variant = _fauna_call_num_v70(road_at, x, z)
+   var vil_v: Variant = _fauna_call_num_v70(vil_at, x, z)
+   if coast_v == null or road_v == null or vil_v == null:
+    return null
+   var camp_v: Variant = _fauna_call_bool_v70(camp_at, x, z)
+   if camp_v == null:
+    return null
+   return float(coast_v) > 90.0 and float(road_v) > 35.0 and float(vil_v) > 170.0 and city_d.call(x, z) > city_zone_radius + 40.0 and not bool(camp_v)
+  var deer_p: Variant = _wild_find_v70(i, j, 100, deer_test, half_w, half_h)
+  if deer_p == null:
+   return {}
+  if not (deer_p as Array).is_empty():
+   plans.append({"type": "deer", "x": float((deer_p as Array)[0]), "z": float((deer_p as Array)[1]), "n": 3 + int(_hash_v59(i, j, 13) * 3.0)})
+ elif r0 < 0.62:
+  var wolf_test := func(x: float, z: float):
+   var nat_v: int = _fauna_nat_v70(x, z, region_w_at)
+   if nat_v < 0:
+    return null
+   if nat_v == 0:
+    return false
+   var dry_v: Variant = _fauna_call_bool_v70(dry_at, x, z)
+   if dry_v == null:
+    return null
+   if not bool(dry_v):
+    return false
+   var coast_v: Variant = _fauna_call_num_v70(coast_at, x, z)
+   var road_v: Variant = _fauna_call_num_v70(road_at, x, z)
+   var vil_v: Variant = _fauna_call_num_v70(vil_at, x, z)
+   if coast_v == null or road_v == null or vil_v == null:
+    return null
+   var camp_v: Variant = _fauna_call_bool_v70(camp_at, x, z)
+   if camp_v == null:
+    return null
+   return float(coast_v) > 90.0 and float(road_v) > 60.0 and float(vil_v) > 260.0 and city_d.call(x, z) > city_zone_radius + 100.0 and Vector2(x, z).distance_to(spawn_pos) > 300.0 and not bool(camp_v)
+  var wolf_p: Variant = _wild_find_v70(i, j, 200, wolf_test, half_w, half_h)
+  if wolf_p == null:
+   return {}
+  if not (wolf_p as Array).is_empty():
+   var wolf_n: int = 2 + (1 if _hash_v59(i, j, 17) < 0.5 else 0)
+   plans.append({"type": "wolf", "x": float((wolf_p as Array)[0]), "z": float((wolf_p as Array)[1]), "n": wolf_n, "v": _hash_v59(i, j, 19)})
+ if _hash_v59(i, j, 23) < 0.3:
+  var bird_test := func(x: float, z: float):
+   var dry_v: Variant = _fauna_call_bool_v70(dry_at, x, z)
+   if dry_v == null:
+    return null
+   if not bool(dry_v):
+    return false
+   var coast_v: Variant = _fauna_call_num_v70(coast_at, x, z)
+   var road_v: Variant = _fauna_call_num_v70(road_at, x, z)
+   var vil_v: Variant = _fauna_call_num_v70(vil_at, x, z)
+   if coast_v == null or road_v == null or vil_v == null:
+    return null
+   return float(coast_v) > 60.0 and float(road_v) > 12.0 and float(vil_v) > 120.0 and city_d.call(x, z) > city_wall_r + 60.0
+  var bird_p: Variant = _wild_find_v70(i, j, 300, bird_test, half_w, half_h)
+  if bird_p == null:
+   return {}
+  if not (bird_p as Array).is_empty():
+   var bird_type: String = "eagle" if _hash_v59(i, j, 29) < 0.5 else "raven"
+   var bird_n: int = 1 + (1 if _hash_v59(i, j, 31) < 0.4 else 0)
+   plans.append({"type": bird_type, "x": float((bird_p as Array)[0]), "z": float((bird_p as Array)[1]), "n": bird_n})
+ return {"plans": plans, "cell": [i, j]}
+
+func _wild_kinds_v70(plan: Dictionary, pop_factor: float) -> Array:
+ # Source spawnWild kind lists (part-002:1430-1431) for the non-wolf plans:
+ # deer count = max(1, round(n * POP())) cycling deer/deer-red/deer/
+ # deer-olive/deer-black by (k + ((p.x*7)|0)) % 5 with JS truncated modulo
+ # (a negative JS remainder yields undefined in the source; here it yields
+ # "" so the plan stays explicit), eagle/raven repeat their type n times.
+ # Wolf plans return [] (HUNT36 spawn deferred, batch 59).
+ if not plan.has("type") or not plan.has("x") or not plan.has("n"):
+  return []
+ if not is_finite(pop_factor) or pop_factor <= 0.0:
+  return []
+ var ptype: String = String(plan["type"])
+ var count_v: Variant = plan["n"]
+ if not (count_v is int or count_v is float) or not is_finite(float(count_v)):
+  return []
+ var px: float = float(plan["x"]) if (plan["x"] is int or plan["x"] is float) else NAN
+ if not is_finite(px):
+  return []
+ if ptype == "wolf":
+  return []
+ if ptype == "eagle" or ptype == "raven":
+  var bird_count: int = maxi(1, int(round(float(count_v))))
+  var bird_kinds: Array = []
+  for k in range(bird_count):
+   bird_kinds.append(ptype)
+  return bird_kinds
+ if ptype != "deer":
+  return []
+ var deer_count: int = maxi(1, int(round(float(count_v) * pop_factor)))
+ var base_i: int = int(px * 7.0)
+ var cycle: Array = ["deer", "deer-red", "deer", "deer-olive", "deer-black"]
+ var kinds: Array = []
+ for k in range(deer_count):
+  var idx_sum: int = k + base_i
+  var js_rem: int = idx_sum - int(idx_sum / 5) * 5
+  kinds.append(String(cycle[js_rem]) if js_rem >= 0 else "")
+ return kinds
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

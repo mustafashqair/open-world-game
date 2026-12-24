@@ -2800,5 +2800,104 @@ func run():
  game.bandit_camp_tree_done = false
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty() and game.bandit_camp_tree_done == false, "bandit update_all guard restored default-off with empty registries")
+ # Batch 70 (V58/V61 farm placements): pure farmFor/cityFarm/wildPlan
+ # placement plans (part-002:1362-1419) with caller predicates. No nodes are
+ # created and no switch changes. Poultry is unreachable inside farmFor by
+ # the source okF ring check (73-5.5 < 68), so the permissive farmFor plan
+ # has exactly the cattle and sheep groups; deer kinds west of x=0 keep the
+ # JS truncated-modulo undefined slots as "" exactly as the source behaves.
+ var dry_t_b70 := func(x: float, z: float) -> bool: return true
+ var solid_f_b70 := func(x: float, z: float) -> bool: return false
+ var road_big_b70 := func(x: float, z: float) -> float: return 999.0
+ var coast_big_b70 := func(x: float, z: float) -> float: return 999.0
+ var vil_big_b70 := func(x: float, z: float) -> float: return 9999.0
+ var region_nat_b70 := func(x: float, z: float) -> Array: return [0.0, 1.0]
+ var region_bad_b70 := func(x: float, z: float): return 7
+ var camp_no_b70 := func(x: float, z: float) -> bool: return false
+ var dry_bad_b70 := func(x: float, z: float): return 7
+ var children_before_b70: int = game.get_child_count()
+ expect(is_equal_approx(game._fauna_pop_v70(0.2), 0.6) and is_equal_approx(game._fauna_pop_v70(0.8), 1.0), "farm pop factor follows source POP threshold")
+ var fill_b70: Dictionary = game._fauna_fill_plan_v70(Vector2(0.0, 0.0), 12.0, ["cow"], 4248, dry_t_b70, solid_f_b70, true)
+ var fst_b70: Array = [4248]
+ var fang_b70: float = game._rngf_next_v59(fst_b70) * 6.283
+ var frr_b70: float = (0.25 + 0.7 * game._rngf_next_v59(fst_b70)) * 12.0
+ var fx_b70: float = cos(fang_b70) * frr_b70
+ var fz_b70: float = sin(fang_b70) * frr_b70
+ var fm0_b70: Dictionary = (fill_b70.get("members", []) as Array)[0] if not fill_b70.is_empty() and not (fill_b70.get("members", []) as Array).is_empty() else {}
+ expect(not fm0_b70.is_empty() and is_equal_approx(float(fm0_b70["x"]), fx_b70) and is_equal_approx(float(fm0_b70["z"]), fz_b70) and is_equal_approx(float(fm0_b70["face"]), game._hash_v59(int(fx_b70 * 10.0), int(fz_b70 * 10.0), 7) * 6.283), "farm fill first member and face twin the source rngF/hash")
+ var cattle_st_b70: Array = [((80486690 ^ (6 * 7919)) & 0xFFFFFFFF)]
+ var cattle_roll_b70: float = game._rngf_next_v59(cattle_st_b70)
+ expect(game._farm_kinds_v70("cattle", 80486690, 1.0) == ["cow", "cow", "bull" if cattle_roll_b70 < 0.65 else "cow"], "farm cattle kinds twin the source fresh rngF roll")
+ expect(game._farm_kinds_v70("sheep", 80486690, 1.0) == ["sheep", "sheep", "ram", "woolsheep", "sheep", "raven"] and game._farm_kinds_v70("sheep", 80486690, 0.6) == ["sheep", "sheep", "ram", "woolsheep"], "farm sheep kinds follow pop factor")
+ expect(game._farm_kinds_v70("poultry", 80486690, 1.0) == ["chicken", "chicken", "chicken", "goose", "goose"] and game._farm_kinds_v70("poultry", 80486690, 0.6) == ["chicken", "chicken", "chicken", "goose"], "farm poultry kinds follow pop factor")
+ var village_b70 := {"x": -700.6226827623323, "z": 163.98954949646585, "seed": 80486690, "city": false}
+ var farm_b70: Dictionary = game._farm_for_plan_v70(village_b70, dry_t_b70, road_big_b70, solid_f_b70, 1.0)
+ var farm_groups_b70: Array = farm_b70.get("groups", [])
+ expect(farm_groups_b70.size() == 2 and String(farm_groups_b70[0]["kind"]) == "cattle" and String(farm_groups_b70[1]["kind"]) == "sheep", "farmFor permissive plan has cattle and sheep groups only (poultry ring unreachable in source)")
+ expect(String(farm_groups_b70[0]["key"]) == "v80486690cattle" and (farm_groups_b70[0]["members"] as Array).size() == 3 and (farm_groups_b70[1]["members"] as Array).size() == 6, "farmFor group keys and member counts match kinds")
+ var farm06_b70: Dictionary = game._farm_for_plan_v70(village_b70, dry_t_b70, road_big_b70, solid_f_b70, 0.6)
+ expect((farm06_b70.get("groups", []) as Array).size() == 2 and (farm06_b70["groups"][1]["members"] as Array).size() == 4, "farmFor pop 0.6 drops sheep extras")
+ var members_in_rad_b70 := true
+ for grp_b70 in farm_groups_b70:
+  var centre_b70 := Vector2(float(grp_b70["x"]), float(grp_b70["z"]))
+  for mem_b70 in grp_b70["members"]:
+   if Vector2(float(mem_b70["x"]), float(mem_b70["z"])).distance_to(centre_b70) >= float(grp_b70["rad"]) + 3.0:
+    members_in_rad_b70 = false
+ expect(members_in_rad_b70, "farmFor members stay inside group radius plus source 3 m allowance")
+ expect(game._farm_for_plan_v70({"x": 0.0, "z": 0.0}, dry_t_b70, road_big_b70, solid_f_b70, 1.0).is_empty(), "farmFor missing seed gives empty")
+ expect(game._farm_for_plan_v70(village_b70, Callable(), road_big_b70, solid_f_b70, 1.0).is_empty(), "farmFor invalid dry callable gives empty")
+ expect(game._farm_for_plan_v70(village_b70, dry_t_b70, road_big_b70, solid_f_b70, 0.0).is_empty(), "farmFor zero pop factor gives empty")
+ expect(game._farm_for_plan_v70(village_b70, dry_bad_b70, road_big_b70, solid_f_b70, 1.0).is_empty(), "farmFor non-bool dry result gives empty")
+ var city60_b70: Dictionary = game._city_farm_plan_v70(Vector2.ZERO, Vector2(0.0, 110.0), 60.0, dry_t_b70, road_big_b70, solid_f_b70)
+ var city60_picks_b70: Array = city60_b70.get("picks", [])
+ expect(city60_picks_b70.size() == 3 and is_equal_approx(float(city60_picks_b70[0]["x"]), 250.0 * cos(1.05)) and is_equal_approx(float(city60_picks_b70[0]["z"]), 250.0 * sin(1.05)), "cityFarm CITY_DR 60 first pick twins rr 250 at angle 1.05")
+ expect(game._city_farm_kinds_v70("cattle") == ["cow", "bull", "cow"] and game._city_farm_kinds_v70("sheep") == ["sheep", "woolsheep", "sheep", "ram", "raven"] and game._city_farm_kinds_v70("poultry") == ["chicken", "chicken", "goose", "chicken", "goose"], "cityFarm kind lists match source")
+ var city_groups_b70: Array = city60_b70.get("groups", [])
+ expect(city_groups_b70.size() == 3 and (city_groups_b70[1]["members"] as Array).size() == 5 and String(city_groups_b70[2]["key"]) == "citypoultry", "cityFarm groups keys and member counts match")
+ var city00_b70: Dictionary = game._city_farm_plan_v70(Vector2.ZERO, Vector2(0.0, 110.0), 0.0, dry_t_b70, road_big_b70, solid_f_b70)
+ var city00_picks_b70: Array = city00_b70.get("picks", [])
+ expect(city00_picks_b70.size() == 3 and is_equal_approx(float(city00_picks_b70[0]["x"]), 190.0 * cos(1.05)) and is_equal_approx(float(city00_picks_b70[0]["z"]), 190.0 * sin(1.05)), "cityFarm CITY_DR 0 first pick twins rr 190")
+ expect(game._city_farm_plan_v70(Vector2.ZERO, Vector2.ZERO, -1.0, dry_t_b70, road_big_b70, solid_f_b70).is_empty(), "cityFarm negative CITY_DR gives empty")
+ var deer_pos_b70: Dictionary = {}
+ var deer_neg_b70: Dictionary = {}
+ var wolf_b70: Dictionary = {}
+ var bird_b70: Dictionary = {}
+ var deer_cell_b70: Array = []
+ for ci_b70 in range(-4, 5):
+  for cj_b70 in range(-4, 5):
+   var wp_b70: Dictionary = game._wild_plan_v70(ci_b70, cj_b70, Vector2.ZERO, Vector2.ZERO, 600.0, 210.0, 5000.0, 5000.0, dry_t_b70, coast_big_b70, road_big_b70, vil_big_b70, region_nat_b70, camp_no_b70)
+   for wp_entry_b70 in wp_b70.get("plans", []):
+    var wtype_b70: String = String(wp_entry_b70["type"])
+    if wtype_b70 == "deer" and float(wp_entry_b70["x"]) > 0.0 and deer_pos_b70.is_empty():
+     deer_pos_b70 = wp_entry_b70
+     deer_cell_b70 = [ci_b70, cj_b70]
+    elif wtype_b70 == "deer" and deer_neg_b70.is_empty():
+     deer_neg_b70 = wp_entry_b70
+    elif wtype_b70 == "wolf" and wolf_b70.is_empty():
+     wolf_b70 = wp_entry_b70
+    elif (wtype_b70 == "eagle" or wtype_b70 == "raven") and bird_b70.is_empty():
+     bird_b70 = wp_entry_b70
+ expect(not deer_pos_b70.is_empty() and not wolf_b70.is_empty() and not bird_b70.is_empty(), "wildPlan permissive scan finds deer wolf and bird plans")
+ expect(int(deer_pos_b70.get("n", 0)) >= 3 and int(deer_pos_b70.get("n", 0)) <= 5, "wildPlan deer count within source 3..5")
+ var deer_kinds_b70: Array = game._wild_kinds_v70(deer_pos_b70, 1.0)
+ var cycle_b70: Array = ["deer", "deer-red", "deer", "deer-olive", "deer-black"]
+ var deer_expect_b70: Array = []
+ var dbase_b70: int = int(float(deer_pos_b70["x"]) * 7.0)
+ for dk_b70 in range(int(deer_pos_b70["n"])):
+  var dsum_b70: int = dk_b70 + dbase_b70
+  var drem_b70: int = dsum_b70 - int(dsum_b70 / 5) * 5
+  deer_expect_b70.append(String(cycle_b70[drem_b70]) if drem_b70 >= 0 else "")
+ expect(deer_kinds_b70 == deer_expect_b70, "wild deer kinds twin source cycle with JS truncated modulo")
+ expect(game._wild_kinds_v70(wolf_b70, 1.0).is_empty() and wolf_b70.has("v"), "wild wolf plan carries v and deferred kinds")
+ var bird_kinds_b70: Array = game._wild_kinds_v70(bird_b70, 1.0)
+ var bird_ok_b70: bool = bird_kinds_b70.size() == int(bird_b70["n"])
+ for bk_b70 in bird_kinds_b70:
+  bird_ok_b70 = bird_ok_b70 and String(bk_b70) == String(bird_b70["type"])
+ expect(bird_ok_b70, "wild bird kinds repeat plan type n times")
+ if not deer_cell_b70.is_empty():
+  expect(game._wild_plan_v70(int(deer_cell_b70[0]), int(deer_cell_b70[1]), Vector2.ZERO, Vector2.ZERO, 600.0, 210.0, 5000.0, 5000.0, dry_t_b70, coast_big_b70, road_big_b70, vil_big_b70, region_bad_b70, camp_no_b70).is_empty(), "wildPlan invalid region result gives empty")
+ else:
+  expect(false, "wildPlan invalid region result gives empty (no deer cell found)")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false, "farm plans create no nodes and leave switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
