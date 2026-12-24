@@ -4083,6 +4083,47 @@ func _fauna_tick_sphere_plan_v79(member: Dictionary, org: Vector2, frustum_on: b
  var radius_v: float = sz_v * 1.4 + 1.5
  return {"vis": vis_v, "frustum_on": frustum_on, "sphere_needed": vis_v, "sphere_tested": vis_v, "center_x": center_x, "center_y": center_y, "center_z": center_z, "radius": radius_v, "on": vis_v and frustum_on}
 
+func _fauna_tick_perch_link_plan_v80(member_before: Dictionary, dt: float, dist: float, player_pos: Vector2, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary) -> Dictionary:
+ # Source tick() perchThink linkage (part-002:1534, pr branch) as pure
+ # decisions over a caller-owned pre-route member copy: hunt animals
+ # skip exactly as the source continue does; non-hunt animals run a
+ # route only when dist < 220 and dt > 0. The perch route delegates
+ # to the batch-75 perch plan and returns its clip/fade/member; the
+ # think route is only a returned decision (the batch-73 think plan
+ # stays caller-owned) and never touches rand_at. {} on any invalid
+ # shape with the original untouched. No think run here, no node
+ # write, no y/transform decision (batch-78 owns those over the
+ # returned member_after), and no production caller.
+ if not is_finite(dt) or dt < 0.0 or not is_finite(dist) or dist < 0.0 or not is_finite(player_pos.x) or not is_finite(player_pos.y):
+  return {}
+ if _fauna_num_v73(member_before.get("x", null)) == null or _fauna_num_v73(member_before.get("z", null)) == null or _fauna_num_v73(member_before.get("face", null)) == null:
+  return {}
+ if member_before.has("hunt") and not member_before["hunt"] is bool:
+  return {}
+ if member_before.has("has_perch") and not member_before["has_perch"] is bool:
+  return {}
+ if member_before.has("hy") and _fauna_num_v73(member_before["hy"]) == null:
+  return {}
+ if member_before.has("y") and _fauna_num_v73(member_before["y"]) == null:
+  return {}
+ if member_before.has("perch_y") and _fauna_num_v73(member_before["perch_y"]) == null:
+  return {}
+ var is_perch: bool = bool(member_before.get("has_perch", false))
+ if is_perch and _fauna_num_v73(member_before.get("perch_y", null)) == null:
+  return {}
+ var mcopy: Dictionary = member_before.duplicate(true)
+ if bool(mcopy.get("hunt", false)):
+  return {"skipped_hunt": true, "route": "hunt_skip", "route_runs": false, "is_perch": is_perch, "perch_runs": false, "clip": "", "fade": 0.0, "member_after": mcopy}
+ var route_runs: bool = dist < 220.0 and dt > 0.0
+ if not route_runs:
+  return {"skipped_hunt": false, "route": "none", "route_runs": false, "is_perch": is_perch, "perch_runs": false, "clip": "", "fade": 0.0, "member_after": mcopy}
+ if not is_perch:
+  return {"skipped_hunt": false, "route": "think", "route_runs": true, "is_perch": false, "perch_runs": false, "clip": "", "fade": 0.0, "member_after": mcopy}
+ var plan: Dictionary = _fauna_perch_plan_v75(member_before, player_pos, dt, rand_at, has_fly, has_flap, clip_durations)
+ if plan.is_empty():
+  return {}
+ return {"skipped_hunt": false, "route": "perch", "route_runs": true, "is_perch": true, "perch_runs": true, "clip": String(plan.get("clip", "")), "fade": float(plan.get("fade", 0.0)), "member_after": plan.get("member", {})}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

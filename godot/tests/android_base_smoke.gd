@@ -3413,5 +3413,81 @@ func run():
  expect(game._fauna_tick_sphere_plan_v79({ "x": INF, "z": 2.0, "y": 3.0, "sz": 2.0, "vis": true }, Vector2(0.0, 0.0), true).is_empty(), "fauna tick sphere infinite x gives empty")
  expect(game._fauna_tick_sphere_plan_v79({ "x": 1.0, "z": 2.0, "y": 3.0, "sz": 2.0, "vis": true }, Vector2(INF, 0.0), true).is_empty(), "fauna tick sphere infinite org gives empty")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick sphere decisions create no nodes and leave switches unchanged")
+ # Batch 80 (FAUNA tick perch linkage): pure tick() route linkage
+ # decisions (part-002:1534) over caller pre-route member copies.
+ # The perch route delegates to the batch-75 perch plan; think,
+ # none and hunt routes never touch rand_at. No node written.
+ var perchlink_base_b80: Dictionary = {"x": 10.0, "z": 0.0, "face": 0.0, "t": 5.0, "state": "graze", "hop": 0.0, "hy": 0.0, "extra": "", "extra_t": 0.0, "has_perch": true, "perch_y": 12.0}
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perchlink_graze_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {})
+ var perchlink_graze_out_b80: Dictionary = perchlink_graze_b80.get("member_after", {})
+ expect(perchlink_graze_b80.get("skipped_hunt", true) == false and String(perchlink_graze_b80.get("route", "")) == "perch" and perchlink_graze_b80.get("route_runs", false) == true and perchlink_graze_b80.get("perch_runs", false) == true and String(perchlink_graze_b80.get("clip", "?")) == "Peck" and is_equal_approx(float(perchlink_graze_b80.get("fade", -9.0)), 0.3) and int(rand_state_b73["i"]) == 0 and is_equal_approx(float(perchlink_graze_out_b80.get("t", -9.0)), 4.9) and is_equal_approx(float(perchlink_base_b80["t"]), 5.0), "fauna tick perch linkage near graze perch runs batch-75 plan with Peck and no draws")
+ var perchlink_hopmem_b80: Dictionary = perchlink_base_b80.duplicate(true)
+ perchlink_hopmem_b80["hop"] = 1.2
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perchlink_hop_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_hopmem_b80, 0.3, 10.0, Vector2(100.0, 0.0), rand_b73, true, false, {})
+ var perchlink_hop_out_b80: Dictionary = perchlink_hop_b80.get("member_after", {})
+ expect(String(perchlink_hop_b80.get("route", "")) == "perch" and String(perchlink_hop_b80.get("clip", "?")) == "Fly" and is_equal_approx(float(perchlink_hop_b80.get("fade", -9.0)), 0.15) and is_equal_approx(float(perchlink_hop_out_b80.get("hop", -9.0)), 0.9) and is_equal_approx(float(perchlink_hop_out_b80.get("hy", -9.0)), sin(PI * 0.625) * 1.5) and is_equal_approx(float(perchlink_hop_out_b80.get("face", -9.0)), 0.42) and is_equal_approx(float(perchlink_hop_out_b80.get("t", -9.0)), 4.7) and int(rand_state_b73["i"]) == 0 and is_equal_approx(float(perchlink_hopmem_b80["hop"]), 1.2), "fauna tick perch linkage hop arc returns Fly with arc hy face and t decisions")
+ var perchlink_expiredmem_b80: Dictionary = perchlink_base_b80.duplicate(true)
+ perchlink_expiredmem_b80["t"] = 0.1
+ perchlink_expiredmem_b80["state"] = "idle"
+ rand_state_b73["vals"] = [0.1]
+ rand_state_b73["i"] = 0
+ var perchlink_expired_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_expiredmem_b80, 0.2, 10.0, Vector2(100.0, 0.0), rand_b73, true, false, {})
+ var perchlink_expired_out_b80: Dictionary = perchlink_expired_b80.get("member_after", {})
+ expect(perchlink_expired_b80.get("perch_runs", false) == true and String(perchlink_expired_b80.get("clip", "?")) == "" and is_equal_approx(float(perchlink_expired_out_b80.get("hop", -9.0)), 2.4) and is_equal_approx(float(perchlink_expired_out_b80.get("t", -9.0)), -0.1) and int(rand_state_b73["i"]) == 1, "fauna tick perch linkage expired t starts hop with one draw and no clip")
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perchlink_far_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, 0.1, 500.0, Vector2(100.0, 0.0), rand_b73, false, false, {})
+ var perchlink_far_out_b80: Dictionary = perchlink_far_b80.get("member_after", {})
+ expect(String(perchlink_far_b80.get("route", "?")) == "none" and perchlink_far_b80.get("route_runs", true) == false and perchlink_far_b80.get("perch_runs", true) == false and String(perchlink_far_b80.get("clip", "?")) == "" and int(rand_state_b73["i"]) == 0 and is_equal_approx(float(perchlink_far_out_b80.get("t", -9.0)), 5.0), "fauna tick perch linkage far perch runs no route and leaves member unchanged")
+ rand_state_b73["i"] = 0
+ var perchlink_edge_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, 0.1, 220.0, Vector2(100.0, 0.0), rand_b73, false, false, {})
+ expect(String(perchlink_edge_b80.get("route", "?")) == "none" and perchlink_edge_b80.get("perch_runs", true) == false and int(rand_state_b73["i"]) == 0, "fauna tick perch linkage dist exactly 220 runs no route")
+ rand_state_b73["i"] = 0
+ var perchlink_dt0_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, 0.0, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {})
+ var perchlink_dt0_out_b80: Dictionary = perchlink_dt0_b80.get("member_after", {})
+ expect(String(perchlink_dt0_b80.get("route", "?")) == "none" and perchlink_dt0_b80.get("perch_runs", true) == false and int(rand_state_b73["i"]) == 0 and is_equal_approx(float(perchlink_dt0_out_b80.get("t", -9.0)), 5.0), "fauna tick perch linkage zero dt runs no route")
+ var perchlink_thinkmem_b80: Dictionary = {"x": 10.0, "z": 0.0, "face": 0.5}
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perchlink_think_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_thinkmem_b80, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {})
+ var perchlink_think_out_b80: Dictionary = perchlink_think_b80.get("member_after", {})
+ expect(String(perchlink_think_b80.get("route", "")) == "think" and perchlink_think_b80.get("route_runs", false) == true and perchlink_think_b80.get("perch_runs", true) == false and perchlink_think_b80.get("is_perch", true) == false and perchlink_think_b80.get("skipped_hunt", true) == false and int(rand_state_b73["i"]) == 0 and is_equal_approx(float(perchlink_think_out_b80.get("face", -9.0)), 0.5) and not perchlink_think_out_b80.has("t"), "fauna tick perch linkage near non-perch routes think without draws and unchanged member")
+ var perchlink_thinkbad_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_thinkmem_b80, 0.1, 10.0, Vector2(100.0, 0.0), bad_rand_b75, false, false, {})
+ expect(not perchlink_thinkbad_b80.is_empty() and String(perchlink_thinkbad_b80.get("route", "")) == "think" and perchlink_thinkbad_b80.get("perch_runs", true) == false, "fauna tick perch linkage think route never calls rand")
+ var perchlink_huntmem_b80: Dictionary = perchlink_base_b80.duplicate(true)
+ perchlink_huntmem_b80["hunt"] = true
+ rand_state_b73["i"] = 0
+ var perchlink_hunt_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_huntmem_b80, 1.0, 1.0, Vector2(100.0, 0.0), rand_b73, false, false, {})
+ var perchlink_hunt_out_b80: Dictionary = perchlink_hunt_b80.get("member_after", {})
+ expect(perchlink_hunt_b80.get("skipped_hunt", false) == true and String(perchlink_hunt_b80.get("route", "")) == "hunt_skip" and perchlink_hunt_b80.get("route_runs", true) == false and perchlink_hunt_b80.get("perch_runs", true) == false and int(rand_state_b73["i"]) == 0 and is_equal_approx(float(perchlink_hunt_out_b80.get("t", -9.0)), 5.0), "fauna tick perch linkage hunt animal skips route with member unchanged")
+ var perchlink_landmem_b80: Dictionary = perchlink_base_b80.duplicate(true)
+ perchlink_landmem_b80["hop"] = 0.2
+ perchlink_landmem_b80["state"] = "idle"
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var perchlink_land_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_landmem_b80, 0.5, 10.0, Vector2(100.0, 0.0), rand_b73, false, true, {})
+ var perchlink_land_out_b80: Dictionary = perchlink_land_b80.get("member_after", {})
+ expect(String(perchlink_land_b80.get("clip", "?")) == "Flap" and is_equal_approx(float(perchlink_land_out_b80.get("hop", -9.0)), 0.0) and is_equal_approx(float(perchlink_land_out_b80.get("hy", -9.0)), 0.0) and String(perchlink_land_out_b80.get("state", "")) == "idle" and is_equal_approx(float(perchlink_land_out_b80.get("t", -9.0)), 4.5) and int(rand_state_b73["i"]) == 1, "fauna tick perch linkage hop landing draws once resets hop and hy and idles")
+ var perchlink_extramem_b80: Dictionary = perchlink_base_b80.duplicate(true)
+ perchlink_extramem_b80["state"] = "idle"
+ perchlink_extramem_b80["extra"] = "Flap"
+ perchlink_extramem_b80["extra_t"] = 0.05
+ rand_state_b73["i"] = 0
+ var perchlink_extra_b80: Dictionary = game._fauna_tick_perch_link_plan_v80(perchlink_extramem_b80, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {})
+ var perchlink_extra_out_b80: Dictionary = perchlink_extra_b80.get("member_after", {})
+ expect(String(perchlink_extra_b80.get("route", "")) == "perch" and String(perchlink_extra_b80.get("clip", "?")) == "Flap" and is_equal_approx(float(perchlink_extra_b80.get("fade", -9.0)), 0.2) and String(perchlink_extra_out_b80.get("extra", "?")) == "" and is_equal_approx(float(perchlink_extra_out_b80.get("extra_t", -9.0)), -0.05) and int(rand_state_b73["i"]) == 0, "fauna tick perch linkage active extra continues with fade 0.2 and no draws")
+ expect(game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, -0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty() and game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, 0.1, INF, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty() and game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, 0.1, -1.0, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty(), "fauna tick perch linkage negative dt infinite dist and negative dist give empty")
+ expect(game._fauna_tick_perch_link_plan_v80(perchlink_base_b80, 0.1, 10.0, Vector2(INF, 0.0), rand_b73, false, false, {}).is_empty() and game._fauna_tick_perch_link_plan_v80({"x": 1.0, "z": 2.0, "has_perch": true, "perch_y": 12.0}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty(), "fauna tick perch linkage infinite player pos and missing face give empty")
+ var perchlink_badhy_b80: Dictionary = perchlink_base_b80.duplicate(true)
+ perchlink_badhy_b80["hy"] = INF
+ expect(game._fauna_tick_perch_link_plan_v80({"x": 1.0, "z": 2.0, "face": 0.0, "has_perch": true}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty() and game._fauna_tick_perch_link_plan_v80({"x": 1.0, "z": 2.0, "face": 0.0, "hunt": 1}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty() and game._fauna_tick_perch_link_plan_v80(perchlink_badhy_b80, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty(), "fauna tick perch linkage perch without perch_y non-bool hunt and infinite hy give empty")
+ var perchlink_idlemem_b80: Dictionary = perchlink_base_b80.duplicate(true)
+ perchlink_idlemem_b80["state"] = "idle"
+ expect(game._fauna_tick_perch_link_plan_v80({"x": 10.0, "z": 0.0, "face": 0.0, "state": "graze", "hop": 0.0, "hy": 0.0, "extra": "", "extra_t": 0.0, "has_perch": true, "perch_y": 12.0}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}).is_empty() and game._fauna_tick_perch_link_plan_v80(perchlink_idlemem_b80, 1.0, 10.0, Vector2(100.0, 0.0), bad_rand_b75, false, true, {"Flap": 1.7}).is_empty(), "fauna tick perch linkage perch run missing t and out-of-range random give empty")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and is_equal_approx(float(perchlink_base_b80["t"]), 5.0) and is_equal_approx(float(perchlink_hopmem_b80["hop"]), 1.2), "fauna tick perch linkage decisions create no nodes leave switches unchanged and originals untouched")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
