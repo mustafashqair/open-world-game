@@ -596,6 +596,39 @@ func run():
  expect(game._bandit_relocate(campR_b17, game.bandit_camps, [0.5], far_city_b14, zone_b14, [], roads_fc_b17, good_h_b14, region_b17, coast_b17, []) == false and campR_b17["pendingMove"] == true and is_equal_approx(float(campR_b17["x"]), 2000.0), "bandit relocation with no site returns false and keeps pendingMove")
  game.bandit_camps.clear()
  game.bandit_camp_members.clear()
+ # Batch 39 (#2 production-wiring prep): pure ENV day-wrap step
+ # (updateEnv part-000.txt:1938 any-decrease test -> onNewDay
+ # part-001.txt:5053 pendingMove). No caller/spawn/nodes/city_time.
+ game.enable_bandit_camps = false
+ var campEnv_b39: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ campEnv_b39["pendingMove"] = false
+ var campEnv2_b39: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ campEnv2_b39["pendingMove"] = false
+ var resEnv_b39: Dictionary = game._bandit_env_advance_day(23.9, 3.75, 0, [campEnv_b39])
+ expect(resEnv_b39.is_empty() and campEnv_b39["pendingMove"] == false, "bandit env advance off returns empty and marks nothing")
+ game.enable_bandit_camps = true
+ var child_count_b39: int = game.get_child_count()
+ resEnv_b39 = game._bandit_env_advance_day(23.9, 3.75, 0, [campEnv_b39, campEnv2_b39])
+ expect(resEnv_b39.size() == 4 and is_equal_approx(float(resEnv_b39["t"]), 0.0) and int(resEnv_b39["day"]) == 1 and bool(resEnv_b39["wrapped"]) == true and int(resEnv_b39["marked"]) == 2 and campEnv_b39["pendingMove"] == true and campEnv2_b39["pendingMove"] == true, "bandit env advance wraps past midnight increments day and marks all camps pendingMove")
+ campEnv_b39["pendingMove"] = false
+ resEnv_b39 = game._bandit_env_advance_day(6.0, 37.5, 1, [campEnv_b39])
+ expect(is_equal_approx(float(resEnv_b39["t"]), 7.0) and int(resEnv_b39["day"]) == 1 and bool(resEnv_b39["wrapped"]) == false and int(resEnv_b39["marked"]) == 0 and campEnv_b39["pendingMove"] == false, "bandit env advance non-wrap advances time without marking camps")
+ resEnv_b39 = game._bandit_env_advance_day(23.99, 3.75, 5, [campEnv_b39])
+ expect(is_equal_approx(float(resEnv_b39["t"]), 0.09) and int(resEnv_b39["day"]) == 6 and bool(resEnv_b39["wrapped"]) == true and int(resEnv_b39["marked"]) == 1 and campEnv_b39["pendingMove"] == true, "bandit env advance near midnight wraps once")
+ campEnv_b39["pendingMove"] = false
+ resEnv_b39 = game._bandit_env_advance_day(12.0, 0.0, 3, [campEnv_b39])
+ expect(is_equal_approx(float(resEnv_b39["t"]), 12.0) and int(resEnv_b39["day"]) == 3 and bool(resEnv_b39["wrapped"]) == false and int(resEnv_b39["marked"]) == 0, "bandit env advance zero dt leaves time day and camps unchanged")
+ resEnv_b39 = game._bandit_env_advance_day(0.0, 900.0, 2, [campEnv_b39])
+ expect(is_equal_approx(float(resEnv_b39["t"]), 0.0) and int(resEnv_b39["day"]) == 2 and bool(resEnv_b39["wrapped"]) == false and int(resEnv_b39["marked"]) == 0 and campEnv_b39["pendingMove"] == false, "bandit env advance literal single-call full day lands at start without wrap like source decrease test")
+ resEnv_b39 = game._bandit_env_advance_day(23.9, 3.75, 0, [])
+ expect(is_equal_approx(float(resEnv_b39["t"]), 0.0) and int(resEnv_b39["day"]) == 1 and bool(resEnv_b39["wrapped"]) == true and int(resEnv_b39["marked"]) == 0, "bandit env advance wrap with no camps still increments day and marks zero")
+ expect(game._bandit_env_advance_day(24.0, 3.75, 0, [campEnv_b39]).is_empty() and campEnv_b39["pendingMove"] == false, "bandit env advance rejects prev_t at 24 without marking")
+ expect(game._bandit_env_advance_day(NAN, 3.75, 0, [campEnv_b39]).is_empty(), "bandit env advance rejects NaN prev_t")
+ expect(game._bandit_env_advance_day(6.0, -1.0, 0, [campEnv_b39]).is_empty(), "bandit env advance rejects negative dt")
+ expect(game._bandit_env_advance_day(23.9, 3.75, -1, [campEnv_b39]).is_empty() and campEnv_b39["pendingMove"] == false, "bandit env advance rejects negative day without marking")
+ expect(game._bandit_env_advance_day(23.9, 3.75, 0, [campEnv_b39, "x"]).is_empty() and campEnv_b39["pendingMove"] == false, "bandit env advance prevalidates camps so a non-dictionary entry marks nothing")
+ expect(game.get_child_count() == child_count_b39, "bandit env advance creates no nodes in main scene")
+ game.enable_bandit_camps = false
  # Batch 26 (#2 production-wiring prep): live world-sampler adapter
  # delegating to the real retained fields instance. Configure follows
  # the production creation pattern (main.gd:846-847); source-world

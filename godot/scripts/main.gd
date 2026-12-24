@@ -3634,7 +3634,7 @@ func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: A
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4603), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4642), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
@@ -4054,11 +4054,12 @@ func _bandit_anim_state(member: Dictionary, mode: String, current_anim: String, 
 # source-world coordinates; relocation samples, callables and the
 # finite random queue are injected like batch 13 (a fresh queue per
 # call is the caller's job; the source draws Math.random per try).
-# DEFERRED with env/spawn wiring: the ENV.day counter and ENV.T wrap
-# detection (ENV.day has no reader in parts 000-002 beyond the :5053
-# write), camp/member node position and visibility (:5154-5155),
-# and any live guard records. Tree pushout stays blocked (no tree
-# grid); prop meshes stay descriptors only (batch 13).
+# DEFERRED with env/spawn wiring: production ENV.day counter wiring
+# (batch 39 ports only the pure day-wrap step below; ENV.day has no
+# reader in parts 000-002 beyond the :5053 write), camp/member node
+# position and visibility (:5154-5155), and any live guard records.
+# Tree pushout stays blocked (no tree grid); prop meshes stay
+# descriptors only (batch 13).
 func _bandit_guard_damage(member: Dictionary, dt: float, live_villages: Array) -> float:
  var total := 0.0
  var mpos := Vector2(float(member["x"]), float(member["z"]))
@@ -4098,6 +4099,44 @@ func _bandit_on_new_day(camps: Array) -> int:
   c["pendingMove"] = true
   n += 1
  return n
+
+# Batch 39 (#2 production-wiring prep): pure ENV day-wrap step.
+# Source updateEnv (part-000.txt:1938): _T0=ENV.T; ENV.T=(ENV.T +
+# dt*24/900)%24; if (ENV.T<_T0) onNewDay(). onNewDay
+# (part-001.txt:5053): ENV.day=(ENV.day||0)+1 and every camp
+# pendingMove=true. This helper mirrors ONLY that advance plus the
+# any-decrease wrap test, then calls the already-ported
+# _bandit_on_new_day (:4095) on wrap. Behind enable_bandit_camps
+# (default OFF): {} mutating nothing when OFF, prev_t/dt non-finite,
+# dt<0, prev_t outside [0,24) (the source invariant after modulo;
+# initial ENV.T is 17.0 in part-002.txt), day<0, or any camp entry
+# non-Dictionary (all camps pre-validated before any marking). The
+# caller owns the day counter starting at 0, mirroring (ENV.day||0)
+# so the first wrap returns day 1; the HUD tab_day_number counter
+# (starts at 1, wraps on a -12h guard) is a different counter/rule
+# and is neither read nor modified here. No production caller, no
+# city_time wiring, no spawn/nodes. Literal edge: one call with
+# dt=900 from prev_t=0.0 lands back at 0.0, wrapped=false, because
+# the source tests only a decrease within a single call (real
+# frame dt is far smaller).
+func _bandit_env_advance_day(prev_t: float, dt: float, day: int, camps: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(prev_t) or not is_finite(dt) or dt < 0.0:
+  return {}
+ if prev_t < 0.0 or prev_t >= 24.0 or day < 0:
+  return {}
+ for c_v in camps:
+  if not (c_v is Dictionary):
+   return {}
+ var new_t := fposmod(prev_t + dt * 24.0 / 900.0, 24.0)
+ var wrapped := new_t < prev_t
+ var new_day := day
+ var marked := 0
+ if wrapped:
+  new_day = day + 1
+  marked = _bandit_on_new_day(camps)
+ return {"t": new_t, "day": new_day, "wrapped": wrapped, "marked": marked}
 
 func _bandit_relocate(camp: Dictionary, all_camps: Array, random_values: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, roads: Array, height_at: Callable, region_w_at: Callable, coast_at: Callable, tree_positions: Array) -> bool:
  var site: Variant = _bandit_find_camp_site(random_values, all_camps, camp, Vector2(float(camp["x"]), float(camp["z"])), BANDIT_CAMP_MOVE_MIN, city_pos, city_zone_radius, villages, roads, height_at, region_w_at, coast_at)
