@@ -5943,7 +5943,13 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # also fills missing spawn_groups entries for the plan farm/
  # city/wild spawn keys (best-effort cache fill: a failed
  # computation leaves the key absent and the batch-87 manage
- # apply then fails closed with zero spawns). Think
+ # apply then fails closed with zero spawns). Batch 99
+ # also seeds the freshly created persistent containers
+ # once from the production villages/roads file through
+ # _fauna_live_seed_v99, so the production recompute
+ # runs from seeded lists with no caller seeding; the
+ # batch-98 file-loaded retention flag semantics for
+ # caller-supplied containers stay unchanged. Think
  # executes inside the composed tick only when ok_at/dry_at/
  # vil_at callables are supplied (batch 93); wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
@@ -5959,6 +5965,7 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  if persistent97 and containers97.is_empty():
   containers97 = {"live_list": [], "groups": [], "live_map": {}, "manage_plan": {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}, "spawn_groups": {}, "clip_durations": {}, "parent": null}
   _fauna_live_containers_v97 = containers97
+  _fauna_live_seed_v99(containers97)
  if containers97.has("live_list") and not containers97["live_list"] is Array:
   return {}
  if containers97.has("groups") and not containers97["groups"] is Array:
@@ -6263,6 +6270,32 @@ func _fauna_key_int_v98(s: String) -> Variant:
   if c98 < "0" or c98 > "9":
    return null
  return int(s)
+
+func _fauna_live_seed_v99(containers: Dictionary) -> bool:
+ # Batch-99 seeding for the persistent live-loop containers:
+ # stores the production villages/roads lists read through
+ # _fauna_world_lists_v98 into the caller's own containers
+ # exactly once, flagging them fauna_lists_seeded_v99 so the
+ # batch-98 production recompute treats them as seeded
+ # production lists (the read at the top of
+ # _fauna_live_tick_v97 then sees them as supplied and the
+ # world_lists_loaded_v98 retention flag is never set for
+ # them). False and untouched when either list key is already
+ # present in any shape (caller lists are never overwritten)
+ # or when the lists file is missing/invalid, so a failed
+ # seed leaves the previous empty-plan behavior unchanged.
+ # The _physics_process caller stays guarded by
+ # enable_fauna_live_loop_v97 (off); seeding lifts no switch
+ # and spawns nothing by itself.
+ if containers.has("villages") or containers.has("roads"):
+  return false
+ var lists99: Dictionary = _fauna_world_lists_v98(String(containers.get("world_lists_path", "res://data/source_world_roads_v68.raw.json")))
+ if lists99.is_empty():
+  return false
+ containers["villages"] = lists99.get("villages", [])
+ containers["roads"] = lists99.get("roads", [])
+ containers["fauna_lists_seeded_v99"] = true
+ return true
 
 func _fauna_world_lists_v98(path: String = "res://data/source_world_roads_v68.raw.json") -> Dictionary:
  # Batch-98 fauna villages/roads reader: mirrors ONLY the

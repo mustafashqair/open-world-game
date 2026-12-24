@@ -5424,5 +5424,70 @@ func run():
  parent_b98.free()
  expect(game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna production adapters remain off by default with every production switch unchanged")
  expect(game.get_child_count() == children_before_b98, "fauna production adapters add no nodes under the game")
+ # Batch 99 (FAUNA live-loop seeding): the persistent
+ # production entry seeds its freshly created empty
+ # containers once from the production villages/roads file
+ # through _fauna_live_seed_v99, so the batch-98 production
+ # recompute runs from seeded lists with no caller seeding
+ # villages. Caller wild_at strictness and the batch-98
+ # file-loaded retention semantics stay intact behind the
+ # same default-off enable_fauna_live_loop_v97 guard.
+ var children_before_b99: int = game.get_child_count()
+ var parent_b99 := Node3D.new()
+ var seed_c99: Dictionary = {"parent": parent_b99}
+ expect(game._fauna_live_seed_v99(seed_c99) == true and (seed_c99.get("villages", []) as Array).size() == 19 and (seed_c99.get("roads", []) as Array).size() == 19 and bool(seed_c99.get("fauna_lists_seeded_v99", false)) and game.enable_bandit_camps == false, "fauna live seeding stores the 19 production villages and roads once flagging them seeded without lifting the bandit switch")
+ var seed_village0_b99: Dictionary = (seed_c99["villages"] as Array)[0]
+ var seed_road0_b99: Array = (seed_c99["roads"] as Array)[0]
+ expect(seed_village0_b99.has("x") and seed_village0_b99.has("z") and seed_village0_b99.has("seed") and seed_village0_b99.get("city", null) is bool and seed_road0_b99.size() >= 2 and seed_road0_b99.size() % 2 == 0, "fauna live seeding stores well shaped production village and road entries")
+ var seed_bad99: Dictionary = {"world_lists_path": "res://data/no_such_lists_b99.json", "parent": parent_b99}
+ expect(game._fauna_live_seed_v99(seed_bad99) == false and not seed_bad99.has("villages") and not seed_bad99.has("roads") and not seed_bad99.has("fauna_lists_seeded_v99"), "fauna live seeding with a missing lists file gives false leaving the containers untouched")
+ var seed_keep99: Dictionary = {"villages": [{"x": 1.0, "z": 2.0, "seed": 424242}], "parent": parent_b99}
+ expect(game._fauna_live_seed_v99(seed_keep99) == false and (seed_keep99["villages"] as Array).size() == 1 and not seed_keep99.has("roads") and not seed_keep99.has("fauna_lists_seeded_v99"), "fauna live seeding never overwrites caller supplied villages")
+ var seed_roads99: Dictionary = {"roads": [[0.0, 0.0, 1.0, 1.0]], "parent": parent_b99}
+ expect(game._fauna_live_seed_v99(seed_roads99) == false and not seed_roads99.has("villages") and (seed_roads99["roads"] as Array).size() == 1, "fauna live seeding with caller roads present gives false leaving the containers untouched")
+ var saved_player_pos_b99: Vector3 = game.player.position
+ game.player.position = Vector3(10000.0, 0.0, 10000.0)
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ var seed_tick1_b99: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var seeded_containers_b99: Dictionary = game._fauna_live_containers_v97
+ expect(not seed_tick1_b99.is_empty() and (seeded_containers_b99.get("villages", []) as Array).size() == 19 and (seeded_containers_b99.get("roads", []) as Array).size() == 19 and bool(seeded_containers_b99.get("fauna_lists_seeded_v99", false)), "fauna live tick from empty persistent containers seeds the production lists on the first production entry")
+ expect(not bool(seeded_containers_b99.get("world_lists_loaded_v98", false)), "fauna live tick seeded lists do not set the batch-98 file-loaded retention flag")
+ var seed_tick2_b99: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(not seed_tick2_b99.is_empty() and (seeded_containers_b99.get("villages", []) as Array).size() == 19 and bool(seeded_containers_b99.get("fauna_lists_seeded_v99", false)), "fauna live tick retains the seeded lists on the next tick without reseeding")
+ seeded_containers_b99["parent"] = parent_b99
+ seeded_containers_b99["prod_wolves"] = []
+ (game._fauna_live_state_v97 as Dictionary)["wolves"] = []
+ seeded_containers_b99.erase("wild_at")
+ var wild_none_b99 := func(i: int, j: int) -> Array:
+  return []
+ seeded_containers_b99["wild_at"] = wild_none_b99
+ var first_village_b99: Dictionary = (seeded_containers_b99["villages"] as Array)[0]
+ var village_key_b99 := "V" + str(int(first_village_b99["seed"]))
+ game.player.position = Vector3(float(first_village_b99["x"]) - org_b97.x, 0.0, float(first_village_b99["z"]) - org_b97.y)
+ var seed_tick3_b99: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var seeded_plan_b99: Dictionary = seeded_containers_b99.get("manage_plan", {})
+ expect(not seed_tick3_b99.is_empty() and (seeded_plan_b99.get("want", []) as Array).has(village_key_b99) and (seeded_plan_b99.get("spawn_farms", []) as Array).has(village_key_b99), "fauna live tick recomputes the manage plan from the seeded production villages with no caller villages supplied")
+ var seeded_sg_b99: Dictionary = seeded_containers_b99.get("spawn_groups", {})
+ expect(seeded_sg_b99.has(village_key_b99) and seeded_sg_b99[village_key_b99] is Array, "fauna live tick fills spawn groups for the seeded village farm key")
+ seeded_containers_b99["villages"] = [{"x": float(first_village_b99["x"]), "z": float(first_village_b99["z"]), "seed": 424242, "city": false}]
+ seeded_containers_b99["wild_at"] = wild_none_b99
+ var strict_tick_b99: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var strict_plan_b99: Dictionary = seeded_containers_b99.get("manage_plan", {})
+ expect(not strict_tick_b99.is_empty() and (strict_plan_b99.get("spawn_farms", []) as Array).has("V424242"), "fauna live tick caller wild_at still recomputes strictly from the containers villages ahead of the seeded production path")
+ var strict_sg_b99: Dictionary = seeded_containers_b99.get("spawn_groups", {})
+ expect(strict_sg_b99.has("V424242") and strict_sg_b99["V424242"] is Array, "fauna live tick fills spawn groups under the caller wild_at strict path")
+ var wild_null_b99 := func(i: int, j: int):
+  return null
+ seeded_containers_b99["wild_at"] = wild_null_b99
+ var frame_before_b99: int = int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1))
+ var strict_fail_b99: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(strict_fail_b99.is_empty() and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -2)) == frame_before_b99, "fauna live tick caller wild_at returning null still gives empty leaving the persistent frame untouched")
+ seeded_containers_b99.erase("wild_at")
+ expect(game._fauna_live_seed_v99(seeded_containers_b99) == false and (seeded_containers_b99["villages"] as Array).size() == 1 and int((seeded_containers_b99["villages"] as Array)[0]["seed"]) == 424242, "fauna live seeding after caller replacement leaves the caller lists untouched")
+ game.player.position = saved_player_pos_b99
+ parent_b99.free()
+ expect(game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna live seeding remains off by default with every production switch unchanged")
+ expect(game.get_child_count() == children_before_b99, "fauna live seeding adds no nodes under the game")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
