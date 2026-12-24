@@ -4959,6 +4959,121 @@ func _fauna_vis_apply_v89(live_list: Array, groups: Array, wolves: Array, player
   live_list[idx89] = m89
  return {"vis_recomputed": true, "changed": live_list.size(), "d": dists, "vis": vis, "order": plan.get("order", []), "near": int(plan.get("near", 0)), "maxv": int(plan.get("maxv", 0)), "stats": plan.get("stats", {})}
 
+func _fauna_tick_member_apply_v90(member: Dictionary, think_member_after: Dictionary, dt: float, dist: float, player_pos: Vector2, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, ground_y: float, org: Vector2, frustum_on: bool, shadow_on: bool, frame_n: int) -> Dictionary:
+ # Source tick() per-animal loop application (part-002:1533-1538)
+ # over one caller-owned spawned member (batch-83/85 output):
+ # the batch-81 wiring plan decides route/y/transform/sphere/
+ # render in source order over stripped copies (the live node
+ # keys visual/anim/clips/node_y/instantiated/registered/
+ # group_key never enter the pure plans), then this helper
+ # writes the decided position/rotation/visibility onto the
+ # visual, the decided cast_shadow onto every mesh under it,
+ # starts the decided perch clip with the source play()
+ # fallback (Idle, then the first clip) when the route
+ # produced one, and advances the AnimationPlayer by
+ # mixer_dt when the render plan updates the mixer - the
+ # Godot counterpart of mixer.update(acc). acc/hx are read
+ # from the live record (source a.acc/a.hx); the returned
+ # member is a copy carrying acc_next and the applied
+ # x/z/y/face, the input record untouched. Hunt animals
+ # short-circuit exactly as the source continue: nothing is
+ # written to the node or the record. Think-route clip
+ # starting stays with the caller that ran the batch-73
+ # think plan (batch-81 returns no clip there); wolfTick,
+ # huntTick/HUNT36, the H0 branch and the over-720 m wolf
+ # cull stay separate/deferred, heights stay caller-
+ # injected, and there is no production caller and no
+ # switch change.
+ if not member.has("k") or not (member["k"] is String) or String(member["k"]).is_empty():
+  return {}
+ if not member.has("instantiated") or not (member["instantiated"] is bool) or not bool(member["instantiated"]):
+  return {}
+ var visual_v: Variant = member.get("visual", null)
+ if not (visual_v is Node3D):
+  return {}
+ var visual: Node3D = visual_v as Node3D
+ if not is_instance_valid(visual) or visual.get_parent() == null:
+  return {}
+ var anim_v: Variant = member.get("anim", null)
+ var anim: AnimationPlayer = null
+ if anim_v != null:
+  if not (anim_v is AnimationPlayer):
+   return {}
+  anim = anim_v as AnimationPlayer
+  if not is_instance_valid(anim) or not (anim == visual or visual.is_ancestor_of(anim)):
+   return {}
+ if member.has("clips") and not (member["clips"] is Array):
+  return {}
+ var acc_v: Variant = _fauna_num_v73(member.get("acc", 0.0))
+ if acc_v == null or float(acc_v) < 0.0:
+  return {}
+ var hx_v: Variant = _fauna_num_v73(member.get("hx", null))
+ if hx_v == null:
+  return {}
+ var live_keys90: Array = ["visual", "anim", "clips", "node_y", "instantiated", "registered", "group_key"]
+ var stripped: Dictionary = member.duplicate()
+ for lk90 in live_keys90:
+  stripped.erase(lk90)
+ var stripped_think: Dictionary = think_member_after.duplicate()
+ for lk90 in live_keys90:
+  stripped_think.erase(lk90)
+ var plan: Dictionary = _fauna_tick_member_wiring_plan_v81(stripped, stripped_think, dt, dist, player_pos, rand_at, has_fly, has_flap, clip_durations, ground_y, org, frustum_on, shadow_on, float(acc_v), frame_n, float(hx_v))
+ if plan.is_empty():
+  return {}
+ if bool(plan.get("skipped_hunt", false)):
+  return {"applied": false, "skipped_hunt": true, "route": "hunt_skip", "route_runs": false, "is_perch": bool(plan.get("is_perch", false)), "perch_runs": false, "clip": "", "fade": 0.0, "played_clip": "", "y": float(plan.get("y", 0.0)), "pos_x": float(plan.get("pos_x", 0.0)), "pos_y": float(plan.get("pos_y", 0.0)), "pos_z": float(plan.get("pos_z", 0.0)), "rot_y": float(plan.get("rot_y", 0.0)), "on": false, "cast_shadow": false, "shadow_meshes": 0, "mixer_update": false, "mixer_dt": 0.0, "mixer_advanced": false, "acc_next": float(acc_v), "member": member.duplicate(), "visual": visual, "anim": anim}
+ for num_key90 in ["pos_x", "pos_y", "pos_z", "rot_y", "y", "acc_next", "mixer_dt", "fade"]:
+  if _fauna_num_v73(plan.get(num_key90, null)) == null:
+   return {}
+ if float(plan["acc_next"]) < 0.0 or float(plan["mixer_dt"]) < 0.0 or float(plan["fade"]) < 0.0:
+  return {}
+ if not (plan.get("on", null) is bool) or not (plan.get("cast_shadow", null) is bool) or not (plan.get("mixer_update", null) is bool):
+  return {}
+ if not (plan.get("clip", "") is String):
+  return {}
+ var plan_member: Dictionary = plan.get("member", {})
+ if plan_member.is_empty():
+  return {}
+ var on90: bool = bool(plan["on"])
+ var cast90: bool = bool(plan["cast_shadow"])
+ var mixer90: bool = bool(plan["mixer_update"])
+ var want_clip90: String = String(plan.get("clip", ""))
+ if (mixer90 or not want_clip90.is_empty()) and anim == null:
+  return {}
+ var meshes90: Array = []
+ if visual is MeshInstance3D:
+  meshes90.append(visual)
+ for mesh_node90 in visual.find_children("*", "MeshInstance3D", true, false):
+  meshes90.append(mesh_node90)
+ var played_clip90: String = ""
+ if not want_clip90.is_empty() and anim != null:
+  var anim_list90: Array = []
+  for clip_name90 in anim.get_animation_list():
+   anim_list90.append(String(clip_name90))
+  if anim_list90.has(want_clip90):
+   played_clip90 = want_clip90
+  elif anim_list90.has("Idle"):
+   played_clip90 = "Idle"
+  elif not anim_list90.is_empty():
+   played_clip90 = String(anim_list90[0])
+ visual.position = Vector3(float(plan["pos_x"]), float(plan["pos_y"]), float(plan["pos_z"]))
+ visual.rotation.y = float(plan["rot_y"])
+ visual.visible = on90
+ for mesh_node90 in meshes90:
+  (mesh_node90 as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast90 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ if not played_clip90.is_empty() and anim.current_animation != played_clip90:
+  anim.play(played_clip90, float(plan["fade"]))
+ var mixer_advanced90: bool = false
+ if mixer90:
+  anim.advance(float(plan["mixer_dt"]))
+  mixer_advanced90 = true
+ var out_member90: Dictionary = member.duplicate()
+ for out_key90 in plan_member.keys():
+  out_member90[out_key90] = plan_member[out_key90]
+ out_member90["acc"] = float(plan["acc_next"])
+ out_member90["tick_applied"] = true
+ return {"applied": true, "skipped_hunt": false, "route": String(plan.get("route", "")), "route_runs": bool(plan.get("route_runs", false)), "is_perch": bool(plan.get("is_perch", false)), "perch_runs": bool(plan.get("perch_runs", false)), "clip": want_clip90, "fade": float(plan["fade"]), "played_clip": played_clip90, "y": float(plan["y"]), "pos_x": float(plan["pos_x"]), "pos_y": float(plan["pos_y"]), "pos_z": float(plan["pos_z"]), "rot_y": float(plan["rot_y"]), "on": on90, "cast_shadow": cast90, "shadow_meshes": meshes90.size(), "mixer_update": mixer90, "mixer_dt": float(plan["mixer_dt"]), "mixer_advanced": mixer_advanced90, "acc_next": float(plan["acc_next"]), "member": out_member90, "visual": visual, "anim": anim}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

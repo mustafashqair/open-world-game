@@ -4031,5 +4031,152 @@ func run():
  expect(not spawned89_b89.is_empty() and spawned89_b89.get("manage_ran", false) == true and not vis_applied89_b89.is_empty() and int(vis_applied89_b89.get("changed", -1)) == 2 and live89_b89.size() == 2 and is_equal_approx(float((live89_b89[0] as Dictionary).get("d", -9.0)), 5.0) and (live89_b89[0] as Dictionary).get("vis", false) == true and is_equal_approx(float((live89_b89[1] as Dictionary).get("d", -9.0)), 50.0) and (live89_b89[1] as Dictionary).get("vis", false) == true and (live89_b89[0] as Dictionary).get("registered", false) == true and visual_a89_b89 != null and visual_a89_b89.get_parent() == parent_b89 and visual_a89_b89.visible == false and visual_b89_b89 != null and visual_b89_b89.visible == false, "fauna vis apply due tick over spawned registered members writes d and vis on the records without touching node visibility")
  parent_b89.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna vis apply adds no nodes under the game and leaves switches unchanged")
+  # Batch 90 (FAUNA tick member application): the batch-81
+ # wiring plan applied live on one spawned member node
+ # (part-002:1533-1538): position/rotation/visibility,
+ # cast_shadow on every mesh, perch clip start with the
+ # source play fallback, and AnimationPlayer advance when
+ # the render plan updates the mixer. Hunt skips with no
+ # writes; invalid live shapes give {} with no writes.
+ # No production caller and no switch change.
+ var parent_b90 := Node3D.new()
+ var group_b90: Dictionary = {"kind": "poultry", "key": "tick90", "members": [ground_member_b83.duplicate()]}
+ var live_b90: Array = []
+ var spawned_b90: Dictionary = game._fauna_spawn_group_v85(group_b90, live_b90, parent_b90)
+ var member_b90: Dictionary = live_b90[0] if live_b90.size() == 1 else {}
+ var visual_b90: Node3D = member_b90.get("visual", null) as Node3D
+ var anim_b90: AnimationPlayer = member_b90.get("anim", null) as AnimationPlayer
+ member_b90["vis"] = true
+ var anim_pos_b90: float = anim_b90.current_animation_position if anim_b90 != null else -9.0
+ var think_b90: Dictionary = member_b90.duplicate()
+ think_b90["x"] = 16.0
+ think_b90["z"] = 26.0
+ think_b90["face"] = 1.25
+ think_b90["vis"] = true
+ var applied_b90: Dictionary = game._fauna_tick_member_apply_v90(member_b90, think_b90, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(4.0, 5.0), true, true, 0)
+ var applied_member_b90: Dictionary = applied_b90.get("member", {})
+ var meshes_b90: Array = visual_b90.find_children("*", "MeshInstance3D", true, false) if visual_b90 != null else []
+ var shadow_on_b90: bool = meshes_b90.size() > 0
+ for mesh_b90_v in meshes_b90:
+  if (mesh_b90_v as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+   shadow_on_b90 = false
+ expect(not spawned_b90.is_empty() and not applied_b90.is_empty() and applied_b90.get("applied", false) == true and String(applied_b90.get("route", "")) == "think" and applied_b90.get("on", false) == true and applied_b90.get("cast_shadow", false) == true and shadow_on_b90 and int(applied_b90.get("shadow_meshes", -1)) == meshes_b90.size() and applied_b90.get("mixer_update", false) == true and applied_b90.get("mixer_advanced", false) == true and is_equal_approx(float(applied_b90.get("mixer_dt", -9.0)), 0.1) and is_equal_approx(float(applied_b90.get("acc_next", -9.0)), 0.0) and visual_b90 != null and is_equal_approx(visual_b90.position.x, 12.0) and is_equal_approx(visual_b90.position.y, 7.0) and is_equal_approx(visual_b90.position.z, 21.0) and is_equal_approx(visual_b90.rotation.y, 1.25) and visual_b90.visible == true and anim_b90 != null and anim_b90.current_animation_position > anim_pos_b90 and is_equal_approx(float(applied_member_b90.get("x", -9.0)), 16.0) and is_equal_approx(float(applied_member_b90.get("z", -9.0)), 26.0) and is_equal_approx(float(applied_member_b90.get("y", -9.0)), 7.0) and is_equal_approx(float(applied_member_b90.get("face", -9.0)), 1.25) and is_equal_approx(float(applied_member_b90.get("acc", -9.0)), 0.0) and applied_member_b90.get("visual", null) == visual_b90 and is_equal_approx(float(member_b90.get("x", -9.0)), 10.0), "fauna tick member apply near think writes transform visibility shadow and mixer advance onto the spawned node with the input record untouched")
+ var member2_b90: Dictionary = applied_member_b90.duplicate()
+ member2_b90["vis"] = false
+ member2_b90["acc"] = 0.55
+ live_b90[0] = member2_b90
+ var applied2_b90: Dictionary = game._fauna_tick_member_apply_v90(member2_b90, {}, 0.1, 500.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 9.0, Vector2(0.0, 0.0), true, true, 0)
+ var applied2_member_b90: Dictionary = applied2_b90.get("member", {})
+ var shadow_off_b90: bool = meshes_b90.size() > 0
+ for mesh2_b90_v in meshes_b90:
+  if (mesh2_b90_v as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+   shadow_off_b90 = false
+ expect(not applied2_b90.is_empty() and String(applied2_b90.get("route", "")) == "none" and is_equal_approx(float(applied2_b90.get("y", -9.0)), 9.0) and is_equal_approx(float(applied2_b90.get("acc_next", -9.0)), 0.6) and applied2_b90.get("on", true) == false and applied2_b90.get("cast_shadow", true) == false and shadow_off_b90 and applied2_b90.get("mixer_update", true) == false and applied2_b90.get("mixer_advanced", true) == false and visual_b90 != null and is_equal_approx(visual_b90.position.x, 16.0) and is_equal_approx(visual_b90.position.y, 9.0) and is_equal_approx(visual_b90.position.z, 26.0) and visual_b90.visible == false and is_equal_approx(float(applied2_member_b90.get("y", -9.0)), 9.0) and is_equal_approx(float(applied2_member_b90.get("acc", -9.0)), 0.6) and is_equal_approx(float((live_b90[0] as Dictionary).get("acc", -9.0)), 0.55), "fauna tick member apply far none tick still writes transform hides the node drops shadow and clamps acc on the returned copy only")
+ var member3_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual3_b90: Node3D = member3_b90.get("visual", null) as Node3D
+ member3_b90["vis"] = true
+ var think3_b90: Dictionary = member3_b90.duplicate()
+ think3_b90["x"] = 12.0
+ think3_b90["face"] = 0.5
+ think3_b90["vis"] = true
+ var applied3_b90: Dictionary = game._fauna_tick_member_apply_v90(member3_b90, think3_b90, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 3.0, Vector2(0.0, 0.0), false, false, 0)
+ var meshes3_b90: Array = visual3_b90.find_children("*", "MeshInstance3D", true, false) if visual3_b90 != null else []
+ var shadow_off3_b90: bool = meshes3_b90.size() > 0
+ for mesh3_b90_v in meshes3_b90:
+  if (mesh3_b90_v as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+   shadow_off3_b90 = false
+ expect(not applied3_b90.is_empty() and String(applied3_b90.get("route", "")) == "think" and applied3_b90.get("on", true) == false and applied3_b90.get("cast_shadow", true) == false and shadow_off3_b90 and applied3_b90.get("mixer_update", true) == false and is_equal_approx(float(applied3_b90.get("acc_next", -9.0)), 0.1) and String(applied3_b90.get("played_clip", "?")) == "" and visual3_b90 != null and is_equal_approx(visual3_b90.position.x, 12.0) and is_equal_approx(visual3_b90.position.y, 3.0) and is_equal_approx(visual3_b90.rotation.y, 0.5) and visual3_b90.visible == false, "fauna tick member apply frustum off and shadow off writes the think transform but hides the node with shadows off and no clip start")
+ var member4_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual4_b90: Node3D = member4_b90.get("visual", null) as Node3D
+ member4_b90["vis"] = true
+ var hx4_b90: float = float(member4_b90.get("hx", 0.0))
+ var frame_even_b90: int = 0 if int(hx4_b90 * 7.0) % 2 == 0 else 1
+ var think4_b90: Dictionary = member4_b90.duplicate()
+ var applied4_b90: Dictionary = game._fauna_tick_member_apply_v90(member4_b90, think4_b90, 0.1, 50.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 5.0, Vector2(0.0, 0.0), true, true, frame_even_b90)
+ expect(not applied4_b90.is_empty() and applied4_b90.get("on", false) == true and applied4_b90.get("mixer_update", false) == true and applied4_b90.get("mixer_advanced", false) == true and is_equal_approx(float(applied4_b90.get("mixer_dt", -9.0)), 0.1) and is_equal_approx(float(applied4_b90.get("acc_next", -9.0)), 0.0) and visual4_b90 != null and visual4_b90.visible == true, "fauna tick member apply on-frame parity at 50 m advances the mixer and resets acc")
+ var member5_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual5_b90: Node3D = member5_b90.get("visual", null) as Node3D
+ member5_b90["vis"] = true
+ var think5_b90: Dictionary = member5_b90.duplicate()
+ var applied5_b90: Dictionary = game._fauna_tick_member_apply_v90(member5_b90, think5_b90, 0.1, 50.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 5.0, Vector2(0.0, 0.0), true, true, frame_even_b90 + 1)
+ expect(not applied5_b90.is_empty() and applied5_b90.get("on", false) == true and applied5_b90.get("mixer_update", true) == false and applied5_b90.get("mixer_advanced", true) == false and is_equal_approx(float(applied5_b90.get("acc_next", -9.0)), 0.1) and visual5_b90 != null and visual5_b90.visible == true, "fauna tick member apply off-frame parity at 50 m keeps the node visible but accumulates acc without advancing the mixer")
+ var perch_base_b90: Dictionary = one_member_b82.duplicate()
+ perch_base_b90["t"] = 5.0
+ perch_base_b90["state"] = "graze"
+ perch_base_b90["hop"] = 0.0
+ perch_base_b90["hy"] = 0.0
+ perch_base_b90["extra"] = ""
+ perch_base_b90["extra_t"] = 0.0
+ perch_base_b90["vis"] = true
+ var member6_b90: Dictionary = game._fauna_instantiate_v83(perch_base_b90, parent_b90)
+ var visual6_b90: Node3D = member6_b90.get("visual", null) as Node3D
+ var anim6_b90: AnimationPlayer = member6_b90.get("anim", null) as AnimationPlayer
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var applied6_b90: Dictionary = game._fauna_tick_member_apply_v90(member6_b90, {}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 99.0, Vector2(0.0, 0.0), true, true, 0)
+ var applied6_member_b90: Dictionary = applied6_b90.get("member", {})
+ expect(not applied6_b90.is_empty() and String(applied6_b90.get("route", "")) == "perch" and applied6_b90.get("perch_runs", false) == true and String(applied6_b90.get("clip", "?")) == "Peck" and is_equal_approx(float(applied6_b90.get("fade", -9.0)), 0.3) and is_equal_approx(float(applied6_b90.get("y", -9.0)), 8.01) and int(rand_state_b73["i"]) == 0 and visual6_b90 != null and is_equal_approx(visual6_b90.position.x, float(perch_base_b90["x"])) and is_equal_approx(visual6_b90.position.y, 8.01) and is_equal_approx(visual6_b90.position.z, float(perch_base_b90["z"])) and visual6_b90.visible == true and is_equal_approx(float(applied6_member_b90.get("t", -9.0)), 4.9) and is_equal_approx(float(member6_b90.get("t", -9.0)), 5.0), "fauna tick member apply near perch writes the perch transform and carries the perch plan member back with the input record untouched")
+ expect(anim6_b90 != null and String(applied6_b90.get("played_clip", "")) != "" and anim6_b90.current_animation == String(applied6_b90.get("played_clip", "?")) and applied6_b90.get("mixer_advanced", false) == true, "fauna tick member apply perch route starts the decided clip with the source play fallback and advances the mixer")
+ var member8_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual8_b90: Node3D = member8_b90.get("visual", null) as Node3D
+ member8_b90["hunt"] = true
+ member8_b90["acc"] = 0.25
+ if visual8_b90 != null:
+  visual8_b90.position = Vector3(-3.0, -4.0, -5.0)
+  visual8_b90.visible = true
+ var applied8_b90: Dictionary = game._fauna_tick_member_apply_v90(member8_b90, {}, 1.0, 1.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, INF, Vector2(INF, 0.0), true, true, 0)
+ var applied8_member_b90: Dictionary = applied8_b90.get("member", {})
+ expect(not applied8_b90.is_empty() and applied8_b90.get("applied", true) == false and applied8_b90.get("skipped_hunt", false) == true and String(applied8_b90.get("route", "")) == "hunt_skip" and applied8_b90.get("mixer_advanced", true) == false and is_equal_approx(float(applied8_b90.get("acc_next", -9.0)), 0.25) and visual8_b90 != null and is_equal_approx(visual8_b90.position.x, -3.0) and is_equal_approx(visual8_b90.position.y, -4.0) and is_equal_approx(visual8_b90.position.z, -5.0) and visual8_b90.visible == true and is_equal_approx(float(applied8_member_b90.get("acc", -9.0)), 0.25), "fauna tick member apply hunt animal short-circuits exactly as continue with node and record untouched and no ground or org validation")
+ var children_before90: int = parent_b90.get_child_count()
+ expect(game._fauna_tick_member_apply_v90(ground_member_b83, {}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0).is_empty() and parent_b90.get_child_count() == children_before90, "fauna tick member apply member that was never instantiated gives empty and adds nothing")
+ var orphan_b90 := Node3D.new()
+ orphan_b90.position = Vector3(1.0, 2.0, 3.0)
+ var member10_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var member10dup_b90: Dictionary = member10_b90.duplicate()
+ member10dup_b90["visual"] = orphan_b90
+ member10dup_b90["vis"] = true
+ var think10_b90: Dictionary = member10dup_b90.duplicate()
+ expect(game._fauna_tick_member_apply_v90(member10dup_b90, think10_b90, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0).is_empty() and is_equal_approx(orphan_b90.position.x, 1.0) and is_equal_approx(orphan_b90.position.y, 2.0) and is_equal_approx(orphan_b90.position.z, 3.0), "fauna tick member apply visual without a parent gives empty and writes nothing")
+ orphan_b90.free()
+ var member11_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual11_b90: Node3D = member11_b90.get("visual", null) as Node3D
+ var pos11_b90: Vector3 = visual11_b90.position if visual11_b90 != null else Vector3.ZERO
+ var dup11_b90: Dictionary = member11_b90.duplicate()
+ dup11_b90["anim"] = "bad"
+ dup11_b90["vis"] = true
+ var think11_b90: Dictionary = dup11_b90.duplicate()
+ expect(game._fauna_tick_member_apply_v90(dup11_b90, think11_b90, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0).is_empty() and visual11_b90 != null and is_equal_approx(visual11_b90.position.x, pos11_b90.x) and is_equal_approx(visual11_b90.position.y, pos11_b90.y) and is_equal_approx(visual11_b90.position.z, pos11_b90.z), "fauna tick member apply non-AnimationPlayer anim gives empty and leaves the node untouched")
+ var member12_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual12_b90: Node3D = member12_b90.get("visual", null) as Node3D
+ var pos12_b90: Vector3 = visual12_b90.position if visual12_b90 != null else Vector3.ZERO
+ var dup12_b90: Dictionary = member12_b90.duplicate()
+ dup12_b90["acc"] = -1.0
+ dup12_b90["vis"] = true
+ var think12_b90: Dictionary = dup12_b90.duplicate()
+ expect(game._fauna_tick_member_apply_v90(dup12_b90, think12_b90, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0).is_empty() and visual12_b90 != null and is_equal_approx(visual12_b90.position.x, pos12_b90.x) and is_equal_approx(visual12_b90.position.y, pos12_b90.y), "fauna tick member apply negative acc gives empty and leaves the node untouched")
+ var member13_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual13_b90: Node3D = member13_b90.get("visual", null) as Node3D
+ var pos13_b90: Vector3 = visual13_b90.position if visual13_b90 != null else Vector3.ZERO
+ var dup13_b90: Dictionary = member13_b90.duplicate()
+ dup13_b90.erase("hx")
+ dup13_b90["vis"] = true
+ var think13_b90: Dictionary = dup13_b90.duplicate()
+ expect(game._fauna_tick_member_apply_v90(dup13_b90, think13_b90, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0).is_empty() and visual13_b90 != null and is_equal_approx(visual13_b90.position.x, pos13_b90.x) and is_equal_approx(visual13_b90.position.y, pos13_b90.y), "fauna tick member apply missing hx gives empty and leaves the node untouched")
+ var member14_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual14_b90: Node3D = member14_b90.get("visual", null) as Node3D
+ var pos14_b90: Vector3 = visual14_b90.position if visual14_b90 != null else Vector3.ZERO
+ var dup14_b90: Dictionary = member14_b90.duplicate()
+ dup14_b90["anim"] = null
+ dup14_b90["vis"] = true
+ var think14_b90: Dictionary = dup14_b90.duplicate()
+ expect(game._fauna_tick_member_apply_v90(dup14_b90, think14_b90, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0).is_empty() and visual14_b90 != null and is_equal_approx(visual14_b90.position.x, pos14_b90.x) and is_equal_approx(visual14_b90.position.y, pos14_b90.y) and visual14_b90.visible == false, "fauna tick member apply mixer due with a null anim gives empty and leaves the node untouched")
+ var member15_b90: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b90)
+ var visual15_b90: Node3D = member15_b90.get("visual", null) as Node3D
+ var pos15_b90: Vector3 = visual15_b90.position if visual15_b90 != null else Vector3.ZERO
+ var dup15_b90: Dictionary = member15_b90.duplicate()
+ dup15_b90["vis"] = true
+ expect(game._fauna_tick_member_apply_v90(dup15_b90, {}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 7.0, Vector2(0.0, 0.0), true, true, 0).is_empty() and visual15_b90 != null and is_equal_approx(visual15_b90.position.x, pos15_b90.x) and is_equal_approx(visual15_b90.position.y, pos15_b90.y), "fauna tick member apply think route with an empty think copy gives empty and leaves the node untouched")
+ parent_b90.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick member apply adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
