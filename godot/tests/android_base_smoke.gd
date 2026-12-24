@@ -1805,5 +1805,51 @@ func run():
  game.enable_bandit_camps = false
  game.bandit_camp_tree_done = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit update all frames restored default-off with empty registries")
+  # Batch 44 (#2 production-wiring prep): pure
+ # multi-camp spawn assembler threading placed
+ # sites into the CAMP_GAP check. Direct twins
+ # call batch-30 separately, the second with the
+ # first site as existing_camps. Real lists and
+ # sampler retained exactly as batch 30; the
+ # second/third centres are probe44-verified real
+ # gated sites at least 500m from every earlier
+ # camp. No spawn/node claim.
+ var child_count_b44: int = game.get_child_count()
+ var center2_b44 := Vector2(-1375.0, -1125.0)
+ var rand2_b44: Array = [(center2_b44.x / 4500.0 + 1.0) * 0.5, (center2_b44.y / 4500.0 + 1.0) * 0.5, 0.0]
+ var center3_b44 := Vector2(-625.0, 625.0)
+ var rand3_b44: Array = [(center3_b44.x / 4500.0 + 1.0) * 0.5, (center3_b44.y / 4500.0 + 1.0) * 0.5, 0.0]
+ var specs_b44: Array = [{"random_values": rand_b30, "member_random": 0.0}, {"random_values": rand2_b44, "member_random": 0.5}]
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ expect(game._bandit_pre_spawn_placements(specs_b44, city_b30, 600.0).is_empty(), "bandit pre-spawn placements switch off gives empty despite retained sampler")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = null
+ expect(game._bandit_pre_spawn_placements(specs_b44, city_b30, 600.0).is_empty(), "bandit pre-spawn placements absent sampler gives empty for every spec")
+ game._source_chunk_detail_v84 = detail_b26
+ var res_b44: Dictionary = game._bandit_pre_spawn_placements(specs_b44, city_b30, 600.0)
+ expect(res_b44.size() == 1 and res_b44["camps"].size() == 2, "bandit pre-spawn placements returns one key with both placed camps in order")
+ var direct0_b44: Dictionary = game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0)
+ expect(res_b44["camps"][0] == direct0_b44, "bandit pre-spawn placements first camp equals direct batch30 assembler result")
+ var direct1_b44: Dictionary = game._bandit_pre_spawn_placement(rand2_b44, 0.5, city_b30, 600.0, [{"x": float(direct0_b44["x"]), "z": float(direct0_b44["z"])}])
+ expect(res_b44["camps"][1] == direct1_b44, "bandit pre-spawn placements second camp equals direct threaded batch30 result")
+ var pos0_b44 := Vector2(float(res_b44["camps"][0]["x"]), float(res_b44["camps"][0]["z"]))
+ var pos1_b44 := Vector2(float(res_b44["camps"][1]["x"]), float(res_b44["camps"][1]["z"]))
+ expect(int(res_b44["camps"][1]["member_count"]) == 2 and pos1_b44.distance_to(pos0_b44) >= 500.0, "bandit pre-spawn placements second camp keeps injected member count and respects five hundred metre gap")
+ var specs_gap_b44: Array = [{"random_values": rand_b30, "member_random": 0.0}, {"random_values": rand_b30, "member_random": 0.0}, {"random_values": rand3_b44, "member_random": 0.0}]
+ var res_gap_b44: Dictionary = game._bandit_pre_spawn_placements(specs_gap_b44, city_b30, 600.0)
+ expect(res_gap_b44.size() == 1 and res_gap_b44["camps"].size() == 2 and is_equal_approx(float(res_gap_b44["camps"][1]["x"]), center3_b44.x) and is_equal_approx(float(res_gap_b44["camps"][1]["z"]), center3_b44.y), "bandit pre-spawn placements camp inside gap of first is skipped and later camp still placed")
+ expect(game._bandit_pre_spawn_placements([], city_b30, 600.0).is_empty(), "bandit pre-spawn placements empty spec list gives empty")
+ expect(game._bandit_pre_spawn_placements([{"random_values": rand_b30, "member_random": NAN}], city_b30, 600.0).is_empty(), "bandit pre-spawn placements non-finite member randomness gives empty")
+ expect(game._bandit_pre_spawn_placements([123], city_b30, 600.0).is_empty(), "bandit pre-spawn placements non-dictionary spec gives empty")
+ expect(game._bandit_pre_spawn_placements([{"member_random": 0.0}], city_b30, 600.0).is_empty(), "bandit pre-spawn placements spec missing random values gives empty")
+ expect(game._bandit_pre_spawn_placements([{"random_values": [NAN], "member_random": 0.0}], city_b30, 600.0).is_empty(), "bandit pre-spawn placements non-finite injected randomness gives empty")
+ expect(game._bandit_pre_spawn_placements([{"random_values": [0.5], "member_random": 0.0}], city_b30, 600.0).is_empty(), "bandit pre-spawn placements exhausted injected randomness places no camp and gives empty")
+ expect(game._bandit_pre_spawn_placements(specs_b44, Vector2(INF, 0.0), 600.0).is_empty(), "bandit pre-spawn placements non-finite city gives empty")
+ expect(game._bandit_pre_spawn_placements(specs_b44, city_b30, -1.0).is_empty(), "bandit pre-spawn placements negative city zone gives empty")
+ expect(game.get_child_count() == child_count_b44, "bandit pre-spawn placements creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit pre-spawn placements restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

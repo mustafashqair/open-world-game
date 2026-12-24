@@ -3005,7 +3005,7 @@ func _bandit_world_lists(path: String = "res://data/source_world_roads_v68.raw.j
 # checked value non-finite - never an invented site. No
 # production caller, no spawn, no nodes, no record retention:
 # the camp/member records stay local to this call.
-func _bandit_pre_spawn_placement(random_values: Array, member_random: float, city_pos: Vector2, city_zone_radius: float) -> Dictionary:
+func _bandit_pre_spawn_placement(random_values: Array, member_random: float, city_pos: Vector2, city_zone_radius: float, existing_camps: Array = []) -> Dictionary:
  if not enable_bandit_camps:
   return {}
  if not is_finite(member_random) or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0:
@@ -3027,7 +3027,7 @@ func _bandit_pre_spawn_placement(random_values: Array, member_random: float, cit
  var coast_at: Callable = sampler["coast_at"] as Callable
  if not height_at.is_valid() or not region_w_at.is_valid() or not coast_at.is_valid():
   return {}
- var site: Variant = _bandit_find_camp_site(random_values, [], null, Vector2.ZERO, 0.0, city_pos, city_zone_radius, villages, roads, height_at, region_w_at, coast_at)
+ var site: Variant = _bandit_find_camp_site(random_values, existing_camps, null, Vector2.ZERO, 0.0, city_pos, city_zone_radius, villages, roads, height_at, region_w_at, coast_at)
  if site == null or not (site is Dictionary):
   return {}
  var site_dict: Dictionary = site
@@ -3066,6 +3066,64 @@ func _bandit_pre_spawn_placement(random_values: Array, member_random: float, cit
  if not is_finite(float(placement["camp_height"])):
   return {}
  return {"x": sx, "z": sz, "amb": amb, "camp_local": placement["camp_local"], "camp_height": placement["camp_height"], "ambush_local": placement["ambush_local"], "member_count": count, "members": placement["members"]}
+
+# Batch 44 (#2 production-wiring prep): pure
+# multi-camp spawn assembler chaining the batch-30
+# pre-spawn assembler in source spawnBandits order
+# (part-001.txt:5039-5049: the GROUPS loop :5040,
+# banFindCamp :5041 with a failed site skipped via
+# continue :5042, CAMPS.push :5044 so a later camp's
+# banFindCamp gap check at :4958 sees every earlier
+# camp). Batch 43 rejected this route because batch
+# 30 passed existing camps [] to _bandit_find_camp_site,
+# so a second spawn would not respect CAMP_GAP=500
+# (part-001.txt:4936,4958); batch 30 therefore gains
+# an optional existing_camps parameter ([] default,
+# unchanged behaviour) and this helper threads each
+# placed camp's synthetic {x,z} site record into it.
+# Every spec is pre-validated (Dictionary with Array
+# random_values of finite numbers and finite numeric
+# member_random) before the first call; a spec whose
+# assembler returns {} (no site, lists/sampler
+# unavailable) is skipped exactly like source
+# continue, and is not added to existing. Returns
+# PRIMITIVES {"camps":[direct batch-30 placement per
+# placed camp in order]} (1 key), or {} when OFF,
+# city/zone invalid, any spec invalid, or no camp
+# placed. Specs are never mutated. No production
+# caller, no spawn, no nodes, no record retention:
+# batch-30 records stay local to each call.
+func _bandit_pre_spawn_placements(specs: Array, city_pos: Vector2, city_zone_radius: float) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0:
+  return {}
+ for spec_v in specs:
+  if not (spec_v is Dictionary):
+   return {}
+  var spec: Dictionary = spec_v
+  if not spec.has("random_values") or not spec.has("member_random"):
+   return {}
+  if not (spec["random_values"] is Array):
+   return {}
+  var mr_v: Variant = spec["member_random"]
+  if not (mr_v is float or mr_v is int) or not is_finite(float(mr_v)):
+   return {}
+  for r_v in (spec["random_values"] as Array):
+   if not (r_v is float or r_v is int) or not is_finite(float(r_v)):
+    return {}
+ var existing: Array = []
+ var camps: Array = []
+ for spec_v in specs:
+  var spec: Dictionary = spec_v
+  var placement: Dictionary = _bandit_pre_spawn_placement(spec["random_values"] as Array, float(spec["member_random"]), city_pos, city_zone_radius, existing)
+  if placement.is_empty():
+   continue
+  camps.append(placement)
+  existing.append({"x": float(placement["x"]), "z": float(placement["z"])})
+ if camps.is_empty():
+  return {}
+ return {"camps": camps}
 
 # Batch 31 (#2 production-wiring prep): pure node-layout mapping
 # for one already-placed member, behind enable_bandit_camps
@@ -3634,7 +3692,7 @@ func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: A
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:5126), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:5184), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
