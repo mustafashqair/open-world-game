@@ -520,6 +520,98 @@ func _run() -> void:
 	cv1["night"] = false
 	cv1["sleeping"] = false
 	game.weather_tab.rain = 0.0
+	# Batch 67 (horse activation-defect check): clip presence on both
+	# converted rigs, source gait TurnL/TurnR + mounted real-speed cap
+	# (part-002.txt:896-898), own-kind DEF in _move_called (DEF[m.kind]),
+	# and freed-body skips in tick/toggle/whistle/save/load.
+	var clips67_ok := true
+	for k67 in ["hbay", "hgrey"]:
+		var ap67 = game.horse_ride.mounts[k67].get("anim")
+		if ap67 == null:
+			clips67_ok = false
+		else:
+			for c67 in ["Idle", "Walk", "Trot", "Gallop", "Eat", "TurnL", "TurnR"]:
+				if not ap67.has_animation(c67):
+					clips67_ok = false
+	expect(clips67_ok, "horse67: both converted horse rigs carry Idle/Walk/Trot/Gallop/Eat/TurnL/TurnR clips")
+	var hm67: Dictionary = game.horse_ride.mounts["hbay"]
+	var hap67: AnimationPlayer = hm67["anim"]
+	var mounted_save67: String = game.horse_ride.mounted
+	var active_save67: String = game.horse_ride.active
+	game.horse_ride.mounted = "hbay"
+	hm67["speed"] = 0.2
+	hm67["real"] = 0.2
+	hm67["turn"] = 0.5
+	hm67["called"] = false
+	game.horse_ride._gait(hm67, 0.016)
+	expect(hap67 != null and hap67.current_animation == "TurnL", "horse67: mounted slow gait with turn>0.3 plays TurnL (source part-002.txt:896-898)")
+	hm67["turn"] = -0.5
+	game.horse_ride._gait(hm67, 0.016)
+	expect(hap67 != null and hap67.current_animation == "TurnR", "horse67: mounted slow gait with turn<-0.3 plays TurnR (source part-002.txt:896-898)")
+	hm67["turn"] = 0.0
+	hm67["speed"] = 8.0
+	hm67["real"] = 0.1
+	game.horse_ride._gait(hm67, 0.016)
+	expect(hap67 != null and hap67.current_animation == "Idle", "horse67: mounted gait caps speed by real+0.2 so a blocked horse idles (source part-002.txt:896)")
+	hm67["real"] = 8.0
+	game.horse_ride._gait(hm67, 0.016)
+	expect(hap67 != null and hap67.current_animation == "Gallop", "horse67: mounted gait at full real speed gallops")
+	var hpos67 = hm67["body"].global_position
+	game.horse_ride.active = "hgrey"
+	hm67["called"] = true
+	hm67["speed"] = 10.4
+	hm67["h"] = 0.0
+	hm67["call_t"] = 0.0
+	hm67["stuck_t"] = 0.0
+	game.player.global_position = hpos67 + Vector3(0, 0, 40)
+	game.horse_ride._move_called(hm67, 0.1)
+	expect(absf(float(hm67["speed"]) - 10.5) < 0.01, "horse67: _move_called targets own-kind hbay gallop 10.5, not active hgrey (source DEF[m.kind])")
+	hm67["body"].global_position = hpos67
+	hm67["called"] = false
+	hm67["speed"] = 0.0
+	hm67["real"] = 0.0
+	hm67["turn"] = 0.0
+	var fb67 := CharacterBody3D.new()
+	game.add_child(fb67)
+	fb67.global_position = Vector3(500, 10, 500)
+	var fpos67 = fb67.global_position
+	game.horse_ride.mounts["htest"] = {"kind": "htest", "body": fb67, "visual": null, "anim": null, "h": 0.0, "speed": 0.0, "turn": 0.0, "called": false, "stuck_t": 0.0, "call_t": 0.0, "idle_t": 5.0, "st": "Idle", "pitch": 0.0, "px": 0.0, "pz": 0.0, "real": 0.0}
+	fb67.queue_free()
+	await physics_frame
+	await physics_frame
+	hm67["speed"] = 1.0
+	hm67["called"] = false
+	game.horse_ride.mounted = ""
+	game.horse_ride._save_t = 3.0
+	game.horse_ride.tick(0.016)
+	expect(float(hm67["speed"]) < 1.0 and float(game.horse_ride._save_t) < 3.0, "horse67: freed mount body is skipped in tick and the loop reaches autosave decrement")
+	game.horse_ride.active = "htest"
+	game.player.global_position = fpos67 + Vector3(1, 0, 0)
+	var tog67: bool = game.horse_ride.toggle()
+	expect(not tog67 and game.horse_ride.mounted == "", "horse67: toggle skips a freed nearest mount and returns unconsumed")
+	var hbpos67 = hm67["body"].global_position
+	game.horse_ride.whistle()
+	expect(bool(hm67["called"]) and game.horse_ride.active == "hbay", "horse67: whistle falls back past a freed active mount to the first valid owned mount")
+	hm67["called"] = false
+	hm67["body"].global_position = hbpos67
+	game.horse_ride.active = active_save67
+	var cfg67 := ConfigFile.new()
+	game.horse_ride.save_section(cfg67)
+	var pos67 = cfg67.get_value("horses", "pos", {})
+	expect(typeof(pos67) == TYPE_DICTIONARY and pos67.has("hbay") and not pos67.has("htest"), "horse67: save_section skips a freed mount body")
+	var saved67 = pos67.get("hbay")
+	hm67["body"].global_position.x += 25.0
+	cfg67.set_value("horses", "pos", {"htest": [501.0, 500.0, 0.0], "hbay": saved67})
+	game.horse_ride.load_section(cfg67)
+	expect(saved67 != null and absf(game.horse_ride.mounts["hbay"]["body"].global_position.x - float(saved67[0])) < 0.2, "horse67: load_section skips a freed mount and restores the next valid mount")
+	game.horse_ride.mounts.erase("htest")
+	hm67["speed"] = 0.0
+	hm67["real"] = 0.0
+	hm67["turn"] = 0.0
+	hm67["called"] = false
+	game.horse_ride._save_t = 3.0
+	game.horse_ride.mounted = mounted_save67
+	game.horse_ride.active = active_save67
 	# 6. Horse riding: mount state + whistle + persistence.
 	expect(game.horse_ride.mounts.size() == 2, "horse: owned mounts converted")
 	game.player.global_position = game.horse_ride.mounts["hbay"]["body"].global_position + Vector3(1.0, 0, 0)

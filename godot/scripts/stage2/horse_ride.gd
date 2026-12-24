@@ -69,9 +69,10 @@ func _restore_player() -> void:
 func _convert(kind: String) -> void:
 	if mounts.has(kind):
 		return
-	var old: Node3D = game.mount_actors.get(kind)
-	if old == null or not is_instance_valid(old):
+	var old_raw = game.mount_actors.get(kind)
+	if old_raw == null or not is_instance_valid(old_raw):
 		return
+	var old: Node3D = old_raw
 	var body := CharacterBody3D.new()
 	body.name = "RideMount_" + kind
 	body.collision_layer = 2
@@ -99,7 +100,7 @@ func _convert(kind: String) -> void:
 			visual = child
 			break
 	var ap: AnimationPlayer = game._find_animation(visual) if visual != null else null
-	mounts[kind] = {"body": body, "visual": visual, "anim": ap, "h": body.rotation.y, "speed": 0.0, "turn": 0.0, "called": false, "stuck_t": 0.0, "call_t": 0.0, "idle_t": 5.0, "st": "Idle", "pitch": 0.0, "px": body.position.x, "pz": body.position.z, "real": 0.0}
+	mounts[kind] = {"kind": kind, "body": body, "visual": visual, "anim": ap, "h": body.rotation.y, "speed": 0.0, "turn": 0.0, "called": false, "stuck_t": 0.0, "call_t": 0.0, "idle_t": 5.0, "st": "Idle", "pitch": 0.0, "px": body.position.x, "pz": body.position.z, "real": 0.0}
 
 func _nearest_owned(r: float) -> String:
 	var best := ""
@@ -107,7 +108,10 @@ func _nearest_owned(r: float) -> String:
 	for kind in mounts:
 		if kind == mounted:
 			continue
-		var b: CharacterBody3D = mounts[kind]["body"]
+		var b_raw = mounts[kind].get("body")
+		if b_raw == null or not is_instance_valid(b_raw):
+			continue
+		var b: CharacterBody3D = b_raw
 		var d := Vector2(b.global_position.x - game.player.global_position.x, b.global_position.z - game.player.global_position.z).length()
 		if d < bd:
 			bd = d
@@ -146,6 +150,8 @@ func toggle() -> bool:
 func _dismount() -> void:
 	if dism_t >= 0.0 or mount_t >= 0.0:
 		return
+	if mounted == "" or not mounts.has(mounted):
+		return
 	dism_t = 0.0
 	var m: Dictionary = mounts[mounted]
 	m["speed"] = 0.0
@@ -163,7 +169,10 @@ func _free_at(x: float, z: float) -> bool:
 	return hits.is_empty()
 
 func _dismount_spot(m: Dictionary) -> Variant:
-	var b: CharacterBody3D = m["body"]
+	var b_raw = m.get("body")
+	if b_raw == null or not is_instance_valid(b_raw):
+		return null
+	var b: CharacterBody3D = b_raw
 	var fx := sin(float(m["h"]))
 	var fz := cos(float(m["h"]))
 	for ab in [[1.5, 0.0], [-1.5, 0.0], [1.9, -0.8], [-1.9, -0.8], [0.0, -2.4], [2.4, 0.6], [-2.4, 0.6], [0.0, 2.6]]:
@@ -176,12 +185,27 @@ func _dismount_spot(m: Dictionary) -> Variant:
 func whistle() -> void:
 	if mounted != "":
 		return
-	var kind: String = active if mounts.has(active) else (mounts.keys()[0] if mounts.size() > 0 else "")
+	var kind := ""
+	var m: Dictionary = {}
+	var b: CharacterBody3D = null
+	var candidates: Array = []
+	if mounts.has(active):
+		candidates.append(active)
+	for k67 in mounts.keys():
+		if k67 != active:
+			candidates.append(k67)
+	for cand in candidates:
+		var cand_m: Dictionary = mounts[cand]
+		var b_raw = cand_m.get("body")
+		if b_raw == null or not is_instance_valid(b_raw):
+			continue
+		kind = String(cand)
+		m = cand_m
+		b = b_raw
+		break
 	if kind == "":
 		game._notify_tab_toast("ليس لديك حصان بعد — اشترِ واحداً من تاجر الخيل")
 		return
-	var m: Dictionary = mounts[kind]
-	var b: CharacterBody3D = m["body"]
 	var d := Vector2(b.global_position.x - game.player.global_position.x, b.global_position.z - game.player.global_position.z).length()
 	if d < 5.0:
 		game._notify_tab_toast("حصانك بجانبك")
@@ -197,7 +221,10 @@ func whistle() -> void:
 	game._notify_tab_toast("صفّرتَ… حصانك قادم إليك")
 
 func _ride_vel(m: Dictionary, dt: float) -> void:
-	var b: CharacterBody3D = m["body"]
+	var b_raw = m.get("body")
+	if b_raw == null or not is_instance_valid(b_raw):
+		return
+	var b: CharacterBody3D = b_raw
 	var d: Dictionary = DEF.get(mounted, DEF["hbay"])
 	var v := Vector2(float(game.held.right) - float(game.held.left), float(game.held.back) - float(game.held.forward))
 	if game.tab_hud != null:
@@ -247,7 +274,10 @@ func _ride_vel(m: Dictionary, dt: float) -> void:
 			m["speed"] = float(m["speed"]) * 0.5
 
 func _move_called(m: Dictionary, dt: float) -> void:
-	var b: CharacterBody3D = m["body"]
+	var b_raw = m.get("body")
+	if b_raw == null or not is_instance_valid(b_raw):
+		return
+	var b: CharacterBody3D = b_raw
 	var dx: float = game.player.global_position.x - b.global_position.x
 	var dz: float = game.player.global_position.z - b.global_position.z
 	var d := Vector2(dx, dz).length()
@@ -256,7 +286,7 @@ func _move_called(m: Dictionary, dt: float) -> void:
 		m["speed"] = 0.0
 		m["h"] = atan2(dx, dz)
 		return
-	var df: Dictionary = DEF.get(active, DEF["hbay"])
+	var df: Dictionary = DEF.get(String(m.get("kind", "hbay")), DEF["hbay"]) # source moveCalled: DEF[m.kind]
 	var tgt := float(df["gallop"]) if d > 30.0 else (float(df["trot"]) if d > 10.0 else float(df["walk"]))
 	var want := atan2(dx, dz)
 	var dd := atan2(sin(want - float(m["h"])), cos(want - float(m["h"])))
@@ -285,15 +315,23 @@ func _move_called(m: Dictionary, dt: float) -> void:
 		m["call_t"] = 30.0
 
 func _gait(m: Dictionary, dt: float) -> void:
-	var ap: AnimationPlayer = m["anim"]
-	if ap == null:
+	var ap_raw = m.get("anim")
+	if ap_raw == null or not is_instance_valid(ap_raw):
 		return
-	var s := float(m["speed"])
+	var ap: AnimationPlayer = ap_raw
+	var mk := String(m.get("kind", ""))
+	var is_mounted := mounted != "" and (mk == "" or mk == mounted)
+	var s_raw := float(m["speed"])
+	var s := minf(s_raw, float(m["real"]) + 0.2) if is_mounted else s_raw # source tick gait: s=mounted?min(speed,real+0.2):speed
 	var clip := "Idle"
-	if mounted != "" or bool(m["called"]) or s > 0.05:
-		clip = "Walk" if s < 2.7 else ("Trot" if s < 6.2 else "Gallop")
-		if s < 0.45:
+	if is_mounted or bool(m["called"]) or s_raw > 0.05:
+		var slow_thresh := 0.45 if is_mounted else 0.25
+		if s < slow_thresh:
 			clip = "Idle"
+			if is_mounted and absf(float(m["turn"])) > 0.3:
+				clip = "TurnL" if float(m["turn"]) > 0.0 else "TurnR"
+		else:
+			clip = "Walk" if s < 2.7 else ("Trot" if s < 6.2 else "Gallop")
 		if ap.has_animation(clip):
 			if ap.current_animation != clip:
 				ap.play(clip, 0.35)
@@ -323,25 +361,30 @@ func tick(dt: float) -> void:
 		dism_t += dt
 		if dism_t >= MOUNT_DUR:
 			dism_t = -1.0
-			var m: Dictionary = mounts[mounted]
-			var spot = _dismount_spot(m)
-			if spot == null:
-				game._notify_tab_toast("لا مكان آمن للنزول هنا — تقدّم قليلاً")
-				dism_t = MOUNT_DUR - 0.5
-			else:
-				game.player.global_position = Vector3(spot.x, game._terrain_height(spot.x, spot.y) + 0.1, spot.y)
-				game.player.velocity = Vector3.ZERO
-				# Stage-2 fix: restore collision and zero the rider avatar tilt
-				# (delivered code left avatar.rotation.x leaned after dismount).
-				_restore_player()
+			if not mounts.has(mounted):
 				mounted = ""
-				game._notify_tab_toast("نزلتَ عن حصانك — سيبقى هنا")
-				_sync_ui()
+				_restore_player()
+			else:
+				var m: Dictionary = mounts[mounted]
+				var spot = _dismount_spot(m)
+				if spot == null:
+					game._notify_tab_toast("لا مكان آمن للنزول هنا — تقدّم قليلاً")
+					dism_t = MOUNT_DUR - 0.5
+				else:
+					game.player.global_position = Vector3(spot.x, game._terrain_height(spot.x, spot.y) + 0.1, spot.y)
+					game.player.velocity = Vector3.ZERO
+					# Stage-2 fix: restore collision and zero the rider avatar tilt
+					# (delivered code left avatar.rotation.x leaned after dismount).
+					_restore_player()
+					mounted = ""
+					game._notify_tab_toast("نزلتَ عن حصانك — سيبقى هنا")
+					_sync_ui()
 	for kind in mounts:
 		var m: Dictionary = mounts[kind]
-		var b: CharacterBody3D = m["body"]
-		if b == null or not is_instance_valid(b):
+		var b_raw = m.get("body")
+		if b_raw == null or not is_instance_valid(b_raw):
 			continue
+		var b: CharacterBody3D = b_raw
 		if kind == mounted:
 			_ride_vel(m, dt)
 			if mount_t < 0.0:
@@ -397,7 +440,10 @@ func _sync_ui() -> void:
 func save_section(cfg: ConfigFile) -> void:
 	var pos := {}
 	for kind in mounts:
-		var b: CharacterBody3D = mounts[kind]["body"]
+		var b_raw = mounts[kind].get("body")
+		if b_raw == null or not is_instance_valid(b_raw):
+			continue
+		var b: CharacterBody3D = b_raw
 		pos[kind] = [snappedf(b.global_position.x, 0.1), snappedf(b.global_position.z, 0.1), snappedf(float(mounts[kind]["h"]), 0.01)]
 	cfg.set_value("horses", "pos", pos)
 	cfg.set_value("horses", "active", active)
@@ -415,7 +461,10 @@ func load_section(cfg: ConfigFile) -> void:
 		var p = pos[kind]
 		if typeof(p) != TYPE_ARRAY or p.size() < 2:
 			continue
-		var b: CharacterBody3D = mounts[kind]["body"]
+		var b_raw = mounts[kind].get("body")
+		if b_raw == null or not is_instance_valid(b_raw):
+			continue
+		var b: CharacterBody3D = b_raw
 		var x := float(p[0])
 		var z := float(p[1])
 		b.global_position = Vector3(x, game._terrain_height(x, z), z)
