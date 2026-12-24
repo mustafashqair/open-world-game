@@ -6138,5 +6138,108 @@ func run():
  game._fauna_live_containers_v97 = {}
  parent_b106.free()
  expect(game.get_child_count() == children_before_b106 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna per-group ok retention leaves every switch off and adds no nodes under the game")
+ # Batch 107 (FAUNA end-to-end live spawn + per-group think):
+ # one persistent-containers live scenario on the batch-98
+ # production adapters: a preset manage plan spawns the village
+ # farm and city groups through the live tick (production
+ # road/solid/dry adapters captured inside the retained group
+ # ok closures), batch-83 instantiation now stamps the source
+ # inst() initial t=0.5 on spawned members so they pass the
+ # batch-73 think validation, and the next aligned tick (manage
+ # not due, vis due) executes batch-73 think through each
+ # candidate's own retained group ok_at. Temporary parents
+ # only; switches off.
+ var children_before_b107: int = game.get_child_count()
+ var parent_b107 := Node3D.new()
+ var org_b107: Vector2 = game._source_origin_v84
+ var saved_player_pos_b107: Vector3 = game.player.position
+ var saved_player_vel_b107: Vector3 = game.player.velocity
+ game.player.position = Vector3(8.0, 0.0, 20.0)
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b107, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": [{"x": 0.0, "z": 0.0, "seed": 777, "city": false}], "roads": far_road_b98, "world_lists_loaded_v98": true, "city_live": true, "manage_plan": {"want": ["V777", "C"], "spawn_farms": ["V777"], "spawn_city": true, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers_b107: Dictionary = game._fauna_live_containers_v97
+ var tick1_b107: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var sg_b107: Dictionary = containers_b107.get("spawn_groups", {})
+ var cgroups_b107: Array = sg_b107.get("C", [])
+ var cmem_b107 := 0
+ var ckeys_b107: Array = []
+ for cg_v in cgroups_b107:
+  var cg_b107: Dictionary = cg_v
+  cmem_b107 += (cg_b107.get("members", []) as Array).size()
+  ckeys_b107.append(String(cg_b107.get("key", "")))
+ var ckey0_b107: String = String(ckeys_b107[0]) if ckeys_b107.size() > 0 else ""
+ var ckey1_b107: String = String(ckeys_b107[1]) if ckeys_b107.size() > 1 else ""
+ var ckey2_b107: String = String(ckeys_b107[2]) if ckeys_b107.size() > 2 else ""
+ expect(not tick1_b107.is_empty() and String(tick1_b107.get("phase", "?")) == "start_now" and sg_b107.size() == 2 and sg_b107.has("V777") and sg_b107.has("C"), "fauna live tick production fill computes the V777 and C spawn groups on the start tick")
+ expect(cgroups_b107.size() == 3 and cmem_b107 == 13 and ckey0_b107 == "citycattle" and ckey1_b107 == "citysheep" and ckey2_b107 == "citypoultry", "fauna live tick production city fill yields the three city groups with thirteen members")
+ var fgroups_b107: Array = sg_b107.get("V777", [])
+ var fmem_b107 := 0
+ for fg_v in fgroups_b107:
+  fmem_b107 += ((fg_v as Dictionary).get("members", []) as Array).size()
+ expect(fgroups_b107.size() == 2 and fmem_b107 == 9, "fauna live tick production farm fill yields the two V777 groups with nine members")
+ var farm0_b107: Dictionary = fgroups_b107[0] if fgroups_b107.size() > 0 else {}
+ var farm_ok_b107: Variant = farm0_b107.get("ok_at", null)
+ expect(farm_ok_b107 is Callable and (farm_ok_b107 as Callable).is_valid() and (farm_ok_b107 as Callable).call(float(farm0_b107["x"]), float(farm0_b107["z"])) == true and (farm_ok_b107 as Callable).call(org_b107.x, org_b107.y) == false, "fauna live tick production farm group retains its ok closure true at its centre and false at its village")
+ var city0_b107: Dictionary = cgroups_b107[0] if cgroups_b107.size() > 0 else {}
+ var city_ok_b107: Variant = city0_b107.get("ok_at", null)
+ expect(city_ok_b107 is Callable and (city_ok_b107 as Callable).is_valid() and (city_ok_b107 as Callable).call(float(city0_b107["x"]), float(city0_b107["z"])) == true and (city_ok_b107 as Callable).call(org_b107.x, org_b107.y) == false, "fauna live tick production city group retains its ok closure true at its centre and false at the city centre")
+ var tick2_b107: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var live_b107: Array = containers_b107.get("live_list", [])
+ var live_map_b107: Dictionary = containers_b107.get("live_map", {})
+ var live_groups_b107: Array = containers_b107.get("groups", [])
+ expect(not tick2_b107.is_empty() and String(tick2_b107.get("phase", "?")) == "run" and bool(tick2_b107.get("manage_ran", false)) and int(tick2_b107.get("spawned_members", -1)) == 22 and live_b107.size() == 22 and live_map_b107.size() == 2 and live_map_b107.has("V777") and live_map_b107.has("C") and live_groups_b107.size() == 5, "fauna live tick manage spawns the production farm and city members into the live list map and groups")
+ expect(bool(tick2_b107.get("loop_failed", false)) and int(tick2_b107.get("think_count", -1)) == 0 and (tick2_b107.get("results", []) as Array).is_empty(), "fauna live tick spawn tick fails the loop closed before think because the lanes were built pre-manage")
+ var t_ok_b107 := 0
+ for tm_v in live_b107:
+  var tm_b107: Dictionary = tm_v
+  if tm_b107.has("t") and is_equal_approx(float(tm_b107["t"]), 0.5) and game._fauna_member_ok_v73(tm_b107):
+   t_ok_b107 += 1
+ expect(t_ok_b107 == 22, "fauna instantiate stamps t 0.5 on every production spawned member so the batch-73 think validation passes")
+ var live0_b107: Dictionary = live_b107[0] if live_b107.size() > 0 else {}
+ var vis0_b107: Variant = live0_b107.get("visual", null)
+ expect(vis0_b107 is Node3D and (vis0_b107 as Node3D).get_parent() == parent_b107 and live0_b107.get("instantiated", false) == true, "fauna live tick spawned member visual is instantiated under the caller parent")
+ var target_idx_b107 := -1
+ var target_x_b107 := 0.0
+ var target_z_b107 := 0.0
+ var best_b107 := 1e18
+ var pw_b107 := Vector2(org_b107.x + 8.0, org_b107.y + 20.0)
+ for li_b107 in range(live_b107.size()):
+  var lm_b107: Dictionary = live_b107[li_b107]
+  if not String(lm_b107.get("group_key", "")).begins_with("city"):
+   continue
+  var dd_b107: float = Vector2(float(lm_b107["x"]), float(lm_b107["z"])).distance_to(pw_b107)
+  if dd_b107 < best_b107:
+   best_b107 = dd_b107
+   target_idx_b107 = li_b107
+   target_x_b107 = float(lm_b107["x"])
+   target_z_b107 = float(lm_b107["z"])
+ game.player.position = Vector3(target_x_b107 - org_b107.x - 2.0, 0.0, target_z_b107 - org_b107.y)
+ containers_b107["manage_plan"] = {"want": ["V777", "C"], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var tick3_b107: Dictionary = game._fauna_live_tick_v97(0.3, {})
+ var state_b107: Dictionary = game._fauna_live_state_v97
+ var ok_b107: Variant = state_b107.get("ok_at", null)
+ var results_b107: Array = tick3_b107.get("results", []) as Array
+ expect(not tick3_b107.is_empty() and String(tick3_b107.get("phase", "?")) == "run" and tick3_b107.get("applied", false) == true and tick3_b107.get("loop_failed", true) == false and int(tick3_b107.get("think_count", -1)) > 0 and results_b107.size() == live_b107.size(), "fauna live tick aligned tick after the spawn tick applies the loop with per-group think executed")
+ expect(bool(state_b107.get("execute_think", false)) and bool(state_b107.get("use_group_ok", false)) and not (ok_b107 is Callable and (ok_b107 as Callable).is_valid()), "fauna live tick completes think per-group from the production dry and village pair with no single ok_at")
+ var result_t_b107: Dictionary = results_b107[target_idx_b107] if target_idx_b107 >= 0 and target_idx_b107 < results_b107.size() else {}
+ var after_t_b107: Dictionary = live_b107[target_idx_b107] if target_idx_b107 >= 0 and target_idx_b107 < live_b107.size() else {}
+ expect(target_idx_b107 >= 0 and String(result_t_b107.get("route", "?")) == "think" and result_t_b107.get("think_executed", false) == true and result_t_b107.get("via_step", false) == true and result_t_b107.get("applied", false) == true, "fauna live tick production spawned city member thinks through its retained group ok_at on the aligned tick")
+ expect(String(after_t_b107.get("state", "?")) == "shy" and is_equal_approx(float(after_t_b107.get("tx", -9.0)), target_x_b107 + 5.0) and is_equal_approx(float(after_t_b107.get("tz", -9.0)), target_z_b107), "fauna live tick production spawned city member shy decision writes the away target onto the live member")
+ var gmember_t_b107: Dictionary = {}
+ for gg_v in live_groups_b107:
+  var gg_b107: Dictionary = gg_v
+  for gm_v in (gg_b107.get("members", []) as Array):
+   var gm_b107: Dictionary = gm_v
+   if gm_b107.get("visual", null) == after_t_b107.get("visual", null) and after_t_b107.get("visual", null) != null:
+    gmember_t_b107 = gm_b107
+ expect(String(gmember_t_b107.get("state", "?")) == "shy" and is_equal_approx(float(gmember_t_b107.get("tx", -9.0)), target_x_b107 + 5.0), "fauna live tick production spawned city member shy decision syncs into its group member")
+ expect(String(result_t_b107.get("played_clip", "?")) == "Walk" and String(result_t_b107.get("think_clip", "?")) == "Walk", "fauna live tick production spawned city member think starts the walk clip")
+ game.player.position = saved_player_pos_b107
+ game.player.velocity = saved_player_vel_b107
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b107.free()
+ expect(game.get_child_count() == children_before_b107 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna end-to-end live spawn leaves every switch off and adds no nodes under the game")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

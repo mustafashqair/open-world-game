@@ -4580,7 +4580,14 @@ func _fauna_instantiate_v83(member: Dictionary, parent: Node) -> Dictionary:
  # source play() fallback to the first clip (part-002:1336), then add
  # the node to the caller-owned parent. Returns a duplicate of the
  # member plus {visual, anim, clips, node_y, instantiated}; the
- # input dictionary is untouched. {} on any invalid shape (nothing
+ # input dictionary is untouched. Batch 107 also stamps the
+ # source inst() initial t when the descriptor carries none
+ # (0.5, the deterministic lower bound of the source
+ # 0.5 + Math.random() * 3; the random component stays
+ # unreproduced as in batch 71), so production-spawned members
+ # pass the batch-73 think/step member validation and the
+ # batch-91 loop candidate check instead of failing the loop.
+ # {} on any invalid shape (nothing
  # is added). No production caller yet: manage/fill/crows wiring and
  # every switch stay for later steps.
  if parent == null:
@@ -4622,6 +4629,8 @@ func _fauna_instantiate_v83(member: Dictionary, parent: Node) -> Dictionary:
   if clips.size() > 0:
    ap.play("Idle" if ap.has_animation("Idle") else String(clips[0]))
  var out: Dictionary = member.duplicate()
+ if not out.has("t"):
+  out["t"] = 0.5
  out["visual"] = actor
  out["anim"] = ap
  out["clips"] = clips
