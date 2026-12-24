@@ -2016,6 +2016,50 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit frames play restored default-off with empty registries")
+ # Batch 48 (#2 production-wiring prep): pure camp-prop
+ # positions composed with placement (direct batch-13
+ # descriptors on the proven camp-group position).
+ # No nodes/meshes/spawn/caller.
+ game.enable_bandit_camps = false
+ var synth48: Dictionary = {"camp_local": Vector2(100.0, -50.0), "camp_height": 12.5}
+ var synth_local48: Vector2 = synth48["camp_local"]
+ expect(game._bandit_camp_prop_positions(synth48).is_empty(), "bandit camp prop positions switch off gives empty")
+ game.enable_bandit_camps = true
+ var props48: Dictionary = game._bandit_camp_prop_positions(synth48)
+ expect(props48.size() == 2 and props48["props"].size() == 4, "bandit camp prop positions shape is group plus four props")
+ expect(props48["camp_group_position"] == Vector3(100.0, 12.5, -50.0), "bandit camp prop positions group equals camp_local camp_height Vector3")
+ var twin_ok48 := true
+ var direct_props48: Array = game._bandit_camp_prop_layout()
+ if props48["props"].size() != direct_props48.size():
+  twin_ok48 = false
+ else:
+  for i48 in range(direct_props48.size()):
+   var dp48: Dictionary = direct_props48[i48]
+   var op48: Dictionary = props48["props"][i48]
+   var dlp48: Vector3 = dp48["pos"]
+   if String(op48["key"]) != String(dp48["key"]) or not is_equal_approx(float(op48["height"]), float(dp48["height"])) or not is_equal_approx(float(op48["rotY"]), float(dp48["rotY"])) or op48["local_pos"] != dlp48 or op48["position"] != Vector3(100.0, 12.5, -50.0) + dlp48:
+    twin_ok48 = false
+ expect(twin_ok48, "bandit camp prop positions equal direct batch13 descriptors composed on group")
+ var tent_pos48: Vector3 = props48["props"][0]["position"]
+ var fire_pos48: Vector3 = props48["props"][3]["position"]
+ expect(round(tent_pos48.x * 1000.0) == 96400.0 and round(tent_pos48.y * 1000.0) == 12500.0 and round(tent_pos48.z * 1000.0) == -52400.0, "bandit camp prop tent position composed on camp group")
+ expect(round(fire_pos48.x * 1000.0) == 100000.0 and round(fire_pos48.y * 1000.0) == 12650.0 and round(fire_pos48.z * 1000.0) == -49800.0, "bandit camp prop fire position keeps 0.15 local y offset")
+ expect(game._bandit_camp_prop_positions({"camp_local": Vector2(1.0, 2.0), "camp_height": 7})["camp_group_position"] == Vector3(1.0, 7.0, 2.0), "bandit camp prop positions accepts integer camp height")
+ var real_props48: Dictionary = game._bandit_camp_prop_positions(place_b47)
+ expect(real_props48["camp_group_position"] == direct_b47["camp_group_position"], "bandit camp prop positions real placement group equals direct batch35 camp group")
+ var real_first48: Vector3 = real_props48["props"][0]["position"]
+ var direct_first_pos48: Vector3 = direct_props48[0]["pos"]
+ expect(real_first48 == direct_b47["camp_group_position"] + direct_first_pos48, "bandit camp prop real tent position equals direct group plus direct descriptor")
+ expect(game._bandit_camp_prop_positions({}).is_empty(), "bandit camp prop positions empty placement gives empty")
+ expect(game._bandit_camp_prop_positions({"camp_local": Vector2.ZERO}).is_empty(), "bandit camp prop positions missing camp height gives empty")
+ expect(game._bandit_camp_prop_positions({"camp_local": Vector3.ZERO, "camp_height": 1.0}).is_empty(), "bandit camp prop positions non-Vector2 camp local gives empty")
+ expect(game._bandit_camp_prop_positions({"camp_local": Vector2.ZERO, "camp_height": "12"}).is_empty(), "bandit camp prop positions string camp height gives empty")
+ expect(game._bandit_camp_prop_positions({"camp_local": Vector2(NAN, 0.0), "camp_height": 1.0}).is_empty(), "bandit camp prop positions non-finite camp local gives empty")
+ expect(game._bandit_camp_prop_positions({"camp_local": Vector2.ZERO, "camp_height": INF}).is_empty(), "bandit camp prop positions infinite camp height gives empty")
+ expect(game.get_child_count() == child_count_b47, "bandit camp prop positions creates no nodes in main scene")
+ expect(synth48.size() == 2 and synth48["camp_local"] == synth_local48 and is_equal_approx(float(synth48["camp_height"]), 12.5), "bandit camp prop positions does not mutate placement")
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit camp prop positions restored default-off with empty registries")
 
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

@@ -3829,6 +3829,53 @@ func _bandit_camp_prop_layout() -> Array:
   {"key": "campfire", "height": 0.7, "pos": Vector3(0.0, 0.0, 0.2), "rotY": 0.0},
   {"key": "fire", "height": 1.0, "pos": Vector3(0.0, 0.15, 0.2), "rotY": 0.0}]
 
+# Batch 48 (#2 production-wiring prep): pure camp-prop
+# positions composed with a placement. Source
+# banBuildCamp (part-001.txt:4995-5001) creates camp
+# group g and adds the four propInst children at local
+# offsets (tent -3.6,0,-2.4 rotY 0.5; tent 3.8,0,-1.6
+# rotY -0.7; campfire 0,0,0.2; fire 0,0.15,0.2;
+# propInst scale source :4990-4994), and updateBandits
+# (:5154) sets g.position to camp world-minus-origin
+# with camp height every frame (g is never rotated).
+# The direct batch-13 _bandit_camp_prop_layout above
+# already mirrors those local descriptors; batch-32/35
+# already map camp_group_position from a placement.
+# This helper only COMPOSES them: each prop position is
+# the direct descriptor pos added to the placement
+# camp-group Vector3(camp_local.x, camp_height,
+# camp_local.y). Returns PRIMITIVES ONLY
+# {camp_group_position, props:[{key, height, rotY,
+# local_pos, position}]} in direct descriptor order.
+# {} when OFF, placement empty or missing
+# camp_local/camp_height, camp_local not a Vector2,
+# camp_height non-numeric, or any of those non-finite.
+# Accepts both proven placement shapes (batch-28
+# local placement and batch-30 placement) because it
+# reads only camp_local/camp_height. Creates/writes
+# no node/mesh/record, no production caller, no
+# spawn, no EMB42 extraction claim.
+func _bandit_camp_prop_positions(placement: Dictionary) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if placement.is_empty() or not placement.has("camp_local") or not placement.has("camp_height"):
+  return {}
+ if not (placement["camp_local"] is Vector2):
+  return {}
+ if typeof(placement["camp_height"]) != TYPE_INT and typeof(placement["camp_height"]) != TYPE_FLOAT:
+  return {}
+ var camp_local_v: Vector2 = placement["camp_local"]
+ var camp_height_v: float = float(placement["camp_height"])
+ if not is_finite(camp_local_v.x) or not is_finite(camp_local_v.y) or not is_finite(camp_height_v):
+  return {}
+ var group_pos48 := Vector3(camp_local_v.x, camp_height_v, camp_local_v.y)
+ var out_props48: Array = []
+ for p48 in _bandit_camp_prop_layout():
+  var d48: Dictionary = p48
+  var lp48: Vector3 = d48["pos"]
+  out_props48.append({"key": String(d48["key"]), "height": float(d48["height"]), "rotY": float(d48["rotY"]), "local_pos": lp48, "position": group_pos48 + lp48})
+ return {"camp_group_position": group_pos48, "props": out_props48}
+
 # Batch 46 (#2 production-wiring prep): pure
 # banMake visual-branch mapping. Source banMake
 # (part-001.txt:5030-5036) chooses kind by
