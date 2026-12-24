@@ -3969,5 +3969,67 @@ func run():
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna manage tick adds no nodes under the game and leaves switches unchanged")
  parent_b87.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna manage apply adds no nodes under the game and leaves switches unchanged")
+ # Batch 89 (FAUNA tick visT recomputation): the batch-76/88
+ # vis_due decision composed with the batch-74 nearest-MAXV plan
+ # applied live over the caller-owned live list (part-002:1528):
+ # d/vis are written onto each live member record in place only
+ # when due; a non-due tick consults no inputs; {} from the plan
+ # propagates with nothing written. No node visibility/frustum/
+ # shadow/mixer write, no production caller, no switch change.
+ var live_b89: Array = []
+ for i89 in range(16):
+  live_b89.append({"k": "chicken", "x": float(i89 + 1) * 9.0, "z": 0.0, "d": -1.0, "vis": true})
+ live_b89.append({"k": "chicken", "x": 500.0, "z": 0.0, "d": -1.0, "vis": true})
+ var groups_b89: Array = [{}, {}]
+ var wolves_b89: Array = [{"v14": true}, {"v14": false}, {}]
+ var due_b89: Dictionary = game._fauna_vis_apply_v89(live_b89, groups_b89, wolves_b89, Vector2(0, 0), 0.5, true)
+ var stats_b89: Dictionary = due_b89.get("stats", {})
+ var order_b89: Array = due_b89.get("order", [])
+ expect(not due_b89.is_empty() and due_b89.get("vis_recomputed", false) == true and int(due_b89.get("changed", -1)) == 17 and int(due_b89.get("near", -1)) == 16 and int(due_b89.get("maxv", -1)) == 14 and int(stats_b89.get("n", -1)) == 17 and int(stats_b89.get("near", -1)) == 16 and int(stats_b89.get("groups", -1)) == 2 and int(stats_b89.get("wolves", -1)) == 3 and int(stats_b89.get("wolves_v14", -1)) == 1 and order_b89.size() == 16 and int(order_b89[0]) == 0 and int(order_b89[15]) == 15 and is_equal_approx(float((live_b89[0] as Dictionary).get("d", -9.0)), 9.0) and (live_b89[0] as Dictionary).get("vis", false) == true and is_equal_approx(float((live_b89[13] as Dictionary).get("d", -9.0)), 126.0) and (live_b89[13] as Dictionary).get("vis", false) == true and is_equal_approx(float((live_b89[14] as Dictionary).get("d", -9.0)), 135.0) and (live_b89[14] as Dictionary).get("vis", true) == false and is_equal_approx(float((live_b89[15] as Dictionary).get("d", -9.0)), 144.0) and (live_b89[15] as Dictionary).get("vis", true) == false and is_equal_approx(float((live_b89[16] as Dictionary).get("d", -9.0)), 500.0) and (live_b89[16] as Dictionary).get("vis", true) == false, "fauna vis apply due tick writes nearest-14 d and vis onto the live members with stats and capped far members invisible")
+ var first_b89: Dictionary = live_b89[0]
+ first_b89["d"] = -99.0
+ first_b89["vis"] = false
+ live_b89[0] = first_b89
+ var notdue_b89: Dictionary = game._fauna_vis_apply_v89(live_b89, groups_b89, ["bad"], Vector2(999, 999), -1.0, false)
+ expect(not notdue_b89.is_empty() and notdue_b89.get("vis_recomputed", true) == false and int(notdue_b89.get("changed", -1)) == 0 and (notdue_b89.get("d", [1]) as Array).is_empty() and (notdue_b89.get("vis", [1]) as Array).is_empty() and (notdue_b89.get("stats", null) is Dictionary) and (notdue_b89.get("stats", {}) as Dictionary).is_empty() and is_equal_approx(float(first_b89.get("d", 0.0)), -99.0) and first_b89.get("vis", true) == false and is_equal_approx(float((live_b89[0] as Dictionary).get("d", 0.0)), -99.0), "fauna vis apply not-due tick consults no inputs and leaves every live member untouched")
+ var due24_b89: Dictionary = game._fauna_vis_apply_v89(live_b89, groups_b89, wolves_b89, Vector2(0, 0), 1.0, true)
+ expect(not due24_b89.is_empty() and int(due24_b89.get("maxv", -1)) == 24 and int(due24_b89.get("near", -1)) == 16 and (live_b89[14] as Dictionary).get("vis", false) == true and (live_b89[15] as Dictionary).get("vis", false) == true and (live_b89[16] as Dictionary).get("vis", true) == false and is_equal_approx(float((live_b89[0] as Dictionary).get("d", -9.0)), 9.0), "fauna vis apply due tick at pop at least 0.6 raises the cap to 24 and makes every near member visible")
+ var empty_b89: Dictionary = game._fauna_vis_apply_v89([], groups_b89, wolves_b89, Vector2(0, 0), 0.5, true)
+ var empty_stats_b89: Dictionary = empty_b89.get("stats", {})
+ expect(not empty_b89.is_empty() and empty_b89.get("vis_recomputed", false) == true and int(empty_b89.get("changed", -1)) == 0 and int(empty_b89.get("near", -1)) == 0 and int(empty_b89.get("maxv", -1)) == 14 and int(empty_stats_b89.get("n", -1)) == 0 and int(empty_stats_b89.get("groups", -1)) == 2 and int(empty_stats_b89.get("wolves_v14", -1)) == 1, "fauna vis apply due tick over an empty live list recomputes validly with zero counts")
+ var sentinel_b89: Dictionary = {"k": "chicken", "x": 9.0, "z": 0.0, "d": -77.0, "vis": false}
+ expect(game._fauna_vis_apply_v89([sentinel_b89, {"z": 1.0, "d": -5.0, "vis": true}], groups_b89, wolves_b89, Vector2(0, 0), 0.5, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with a member missing x propagates empty and writes nothing")
+ expect(game._fauna_vis_apply_v89([sentinel_b89, {"x": INF, "z": 0.0, "d": -5.0, "vis": true}], groups_b89, wolves_b89, Vector2(0, 0), 0.5, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with an infinite member x propagates empty and writes nothing")
+ expect(game._fauna_vis_apply_v89([sentinel_b89, "bad"], groups_b89, wolves_b89, Vector2(0, 0), 0.5, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with a non-dictionary member propagates empty and writes nothing")
+ expect(game._fauna_vis_apply_v89([sentinel_b89], groups_b89, wolves_b89, Vector2(INF, 0), 0.5, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with an infinite player position propagates empty and writes nothing")
+ expect(game._fauna_vis_apply_v89([sentinel_b89], groups_b89, wolves_b89, Vector2(0, 0), -1.0, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with a negative pop propagates empty and writes nothing")
+ expect(game._fauna_vis_apply_v89([sentinel_b89], groups_b89, wolves_b89, Vector2(0, 0), INF, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with an infinite pop propagates empty and writes nothing")
+ expect(game._fauna_vis_apply_v89([sentinel_b89], groups_b89, ["bad"], Vector2(0, 0), 0.5, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with a non-dictionary wolf propagates empty and writes nothing")
+ expect(game._fauna_vis_apply_v89([sentinel_b89], groups_b89, [{"v14": "yes"}], Vector2(0, 0), 0.5, true).is_empty() and is_equal_approx(float(sentinel_b89.get("d", 0.0)), -77.0) and sentinel_b89.get("vis", true) == false, "fauna vis apply due tick with a non-bool wolf v14 flag propagates empty and writes nothing")
+ var boundary_b89: Array = [{"k": "chicken", "x": 150.0, "z": 0.0, "d": -1.0, "vis": true}]
+ var boundary_out_b89: Dictionary = game._fauna_vis_apply_v89(boundary_b89, [], [], Vector2(0, 0), 1.0, true)
+ expect(not boundary_out_b89.is_empty() and int(boundary_out_b89.get("changed", -1)) == 1 and int(boundary_out_b89.get("near", -1)) == 0 and is_equal_approx(float((boundary_b89[0] as Dictionary).get("d", -9.0)), 150.0) and (boundary_b89[0] as Dictionary).get("vis", true) == false, "fauna vis apply due tick at exactly 150 m is outside the hide radius and writes invisible")
+ var ties_b89: Array = [{"k": "chicken", "x": -10.0, "z": 0.0, "d": -1.0, "vis": false}, {"k": "chicken", "x": 10.0, "z": 0.0, "d": -1.0, "vis": false}, {"k": "chicken", "x": 0.0, "z": -10.0, "d": -1.0, "vis": false}]
+ var ties_out_b89: Dictionary = game._fauna_vis_apply_v89(ties_b89, [], [], Vector2(0, 0), 0.5, true)
+ expect(not ties_out_b89.is_empty() and ties_out_b89.get("order", []) == [0, 1, 2] and (ties_b89[0] as Dictionary).get("vis", false) == true and (ties_b89[1] as Dictionary).get("vis", false) == true and (ties_b89[2] as Dictionary).get("vis", false) == true, "fauna vis apply due tick keeps input order for equal distances and marks all three visible")
+ var parent_b89 := Node3D.new()
+ var live89_b89: Array = []
+ var groups89_b89: Array = []
+ var live_map89_b89: Dictionary = {}
+ var member_a_b89: Dictionary = ground_member_b83.duplicate()
+ member_a_b89["x"] = 3.0
+ member_a_b89["z"] = 4.0
+ var member_b_b89: Dictionary = ground_member_b83.duplicate()
+ member_b_b89["x"] = 30.0
+ member_b_b89["z"] = 40.0
+ var group89_b89: Dictionary = {"kind": "poultry", "key": "vis89", "members": [member_a_b89, member_b_b89]}
+ var plan89_b89: Dictionary = {"want": ["V89"], "spawn_farms": ["V89"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var spawned89_b89: Dictionary = game._fauna_manage_tick_v88(true, true, true, 2000.0, true, 0.0, 0.5, 0.1, false, plan89_b89, {"V89": [group89_b89]}, live_map89_b89, live89_b89, groups89_b89, parent_b89)
+ var vis_applied89_b89: Dictionary = game._fauna_vis_apply_v89(live89_b89, groups89_b89, [], Vector2(0, 0), 1.0, true)
+ var visual_a89_b89: Node3D = (live89_b89[0] as Dictionary).get("visual", null) as Node3D if live89_b89.size() == 2 else null
+ var visual_b89_b89: Node3D = (live89_b89[1] as Dictionary).get("visual", null) as Node3D if live89_b89.size() == 2 else null
+ expect(not spawned89_b89.is_empty() and spawned89_b89.get("manage_ran", false) == true and not vis_applied89_b89.is_empty() and int(vis_applied89_b89.get("changed", -1)) == 2 and live89_b89.size() == 2 and is_equal_approx(float((live89_b89[0] as Dictionary).get("d", -9.0)), 5.0) and (live89_b89[0] as Dictionary).get("vis", false) == true and is_equal_approx(float((live89_b89[1] as Dictionary).get("d", -9.0)), 50.0) and (live89_b89[1] as Dictionary).get("vis", false) == true and (live89_b89[0] as Dictionary).get("registered", false) == true and visual_a89_b89 != null and visual_a89_b89.get_parent() == parent_b89 and visual_a89_b89.visible == false and visual_b89_b89 != null and visual_b89_b89.visible == false, "fauna vis apply due tick over spawned registered members writes d and vis on the records without touching node visibility")
+ parent_b89.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna vis apply adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

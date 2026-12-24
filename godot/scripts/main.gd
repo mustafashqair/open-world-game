@@ -4929,6 +4929,36 @@ func _fauna_manage_tick_v88(started: bool, load_done: bool, models_ready: bool, 
  out["live_keys"] = applied.get("live_keys", [])
  return out
 
+func _fauna_vis_apply_v89(live_list: Array, groups: Array, wolves: Array, player_pos: Vector2, pop: float, vis_due: bool) -> Dictionary:
+ # Source tick() visT recomputation (part-002:1528-1531) as live
+ # execution over the caller-owned live list: only when vis_due
+ # (batch-76 prologue through batch-88) delegates the nearest-MAXV
+ # decisions to _fauna_tick_vis_plan_v74 and writes the decided
+ # d/vis onto each live member record in place, exactly as source
+ # assigns a.d/a.vis before the per-animal loop. The 0.25 s visT
+ # reset stays caller-owned (batch-88 vis_t_after). When not due
+ # the member/player/pop/wolf inputs are not consulted - exactly
+ # as source skips the recomputation that tick - and nothing is
+ # written. {} from the plan propagates as {} with nothing written
+ # because the plan validates every member/wolf before returning.
+ # No node visibility, frustum test, shadow or mixer write (the
+ # batch-74 render plan and per-animal loop stay separate),
+ # wolfTick and huntTick/HUNT36 stay deferred/separate, and there
+ # is no production caller and no switch change.
+ if not vis_due:
+  return {"vis_recomputed": false, "changed": 0, "d": [], "vis": [], "order": [], "near": 0, "maxv": 0, "stats": {}}
+ var plan: Dictionary = _fauna_tick_vis_plan_v74(live_list, player_pos, pop, groups.size(), wolves)
+ if plan.is_empty():
+  return {}
+ var dists: Array = plan.get("d", [])
+ var vis: Array = plan.get("vis", [])
+ for idx89 in range(live_list.size()):
+  var m89: Dictionary = live_list[idx89]
+  m89["d"] = float(dists[idx89])
+  m89["vis"] = bool(vis[idx89])
+  live_list[idx89] = m89
+ return {"vis_recomputed": true, "changed": live_list.size(), "d": dists, "vis": vis, "order": plan.get("order", []), "near": int(plan.get("near", 0)), "maxv": int(plan.get("maxv", 0)), "stats": plan.get("stats", {})}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
