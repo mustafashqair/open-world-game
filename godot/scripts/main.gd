@@ -3634,7 +3634,7 @@ func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: A
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4950), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:5126), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
@@ -4465,6 +4465,182 @@ func _bandit_tree_done_layout(camps: Array, tree_done: bool, tree_ready: bool, t
   var camp2: Dictionary = cv2
   _bandit_layout_camp(camp2, tree_positions, true)
  return {"tree_done": true, "laid_out": camps.size()}
+
+# Batch 43 (#2 production-wiring prep): pure
+# multi-camp update-all orchestrator chaining the
+# proven batch-42 treeDone segment and the batch-41
+# single-camp relocated-update-frames pipeline,
+# behind enable_bandit_camps (default OFF). Source
+# updateBandits (part-001.txt:5148-5164): the
+# one-time treeDone segment (:5149, batch 42), then
+# for every camp the pendingMove && dc > 170 gate
+# (:5153, batch 40/41) and the camp alert segment
+# (:5157-5162), then banUpdateOne over the flat
+# BANDITS list (:5164) with the same dt, where day
+# comes from ENV.T (:5150). Godot _bandit_update_all
+# (:3916) already runs exactly this order on the
+# global registries behind the global
+# bandit_camp_tree_done flag but returns void and
+# builds no placement/frames primitives; the pure
+# helpers built every link except this orchestrator
+# (batch 41 interleaves alert+update per camp,
+# which is observably equivalent here: a later
+# camp's relocation gate and alert read only its
+# own center/members, and the shared bag/gold rob
+# order stays camp-by-camp in both orders; the test
+# twin proves equality against direct sequential
+# batch-42 + batch-41 calls). This helper takes
+# caller camps with one aligned placement, member
+# list and random/skinned/piv arrays per camp plus
+# env_t (is_day derived through direct
+# _bandit_is_day :3793, as _bandit_update_all does).
+# Returns PRIMITIVES {tree_done:# flag after the batch-42 segment>,
+# laid_out:<camp count from that segment>,
+# is_day:<derived from env_t>, camps:[direct
+# batch-41 result per camp in order]} (4 keys).
+# {} mutating nothing when OFF, dt/env_t/player/
+# city/rob_random non-finite or dt/zone negative,
+# height_at invalid, source origin unavailable,
+# any outer aligned array not an Array sized
+# camps.size(), or any camp/member/placement
+# shape or scalar invalid: the batch-41 checks
+# are duplicated for EVERY camp BEFORE the
+# treeDone segment or any batch-41 call, so an
+# invalid later camp leaves earlier camps (and
+# their hides) untouched. Once running, the
+# treeDone layout and the batch-41 calls mutate
+# camp/member records in place exactly as direct
+# calls do, and a later {} from a batch-41 call
+# (after an earlier camp already updated) cannot
+# un-mutate, documented like batch 41. The global
+# bandit_camp_tree_done is never read or written
+# here; the caller owns tree_done/tree_ready.
+# bag is shared across camps in order, exactly
+# as _bandit_update_all forwards it. No
+# production caller, no spawn/nodes/playback.
+func _bandit_update_all_frames(camps: Array, placements: Array, members_per_camp: Array, relocate_random_per_camp: Array, roads: Array, tree_positions: Array, region_w_at: Callable, coast_at: Callable, tree_done: bool, tree_ready: bool, dt: float, env_t: float, player_pos: Vector2, player_dead: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, random_per_camp: Array, skinneds_per_camp: Array, piv_z_befores_per_camp: Array, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0, live_villages: Array = []) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(dt) or dt < 0.0 or not is_finite(env_t) or not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0 or not is_finite(rob_random):
+  return {}
+ if not height_at.is_valid():
+  return {}
+ if _bandit_source_origin() == null:
+  return {}
+ var outer_arrays: Array = [placements, members_per_camp, relocate_random_per_camp, random_per_camp, skinneds_per_camp, piv_z_befores_per_camp]
+ for oa in outer_arrays:
+  if not (oa is Array) or (oa as Array).size() != camps.size():
+   return {}
+ var num_fields: Array = ["x", "z", "y", "face", "deadT", "deadA", "cd", "atkT", "hitT", "flash", "ph", "fleeT", "hp", "maxHp", "homeX", "homeZ", "hideX", "hideZ"]
+ for ci in range(camps.size()):
+  if not (camps[ci] is Dictionary):
+   return {}
+  var camp_v: Dictionary = camps[ci]
+  if not camp_v.has("x") or not camp_v.has("z") or not camp_v.has("pendingMove") or not camp_v.has("alert") or not camp_v.has("lostT") or not camp_v.has("robbed") or not camp_v.has("amb") or not camp_v.has("members"):
+   return {}
+  for cfname in ["x", "z", "lostT"]:
+   var cfv: Variant = camp_v[cfname]
+   if (typeof(cfv) != TYPE_INT and typeof(cfv) != TYPE_FLOAT) or not is_finite(float(cfv)):
+    return {}
+  if typeof(camp_v["pendingMove"]) != TYPE_BOOL or typeof(camp_v["alert"]) != TYPE_BOOL:
+   return {}
+  if not (camp_v["amb"] is Vector2) or not (camp_v["members"] is Array):
+   return {}
+  var amb_v: Vector2 = camp_v["amb"]
+  if not is_finite(amb_v.x) or not is_finite(amb_v.y):
+   return {}
+  var camp_members_v: Array = camp_v["members"]
+  for cmv in camp_members_v:
+   if not (cmv is Dictionary):
+    return {}
+   var cmm: Dictionary = cmv
+   if not cmm.has("dead") or not cmm.has("x") or not cmm.has("z"):
+    return {}
+   if typeof(cmm["dead"]) != TYPE_BOOL:
+    return {}
+   for cmfname in ["x", "z"]:
+    var cmfv: Variant = cmm[cmfname]
+    if (typeof(cmfv) != TYPE_INT and typeof(cmfv) != TYPE_FLOAT) or not is_finite(float(cmfv)):
+     return {}
+  if not (placements[ci] is Dictionary) or not (members_per_camp[ci] is Array) or not (relocate_random_per_camp[ci] is Array) or not (random_per_camp[ci] is Array) or not (skinneds_per_camp[ci] is Array) or not (piv_z_befores_per_camp[ci] is Array):
+   return {}
+  var gate_v: bool = bool(camp_v["pendingMove"]) and player_pos.distance_to(Vector2(float(camp_v["x"]), float(camp_v["z"]))) > 170.0
+  var expected_count := 0
+  if gate_v:
+   if not region_w_at.is_valid() or not coast_at.is_valid():
+    return {}
+   expected_count = camp_members_v.size()
+  else:
+   var placement_v: Dictionary = placements[ci]
+   if placement_v.is_empty() or not placement_v.has("x") or not placement_v.has("z") or not placement_v.has("camp_local") or not placement_v.has("camp_height") or not placement_v.has("members"):
+    return {}
+   if not (placement_v["camp_local"] is Vector2) or not (placement_v["members"] is Array):
+    return {}
+   var plocal_v: Vector2 = placement_v["camp_local"]
+   if not is_finite(plocal_v.x) or not is_finite(plocal_v.y):
+    return {}
+   for pfname in ["x", "z", "camp_height"]:
+    var pfv: Variant = placement_v[pfname]
+    if (typeof(pfv) != TYPE_INT and typeof(pfv) != TYPE_FLOAT) or not is_finite(float(pfv)):
+     return {}
+   var pmembers_v: Array = placement_v["members"]
+   expected_count = pmembers_v.size()
+   for pmv in pmembers_v:
+    if not (pmv is Dictionary):
+     return {}
+    var pmm: Dictionary = pmv
+    if not pmm.has("local") or not pmm.has("height") or not (pmm["local"] is Vector2):
+     return {}
+    var pmlocal_v: Vector2 = pmm["local"]
+    if not is_finite(pmlocal_v.x) or not is_finite(pmlocal_v.y) or (typeof(pmm["height"]) != TYPE_INT and typeof(pmm["height"]) != TYPE_FLOAT) or not is_finite(float(pmm["height"])):
+     return {}
+  var members_i: Array = members_per_camp[ci]
+  var random_i: Array = random_per_camp[ci]
+  var skinneds_i: Array = skinneds_per_camp[ci]
+  var piv_i: Array = piv_z_befores_per_camp[ci]
+  if members_i.size() != expected_count or random_i.size() != expected_count or skinneds_i.size() != expected_count or piv_i.size() != expected_count:
+   return {}
+  for i in range(expected_count):
+   if (typeof(random_i[i]) != TYPE_INT and typeof(random_i[i]) != TYPE_FLOAT) or not is_finite(float(random_i[i])):
+    return {}
+   if not (skinneds_i[i] is bool):
+    return {}
+   if (typeof(piv_i[i]) != TYPE_INT and typeof(piv_i[i]) != TYPE_FLOAT) or not is_finite(float(piv_i[i])):
+    return {}
+   if not (members_i[i] is Dictionary):
+    return {}
+   var mem_i: Dictionary = members_i[i]
+   if not mem_i.has("dead") or not mem_i.has("mv") or not mem_i.has("camp"):
+    return {}
+   for fname_v in num_fields:
+    var fname: String = fname_v
+    if not mem_i.has(fname):
+     return {}
+    var fv: Variant = mem_i[fname]
+    if (typeof(fv) != TYPE_INT and typeof(fv) != TYPE_FLOAT) or not is_finite(float(fv)):
+     return {}
+   if float(mem_i["deadA"]) < 0.0 or float(mem_i["deadA"]) > 1.0:
+    return {}
+   if not (mem_i["camp"] is Dictionary):
+    return {}
+   var camp_i: Dictionary = mem_i["camp"]
+   if not camp_i.has("amb") or not camp_i.has("alert") or not camp_i.has("robbed") or not (camp_i["amb"] is Vector2):
+    return {}
+   var amb_i: Vector2 = camp_i["amb"]
+   if not is_finite(amb_i.x) or not is_finite(amb_i.y):
+    return {}
+ var td: Dictionary = _bandit_tree_done_layout(camps, tree_done, tree_ready, tree_positions)
+ if td.is_empty() or not td.has("tree_done") or not td.has("laid_out"):
+  return {}
+ var is_day_v: bool = _bandit_is_day(env_t)
+ var results: Array = []
+ for cj in range(camps.size()):
+  var camp_j: Dictionary = camps[cj]
+  var res_j: Dictionary = _bandit_relocated_update_frames(camp_j, camps, members_per_camp[cj], placements[cj], relocate_random_per_camp[cj], roads, tree_positions, region_w_at, coast_at, dt, is_day_v, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at, random_per_camp[cj], skinneds_per_camp[cj], piv_z_befores_per_camp[cj], player_gold, bag, ordered_ids, rob_random, live_villages)
+  if res_j.is_empty():
+   return {}
+  results.append(res_j)
+ return {"tree_done": td["tree_done"], "laid_out": td["laid_out"], "is_day": is_day_v, "camps": results}
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.

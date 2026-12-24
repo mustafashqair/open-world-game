@@ -1694,5 +1694,116 @@ func run():
  game.enable_bandit_camps = false
  game.bandit_camp_tree_done = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit tree done layout restored default-off with empty registries")
+ # Batch 43 (#2 production-wiring prep): pure
+ # multi-camp update-all orchestrator
+ # (batch-42 treeDone segment + batch-41 per camp,
+ # is_day via direct _bandit_is_day). Direct
+ # equivalence below calls _bandit_tree_done_layout
+ # then _bandit_relocated_update_frames per camp
+ # separately on identical twin camps. No
+ # spawn/node claim. Second camps sit at (500,500):
+ # source spawn enforces CAMP_GAP 500 between camps.
+ var child_count_b43: int = game.get_child_count()
+ game.bandit_camp_tree_done = false
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ var campA_b43: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memA_b43: Dictionary = game._make_bandit_member_record(campA_b43, 0, "viking")
+ campA_b43["members"].append(memA_b43)
+ game._bandit_layout_camp(campA_b43, [], false)
+ memA_b43["x"] = float(memA_b43["homeX"])
+ memA_b43["z"] = float(memA_b43["homeZ"])
+ memA_b43["hideX"] = 999.0
+ campA_b43["pendingMove"] = true
+ campA_b43["alert"] = true
+ campA_b43["lostT"] = 3.0
+ var campB_b43: Dictionary = game._make_bandit_camp_record(500.0, 500.0, Vector2(600.0, 500.0))
+ var memB_b43: Dictionary = game._make_bandit_member_record(campB_b43, 0, "viking")
+ campB_b43["members"].append(memB_b43)
+ game._bandit_layout_camp(campB_b43, [], false)
+ memB_b43["x"] = float(memB_b43["homeX"])
+ memB_b43["z"] = float(memB_b43["homeZ"])
+ campB_b43["alert"] = true
+ campB_b43["lostT"] = 2.0
+ var placeB_b43: Dictionary = {}
+ expect(game.enable_bandit_camps == false and game._bandit_update_all_frames([campA_b43, campB_b43], [{}, placeB_b43], [[memA_b43], [memB_b43]], [rand_b40, [0.5]], roads_b40, [Vector2(93.0, 0.0)], region_b40, coast_b40, false, true, 0.1, 12.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [false]], [[0.0], [0.0]]).is_empty() and is_equal_approx(float(campA_b43["x"]), 0.0) and campA_b43["pendingMove"] == true and is_equal_approx(float(campA_b43["lostT"]), 3.0) and is_equal_approx(float(memA_b43["hideX"]), 999.0), "bandit update all frames switch off gives empty and mutates nothing despite retained sampler")
+ game.enable_bandit_camps = true
+ # caller placements are built after enabling: batch-28 local placement is gated by the same switch.
+ placeB_b43 = game._bandit_local_placement(campB_b43)
+ placeB_b43["x"] = float(campB_b43["x"])
+ placeB_b43["z"] = float(campB_b43["z"])
+ placeB_b43["amb"] = campB_b43["amb"]
+ placeB_b43["member_count"] = 1
+ var campAT_b43: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memAT_b43: Dictionary = game._make_bandit_member_record(campAT_b43, 0, "viking")
+ campAT_b43["members"].append(memAT_b43)
+ game._bandit_layout_camp(campAT_b43, [], false)
+ memAT_b43["x"] = float(memAT_b43["homeX"])
+ memAT_b43["z"] = float(memAT_b43["homeZ"])
+ memAT_b43["hideX"] = 999.0
+ campAT_b43["pendingMove"] = true
+ campAT_b43["alert"] = true
+ campAT_b43["lostT"] = 3.0
+ var campBT_b43: Dictionary = game._make_bandit_camp_record(500.0, 500.0, Vector2(600.0, 500.0))
+ var memBT_b43: Dictionary = game._make_bandit_member_record(campBT_b43, 0, "viking")
+ campBT_b43["members"].append(memBT_b43)
+ game._bandit_layout_camp(campBT_b43, [], false)
+ memBT_b43["x"] = float(memBT_b43["homeX"])
+ memBT_b43["z"] = float(memBT_b43["homeZ"])
+ campBT_b43["alert"] = true
+ campBT_b43["lostT"] = 2.0
+ var placeBT_b43: Dictionary = game._bandit_local_placement(campBT_b43)
+ placeBT_b43["x"] = float(campBT_b43["x"])
+ placeBT_b43["z"] = float(campBT_b43["z"])
+ placeBT_b43["amb"] = campBT_b43["amb"]
+ placeBT_b43["member_count"] = 1
+ var res_b43: Dictionary = game._bandit_update_all_frames([campA_b43, campB_b43], [{}, placeB_b43], [[memA_b43], [memB_b43]], [rand_b40, [0.5]], roads_b40, [Vector2(93.0, 0.0)], region_b40, coast_b40, false, true, 0.1, 12.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [false]], [[0.0], [0.0]])
+ expect(res_b43.size() == 4 and res_b43["tree_done"] == true and int(res_b43["laid_out"]) == 2 and res_b43["is_day"] == true and res_b43["camps"].size() == 2 and game.bandit_camp_tree_done == false, "bandit update all frames returns caller tree flag laid out both camps and derived day with global untouched")
+ expect(res_b43["camps"][0]["relocated"] == true and int(res_b43["camps"][0]["placement"].get("member_count", -1)) == 1 and is_equal_approx(float(res_b43["camps"][0]["placement"]["x"]), 2000.0) and is_equal_approx(float(res_b43["camps"][0]["placement"]["z"]), 2000.0) and res_b43["camps"][0]["placement"]["amb"] == Vector2(2100, 2000) and res_b43["camps"][0]["updates"].size() == 1, "bandit update all frames first camp gate fires relocating to the batch40 site with one update")
+ expect(res_b43["camps"][1]["relocated"] == false and res_b43["camps"][1]["placement"] == placeB_b43 and is_equal_approx(float(campB_b43["x"]), 500.0), "bandit update all frames second camp gate false keeps site and uses caller placement")
+ var tdT_b43: Dictionary = game._bandit_tree_done_layout([campAT_b43, campBT_b43], false, true, [Vector2(93.0, 0.0)])
+ var resAT_b43: Dictionary = game._bandit_relocated_update_frames(campAT_b43, [campAT_b43, campBT_b43], [memAT_b43], {}, rand_b40, roads_b40, [Vector2(93.0, 0.0)], region_b40, coast_b40, 0.1, true, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0])
+ var resBT_b43: Dictionary = game._bandit_relocated_update_frames(campBT_b43, [campAT_b43, campBT_b43], [memBT_b43], placeBT_b43, [0.5], roads_b40, [Vector2(93.0, 0.0)], region_b40, coast_b40, 0.1, true, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [0.0], [false], [0.0])
+ expect(res_b43["camps"][0] == resAT_b43 and res_b43["tree_done"] == tdT_b43["tree_done"] and int(res_b43["laid_out"]) == int(tdT_b43["laid_out"]), "bandit update all frames first camp equals direct treeDone then batch41 twin")
+ expect(res_b43["camps"][1] == resBT_b43, "bandit update all frames second camp equals direct batch41 twin")
+ expect(is_equal_approx(float(memA_b43["x"]), float(memAT_b43["x"])) and is_equal_approx(float(memA_b43["z"]), float(memAT_b43["z"])) and is_equal_approx(float(memB_b43["x"]), float(memBT_b43["x"])) and is_equal_approx(float(memB_b43["z"]), float(memBT_b43["z"])), "bandit update all frames members updated in place exactly as twins")
+ expect(is_equal_approx(float(memA_b43["hideX"]), float(memAT_b43["hideX"])) and is_equal_approx(float(memB_b43["hideX"]), float(memBT_b43["hideX"])), "bandit update all frames member hides equal twins after treeDone and relocation layouts")
+ var resS_b43: Dictionary = game._bandit_update_all_frames([campA_b43, campB_b43], [res_b43["camps"][0]["placement"], res_b43["camps"][1]["placement"]], [[memA_b43], [memB_b43]], [rand_b40, [0.5]], roads_b40, [Vector2(93.0, 0.0)], region_b40, coast_b40, bool(res_b43["tree_done"]), true, 0.1, 12.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [false]], [[0.0], [0.0]])
+ expect(resS_b43.size() == 4 and resS_b43["tree_done"] == true and int(resS_b43["laid_out"]) == 0 and resS_b43["camps"].size() == 2, "bandit update all frames second call with returned flag skips the one-time segment")
+ var resE_b43: Dictionary = game._bandit_update_all_frames([], [], [], [], roads_b40, [], region_b40, coast_b40, false, true, 0.1, 0.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [], [], [])
+ expect(resE_b43.size() == 4 and resE_b43["tree_done"] == true and int(resE_b43["laid_out"]) == 0 and resE_b43["is_day"] == false and resE_b43["camps"].is_empty(), "bandit update all frames empty camp list still sets flag and derives night from env_t")
+ var campG_b43: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memG_b43: Dictionary = game._make_bandit_member_record(campG_b43, 0, "viking")
+ campG_b43["members"].append(memG_b43)
+ game._bandit_layout_camp(campG_b43, [], false)
+ memG_b43["x"] = float(memG_b43["homeX"])
+ memG_b43["z"] = float(memG_b43["homeZ"])
+ memG_b43["hideX"] = 999.0
+ campG_b43["pendingMove"] = true
+ campG_b43["alert"] = true
+ campG_b43["lostT"] = 3.0
+ var campH_b43: Dictionary = game._make_bandit_camp_record(500.0, 500.0, Vector2(600.0, 500.0))
+ var memH_b43: Dictionary = game._make_bandit_member_record(campH_b43, 0, "viking")
+ campH_b43["members"].append(memH_b43)
+ game._bandit_layout_camp(campH_b43, [], false)
+ memH_b43["x"] = float(memH_b43["homeX"])
+ memH_b43["z"] = float(memH_b43["homeZ"])
+ campH_b43["alert"] = true
+ campH_b43["lostT"] = 2.0
+ var placeH_b43: Dictionary = game._bandit_local_placement(campH_b43)
+ placeH_b43["x"] = float(campH_b43["x"])
+ placeH_b43["z"] = float(campH_b43["z"])
+ placeH_b43["amb"] = campH_b43["amb"]
+ placeH_b43["member_count"] = 1
+ expect(game._bandit_update_all_frames([campG_b43, campH_b43], [{}, placeH_b43], [[memG_b43], [memH_b43]], [rand_b40, [0.5]], roads_b40, [], region_b40, coast_b40, false, true, 0.1, 12.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [1]], [[0.0], [0.0]]).is_empty() and is_equal_approx(float(campG_b43["x"]), 0.0) and campG_b43["pendingMove"] == true and is_equal_approx(float(campG_b43["lostT"]), 3.0) and is_equal_approx(float(memG_b43["hideX"]), 999.0) and is_equal_approx(float(campH_b43["lostT"]), 2.0), "bandit update all frames invalid second camp skinned gives empty before treeDone relocation or update on any camp")
+ expect(game._bandit_update_all_frames([campG_b43, campH_b43], [{}, placeH_b43], [[memG_b43], [memH_b43]], [rand_b40, [0.5]], roads_b40, [], region_b40, coast_b40, false, true, -0.1, 12.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [false]], [[0.0], [0.0]]).is_empty() and is_equal_approx(float(campG_b43["lostT"]), 3.0) and is_equal_approx(float(memG_b43["hideX"]), 999.0), "bandit update all frames negative dt gives empty before any mutation")
+ expect(game._bandit_update_all_frames([campG_b43, campH_b43], [{}, placeH_b43], [[memG_b43], [memH_b43]], [rand_b40, [0.5]], roads_b40, [], region_b40, coast_b40, false, true, 0.1, INF, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [false]], [[0.0], [0.0]]).is_empty() and is_equal_approx(float(campG_b43["lostT"]), 3.0), "bandit update all frames non-finite env_t gives empty before any mutation")
+ expect(game._bandit_update_all_frames([campG_b43, campH_b43], [{}], [[memG_b43], [memH_b43]], [rand_b40, [0.5]], roads_b40, [], region_b40, coast_b40, false, true, 0.1, 12.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [false]], [[0.0], [0.0]]).is_empty() and is_equal_approx(float(memG_b43["hideX"]), 999.0), "bandit update all frames outer aligned size mismatch gives empty before any mutation")
+ expect(game._bandit_update_all_frames([campG_b43, 123], [{}, {}], [[memG_b43], []], [[], []], roads_b40, [], region_b40, coast_b40, false, true, 0.1, 12.0, Vector2(1000.0, 0.0), false, far_city_b14, zone_b14, [], good_h_b14, [[0.0], [0.0]], [[false], [false]], [[0.0], [0.0]]).is_empty() and is_equal_approx(float(memG_b43["hideX"]), 999.0), "bandit update all frames non-dictionary camp gives empty before any mutation")
+ expect(game.get_child_count() == child_count_b43, "bandit update all frames creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ game.bandit_camp_tree_done = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit update all frames restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
