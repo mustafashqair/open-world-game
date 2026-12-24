@@ -5759,5 +5759,104 @@ func run():
  game._fauna_live_containers_v97 = {}
  parent_b103.free()
  expect(game.get_child_count() == children_before_b103 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna crows-K spawn groups leave every switch off and add no nodes under the game")
+ # Batch 104 (FAUNA peacocks-P spawn groups): the batch-98
+ # spawn-groups computation now fills the P key in source
+ # order after K through the batch-104 peacocks plan, and
+ # the live tick fills/spawns it from the production hill
+ # centre or a caller peacock_hill with peacocks_ok derived
+ # from city_live. The batch-59 tile peacock builder stays
+ # untouched; the legacy spawn-groups signature stays
+ # fail-closed for P with no hill supplied.
+ var children_before_b104: int = game.get_child_count()
+ var hill_b104 := Vector2(0.0, -78.0)
+ var solid14_f_b104 := func(x: float, z: float) -> bool:
+  return false
+ var solid_t_b104 := func(x: float, z: float) -> bool:
+  return true
+ var dry_f_b104 := func(x: float, z: float) -> bool:
+  return false
+ var dry_bad_b104 := func(x: float, z: float) -> String:
+  return "yes"
+ var solid_bad_b104 := func(x: float, z: float) -> String:
+  return "yes"
+ var th215_b104: float = 215.0 * PI / 180.0
+ var c215_t0_b104 := Vector2(hill_b104.x + 49.0 * cos(th215_b104), hill_b104.y - 49.0 * sin(th215_b104))
+ var c215_t1_b104 := Vector2(hill_b104.x + 51.5 * cos(th215_b104), hill_b104.y - 51.5 * sin(th215_b104))
+ var th322_b104: float = 322.0 * PI / 180.0
+ var c322_t0_b104 := Vector2(hill_b104.x + 49.0 * cos(th322_b104), hill_b104.y - 49.0 * sin(th322_b104))
+ var direct_b104: Dictionary = game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_t_b98, solid14_f_b104, solid_f_b98)
+ var dgroups_b104: Array = direct_b104.get("groups", [])
+ var dg0_b104: Dictionary = dgroups_b104[0] if dgroups_b104.size() == 2 else {}
+ var dg1_b104: Dictionary = dgroups_b104[1] if dgroups_b104.size() == 2 else {}
+ var dm0_b104: Dictionary = (dg0_b104.get("members", []) as Array)[0] if (dg0_b104.get("members", []) as Array).size() == 1 else {}
+ expect(dgroups_b104.size() == 2 and String(dg0_b104.get("key", "?")) == "pea215" and String(dg1_b104.get("key", "?")) == "pea322" and String(dg0_b104.get("kind", "?")) == "peacock" and bool(dg0_b104.get("k2", false)) == true and is_equal_approx(float(dg0_b104.get("rad", -9.0)), 3.5) and is_equal_approx(float(dg0_b104.get("x", -9.0)), c215_t0_b104.x) and is_equal_approx(float(dg0_b104.get("z", -9.0)), c215_t0_b104.y) and is_equal_approx(float(dg1_b104.get("x", -9.0)), c322_t0_b104.x) and is_equal_approx(float(dg1_b104.get("z", -9.0)), c322_t0_b104.y) and String(dm0_b104.get("kind", "?")) == "peacock" and Vector2(float(dm0_b104.get("x", 0.0)), float(dm0_b104.get("z", 0.0))).distance_to(c215_t0_b104) < 3.5, "fauna peacocks plan finds the first spiral centres for pea215 and pea322 at radius 3.5 with one peacock member inside the group radius")
+ var p_plan_b104: Dictionary = {"want": ["P"], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": true, "spawn_wild": [], "remove": []}
+ var p_out_b104: Dictionary = game._fauna_spawn_groups_v98(p_plan_b104, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, [], false, Callable(), hill_b104, true, solid14_f_b104)
+ var p_groups_b104: Array = p_out_b104.get("P", [])
+ var pg0_b104: Dictionary = p_groups_b104[0] if p_groups_b104.size() == 2 else {}
+ var pm0_b104: Dictionary = (pg0_b104.get("members", []) as Array)[0] if (pg0_b104.get("members", []) as Array).size() == 1 else {}
+ var p_expect_b104: Array = game._farm_group_members_v71({"groups": dgroups_b104}, height0_b103).get("groups", [])
+ expect(p_groups_b104.size() == 2 and p_groups_b104 == p_expect_b104 and String(pm0_b104.get("k", "?")) == "peacock" and String(pm0_b104.get("kb", "?")) == "peacock" and is_equal_approx(float(pm0_b104.get("sz", -9.0)), 0.9) and String(pm0_b104.get("graze", "?")) == "Peck" and is_equal_approx(float(pm0_b104.get("y", -9.0)), 0.0), "fauna spawn groups peacocks key composes the direct batch-104 groups into peacock inst descriptors exactly")
+ var solid14_adv_b104 := func(x: float, z: float) -> bool:
+  return is_equal_approx(x, c215_t0_b104.x) and is_equal_approx(z, c215_t0_b104.y)
+ var adv_b104: Dictionary = game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_t_b98, solid14_adv_b104, solid_f_b98)
+ var adv_groups_b104: Array = adv_b104.get("groups", [])
+ var adv0_b104: Dictionary = adv_groups_b104[0] if adv_groups_b104.size() == 2 else {}
+ expect(adv_groups_b104.size() == 2 and is_equal_approx(float(adv0_b104.get("x", -9.0)), c215_t1_b104.x) and is_equal_approx(float(adv0_b104.get("z", -9.0)), c215_t1_b104.y), "fauna peacocks plan solid14 rejection of the first candidate advances the pea215 centre to the next spiral candidate")
+ var gate_b104: Dictionary = game._fauna_peacocks_plan_v104(hill_b104, true, c215_t0_b104.x, dry_t_b98, solid14_f_b104, solid_f_b98)
+ var gate_groups_b104: Array = gate_b104.get("groups", [])
+ var gate0_b104: Dictionary = gate_groups_b104[0] if gate_groups_b104.size() >= 1 else {}
+ expect(gate_groups_b104.size() >= 1 and not (is_equal_approx(float(gate0_b104.get("x", -999.0)), c215_t0_b104.x) and is_equal_approx(float(gate0_b104.get("z", -999.0)), c215_t0_b104.y)) and absf(float(gate0_b104.get("x", 999.0)) - c215_t0_b104.x) >= 11.0, "fauna peacocks plan city-x gate skips candidates within 11 m of the city x and takes a later centre")
+ var dry_empty_b104: Dictionary = game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_f_b104, solid14_f_b104, solid_f_b98)
+ var dry_empty_out_b104: Dictionary = game._fauna_spawn_groups_v98(p_plan_b104, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_f_b104, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, [], false, Callable(), hill_b104, true, solid14_f_b104)
+ expect(not dry_empty_b104.is_empty() and (dry_empty_b104.get("groups", [1]) as Array).is_empty() and dry_empty_out_b104.has("P") and (dry_empty_out_b104["P"] as Array).is_empty(), "fauna peacocks all-dry-rejected centres give the valid empty direct plan and spawn-groups P entry")
+ expect(game._fauna_peacocks_plan_v104(hill_b104, false, 0.0, dry_t_b98, solid14_f_b104, solid_f_b98).is_empty() and game._fauna_spawn_groups_v98(p_plan_b104, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty() and game._fauna_spawn_groups_v98(p_plan_b104, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, [], false, Callable(), hill_b104, false, solid14_f_b104).is_empty(), "fauna peacocks without a hill stays fail-closed including the legacy spawn-groups signature")
+ expect(game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_bad_b104, solid14_f_b104, solid_f_b98).is_empty() and game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_t_b98, dry_bad_b104, solid_f_b98).is_empty() and game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_t_b98, solid14_f_b104, solid_bad_b104).is_empty(), "fauna peacocks invalid dry solid14 or solid predicate results give empty")
+ expect(game._fauna_peacocks_plan_v104(Vector2(INF, 0.0), true, 0.0, dry_t_b98, solid14_f_b104, solid_f_b98).is_empty() and game._fauna_peacocks_plan_v104(hill_b104, true, NAN, dry_t_b98, solid14_f_b104, solid_f_b98).is_empty(), "fauna peacocks non-finite hill or city x gives empty")
+ var fill_solid_b104: Dictionary = game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_t_b98, solid14_f_b104, solid_t_b104)
+ var fill_groups_b104: Array = fill_solid_b104.get("groups", [])
+ var fill0_b104: Dictionary = fill_groups_b104[0] if fill_groups_b104.size() == 2 else {}
+ expect(fill_groups_b104.size() == 2 and String(fill0_b104.get("key", "?")) == "pea215" and (fill0_b104.get("members", [1]) as Array).is_empty(), "fauna peacocks fill-solid rejection everywhere keeps both groups with empty members exactly as the source push after fill")
+ var kp_out_b104: Dictionary = game._fauna_spawn_groups_v98(kp_plan_b103, villages_b98, roads_far_b98, org_b103, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height0_b103, vil_far_b98, coast_100_b98, wild_deer_b98, solids_b103, true, ray_null_b103, hill_b104, true, solid14_f_b104)
+ expect(kp_out_b104.has("K") and (kp_out_b104["K"] as Array).size() == 1 and kp_out_b104.has("P") and (kp_out_b104["P"] as Array).size() == 2, "fauna spawn groups crows plus peacocks plan now fills both K and P in source order")
+ expect(game._fauna_solid14_at_v104(INF, 0.0) == false and game._fauna_solid14_at_v104(0.0, NAN) == false, "fauna solid14 production adapter rejects non-finite points fail-closed")
+ var parent_b104 := Node3D.new()
+ var saved_player_pos_b104: Vector3 = game.player.position
+ game.player.position = Vector3(0.0, 0.0, 0.0)
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b104, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "city_live": true, "peacock_hill": hill_b104, "peacock_solid14_at": solid14_f_b104, "manage_plan": {"want": ["P"], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": true, "spawn_wild": [], "remove": []}}
+ var containers_b104: Dictionary = game._fauna_live_containers_v97
+ var ptick1_b104: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var psg_fill_b104: Dictionary = containers_b104.get("spawn_groups", {})
+ var ptick2_b104: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var psg_b104: Dictionary = containers_b104.get("spawn_groups", {})
+ var plive_b104: Array = containers_b104.get("live_list", [])
+ var pfirst_b104: Dictionary = plive_b104[0] if plive_b104.size() >= 1 else {}
+ var pgroups_live_b104: Array = (containers_b104.get("live_map", {}) as Dictionary).get("P", [])
+ expect(not ptick1_b104.is_empty() and not ptick2_b104.is_empty() and psg_fill_b104.has("P") and (psg_fill_b104["P"] as Array).size() >= 1 and psg_b104.has("P") and pgroups_live_b104.size() >= 1 and plive_b104.size() >= 1 and String(pfirst_b104.get("k", "")) == "peacock" and parent_b104.get_child_count() >= 1, "fauna live tick fills and spawns the peacocks P groups from the caller hill with peacocks_ok derived on the run tick")
+ var plive_count_b104: int = plive_b104.size()
+ var ptick2b_b104: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var plive2_b104: Array = containers_b104.get("live_list", [])
+ expect(not ptick2b_b104.is_empty() and (containers_b104.get("spawn_groups", {}) as Dictionary).has("P") and (containers_b104.get("live_map", {}) as Dictionary).has("P") and plive2_b104.size() == plive_count_b104 and plive_count_b104 >= 1, "fauna live tick retains the spawned peacocks P groups and live members on the next tick")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b104, "prod_wolves": [], "city_live": true, "villages": [{"x": 10000.0, "z": 10000.0, "seed": 777, "city": false}], "roads": far_road_b98, "wild_at": wild_empty_b103, "manage_plan": {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers2_b104: Dictionary = game._fauna_live_containers_v97
+ var ptick3_b104: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var plan3_b104: Dictionary = containers2_b104.get("manage_plan", {})
+ var psg3_b104: Dictionary = containers2_b104.get("spawn_groups", {})
+ expect(not ptick3_b104.is_empty() and bool(plan3_b104.get("spawn_peacocks", false)) and (plan3_b104.get("want", []) as Array).has("P") and psg3_b104.has("P") and psg3_b104.has("K") and psg3_b104.has("C"), "fauna live tick derives peacocks_ok from the production hill so the strict recompute wants and fills P beside K and C")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b104, "prod_wolves": [], "peacock_hill": "yes"}
+ var pbad1_b104: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ game._fauna_live_containers_v97 = {"parent": parent_b104, "prod_wolves": [], "peacock_has_hill": "yes"}
+ var pbad2_b104: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ game._fauna_live_containers_v97 = {"parent": parent_b104, "prod_wolves": [], "peacock_solid14_at": "yes"}
+ var pbad3_b104: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(pbad1_b104.is_empty() and pbad2_b104.is_empty() and pbad3_b104.is_empty(), "fauna live tick malformed peacock hill has-hill or solid14 containers give empty")
+ game.player.position = saved_player_pos_b104
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b104.free()
+ expect(game.get_child_count() == children_before_b104 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna peacocks-P spawn groups leave every switch off and add no nodes under the game")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

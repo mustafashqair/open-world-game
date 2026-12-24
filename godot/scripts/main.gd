@@ -4494,6 +4494,75 @@ func _fauna_crows_plan_v82(solids: Array, has_solids: bool, city_pos: Vector2, c
   perches.append({"kind": kind, "x": snappedf(x, 0.1), "z": snappedf(z, 0.1), "y": snappedf(y, 0.01)})
  return {"ok": true, "groups": groups, "perches": perches}
 
+func _fauna_peacocks_plan_v104(hill: Vector2, has_hill: bool, city_x: float, dry_at: Callable, solid14_at: Callable, solid_at: Callable) -> Dictionary:
+ # Source peacocks() (part-002:1391-1395) FAUNA live-P group
+ # creation as pure decisions: the hill centre HL is supplied
+ # by the caller (has_hill false mirrors the source null return
+ # when WORLD.hill or CITYV.live is absent, signalled as {} here
+ # so the spawn-groups caller fails the whole computation closed
+ # like every other key). For each of th0 215 and 322, up to 30
+ # candidates spiral out at rr = 49 + (t % 3) * 2.5 with
+ # th = th0 +/- floor(t / 2) * 4 degrees (sign by t parity),
+ # x = HL.x + rr * cos(th), z = HL.z - rr * sin(th); a candidate
+ # is skipped within 11 m of the city x or when dry() or
+ # solidHit(x, z, 1.4) rejects it, and the first surviving
+ # centre wins. The group ok is distance to the centre within
+ # 4.5 and not solidHit at 0.7 (source); the 0.7 component is
+ # redundant here because the k2 fill check at 0.8 inside
+ # _fauna_fill_plan_v70 is stricter and every fill point lies
+ # within (0.25 + 0.7) * 3.5 = 3.325 m of the centre, always
+ # inside 4.5 m. The group is appended only when a centre
+ # survives, even when fill places no member, exactly as the
+ # source pushes g after fill() whatever it placed. {} on any
+ # invalid shape or predicate result (a solid_at probe at the
+ # centre fails invalid results closed before fill, as the
+ # fill solid check itself does). The batch-59 tile peacock
+ # builder stays untouched; no node is created here.
+ if not is_finite(hill.x) or not is_finite(hill.y) or not is_finite(city_x) or not dry_at.is_valid() or not solid14_at.is_valid() or not solid_at.is_valid():
+  return {}
+ if not has_hill:
+  return {}
+ var groups: Array = []
+ for th0 in [215, 322]:
+  var cx104 := 0.0
+  var cz104 := 0.0
+  var found104 := false
+  for t in range(30):
+   var half_t: int = int(float(t) * 0.5)
+   var th_deg: float = float(th0) + (1.0 if t % 2 == 1 else -1.0) * float(half_t) * 4.0
+   var th: float = th_deg * PI / 180.0
+   var rr: float = 49.0 + float(t % 3) * 2.5
+   var x: float = hill.x + rr * cos(th)
+   var z: float = hill.y - rr * sin(th)
+   if absf(x - city_x) < 11.0:
+    continue
+   var dry_v: Variant = _fauna_call_bool_v70(dry_at, x, z)
+   if dry_v == null:
+    return {}
+   if not bool(dry_v):
+    continue
+   var solid14_v: Variant = _fauna_call_bool_v70(solid14_at, x, z)
+   if solid14_v == null:
+    return {}
+   if bool(solid14_v):
+    continue
+   cx104 = x
+   cz104 = z
+   found104 = true
+   break
+  if not found104:
+   continue
+  var solid_probe104: Variant = _fauna_call_bool_v70(solid_at, cx104, cz104)
+  if solid_probe104 == null:
+   return {}
+  var group_ok104 := func(px: float, pz: float) -> bool:
+   return Vector2(px, pz).distance_to(Vector2(cx104, cz104)) < 4.5 and _fauna_call_bool_v70(solid_at, px, pz) == false
+  var fill_plan104: Dictionary = _fauna_fill_plan_v70(Vector2(cx104, cz104), 3.5, ["peacock"], int(th0), group_ok104, solid_at, true)
+  if fill_plan104.is_empty():
+   return {}
+  groups.append({"kind": "peacock", "x": cx104, "z": cz104, "rad": 3.5, "key": "pea" + str(th0), "k2": true, "seed": int(th0), "kinds": ["peacock"], "members": fill_plan104.get("members", [])})
+ return {"groups": groups}
+
 func _fauna_instantiate_v83(member: Dictionary, parent: Node) -> Dictionary:
  # Source inst() node creation (part-002:1329-1335) for an already
  # decided member descriptor (batch-71 _fauna_member_v71, optionally
@@ -5979,8 +6048,19 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # keeps the solid top, the batch-60 box-top substitute);
  # with no supplied crows_ok gate it is derived from
  # city_live plus that solids adapter, mirroring the
- # source crows() non-null test. P keys stay deferred, so
- # a plan still spawning peacocks fails closed. Think
+ # source crows() non-null test. Batch 104 also fills
+ # the peacocks P spawn_groups entry in source order
+ # after K: the pending fill now appends P when the plan
+ # spawns peacocks, computing its groups through the
+ # batch-104 peacocks plan over the hill centre (a caller
+ # peacock_hill wins, otherwise org plus the batch-59
+ # PEACOCK_HILL_V59 production centre), the batch-98
+ # dry/solid adapters and an optional caller
+ # peacock_solid14_at twin (absent or invalid passes the
+ # production _fauna_solid14_at_v104 adapter); with no
+ # supplied peacocks_ok gate it is derived from city_live
+ # plus the hill adapter, mirroring the source
+ # peacocks() non-null test. Think
  # executes inside the composed tick only when ok_at/dry_at/
  # vil_at callables are supplied (batch 93); wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
@@ -6016,6 +6096,12 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  if containers97.has("city_solids") and not containers97["city_solids"] is Array:
   return {}
  if containers97.has("crows_ray_at") and not containers97["crows_ray_at"] is Callable:
+  return {}
+ if containers97.has("peacock_hill") and not containers97["peacock_hill"] is Vector2:
+  return {}
+ if containers97.has("peacock_has_hill") and not containers97["peacock_has_hill"] is bool:
+  return {}
+ if containers97.has("peacock_solid14_at") and not containers97["peacock_solid14_at"] is Callable:
   return {}
  var pop97 := 1.0
  if containers97.has("pop"):
@@ -6078,11 +6164,19 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   crows_ok97 = bool(containers97["crows_ok"])
  if not containers97.has("crows_ok"):
   crows_ok97 = city_live97 and has_solids103
+ var hill104: Vector2 = org97 + Vector2(PEACOCK_HILL_V59.x, PEACOCK_HILL_V59.y)
+ if containers97.has("peacock_hill"):
+  hill104 = containers97["peacock_hill"]
+ var has_hill104 := true
+ if containers97.has("peacock_has_hill"):
+  has_hill104 = bool(containers97["peacock_has_hill"])
  var peacocks_ok97 := false
  if containers97.has("peacocks_ok"):
   if not containers97["peacocks_ok"] is bool:
    return {}
   peacocks_ok97 = bool(containers97["peacocks_ok"])
+ if not containers97.has("peacocks_ok"):
+  peacocks_ok97 = city_live97 and has_hill104
  var spawn_world98: Vector2 = org97 + Vector2(0.0, 110.0)
  if containers97.get("spawn_world", null) is Vector2:
   var sw98: Vector2 = containers97["spawn_world"]
@@ -6156,6 +6250,8 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
    pending98.append("C")
   if plan98d.get("spawn_crows", null) is bool and bool(plan98d["spawn_crows"]) and not spawn_groups98.has("K"):
    pending98.append("K")
+  if plan98d.get("spawn_peacocks", null) is bool and bool(plan98d["spawn_peacocks"]) and not spawn_groups98.has("P"):
+   pending98.append("P")
   if plan98d.get("spawn_wild", null) is Array:
    for pw98_v in (plan98d["spawn_wild"] as Array):
     if pw98_v is String and not spawn_groups98.has(String(pw98_v)) and not pending98.has(String(pw98_v)):
@@ -6176,7 +6272,13 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
    var ray_c103: Variant = containers97.get("crows_ray_at", null)
    if ray_c103 is Callable and (ray_c103 as Callable).is_valid():
     ray103_97 = ray_c103
-   var computed98: Dictionary = _fauna_spawn_groups_v98(plan98d, villages98, roads98, org97, spawn_world98, city_dr98, city_zone98, city_wall97, _fauna_pop_v70(pop97), Callable(self, "_fauna_dry_at_v98"), Callable(self, "_fauna_solid_at_v98"), Callable(self, "_fauna_height_at_v98"), vil98f, Callable(self, "_fauna_coast_at_v98"), fill_wild98c, solids103, has_solids103, ray103_97)
+   var solid14_104: Callable = Callable()
+   var solid14_c104: Variant = containers97.get("peacock_solid14_at", null)
+   if solid14_c104 is Callable and (solid14_c104 as Callable).is_valid():
+    solid14_104 = solid14_c104
+   else:
+    solid14_104 = Callable(self, "_fauna_solid14_at_v104")
+   var computed98: Dictionary = _fauna_spawn_groups_v98(plan98d, villages98, roads98, org97, spawn_world98, city_dr98, city_zone98, city_wall97, _fauna_pop_v70(pop97), Callable(self, "_fauna_dry_at_v98"), Callable(self, "_fauna_solid_at_v98"), Callable(self, "_fauna_height_at_v98"), vil98f, Callable(self, "_fauna_coast_at_v98"), fill_wild98c, solids103, has_solids103, ray103_97, hill104, has_hill104, solid14_104)
    if not computed98.is_empty():
     for ck98 in computed98.keys():
      if not spawn_groups98.has(String(ck98)):
@@ -6482,6 +6584,15 @@ func _fauna_solid_at_v98(x: float, z: float) -> bool:
   return false
  return _peacock_solid_v59(Vector2(x - _source_origin_v84.x, z - _source_origin_v84.y), 0.8)
 
+func _fauna_solid14_at_v104(x: float, z: float) -> bool:
+ # Tile substitute for source solidHit(x, z, 1.4) at the
+ # peacocks() centre search (part-002:1392): delegates to
+ # _peacock_solid_v59 with the same 1.4 margin on org-relative
+ # local coordinates. False on non-finite input.
+ if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+  return false
+ return _peacock_solid_v59(Vector2(x - _source_origin_v84.x, z - _source_origin_v84.y), 1.4)
+
 func _fauna_height_at_v98(x: float, z: float) -> float:
  # Height for source-world member points: _terrain_height over
  # org-relative local coordinates (the same sampling the
@@ -6588,12 +6699,13 @@ func _fauna_live_wild_at_v98(org: Vector2, spawn_world: Vector2, city_zone_radiu
   return r98.get("plans", [])
  return wild98
 
-func _fauna_spawn_groups_v98(plan: Dictionary, villages: Array, roads: Array, org: Vector2, spawn_world: Vector2, city_dr: float, city_zone_radius: float, city_wall_r: float, pop_factor: float, dry_at: Callable, solid_at: Callable, height_at: Callable, vil_at: Callable, coast_at: Callable, wild_at: Callable, crows_solids: Array = [], crows_has_solids: bool = false, crows_ray_at: Callable = Callable()) -> Dictionary:
+func _fauna_spawn_groups_v98(plan: Dictionary, villages: Array, roads: Array, org: Vector2, spawn_world: Vector2, city_dr: float, city_zone_radius: float, city_wall_r: float, pop_factor: float, dry_at: Callable, solid_at: Callable, height_at: Callable, vil_at: Callable, coast_at: Callable, wild_at: Callable, crows_solids: Array = [], crows_has_solids: bool = false, crows_ray_at: Callable = Callable(), peacock_hill: Vector2 = Vector2.ZERO, peacock_has_hill: bool = false, peacock_solid14_at: Callable = Callable()) -> Dictionary:
  # Batch-98 group computation feeding the live containers:
- # for every spawn key of a batch-72 manage plan except the
- # peacocks key (batch 103 added the crows K key below; the
- # batch-59 peacocks and batch-60 tile crows builders stay
- # untouched production paths),
+ # for every spawn key of a batch-72 manage plan (batch 103
+ # added the crows K key below and batch 104 adds the
+ # peacocks P key after it in source order; the batch-59
+ # peacocks and batch-60 tile crows builders stay untouched
+ # production paths),
  # compute the source groups - farmFor per V<seed> key
  # (part-002:1362-1376), cityFarm for C (part-002:1377-1388),
  # spawnWild non-wolf per W<i>,<j>:<n> key (part-002:1410-1416)
@@ -6607,8 +6719,9 @@ func _fauna_spawn_groups_v98(plan: Dictionary, villages: Array, roads: Array, or
  # index the manage plan used. {} fail-closed, before any
  # group is returned, on: malformed plan/village shapes or
  # duplicate seeds, a spawn key that resolves to no village/
- # plan/row, spawn_peacocks true (P stays deferred in
- # batch 103), a wolf wild key (spawnWild's wolf branch is
+ # plan/row, spawn_peacocks true with no hill pool supplied
+ # (the legacy signature stays fail-closed exactly as before
+ # batches 103-104), a wolf wild key (spawnWild's wolf branch is
  # HUNT36-deferred), or any batch-70/71 plan failing ({}
  # propagates: invalid predicate results included). Nothing
  # is spawned, retained or written here; the caller stores
@@ -6623,8 +6736,6 @@ func _fauna_spawn_groups_v98(plan: Dictionary, villages: Array, roads: Array, or
  if not plan.has("spawn_farms") or not plan.has("spawn_city") or not plan.has("spawn_wild"):
   return {}
  if not plan["spawn_farms"] is Array or not plan["spawn_wild"] is Array or not plan["spawn_city"] is bool:
-  return {}
- if bool(plan.get("spawn_peacocks", false)):
   return {}
  var by_seed98: Dictionary = {}
  for v_v in villages:
@@ -6690,6 +6801,26 @@ func _fauna_spawn_groups_v98(plan: Dictionary, villages: Array, roads: Array, or
   if crows_plan103.is_empty() or not bool(crows_plan103.get("ok", false)):
    return {}
   out98["K"] = crows_plan103.get("groups", [])
+ if bool(plan.get("spawn_peacocks", false)):
+  # Batch 104 P key in source order after K
+  # (part-002:1437, H0 between stays HUNT36-deferred):
+  # peacocks() groups through the batch-104 pure plan
+  # over the caller/production hill centre (org is the
+  # city position here, so org.x is the source CITY.x
+  # gate), the supplied dry and solidHit-0.8 adapters
+  # and the caller solidHit-1.4 twin. No hill at all
+  # fails closed like every other key; a hill with no
+  # surviving centre is the valid empty-groups result
+  # the source empty array produces.
+  if not peacock_has_hill:
+   return {}
+  var peacocks_plan104: Dictionary = _fauna_peacocks_plan_v104(peacock_hill, true, org.x, dry_at, peacock_solid14_at, solid_at)
+  if peacocks_plan104.is_empty():
+   return {}
+  var peacocks_members104: Dictionary = _farm_group_members_v71({"groups": peacocks_plan104.get("groups", [])}, height_at)
+  if peacocks_members104.is_empty():
+   return {}
+  out98["P"] = peacocks_members104.get("groups", [])
  var wild_seen98: Dictionary = {}
  for wk_v in (plan["spawn_wild"] as Array):
   if not wk_v is String or String(wk_v).is_empty() or wild_seen98.has(String(wk_v)):
