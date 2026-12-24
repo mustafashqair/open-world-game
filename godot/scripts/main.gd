@@ -4607,6 +4607,294 @@ func _fauna_kill_group_v86(group: Dictionary, live_list: Array, groups: Array) -
   gi += 1
  return {"dead": true, "removed": visuals.size(), "group_key": String(group.get("key", "")) if group.get("key", "") is String else "", "members": []}
 
+func _fauna_manage_apply_v87(manage_plan: Dictionary, spawn_groups: Dictionary, live_map: Dictionary, live_list: Array, groups: Array, parent: Node) -> Dictionary:
+ # Source FAUNA manage() (part-002:1429-1440) execution over
+ # caller-owned containers, above the batch-85 spawn and batch-86
+ # kill helpers: the caller supplies the batch-72 manage decisions
+ # (want/spawn/remove keys) plus, per spawn key, the already decided
+ # groups the source builds at that point (farmFor/cityFarm/crows/
+ # peacocks/spawnWild outputs composed into batch-71/82 group
+ # descriptors by the caller). This helper performs the source
+ # live.set/live.delete bookkeeping in source order - villages,
+ # city C, crows K, peacocks P, then wild W keys - by spawning each
+ # supplied group through _fauna_spawn_group_v85 into the caller
+ # live list and parent, appending the same group dictionary to
+ # the caller groups list (source F.groups) and storing the group
+ # array under its key in the caller live map, and only then
+ # killing every removed key's groups through _fauna_kill_group_v86
+ # and erasing its live-map entry. Everything is pre-validated
+ # before any node is created or container mutated - the plan
+ # shape (unique string keys, spawn keys wanted and not already
+ # live, remove keys live and unwanted), an exact spawn_groups
+ # entry per spawn key with no extras, every spawn group meeting
+ # the batch-85 preconditions (exactly one member slot, string
+ # key when present, not dead, no duplicate/already-listed group,
+ # every descriptor unstaged with a lite scene so wolf kinds stay
+ # in the deferred pen), and every removal group meeting the
+ # batch-86 preconditions - so {} changes nothing. Returns
+ # {spawned, removed, spawned_groups, spawned_members,
+ # removed_members, live_keys}. The H0 hunt branch (part-002:1434)
+ # and the over-720 m wolf cull stay deferred with HUNT36/the wolf
+ # pen, the hw/hunt/wolves parts of killGroup() are not executed,
+ # heights stay caller-injected, and the production batch-59
+ # peacocks and batch-60 tile crows are untouched: there is no
+ # production caller and no switch change.
+ if parent == null:
+  return {}
+ var plan_fields: Array = ["want", "spawn_farms", "spawn_city", "spawn_crows", "spawn_peacocks", "spawn_wild", "remove"]
+ for f_v in plan_fields:
+  if not manage_plan.has(String(f_v)):
+   return {}
+ if not (manage_plan["want"] is Array) or not (manage_plan["spawn_farms"] is Array) or not (manage_plan["spawn_wild"] is Array) or not (manage_plan["remove"] is Array):
+  return {}
+ if not (manage_plan["spawn_city"] is bool) or not (manage_plan["spawn_crows"] is bool) or not (manage_plan["spawn_peacocks"] is bool):
+  return {}
+ var want_set: Dictionary = {}
+ for w_v in (manage_plan["want"] as Array):
+  if not (w_v is String) or String(w_v).is_empty() or want_set.has(String(w_v)):
+   return {}
+  want_set[String(w_v)] = true
+ for s_v in (manage_plan["spawn_farms"] as Array):
+  if not (s_v is String) or String(s_v).is_empty() or not want_set.has(String(s_v)):
+   return {}
+ for s2_v in (manage_plan["spawn_wild"] as Array):
+  if not (s2_v is String) or String(s2_v).is_empty() or not want_set.has(String(s2_v)):
+   return {}
+ var farm_seen: Dictionary = {}
+ for s3_v in (manage_plan["spawn_farms"] as Array):
+  if farm_seen.has(String(s3_v)):
+   return {}
+  farm_seen[String(s3_v)] = true
+ var wild_seen: Dictionary = {}
+ for s4_v in (manage_plan["spawn_wild"] as Array):
+  if wild_seen.has(String(s4_v)):
+   return {}
+  wild_seen[String(s4_v)] = true
+ if bool(manage_plan["spawn_city"]) and not want_set.has("C"):
+  return {}
+ if bool(manage_plan["spawn_crows"]) and not want_set.has("K"):
+  return {}
+ if bool(manage_plan["spawn_peacocks"]) and not want_set.has("P"):
+  return {}
+ var remove_keys: Array = []
+ var remove_seen: Dictionary = {}
+ for r_v in (manage_plan["remove"] as Array):
+  if not (r_v is String) or String(r_v).is_empty() or want_set.has(String(r_v)) or remove_seen.has(String(r_v)):
+   return {}
+  remove_seen[String(r_v)] = true
+  remove_keys.append(String(r_v))
+ var spawn_keys: Array = []
+ for sk_v in (manage_plan["spawn_farms"] as Array):
+  spawn_keys.append(String(sk_v))
+ if bool(manage_plan["spawn_city"]):
+  spawn_keys.append("C")
+ if bool(manage_plan["spawn_crows"]):
+  spawn_keys.append("K")
+ if bool(manage_plan["spawn_peacocks"]):
+  spawn_keys.append("P")
+ for sk2_v in (manage_plan["spawn_wild"] as Array):
+  spawn_keys.append(String(sk2_v))
+ if spawn_groups.size() != spawn_keys.size():
+  return {}
+ for sgk_v in spawn_groups.keys():
+  if not (sgk_v is String) or not spawn_keys.has(String(sgk_v)):
+   return {}
+ for ex_v in groups:
+  if not (ex_v is Dictionary):
+   return {}
+ for lk_v in live_map.keys():
+  if not (lk_v is String) or String(lk_v).is_empty():
+   return {}
+  if not (live_map[lk_v] is Array):
+   return {}
+  for lg_v in (live_map[lk_v] as Array):
+   if not (lg_v is Dictionary):
+    return {}
+ for sk3_v in spawn_keys:
+  if live_map.has(String(sk3_v)):
+   return {}
+ for rk_v in remove_keys:
+  if not live_map.has(String(rk_v)):
+   return {}
+ var spawn_rows: Array = []
+ var seen_spawn_groups: Array = []
+ for sk4_v in spawn_keys:
+  var skey: String = String(sk4_v)
+  var sgroups_v: Variant = spawn_groups[skey]
+  if not (sgroups_v is Array):
+   return {}
+  var sgroups: Array = []
+  for g_v in (sgroups_v as Array):
+   if not (g_v is Dictionary):
+    return {}
+   var g: Dictionary = g_v
+   for prev_v in seen_spawn_groups:
+    if (prev_v as Dictionary) == g:
+     return {}
+   for ex2_v in groups:
+    if (ex2_v as Dictionary) == g:
+     return {}
+   var dup_live: bool = false
+   for lk2_v in live_map.keys():
+    for lg2_v in (live_map[lk2_v] as Array):
+     if (lg2_v as Dictionary) == g:
+      dup_live = true
+      break
+    if dup_live:
+     break
+   if dup_live:
+    return {}
+   seen_spawn_groups.append(g)
+   if g.has("dead"):
+    if not (g["dead"] is bool) or bool(g["dead"]):
+     return {}
+   if g.has("key") and not (g["key"] is String):
+    return {}
+   var has_members: bool = g.has("members")
+   var has_member: bool = g.has("member")
+   if has_members == has_member:
+    return {}
+   var descriptors: Array = []
+   if has_members:
+    if not (g["members"] is Array):
+     return {}
+    for m_v in (g["members"] as Array):
+     if not (m_v is Dictionary):
+      return {}
+     descriptors.append(m_v)
+   else:
+    if not (g["member"] is Dictionary):
+     return {}
+    var existing: Dictionary = g["member"]
+    if existing.get("instantiated", false) == true:
+     return {}
+    descriptors.append(existing)
+   for d_v in descriptors:
+    var d: Dictionary = d_v
+    if d.has("visual") or d.get("instantiated", false) == true:
+     return {}
+    if not d.has("k") or not (d["k"] is String) or String(d["k"]).is_empty():
+     return {}
+    if _fauna_scene_v71(String(d["k"])) == null:
+     return {}
+    if _fauna_num_v73(d.get("x", null)) == null or _fauna_num_v73(d.get("z", null)) == null or _fauna_num_v73(d.get("y", null)) == null or _fauna_num_v73(d.get("face", null)) == null:
+     return {}
+    if d.has("has_perch"):
+     if not (d["has_perch"] is bool):
+      return {}
+     if bool(d["has_perch"]) and _fauna_num_v73(d.get("perch_y", null)) == null:
+      return {}
+   sgroups.append(g)
+  spawn_rows.append({"key": skey, "groups": sgroups})
+ for rk2_v in remove_keys:
+  var rkey2: String = String(rk2_v)
+  for rg_v in (live_map[rkey2] as Array):
+   var rg: Dictionary = rg_v
+   if rg.has("dead"):
+    if not (rg["dead"] is bool) or bool(rg["dead"]):
+     return {}
+   if rg.has("key") and not (rg["key"] is String):
+    return {}
+   var r_has_members: bool = rg.has("members")
+   var r_has_member: bool = rg.has("member")
+   if r_has_members == r_has_member:
+    return {}
+   var rmembers: Array = []
+   if r_has_members:
+    if not (rg["members"] is Array):
+     return {}
+    rmembers = rg["members"]
+   else:
+    if not (rg["member"] is Dictionary):
+     return {}
+    rmembers = [rg["member"]]
+   var rvisuals: Array = []
+   for rm_v in rmembers:
+    if not (rm_v is Dictionary):
+     return {}
+    var rm: Dictionary = rm_v
+    if not rm.has("k") or not (rm["k"] is String) or String(rm["k"]).is_empty():
+     return {}
+    if not (rm.get("instantiated", false) is bool) or not bool(rm.get("instantiated", false)):
+     return {}
+    if not (rm.get("registered", false) is bool) or not bool(rm.get("registered", false)):
+     return {}
+    var rvisual_v: Variant = rm.get("visual", null)
+    if rvisual_v == null or not (rvisual_v is Node):
+     return {}
+    var rvisual := rvisual_v as Node
+    if not is_instance_valid(rvisual) or rvisual.get_parent() == null:
+     return {}
+    if rvisuals.has(rvisual):
+     return {}
+    if rm.has("anim") and rm.get("anim", null) != null and not (rm["anim"] is AnimationPlayer):
+     return {}
+    rvisuals.append(rvisual)
+ var spawned_keys: Array = []
+ var spawned_groups: int = 0
+ var spawned_members: int = 0
+ var applied_rows: Array = []
+ for row_v in spawn_rows:
+  var row: Dictionary = row_v
+  var rkey3: String = String(row["key"])
+  var rgroups2: Array = row["groups"]
+  var saved_rows: Array = []
+  for sg_v in rgroups2:
+   saved_rows.append((sg_v as Dictionary).duplicate(true))
+  var new_groups: Array = []
+  var failed: bool = false
+  for ng_v in rgroups2:
+   var ng: Dictionary = ng_v
+   var spawn_out: Dictionary = _fauna_spawn_group_v85(ng, live_list, parent)
+   if spawn_out.is_empty():
+    failed = true
+    break
+   groups.append(ng)
+   new_groups.append(ng)
+   spawned_groups += 1
+   spawned_members += int(spawn_out.get("count", 0))
+  if failed:
+   for cg_v in new_groups:
+    _fauna_kill_group_v86(cg_v, live_list, groups)
+   for cidx in range(new_groups.size()):
+    var cgd: Dictionary = new_groups[cidx]
+    var csd: Dictionary = saved_rows[cidx]
+    cgd.clear()
+    for ckk in csd.keys():
+     cgd[ckk] = csd[ckk]
+   var pri: int = applied_rows.size() - 1
+   while pri >= 0:
+    var prow: Dictionary = applied_rows[pri]
+    var pgroups: Array = prow.get("groups", [])
+    for pg_v in pgroups:
+     _fauna_kill_group_v86(pg_v, live_list, groups)
+    var psaved: Array = prow.get("saved", [])
+    for pidx in range(pgroups.size()):
+     var pgd: Dictionary = pgroups[pidx]
+     var psd: Dictionary = psaved[pidx]
+     pgd.clear()
+     for pkk in psd.keys():
+      pgd[pkk] = psd[pkk]
+    live_map.erase(String(prow.get("key", "")))
+    pri -= 1
+   return {}
+  live_map[rkey3] = new_groups
+  applied_rows.append({"key": rkey3, "groups": new_groups, "saved": saved_rows})
+  spawned_keys.append(rkey3)
+ var removed_keys_out: Array = []
+ var removed_members: int = 0
+ for rk3_v in remove_keys:
+  var rkey4: String = String(rk3_v)
+  var rgroups3: Array = (live_map[rkey4] as Array).duplicate()
+  for rg2_v in rgroups3:
+   var kill_out: Dictionary = _fauna_kill_group_v86(rg2_v, live_list, groups)
+   if kill_out.is_empty():
+    return {}
+   removed_members += int(kill_out.get("removed", 0))
+  live_map.erase(rkey4)
+  removed_keys_out.append(rkey4)
+ return {"spawned": spawned_keys, "removed": removed_keys_out, "spawned_groups": spawned_groups, "spawned_members": spawned_members, "removed_members": removed_members, "live_keys": live_map.keys()}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

@@ -3842,5 +3842,84 @@ func run():
  expect(game._fauna_kill_group_v86(nodict_group_b86, live_b86, groups_b86).is_empty() and game._fauna_kill_group_v86(bare_group_b86, live_b86, groups_b86).is_empty() and live_b86.size() == 1 and parent_b86.get_child_count() == 1 and groups_b86.size() == 1, "fauna kill group rejects a non-dictionary member or a group with neither member slot")
  parent_b86.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna kill group adds no nodes under the game and leaves switches unchanged")
+ # Batch 87 (FAUNA manage live wiring): a batch-72 manage plan
+ # plus caller-decided spawn groups applied to a caller-owned
+ # live map through batch-85 spawn and batch-86 kill, in source
+ # order (part-002:1429-1440). The parent is a temporary test
+ # node freed below; no production caller and no switch change.
+ var wild_empty_b87 := func(i: int, j: int) -> Array: return []
+ var parent_b87 := Node3D.new()
+ var live_b87: Array = []
+ var groups_b87: Array = []
+ var live_map_b87: Dictionary = {}
+ var manage_a_b87: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 300.0), [], true, false, true, true, wild_mix_b72)
+ var farm_group_b87: Dictionary = {"kind": "poultry", "key": "v11poultry", "x": 100.0, "z": 0.0, "rad": 5.5, "k2": true, "members": [ground_member_b83.duplicate(), ground_member_b83.duplicate()]}
+ var city_group_b87: Dictionary = {"kind": "poultry", "key": "citypoultry", "x": 0.0, "z": 300.0, "rad": 5.5, "k2": true, "members": [ground_member_b83.duplicate()]}
+ var perch_group_b87: Dictionary = {"kind": "perch", "key": "perch0", "x": 0.0, "z": 0.0, "rad": 0.3, "member": one_member_b82.duplicate()}
+ var peacock_member_b87: Dictionary = game._fauna_member_v71("peacock", 4.0, -70.0, 0.0, -78.0, height_b83)
+ var peacock_group_b87: Dictionary = {"kind": "peacock", "key": "pea215", "x": 0.0, "z": -78.0, "rad": 3.5, "k2": true, "members": [peacock_member_b87]}
+ var deer_member_b87: Dictionary = game._fauna_member_v71("deer", 100.0, 3.0, 100.0, 0.0, height_b83)
+ var wild_group_b87: Dictionary = {"kind": "deer", "key": "W0,0:0", "x": 100.0, "z": 0.0, "rad": 14.0, "members": [deer_member_b87]}
+ var spawn_groups_b87: Dictionary = {"V11": [farm_group_b87], "C": [city_group_b87], "K": [perch_group_b87], "P": [peacock_group_b87], "W0,0:0": [wild_group_b87]}
+ var apply_a_b87: Dictionary = game._fauna_manage_apply_v87(manage_a_b87, spawn_groups_b87, live_map_b87, live_b87, groups_b87, parent_b87)
+ var farm_members_b87: Array = farm_group_b87.get("members", [])
+ var city_members_b87: Array = city_group_b87.get("members", [])
+ var peacock_members_b87: Array = peacock_group_b87.get("members", [])
+ var wild_members_b87: Array = wild_group_b87.get("members", [])
+ var perch_member_b87: Dictionary = perch_group_b87.get("member", {})
+ var vis_farm0_b87: Node = (farm_members_b87[0] as Dictionary).get("visual", null) as Node if farm_members_b87.size() == 2 else null
+ var vis_farm1_b87: Node = (farm_members_b87[1] as Dictionary).get("visual", null) as Node if farm_members_b87.size() == 2 else null
+ var vis_city_b87: Node = (city_members_b87[0] as Dictionary).get("visual", null) as Node if city_members_b87.size() == 1 else null
+ var vis_perch_b87: Node = perch_member_b87.get("visual", null) as Node
+ var vis_peacock_b87: Node = (peacock_members_b87[0] as Dictionary).get("visual", null) as Node if peacock_members_b87.size() == 1 else null
+ var vis_deer_b87: Node = (wild_members_b87[0] as Dictionary).get("visual", null) as Node if wild_members_b87.size() == 1 else null
+ expect(not manage_a_b87.is_empty() and manage_a_b87.get("spawn_farms", []) == ["V11"] and manage_a_b87.get("spawn_city", false) == true and manage_a_b87.get("spawn_crows", false) == true and manage_a_b87.get("spawn_peacocks", false) == true and manage_a_b87.get("spawn_wild", []) == ["W0,0:0"] and not apply_a_b87.is_empty() and apply_a_b87.get("spawned", []) == ["V11", "C", "K", "P", "W0,0:0"] and (apply_a_b87.get("removed", [1]) as Array).is_empty() and int(apply_a_b87.get("spawned_groups", -1)) == 5 and int(apply_a_b87.get("spawned_members", -1)) == 6 and int(apply_a_b87.get("removed_members", -1)) == 0, "fauna manage apply spawns farm city crows peacocks and wild keys in source order from the batch-72 plan")
+ expect(live_map_b87.size() == 5 and live_b87.size() == 6 and groups_b87.size() == 5 and parent_b87.get_child_count() == 6 and live_map_b87.has("V11") and live_map_b87.has("C") and live_map_b87.has("K") and live_map_b87.has("P") and live_map_b87.has("W0,0:0"), "fauna manage apply sets the live map live list groups list and parent to the spawned keys only")
+ expect(vis_farm0_b87 != null and vis_farm1_b87 != null and vis_farm0_b87 != vis_farm1_b87 and vis_farm0_b87.get_parent() == parent_b87 and vis_farm1_b87.get_parent() == parent_b87 and vis_city_b87 != null and vis_city_b87.get_parent() == parent_b87 and vis_perch_b87 != null and vis_perch_b87.get_parent() == parent_b87 and vis_peacock_b87 != null and vis_peacock_b87.get_parent() == parent_b87 and vis_deer_b87 != null and vis_deer_b87.get_parent() == parent_b87, "fauna manage apply parents distinct spawned visuals for every spawned group")
+ expect(farm_members_b87.size() == 2 and (farm_members_b87[0] as Dictionary).get("registered", false) == true and String((farm_members_b87[0] as Dictionary).get("group_key", "?")) == "v11poultry" and is_equal_approx(float((farm_members_b87[0] as Dictionary).get("node_y", -9.0)), 5.0) and perch_member_b87.get("registered", false) == true and String(perch_member_b87.get("group_key", "?")) == "perch0" and is_equal_approx(float(perch_member_b87.get("node_y", -9.0)), 8.01) and vis_perch_b87.visible == false and String((peacock_members_b87[0] as Dictionary).get("k", "?")) == "peacock" and String((wild_members_b87[0] as Dictionary).get("k", "?")) == "deer", "fauna manage apply registers spawned members with their group keys heights and perch placement")
+ expect(String((groups_b87[0] as Dictionary).get("key", "?")) == "v11poultry" and String((groups_b87[1] as Dictionary).get("key", "?")) == "citypoultry" and String((groups_b87[2] as Dictionary).get("key", "?")) == "perch0" and String((groups_b87[3] as Dictionary).get("key", "?")) == "pea215" and String((groups_b87[4] as Dictionary).get("key", "?")) == "W0,0:0" and (live_map_b87["V11"] as Array).size() == 1 and (live_map_b87["V11"] as Array)[0] == farm_group_b87 and (live_map_b87["K"] as Array)[0] == perch_group_b87 and (live_map_b87["W0,0:0"] as Array)[0] == wild_group_b87, "fauna manage apply appends the same group dictionaries to the groups list and live map in spawn order")
+ var stray_group_b87: Dictionary = {"kind": "poultry", "key": "v44poultry", "members": [ground_member_b83.duplicate()]}
+ var spawn_stray_b87: Dictionary = game._fauna_spawn_group_v85(stray_group_b87, live_b87, parent_b87)
+ groups_b87.append(stray_group_b87)
+ live_map_b87["V44"] = [stray_group_b87]
+ var stray_members_b87: Array = stray_group_b87.get("members", [])
+ var vis_stray_b87: Node = (stray_members_b87[0] as Dictionary).get("visual", null) as Node if stray_members_b87.size() == 1 else null
+ var manage_b_b87: Dictionary = game._fauna_manage_plan_v72(Vector2(0.0, 0.0), villages_b72, Vector2(0.0, 10000.0), ["V11", "V44", "C", "K", "P", "W0,0:0"], true, false, true, true, wild_empty_b87)
+ var counts_before_b_b87: Array = [parent_b87.get_child_count(), live_b87.size(), groups_b87.size(), live_map_b87.size()]
+ var apply_b_b87: Dictionary = game._fauna_manage_apply_v87(manage_b_b87, {}, live_map_b87, live_b87, groups_b87, parent_b87)
+ expect(not spawn_stray_b87.is_empty() and counts_before_b_b87 == [7, 7, 6, 6] and manage_b_b87.get("remove", []) == ["V44", "C", "K", "P", "W0,0:0"] and not apply_b_b87.is_empty() and (apply_b_b87.get("spawned", [1]) as Array).is_empty() and apply_b_b87.get("removed", []) == ["V44", "C", "K", "P", "W0,0:0"] and int(apply_b_b87.get("removed_members", -1)) == 5 and int(apply_b_b87.get("spawned_members", -1)) == 0, "fauna manage apply removes every unwanted live key in live order through kill-group wiring")
+ expect(live_map_b87.size() == 1 and live_map_b87.has("V11") and not live_map_b87.has("V44") and not live_map_b87.has("C") and not live_map_b87.has("K") and not live_map_b87.has("P") and not live_map_b87.has("W0,0:0") and groups_b87.size() == 1 and groups_b87[0] == farm_group_b87 and live_b87.size() == 2 and parent_b87.get_child_count() == 2, "fauna manage apply erases removed keys from the live map groups list live list and parent leaving only the wanted farm")
+ expect(vis_farm0_b87 != null and is_instance_valid(vis_farm0_b87) and vis_farm0_b87.get_parent() == parent_b87 and vis_farm1_b87 != null and is_instance_valid(vis_farm1_b87) and vis_farm1_b87.get_parent() == parent_b87 and not is_instance_valid(vis_stray_b87) and not is_instance_valid(vis_city_b87) and not is_instance_valid(vis_perch_b87) and not is_instance_valid(vis_peacock_b87) and not is_instance_valid(vis_deer_b87), "fauna manage apply frees only the removed groups visuals while the wanted farm visuals stay parented")
+ var plan_v11_b87: Dictionary = {"want": ["V11"], "spawn_farms": ["V11"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var plan_v22_b87: Dictionary = {"want": ["V22"], "spawn_farms": ["V22"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var fresh_v11_group_b87: Dictionary = {"kind": "poultry", "key": "fresh11", "members": [ground_member_b83.duplicate()]}
+ var fresh_v22_group_b87: Dictionary = {"kind": "poultry", "key": "fresh22", "members": [ground_member_b83.duplicate()]}
+ expect(game._fauna_manage_apply_v87(plan_v11_b87, {"V11": [fresh_v11_group_b87]}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_v22_b87, {}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and live_map_b87.size() == 1 and live_b87.size() == 2 and groups_b87.size() == 1 and parent_b87.get_child_count() == 2, "fauna manage apply rejects a spawn key already live and a missing spawn groups entry changing nothing")
+ var plan_rm_b87: Dictionary = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": ["ZZ"]}
+ var fresh_v33_group_b87: Dictionary = {"kind": "poultry", "key": "fresh33", "members": [ground_member_b83.duplicate()]}
+ expect(game._fauna_manage_apply_v87(plan_v22_b87, {"V22": [fresh_v22_group_b87], "V33": [fresh_v33_group_b87]}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_rm_b87, {}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and live_map_b87.size() == 1 and live_b87.size() == 2 and groups_b87.size() == 1 and parent_b87.get_child_count() == 2, "fauna manage apply rejects an extra spawn groups entry and a remove key that is not live changing nothing")
+ var plan_badflag_b87: Dictionary = {"want": ["C"], "spawn_farms": [], "spawn_city": "yes", "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var plan_dupwant_b87: Dictionary = {"want": ["V11", "V11"], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var plan_unwanted_b87: Dictionary = {"want": ["V11"], "spawn_farms": ["V22"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ expect(game._fauna_manage_apply_v87({}, {}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_badflag_b87, {}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_dupwant_b87, {}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_unwanted_b87, {"V22": [fresh_v22_group_b87]}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and live_map_b87.size() == 1 and live_b87.size() == 2 and parent_b87.get_child_count() == 2, "fauna manage apply rejects a malformed plan non-bool flag duplicate want and unwanted spawn key changing nothing")
+ var badface_b87: Dictionary = ground_member_b83.duplicate()
+ badface_b87.erase("face")
+ var badface_group_b87: Dictionary = {"kind": "poultry", "key": "badface87", "members": [badface_b87]}
+ expect(game._fauna_manage_apply_v87(plan_v22_b87, {"V22": [badface_group_b87]}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and live_map_b87.size() == 1 and live_b87.size() == 2 and groups_b87.size() == 1 and parent_b87.get_child_count() == 2 and not (badface_group_b87.get("members", []) as Array)[0].has("visual"), "fauna manage apply rejects a spawn descriptor missing face before creating any node")
+ var wolf_group_b87: Dictionary = {"kind": "wolf", "key": "wolf87", "members": [{"k": "wolf", "x": 0.0, "z": 0.0, "y": 0.0, "face": 0.0}]}
+ var fresh_v22_group2_b87: Dictionary = {"kind": "poultry", "key": "fresh22b", "members": [ground_member_b83.duplicate()]}
+ expect(game._fauna_manage_apply_v87(plan_v22_b87, {"V22": [wolf_group_b87]}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_v22_b87, {"V22": [fresh_v22_group2_b87]}, live_map_b87, live_b87, groups_b87, null).is_empty() and live_map_b87.size() == 1 and live_b87.size() == 2 and groups_b87.size() == 1 and parent_b87.get_child_count() == 2, "fauna manage apply keeps wolf kinds in the deferred pen and rejects a null parent changing nothing")
+ var both_group_b87: Dictionary = {"kind": "perch", "key": "both87", "members": [], "member": {}}
+ var dup_group_b87: Dictionary = {"kind": "poultry", "key": "dup87", "members": [ground_member_b83.duplicate()]}
+ var plan_two_b87: Dictionary = {"want": ["V22", "V23"], "spawn_farms": ["V22", "V23"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ expect(game._fauna_manage_apply_v87(plan_v22_b87, {"V22": [both_group_b87]}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_v22_b87, {"V22": "nope"}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and game._fauna_manage_apply_v87(plan_two_b87, {"V22": [dup_group_b87], "V23": [dup_group_b87]}, live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and live_map_b87.size() == 1 and live_b87.size() == 2 and parent_b87.get_child_count() == 2, "fauna manage apply rejects a both-slots group a non-array spawn entry and the same spawn group under two keys changing nothing")
+ var unreg_group_b87: Dictionary = {"kind": "poultry", "key": "unreg87", "members": [ground_member_b83.duplicate()]}
+ var bad_live_map_b87: Dictionary = {"X9": [unreg_group_b87]}
+ var plan_x9_b87: Dictionary = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": ["X9"]}
+ var int_live_map_b87: Dictionary = {7: []}
+ var plan_empty_b87: Dictionary = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ expect(game._fauna_manage_apply_v87(plan_x9_b87, {}, bad_live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and bad_live_map_b87.size() == 1 and game._fauna_manage_apply_v87(plan_empty_b87, {}, int_live_map_b87, live_b87, groups_b87, parent_b87).is_empty() and int_live_map_b87.size() == 1 and live_map_b87.size() == 1 and live_b87.size() == 2 and parent_b87.get_child_count() == 2, "fauna manage apply rejects an unregistered removal group and a non-string live map key changing nothing")
+ parent_b87.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna manage apply adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
