@@ -1139,5 +1139,73 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit frame layouts restored default-off with empty registries")
+ # Batch 36 (#2 production-wiring prep): pure
+ # assembler-to-frames pipeline (batch-30 assembler
+ # then batch-35 aggregate frames). Direct equivalence
+ # calls both helpers separately. No nodes/spawn/
+ # playback/caller; assembler records are discarded.
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem0_b32], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames switch off gives empty")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = null
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem0_b32], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames absent sampler gives empty")
+ game._source_chunk_detail_v84 = detail_b26
+ var camp_b36: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ var mem_b36: Dictionary = game._make_bandit_member_record(camp_b36, 0, "viking")
+ camp_b36["members"].append(mem_b36)
+ game._bandit_layout_camp(camp_b36, [], false)
+ mem_b36["x"] = float(mem_b36["homeX"])
+ mem_b36["z"] = float(mem_b36["homeZ"])
+ mem_b36["face"] = 0.75
+ mem_b36["dead"] = false
+ mem_b36["deadT"] = 0.0
+ mem_b36["deadA"] = 0.0
+ mem_b36["ph"] = PI / 2.0
+ mem_b36["mv"] = false
+ mem_b36["atkT"] = 0.0
+ var child_count_b36: int = game.get_child_count()
+ var face_b36: float = float(mem_b36["face"])
+ var x_b36: float = float(mem_b36["x"])
+ var hp_b36: float = float(mem_b36["hp"])
+ var pipe_b36: Dictionary = game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0])
+ var direct_place_b36: Dictionary = game._bandit_pre_spawn_placement(rand_b30, 0.0, city_b30, 600.0)
+ var direct_frames_b36: Dictionary = game._bandit_frame_layouts([mem_b36], direct_place_b36, center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0])
+ expect(pipe_b36.size() == 2 and pipe_b36["placement"].size() == 8 and pipe_b36["frames"].size() == 3 and pipe_b36["frames"]["members"].size() == 1, "bandit pre-spawn frames pipeline returns placement and aggregate frames")
+ expect(pipe_b36["placement"] == direct_place_b36, "bandit pre-spawn frames placement equals direct batch30 assembler result")
+ expect(pipe_b36["frames"] == direct_frames_b36, "bandit pre-spawn frames frames equal direct batch35 aggregate on direct placement")
+ expect(int(pipe_b36["placement"]["member_count"]) == 1 and is_equal_approx(float(pipe_b36["placement"]["x"]), center_b30.x) and is_equal_approx(float(pipe_b36["placement"]["z"]), center_b30.y), "bandit pre-spawn frames placement site and member count preserved")
+ expect(bool(pipe_b36["frames"]["camp_group_visible"]) == true and pipe_b36["frames"]["camp_group_position"] == Vector3((direct_place_b36["camp_local"] as Vector2).x, float(direct_place_b36["camp_height"]), (direct_place_b36["camp_local"] as Vector2).y), "bandit pre-spawn frames camp group visible at camp with position from placement")
+ expect(String(pipe_b36["frames"]["members"][0]["node"]["clip"]) == "Idle" and is_equal_approx(float(pipe_b36["frames"]["members"][0]["piv"]["ph_after"]), PI / 2.0 + 0.16), "bandit pre-spawn frames idle member Idle clip with ph advance dt times 1.6")
+ var skinpipe_b36: Dictionary = game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [true], [0.0])
+ var skindirect_b36: Dictionary = game._bandit_frame_layouts([mem_b36], direct_place_b36, center_b30, ["camp"], [""], [0.0], 0.1, [true], [0.0])
+ expect(skinpipe_b36["frames"] == skindirect_b36 and is_equal_approx(float(skinpipe_b36["frames"]["members"][0]["piv"]["sk_inner_yaw"]), PI), "bandit pre-spawn frames skinned member equals direct frames with inner yaw PI")
+ var deadmem_b36: Dictionary = mem_b36.duplicate()
+ deadmem_b36["dead"] = true
+ deadmem_b36["deadA"] = 0.0
+ var deadpipe_b36: Dictionary = game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [deadmem_b36], center_b30, ["dead"], [""], [0.0], 0.1, [false], [0.33])
+ var deaddirect_b36: Dictionary = game._bandit_frame_layouts([deadmem_b36], direct_place_b36, center_b30, ["dead"], [""], [0.0], 0.1, [false], [0.33])
+ expect(deadpipe_b36["frames"] == deaddirect_b36 and is_equal_approx(float(deadpipe_b36["frames"]["members"][0]["piv"]["deadA_after"]), 0.24) and is_equal_approx(float(deadpipe_b36["frames"]["members"][0]["piv"]["piv_rotation"].z), 0.33), "bandit pre-spawn frames dead member equals direct frames with deadA advance and carried piv z")
+ expect(game._bandit_pre_spawn_frames([0.5], 0.0, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames exhausted assembler randomness gives empty all-or-nothing")
+ expect(game._bandit_pre_spawn_frames(rand_b30, NAN, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames non-finite member randomness gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, Vector2(INF, 0.0), 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames non-finite city gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, -1.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames negative city zone gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], -0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames negative dt gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], Vector2(INF, 0.0), ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames non-finite player gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames empty members size mismatch gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36, mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames too many members size mismatch gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], center_b30, [], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames modes size mismatch gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false, false], [0.0]).is_empty(), "bandit pre-spawn frames skinneds size mismatch gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], []).is_empty(), "bandit pre-spawn frames piv z befores size mismatch gives empty")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [{"x": mx_b31, "z": mz_b31}], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames invalid member gives empty all-or-nothing")
+ var rangemem_b36: Dictionary = mem_b36.duplicate()
+ rangemem_b36["deadA"] = 1.5
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [rangemem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit pre-spawn frames piv-invalid member gives empty all-or-nothing")
+ expect(game._bandit_pre_spawn_frames(rand_b30, 0.0, city_b30, 600.0, [mem_b36], center_b30, ["camp"], [""], [0.0], 0.1, [1], [0.0]).is_empty(), "bandit pre-spawn frames non-bool skinned entry gives empty")
+ expect(game.get_child_count() == child_count_b36, "bandit pre-spawn frames creates no nodes in main scene")
+ expect(is_equal_approx(float(mem_b36["face"]), face_b36) and is_equal_approx(float(mem_b36["x"]), x_b36) and is_equal_approx(float(mem_b36["hp"]), hp_b36) and is_equal_approx(float(mem_b36["ph"]), PI / 2.0), "bandit pre-spawn frames does not mutate caller member record scalars")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit pre-spawn frames restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

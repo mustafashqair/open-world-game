@@ -3338,6 +3338,46 @@ func _bandit_frame_layouts(members: Array, placement: Dictionary, player_pos: Ve
  var camp_visible: bool = player_pos.distance_to(Vector2(px, pz)) < 320.0
  return {"camp_group_position": Vector3(camp_local_v.x, camp_height_v, camp_local_v.y), "camp_group_visible": camp_visible, "members": out_members}
 
+# Batch 36 (#2 production-wiring prep): pure assembler-to-
+# frames pipeline chaining the proven batch-30
+# assembler and batch-35 aggregate frames, behind
+# enable_bandit_camps (default OFF). Source order:
+# spawnBandits (part-001.txt:5039-5049) finds a camp
+# (:5041), creates the camp record (:5043) and
+# members via banMake (:5029-5037, loop :5045-5046),
+# lays them out (:5047) and sets members to home
+# (:5048); later updateBandits(dt) (:5148) writes
+# each camp group (:5154-5155) and loops BANDITS
+# with the SAME dt (:5164) via banUpdateOne ->
+# banAnimate (:5146, :5083-5098). This pipeline only
+# chains the proven pure helpers: it calls
+# _bandit_pre_spawn_placement (:3008) with the
+# caller-injected assembler randomness exactly as
+# given, then _bandit_frame_layouts (:3302) on that
+# placement with the caller-supplied aligned member
+# records and the single frame dt. The assembler
+# builds and discards its own internal member
+# records (batch 30: no retention), so the caller
+# must supply member records aligned with the
+# placement member count; they are only read by the
+# frame mapping. Returns PRIMITIVES ONLY
+# {placement: <batch-30 result>, frames: <batch-35
+# aggregate>} (2 keys). {} when OFF, the assembler
+# returns {}, or the frames return {} (all-or-
+# nothing; never a partial placement alone).
+# Creates/writes no node, mutates no caller record,
+# no production caller, no spawn, no playback claim.
+func _bandit_pre_spawn_frames(random_values: Array, member_random: float, city_pos: Vector2, city_zone_radius: float, members: Array, player_pos: Vector2, modes: Array, current_anims: Array, frame_random_values: Array, dt: float, skinneds: Array, piv_z_befores: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ var placement: Dictionary = _bandit_pre_spawn_placement(random_values, member_random, city_pos, city_zone_radius)
+ if placement.is_empty():
+  return {}
+ var frames: Dictionary = _bandit_frame_layouts(members, placement, player_pos, modes, current_anims, frame_random_values, dt, skinneds, piv_z_befores)
+ if frames.is_empty():
+  return {}
+ return {"placement": placement, "frames": frames}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -3358,7 +3398,7 @@ func _bandit_frame_layouts(members: Array, placement: Dictionary, player_pos: Ve
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4327), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4367), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
