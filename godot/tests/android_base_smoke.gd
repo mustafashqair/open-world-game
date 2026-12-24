@@ -4746,5 +4746,192 @@ func run():
  expect(not out_i_b93.is_empty() and String(out_i_b93.get("phase", "?")) == "wait_load" and out_i_b93.get("loop_ran", true) == false and int(out_i_b93.get("think_count", -1)) == 0 and out_i_b93.get("execute_think", false) == true and int(out_i_b93.get("frame_n_after", -1)) == 3, "fauna tick composed wait phase never validates or runs think even when execute_think is set with invalid think inputs")
  parent_b93.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick composed execute_think adds no nodes under the game and leaves switches unchanged")
+ # Batch 94 (FAUNA wolfTick apply): source wolfTick() execution
+ # (part-002:1422-1427) through the batch-77 pure plan inside the
+ # composed tick between manage and the loop, only when
+ # execute_wolf_tick is set and the wolf_tick gate is true; px/pz/
+ # vs/tl sync in place, first-child tilt and current-clip timeScale
+ # apply on live nodes. Temporary parent only; no production caller.
+ var parent_b94 := Node3D.new()
+ var wvis_a_b94 := Node3D.new()
+ parent_b94.add_child(wvis_a_b94)
+ var wchild_a_b94 := Node3D.new()
+ wvis_a_b94.add_child(wchild_a_b94)
+ wchild_a_b94.rotation.z = 0.33
+ wchild_a_b94.position.y = 0.44
+ var wanim_a_b94 := AnimationPlayer.new()
+ var wlib_a_b94 := AnimationLibrary.new()
+ for cn_a_b94 in ["Walk", "Gallop", "Attack", "Idle"]:
+  var wa_a_b94 := Animation.new()
+  wa_a_b94.length = 1.0
+  wlib_a_b94.add_animation(cn_a_b94, wa_a_b94)
+ wanim_a_b94.add_animation_library("", wlib_a_b94)
+ wvis_a_b94.add_child(wanim_a_b94)
+ wanim_a_b94.play("Walk")
+ var wolf_a_b94: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "visual": wvis_a_b94, "anim": wanim_a_b94, "clips": ["Walk", "Gallop", "Attack"]}
+ var out_a_b94: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, true, {}, {}, {}, [], [], parent_b94, [], [], [], [wolf_a_b94], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false)
+ var wdecs_a_b94: Array = out_a_b94.get("wolf_decisions", [])
+ var wdec_a_b94: Dictionary = wdecs_a_b94[0] if wdecs_a_b94.size() == 1 else {}
+ expect(out_a_b94.get("applied", false) == true and out_a_b94.get("loop_ran", false) == true and out_a_b94.get("wolf_tick_ran", false) == true and int(out_a_b94.get("wolf_processed", -1)) == 1 and int(out_a_b94.get("wolf_count", -1)) == 1 and out_a_b94.get("wolf_failed", true) == false and out_a_b94.get("execute_wolf_tick", false) == true and is_equal_approx(float(wolf_a_b94.get("px", -9.0)), 3.0) and is_equal_approx(float(wolf_a_b94.get("pz", -9.0)), 4.0) and is_equal_approx(float(wolf_a_b94.get("vs", -9.0)), 9.0) and is_equal_approx(float(wolf_a_b94.get("tl", -9.0)), 0.0) and is_equal_approx(float(wdec_a_b94.get("walk_ts", -9.0)), 1.5), "fauna tick composed execute_wolf_tick runs batch-77 wolfTick in source order syncing px pz vs in place")
+ expect(wanim_a_b94.current_animation == "Walk" and is_equal_approx(wanim_a_b94.speed_scale, 1.5) and is_equal_approx(wchild_a_b94.rotation.z, 0.0) and is_equal_approx(wchild_a_b94.position.y, 0.0), "fauna wolfTick apply sets current Walk timeScale and writes first-child death tilt on the live visual")
+ var desc_b_b94: Dictionary = ground_member_b83.duplicate()
+ var group_b_b94: Dictionary = {"kind": "poultry", "key": "tick94w", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_b_b94]}
+ var live_b_b94: Array = []
+ var spawn_b_b94: Dictionary = game._fauna_spawn_group_v85(group_b_b94, live_b_b94, parent_b94)
+ var live0_b_b94: Dictionary = live_b_b94[0] if live_b_b94.size() == 1 else {}
+ live0_b_b94["d"] = 2.0
+ live0_b_b94["vis"] = true
+ var think_b_b94: Dictionary = live0_b_b94.duplicate()
+ think_b_b94["x"] = 16.0
+ think_b_b94["z"] = 26.0
+ think_b_b94["face"] = 1.25
+ var visual_b_b94: Node3D = live0_b_b94.get("visual", null) as Node3D
+ var wvis_b_b94 := Node3D.new()
+ parent_b94.add_child(wvis_b_b94)
+ var wchild_b_b94 := Node3D.new()
+ wvis_b_b94.add_child(wchild_b_b94)
+ var wanim_b_b94 := AnimationPlayer.new()
+ var wlib_b_b94 := AnimationLibrary.new()
+ for cn_b_b94 in ["Walk", "Gallop", "Attack", "Idle"]:
+  var wa_b_b94 := Animation.new()
+  wa_b_b94.length = 1.0
+  wlib_b_b94.add_animation(cn_b_b94, wa_b_b94)
+ wanim_b_b94.add_animation_library("", wlib_b_b94)
+ wvis_b_b94.add_child(wanim_b_b94)
+ wanim_b_b94.play("Gallop")
+ var wolf_b_b94: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "visual": wvis_b_b94, "anim": wanim_b_b94, "clips": ["Walk", "Gallop", "Attack"]}
+ var out_b_b94: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, true, {}, {}, {}, live_b_b94, [group_b_b94], parent_b94, [think_b_b94], [7.0], [true], [wolf_b_b94], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, true)
+ expect(not spawn_b_b94.is_empty() and out_b_b94.get("applied", false) == true and out_b_b94.get("wolf_tick_ran", false) == true and int(out_b_b94.get("wolf_processed", -1)) == 1 and int(out_b_b94.get("think_count", -1)) == 0 and visual_b_b94 != null and is_equal_approx(visual_b_b94.position.x, 16.0) and is_equal_approx(visual_b_b94.position.y, 7.0) and is_equal_approx(visual_b_b94.position.z, 26.0) and is_equal_approx(float(wolf_b_b94.get("vs", -9.0)), 9.0), "fauna tick composed w36 wolfTick and the live loop apply in the same tick")
+ expect(wanim_b_b94.current_animation == "Gallop" and is_equal_approx(wanim_b_b94.speed_scale, 1.125), "fauna wolfTick w36 apply sets the current Gallop timeScale from the w36 table")
+ var wvis_c_b94 := Node3D.new()
+ parent_b94.add_child(wvis_c_b94)
+ var wchild_c_b94 := Node3D.new()
+ wvis_c_b94.add_child(wchild_c_b94)
+ var wanim_c_b94 := AnimationPlayer.new()
+ var wlib_c_b94 := AnimationLibrary.new()
+ for cn_c_b94 in ["Walk", "Gallop", "Attack", "Idle"]:
+  var wa_c_b94 := Animation.new()
+  wa_c_b94.length = 1.0
+  wlib_c_b94.add_animation(cn_c_b94, wa_c_b94)
+ wanim_c_b94.add_animation_library("", wlib_c_b94)
+ wvis_c_b94.add_child(wanim_c_b94)
+ wanim_c_b94.play("Walk")
+ var wolf_c_b94: Dictionary = {"x": 5.0, "z": 5.0, "px": 5.0, "pz": 5.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": true, "visual": wvis_c_b94, "anim": wanim_c_b94, "clips": ["Walk", "Gallop", "Attack"]}
+ var out_c_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_c_b94], 0.1, false)
+ expect(out_c_b94.get("applied", false) == true and int(out_c_b94.get("processed", -1)) == 1 and is_equal_approx(float(wolf_c_b94.get("tl", -9.0)), 0.5) and is_equal_approx(wchild_c_b94.rotation.z, 0.725) and is_equal_approx(wchild_c_b94.position.y, 0.05) and is_equal_approx(wanim_c_b94.speed_scale, 0.45), "fauna wolfTick apply eases a dead wolf corpse tilt onto the first child with the vanilla walk floor")
+ var wvis_d_b94 := Node3D.new()
+ parent_b94.add_child(wvis_d_b94)
+ var wchild_d_b94 := Node3D.new()
+ wvis_d_b94.add_child(wchild_d_b94)
+ var wolf_d_b94: Dictionary = {"x": 5.0, "z": 5.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.8, "v14": true, "g_visible": true, "has_child": true, "dead": true, "has_walk": true, "has_gallop": true, "has_attack": true, "visual": wvis_d_b94}
+ var out_d_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_d_b94], 0.0, false)
+ expect(out_d_b94.get("applied", false) == true and int(out_d_b94.get("processed", -1)) == 1 and is_equal_approx(float(wolf_d_b94.get("px", -9.0)), 5.0) and is_equal_approx(float(wolf_d_b94.get("vs", -9.0)), 2.0) and is_equal_approx(float(wolf_d_b94.get("tl", -9.0)), 0.8) and is_equal_approx(wchild_d_b94.rotation.z, 1.16) and is_equal_approx(wchild_d_b94.position.y, 0.08), "fauna wolfTick apply at zero dt keeps vs and tl records px and still writes the tilt")
+ var wvis_e_b94 := Node3D.new()
+ parent_b94.add_child(wvis_e_b94)
+ var wchild_e_b94 := Node3D.new()
+ wvis_e_b94.add_child(wchild_e_b94)
+ wchild_e_b94.rotation.z = 0.33
+ wchild_e_b94.position.y = 0.44
+ var wanim_e_b94 := AnimationPlayer.new()
+ var wlib_e_b94 := AnimationLibrary.new()
+ for cn_e_b94 in ["Walk", "Gallop", "Attack", "Idle"]:
+  var wa_e_b94 := Animation.new()
+  wa_e_b94.length = 1.0
+  wlib_e_b94.add_animation(cn_e_b94, wa_e_b94)
+ wanim_e_b94.add_animation_library("", wlib_e_b94)
+ wvis_e_b94.add_child(wanim_e_b94)
+ wanim_e_b94.play("Walk")
+ wanim_e_b94.speed_scale = 3.3
+ var wolf_e0_b94: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.25, "v14": false, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "visual": wvis_e_b94, "anim": wanim_e_b94}
+ var wolf_e1_b94: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.25, "v14": true, "g_visible": false, "has_child": true, "dead": false, "has_walk": true, "visual": wvis_e_b94, "anim": wanim_e_b94}
+ var wolf_e2_b94: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.25, "v14": true, "g_visible": true, "has_child": false, "dead": false, "has_walk": true, "visual": wvis_e_b94, "anim": wanim_e_b94}
+ var out_e_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_e0_b94, wolf_e1_b94, wolf_e2_b94], 0.1, false)
+ expect(out_e_b94.get("applied", false) == true and int(out_e_b94.get("count", -1)) == 3 and int(out_e_b94.get("processed", -1)) == 0 and (out_e_b94.get("decisions", [1]) as Array).is_empty() and is_equal_approx(float(wolf_e0_b94.get("px", -9.0)), 0.0) and is_equal_approx(float(wolf_e1_b94.get("vs", -9.0)), 2.0) and is_equal_approx(float(wolf_e2_b94.get("tl", -9.0)), 0.25) and is_equal_approx(wchild_e_b94.rotation.z, 0.33) and is_equal_approx(wanim_e_b94.speed_scale, 3.3), "fauna wolfTick apply skips non-v14 invisible and childless wolves leaving records and nodes untouched")
+ var wvis_f_b94 := Node3D.new()
+ parent_b94.add_child(wvis_f_b94)
+ var wchild_f_b94 := Node3D.new()
+ wvis_f_b94.add_child(wchild_f_b94)
+ wchild_f_b94.rotation.z = 0.33
+ var wanim_f_b94 := AnimationPlayer.new()
+ var wlib_f_b94 := AnimationLibrary.new()
+ for cn_f_b94 in ["Walk", "Gallop", "Attack", "Idle"]:
+  var wa_f_b94 := Animation.new()
+  wa_f_b94.length = 1.0
+  wlib_f_b94.add_animation(cn_f_b94, wa_f_b94)
+ wanim_f_b94.add_animation_library("", wlib_f_b94)
+ wvis_f_b94.add_child(wanim_f_b94)
+ wanim_f_b94.play("Walk")
+ wanim_f_b94.speed_scale = 3.3
+ var wolf_f_b94: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "visual": wvis_f_b94, "anim": wanim_f_b94, "clips": ["Walk", "Gallop", "Attack"]}
+ var out_f_b94: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, [], [], parent_b94, [], [], [], [wolf_f_b94], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false)
+ expect(out_f_b94.get("applied", false) == true and out_f_b94.get("wolf_tick_ran", true) == false and int(out_f_b94.get("wolf_processed", -1)) == 0 and out_f_b94.get("execute_wolf_tick", false) == true and is_equal_approx(float(wolf_f_b94.get("px", -9.0)), 0.0) and is_equal_approx(float(wolf_f_b94.get("vs", -9.0)), 0.0) and is_equal_approx(wanim_f_b94.speed_scale, 3.3) and is_equal_approx(wchild_f_b94.rotation.z, 0.33), "fauna tick composed gate off never consults wolves even when execute_wolf_tick is set")
+ var out_g_b94: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, true, {}, {}, {}, [], [], parent_b94, [], [], [], ["bad"], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false)
+ expect(not out_g_b94.is_empty() and out_g_b94.get("applied", false) == true and out_g_b94.get("wolf_tick_ran", true) == false and int(out_g_b94.get("wolf_processed", -1)) == 0 and out_g_b94.get("execute_wolf_tick", true) == false, "fauna tick composed legacy mode never consults wolves and ignores an invalid wolf record")
+ var out_h_b94: Dictionary = game._fauna_tick_composed_v92(false, false, false, 0.0, false, 0.0, 0.0, 0.1, false, {}, {}, {}, [], [], parent_b94, [], [], [], ["bad"], Vector2(0.0, 0.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 3, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false)
+ expect(not out_h_b94.is_empty() and String(out_h_b94.get("phase", "?")) == "wait_load" and out_h_b94.get("wolf_tick_ran", true) == false and int(out_h_b94.get("wolf_processed", -1)) == 0 and out_h_b94.get("execute_wolf_tick", false) == true and int(out_h_b94.get("frame_n_after", -1)) == 3, "fauna tick composed wait phase never validates or runs wolfTick even when execute_wolf_tick is set")
+ var wolf_s_b94: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "visual": wvis_f_b94, "anim": wanim_f_b94, "clips": ["Walk"]}
+ var bad1_b94: Dictionary = wolf_s_b94.duplicate(true)
+ bad1_b94.erase("x")
+ var bad3_b94: Dictionary = wolf_s_b94.duplicate(true)
+ bad3_b94["v14"] = 1
+ var bad4_b94: Dictionary = wolf_s_b94.duplicate(true)
+ bad4_b94["vs"] = INF
+ expect(game._fauna_wolf_tick_apply_v94([bad1_b94], 0.1, false).is_empty() and game._fauna_wolf_tick_apply_v94(["wolf"], 0.1, false).is_empty() and game._fauna_wolf_tick_apply_v94([bad3_b94], 0.1, false).is_empty() and game._fauna_wolf_tick_apply_v94([bad4_b94], 0.1, false).is_empty() and is_equal_approx(float(wolf_s_b94.get("px", -9.0)), 0.0) and is_equal_approx(wchild_f_b94.rotation.z, 0.33) and is_equal_approx(wanim_f_b94.speed_scale, 3.3), "fauna wolfTick apply invalid shapes give empty before any record or node write")
+ var wolf_j_b94: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true}
+ var out_j_b94: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.1, true, {}, {}, {}, [], [], parent_b94, [], [], [], [wolf_j_b94, {"z": 1.0}], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, ok_t_b73, dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, false, true, false)
+ expect(not out_j_b94.is_empty() and String(out_j_b94.get("phase", "?")) == "run" and out_j_b94.get("wolf_failed", false) == true and out_j_b94.get("wolf_tick_ran", true) == false and out_j_b94.get("loop_ran", true) == false and out_j_b94.get("applied", true) == false and int(out_j_b94.get("frame_n_after", -1)) == 1 and is_equal_approx(float(wolf_j_b94.get("px", -9.0)), 0.0), "fauna tick composed invalid wolf gives the wolf failure result with no wolf or loop write and the advanced frame kept")
+ var wvis_k_b94 := Node3D.new()
+ parent_b94.add_child(wvis_k_b94)
+ var wchild_k_b94 := Node3D.new()
+ wvis_k_b94.add_child(wchild_k_b94)
+ var wanim_k_b94 := AnimationPlayer.new()
+ var wlib_k_b94 := AnimationLibrary.new()
+ for cn_k_b94 in ["Walk", "Gallop", "Attack", "Idle"]:
+  var wa_k_b94 := Animation.new()
+  wa_k_b94.length = 1.0
+  wlib_k_b94.add_animation(cn_k_b94, wa_k_b94)
+ wanim_k_b94.add_animation_library("", wlib_k_b94)
+ wvis_k_b94.add_child(wanim_k_b94)
+ wanim_k_b94.play("Walk")
+ wanim_k_b94.speed_scale = 3.3
+ var wolf_k_b94: Dictionary = {"x": 2.0, "z": 2.0, "px": 2.0, "pz": 2.0, "vs": 1.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "visual": wvis_k_b94, "anim": wanim_k_b94, "clips": []}
+ var out_k_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_k_b94], 0.1, true)
+ var wdecs_k_b94: Array = out_k_b94.get("decisions", [])
+ var wdec_k_b94: Dictionary = wdecs_k_b94[0] if wdecs_k_b94.size() == 1 else {}
+ expect(out_k_b94.get("applied", false) == true and int(out_k_b94.get("processed", -1)) == 1 and is_equal_approx(float(wdec_k_b94.get("walk_ts", -9.0)), -1.0) and is_equal_approx(float(wdec_k_b94.get("gallop_ts", -9.0)), -1.0) and is_equal_approx(float(wdec_k_b94.get("attack_ts", -9.0)), -1.0) and is_equal_approx(wanim_k_b94.speed_scale, 3.3) and is_equal_approx(float(wolf_k_b94.get("vs", -9.0)), 0.4), "fauna wolfTick apply with no clips reports minus one timeScales leaves speed_scale and still syncs vs")
+ var wvis_l_b94 := Node3D.new()
+ parent_b94.add_child(wvis_l_b94)
+ var wanim_l_b94 := AnimationPlayer.new()
+ var wlib_l_b94 := AnimationLibrary.new()
+ for cn_l_b94 in ["Walk", "Gallop", "Attack", "Idle"]:
+  var wa_l_b94 := Animation.new()
+  wa_l_b94.length = 1.0
+  wlib_l_b94.add_animation(cn_l_b94, wa_l_b94)
+ wanim_l_b94.add_animation_library("", wlib_l_b94)
+ wvis_l_b94.add_child(wanim_l_b94)
+ wanim_l_b94.play("Walk")
+ var wolf_l_b94: Dictionary = {"x": 7.0, "z": 9.0, "vs": 3.2, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "visual": wvis_l_b94, "anim": wanim_l_b94, "clips": ["Walk", "Gallop", "Attack"]}
+ var out_l_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_l_b94], 0.1, false)
+ expect(out_l_b94.get("applied", false) == true and int(out_l_b94.get("processed", -1)) == 1 and is_equal_approx(float(wolf_l_b94.get("px", -9.0)), 7.0) and is_equal_approx(float(wolf_l_b94.get("pz", -9.0)), 9.0) and is_equal_approx(float(wolf_l_b94.get("vs", -9.0)), 1.28) and is_equal_approx(wanim_l_b94.speed_scale, 0.45), "fauna wolfTick apply missing px pz falls back to x z for zero speed and applies the vanilla walk floor")
+ var wolf_m0_b94: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.25, "v14": false, "g_visible": true, "has_child": true}
+ var wolf_m1_b94: Dictionary = {"x": 2.0, "z": 2.0, "px": 2.0, "pz": 2.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var wolf_m2_b94: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var out_m_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_m0_b94, wolf_m1_b94, wolf_m2_b94], 0.1, false)
+ var wdecs_m_b94: Array = out_m_b94.get("decisions", [])
+ var wdec_m1_b94: Dictionary = wdecs_m_b94[0] if wdecs_m_b94.size() == 2 else {}
+ var wdec_m2_b94: Dictionary = wdecs_m_b94[1] if wdecs_m_b94.size() == 2 else {}
+ expect(int(out_m_b94.get("count", -1)) == 3 and int(out_m_b94.get("processed", -1)) == 2 and wdecs_m_b94.size() == 2 and int(wdec_m1_b94.get("index", -1)) == 1 and int(wdec_m2_b94.get("index", -1)) == 2 and is_equal_approx(float(wdec_m1_b94.get("walk_ts", -9.0)), 0.45) and is_equal_approx(float(wdec_m1_b94.get("gallop_ts", -9.0)), 0.9) and is_equal_approx(float(wdec_m2_b94.get("vs", -9.0)), 5.4) and is_equal_approx(float(wdec_m2_b94.get("walk_ts", -9.0)), 1.5) and is_equal_approx(float(wdec_m2_b94.get("gallop_ts", -9.0)), 1.6875) and is_equal_approx(float(wolf_m0_b94.get("px", -9.0)), 0.0), "fauna wolfTick apply multi input keeps decisions in input order with the skipped index omitted unchanged")
+ var wolf_n_b94: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var out_n_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_n_b94], 0.5, false)
+ expect(out_n_b94.get("applied", false) == true and int(out_n_b94.get("processed", -1)) == 1 and is_equal_approx(float(wolf_n_b94.get("px", -9.0)), 3.0) and is_equal_approx(float(wolf_n_b94.get("pz", -9.0)), 4.0) and is_equal_approx(float(wolf_n_b94.get("vs", -9.0)), 9.0), "fauna wolfTick apply pure record without visual or anim syncs fields only")
+ var wvis_o_b94 := Node3D.new()
+ parent_b94.add_child(wvis_o_b94)
+ var wchild_o_b94 := Node3D.new()
+ wvis_o_b94.add_child(wchild_o_b94)
+ var wolf_o_b94: Dictionary = {"x": 5.0, "z": 5.0, "px": 5.0, "pz": 5.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": true, "has_walk": true, "has_gallop": true, "has_attack": true, "visual": wvis_o_b94, "anim": null}
+ var out_o_b94: Dictionary = game._fauna_wolf_tick_apply_v94([wolf_o_b94], 0.1, false)
+ expect(out_o_b94.get("applied", false) == true and int(out_o_b94.get("processed", -1)) == 1 and is_equal_approx(float(wolf_o_b94.get("tl", -9.0)), 0.5) and is_equal_approx(wchild_o_b94.rotation.z, 0.725) and is_equal_approx(wchild_o_b94.position.y, 0.05), "fauna wolfTick apply visual without anim writes the tilt and syncs tl with no clip write")
+ parent_b94.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna wolfTick apply adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
