@@ -760,5 +760,68 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit local placement restored default-off with empty registries")
+ # Batch 29 (#2 production-wiring prep): gated read-only parser
+ # for the existing v68 villages/roads JSON. Direct-parse equality
+ # is against the same file/read shape used by chunk detail; the
+ # fake samplers below isolate list-shape acceptance only. No
+ # spawn/node/site-finding production claim.
+ game.enable_bandit_camps = false
+ expect(game._bandit_world_lists().is_empty(), "bandit world lists switch off gives empty")
+ game.enable_bandit_camps = true
+ var lists_b29: Dictionary = game._bandit_world_lists()
+ var direct_raw_b29: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/source_world_roads_v68.raw.json"))
+ var direct_roads_b29: Array = []
+ var direct_villages_b29: Array = []
+ if direct_raw_b29 is Dictionary:
+  var direct_dict_b29: Dictionary = direct_raw_b29
+  var direct_gen_b29: Variant = direct_dict_b29.get("generation", {})
+  if direct_dict_b29.get("roads", []) is Array:
+   direct_roads_b29 = direct_dict_b29.get("roads", [])
+  if direct_gen_b29 is Dictionary and (direct_gen_b29 as Dictionary).get("non_city_villages", []) is Array:
+   direct_villages_b29 = (direct_gen_b29 as Dictionary).get("non_city_villages", [])
+ expect(direct_raw_b29 is Dictionary and lists_b29.size() == 2 and lists_b29["villages"] == direct_villages_b29 and lists_b29["roads"] == direct_roads_b29, "bandit world lists equal direct existing JSON villages and roads")
+ expect(lists_b29["villages"].size() == 19 and lists_b29["roads"].size() == 19, "bandit world lists counts are 19 villages and 19 roads")
+ var villages_b29: Array = lists_b29["villages"]
+ var roads_b29: Array = lists_b29["roads"]
+ var v0_b29: Dictionary = villages_b29[0]
+ var v1_b29: Dictionary = villages_b29[1]
+ var vlast_b29: Dictionary = villages_b29[villages_b29.size() - 1]
+ expect(is_equal_approx(float(v0_b29["x"]), -1989.109004009515) and is_equal_approx(float(v0_b29["z"]), -289.5185793051496) and bool(v0_b29["city"]) == false and is_equal_approx(float(v1_b29["x"]), -898.4426152892411) and is_equal_approx(float(v1_b29["z"]), -1571.2757707806304) and is_equal_approx(float(vlast_b29["x"]), 4423.999038664624) and is_equal_approx(float(vlast_b29["z"]), -780.5731424596161), "bandit world lists village sample coordinates match source JSON literal")
+ var road0_b29: Array = roads_b29[0]
+ var roadlast_b29: Array = roads_b29[roads_b29.size() - 1]
+ expect(road0_b29.size() == 202 and is_equal_approx(float(road0_b29[0]), 28.0) and is_equal_approx(float(road0_b29[1]), -852.0) and is_equal_approx(float(road0_b29[2]), 31.306554794311523) and is_equal_approx(float(road0_b29[3]), -864.9573364257812) and is_equal_approx(float(roadlast_b29[0]), 2797.31494140625) and is_equal_approx(float(roadlast_b29[1]), 406.03228759765625), "bandit world lists road sample coordinates match source JSON literal")
+ expect(game._bandit_world_lists("res://data/__bandit29_missing__.json").is_empty(), "bandit world lists missing file gives empty")
+ var bad_b29 := "user://bandit_world_lists_bad29.json"
+ var bad_abs_b29 := ProjectSettings.globalize_path(bad_b29)
+ var bad_file_b29 = FileAccess.open(bad_abs_b29, FileAccess.WRITE)
+ if bad_file_b29 != null:
+  bad_file_b29.store_string("{not json")
+  bad_file_b29.close()
+ expect(game._bandit_world_lists(bad_b29).is_empty(), "bandit world lists malformed JSON gives empty")
+ var mismatch_b29 := "user://bandit_world_lists_mismatch29.json"
+ var mismatch_abs_b29 := ProjectSettings.globalize_path(mismatch_b29)
+ var mismatch_file_b29 = FileAccess.open(mismatch_abs_b29, FileAccess.WRITE)
+ if mismatch_file_b29 != null:
+  mismatch_file_b29.store_string(JSON.stringify({"source_commit": "wrong", "roads": [[0.0, 0.0]], "generation": {"non_city_villages": [{"x": 0.0, "z": 0.0}]}}))
+  mismatch_file_b29.close()
+ expect(game._bandit_world_lists(mismatch_b29).is_empty(), "bandit world lists source commit mismatch gives empty")
+ var v0_pos_b29 := Vector2(float(v0_b29["x"]), float(v0_b29["z"]))
+ expect(game._bandit_near_village(v0_pos_b29, 1.0, Vector2(28.0, -607.0), 600.0, villages_b29) and not game._bandit_near_village(Vector2(5000.0, 5000.0), 1.0, Vector2(28.0, -607.0), 600.0, villages_b29), "bandit world lists villages feed near-village helper")
+ var good_h_b29 := func(_x: float, _z: float) -> float: return 10.0
+ var good_r_b29 := func(_x: float, _z: float) -> Array: return [0.0, 0.95, 0.05, 0.0, 0.0, 0.0]
+ var good_c_b29 := func(_x: float, _z: float) -> float: return 300.0
+ var amb_center_b29 := Vector2(249.9876251220703, -1624.888671875)
+ var amb_cands_b29: Array = game._bandit_ambush_candidates(amb_center_b29, roads_b29, Vector2(28.0, -607.0), 600.0, villages_b29, good_h_b29)
+ expect(not amb_cands_b29.is_empty() and amb_cands_b29[0] is Vector2 and (amb_cands_b29[0] as Vector2).distance_to(amb_center_b29) >= 70.0 and (amb_cands_b29[0] as Vector2).distance_to(amb_center_b29) <= 170.0, "bandit world lists roads and villages feed ambush candidates at distance 70..170")
+ var rx_b29 := (amb_center_b29.x / 4500.0 + 1.0) * 0.5
+ var rz_b29 := (amb_center_b29.y / 4500.0 + 1.0) * 0.5
+ var site_b29: Variant = game._bandit_find_camp_site([rx_b29, rz_b29, 0.0], [], null, Vector2.ZERO, 0.0, Vector2(28.0, -607.0), 600.0, villages_b29, roads_b29, good_h_b29, good_r_b29, good_c_b29)
+ expect(site_b29 != null and is_equal_approx(float(site_b29["x"]), amb_center_b29.x) and is_equal_approx(float(site_b29["z"]), amb_center_b29.y) and site_b29["amb"] is Vector2 and amb_cands_b29.has(site_b29["amb"]), "bandit world lists feed find-camp-site shape without spawn claim")
+ if FileAccess.file_exists(bad_abs_b29):
+  DirAccess.remove_absolute(bad_abs_b29)
+ if FileAccess.file_exists(mismatch_abs_b29):
+  DirAccess.remove_absolute(mismatch_abs_b29)
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit world lists restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

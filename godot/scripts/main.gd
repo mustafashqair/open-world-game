@@ -2927,27 +2927,84 @@ func _bandit_local_placement(camp: Dictionary) -> Dictionary:
   out_members.append({"local": local_v, "home_local": home_v, "hide_local": hide_v, "height": mh})
  return {"camp_local": camp_local, "camp_height": camp_height, "ambush_local": amb_local, "members": out_members}
 
+# Batch 29 (#2 production-wiring prep): gated read-only villages/
+# roads inputs for later camp site-finding. This mirrors ONLY the
+# JSON read already used for mountains/clips (Dictionary plus
+# source_commit check, raw roads and generation.non_city_villages
+# in source_chunk_detail_v84.gd:32-36); it does not configure the
+# detail instance, retain lists in production, spawn, or add a
+# production caller. Behind enable_bandit_camps (default OFF):
+# {} when OFF, the file is missing/invalid, the source commit
+# differs, either list is empty, or a road/village shape is not
+# the flat-pair/dictionary shape the existing helpers consume -
+# never a silent substitute or invented coordinates.
+func _bandit_world_lists(path: String = "res://data/source_world_roads_v68.raw.json") -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not FileAccess.file_exists(path):
+  return {}
+ var json := JSON.new()
+ if json.parse(FileAccess.get_file_as_string(path)) != OK:
+  return {}
+ var raw: Variant = json.data
+ if not raw is Dictionary:
+  return {}
+ var raw_dict: Dictionary = raw
+ if String(raw_dict.get("source_commit", "")) != "584c75e66a69210ffee878d0824b0cfee90d726a":
+  return {}
+ var generation: Variant = raw_dict.get("generation", {})
+ if not generation is Dictionary:
+  return {}
+ var roads_v: Variant = raw_dict.get("roads", [])
+ var villages_v: Variant = (generation as Dictionary).get("non_city_villages", [])
+ if not roads_v is Array or not villages_v is Array:
+  return {}
+ var roads: Array = roads_v
+ var villages: Array = villages_v
+ if roads.is_empty() or villages.is_empty():
+  return {}
+ for road_v in roads:
+  if not road_v is Array:
+   return {}
+  var pl: Array = road_v
+  if pl.size() < 2 or pl.size() % 2 != 0:
+   return {}
+  for n_v in pl:
+   if not (n_v is int or n_v is float) or not is_finite(float(n_v)):
+    return {}
+ for vil_v in villages:
+  if not vil_v is Dictionary:
+   return {}
+  var vil: Dictionary = vil_v
+  if not vil.has("x") or not vil.has("z"):
+   return {}
+  if not ((vil["x"] is int or vil["x"] is float) and (vil["z"] is int or vil["z"] is float)):
+   return {}
+  if not is_finite(float(vil["x"])) or not is_finite(float(vil["z"])):
+   return {}
+ return {"villages": villages, "roads": roads}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
 # called from production in this slice. Samples are passed in because
-# main.gd retains no world village/road/tree lists by default.
+# no world lists are retained by default; batch 29 adds a gated parser.
 # Equivalents at HEAD: city = fields CITY Vector2(28,-607)
 # (source_world_fields_v84.gd:37; source part-000.txt:852) with
 # CITY_ZONE_R=600 (part-000.txt:426) passed by the caller; villages and
 # roads = godot/data/source_world_roads_v68.raw.json (19 non-city
-# villages, 19 road polylines), loaded for mountains/clips only by
-# source_chunk_detail_v84.gd:23-30 (main road_strips are city-local and
+# villages, 19 road polylines), loaded for mountains/clips by
+# source_chunk_detail_v84.gd:32-36 (main road_strips are city-local and
 # are NOT substituted); height/region_w/coast_dist =
 # source_world_fields_v84.gd:639/496/502 (region_w index 1 is the
 # normalized q[1] forest weight, surf wn source_world_fields_v84.gd:514).
 # BLOCKED, documented, no silent substitutes: the production sampler
 # instance _source_chunk_detail_v84 exists only when chunk detail is
 # enabled (main.gd:842-847); batch 26 adds a prep-only sampler adapter,
-# batch 27 world/local conversion and batch 28 record placement,
-# all behind enable_bandit_camps (null/sentinels/{} when unavailable); spawn stays deferred;
+# batch 27 world/local conversion, batch 28 record placement and batch 29
+# villages/roads parsing, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:3916), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:3973), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
