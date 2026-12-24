@@ -4895,6 +4895,40 @@ func _fauna_manage_apply_v87(manage_plan: Dictionary, spawn_groups: Dictionary, 
   removed_keys_out.append(rkey4)
  return {"spawned": spawned_keys, "removed": removed_keys_out, "spawned_groups": spawned_groups, "spawned_members": spawned_members, "removed_members": removed_members, "live_keys": live_map.keys()}
 
+func _fauna_manage_tick_v88(started: bool, load_done: bool, models_ready: bool, elapsed_ms: float, wq_done: bool, sp_t: float, vis_t: float, dt: float, wolf_ok: bool, manage_plan: Dictionary, spawn_groups: Dictionary, live_map: Dictionary, live_list: Array, groups: Array, parent: Node) -> Dictionary:
+ # Source tick() manage timing (part-002:1524) as the composition
+ # of the batch-76 prologue decisions with the batch-87 live
+ # manage() execution: the prologue is computed first exactly as
+ # source decrements spT before deciding, timers stay caller-owned
+ # through the returned sp_t_after/vis_t_after (reset to 1 when due
+ # and 0.25 when vis is due), and manage() runs through
+ # _fauna_manage_apply_v87 only when the prologue reports
+ # manage_due. When manage is not due the manage inputs are not
+ # consulted - exactly as source never calls manage() that tick -
+ # and every container is left untouched. {} from either stage
+ # propagates as {} with nothing changed. wolfTick, huntTick,
+ # visibility recomputation and every per-animal tick segment stay
+ # caller-owned/separate slices; the H0 hunt branch and wolf cull
+ # stay deferred, heights stay caller-injected, and there is no
+ # production caller and no switch change.
+ var prologue: Dictionary = _fauna_tick_prologue_plan_v76(started, load_done, models_ready, elapsed_ms, wq_done, sp_t, vis_t, dt, wolf_ok)
+ if prologue.is_empty():
+  return {}
+ if not bool(prologue.get("manage_due", false)):
+  return {"phase": String(prologue.get("phase", "")), "started_after": bool(prologue.get("started_after", false)), "wq_after": bool(prologue.get("wq_after", false)), "need_wolf_reskin": bool(prologue.get("need_wolf_reskin", false)), "sp_t_after": float(prologue.get("sp_t_after", sp_t)), "vis_t_after": float(prologue.get("vis_t_after", vis_t)), "vis_due": bool(prologue.get("vis_due", false)), "wolf_tick": bool(prologue.get("wolf_tick", false)), "frame_advance": bool(prologue.get("frame_advance", false)), "manage_ran": false, "spawned": [], "removed": [], "spawned_groups": 0, "spawned_members": 0, "removed_members": 0, "live_keys": live_map.keys()}
+ var applied: Dictionary = _fauna_manage_apply_v87(manage_plan, spawn_groups, live_map, live_list, groups, parent)
+ if applied.is_empty():
+  return {}
+ var out: Dictionary = prologue.duplicate()
+ out["manage_ran"] = true
+ out["spawned"] = applied.get("spawned", [])
+ out["removed"] = applied.get("removed", [])
+ out["spawned_groups"] = int(applied.get("spawned_groups", 0))
+ out["spawned_members"] = int(applied.get("spawned_members", 0))
+ out["removed_members"] = int(applied.get("removed_members", 0))
+ out["live_keys"] = applied.get("live_keys", [])
+ return out
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
