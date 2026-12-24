@@ -62,7 +62,8 @@ func _prey(d: Dictionary) -> Variant:
 			best = {"k": "p", "x": pp.x, "z": pp.y}
 	for c in game.civilians:
 		var cb: CharacterBody3D = c.get("body")
-		if cb == null or bool(c.get("sleeping", false)):
+		# D9 (source part-001.txt:489): skip dead civilians too.
+		if cb == null or bool(c.get("dead", false)) or bool(c.get("sleeping", false)):
 			continue
 		var q := wp.distance_to(Vector2(cb.global_position.x, cb.global_position.z))
 		if q < PREY_NPC_R and q < bs:
@@ -151,7 +152,12 @@ func tick(dt: float) -> void:
 			d["eat_t"] = float(d["eat_t"]) - dt
 			_anim(d["w"], "Eating", 0.3)
 		else:
-			if d["tgt"] == null or randf() < dt * 0.5:
+			# D9 (source part-001.txt:526): a dead civilian target is re-picked.
+			var stale9 := false
+			var cur9 = d["tgt"]
+			if typeof(cur9) == TYPE_DICTIONARY and String(cur9.get("k", "")) == "n" and typeof(cur9.get("c", null)) == TYPE_DICTIONARY:
+				stale9 = bool(cur9["c"].get("dead", false))
+			if d["tgt"] == null or stale9 or randf() < dt * 0.5:
 				d["tgt"] = _prey(d)
 				if d["tgt"] != null:
 					d["state"] = "stalk" if night else "chase"
@@ -160,6 +166,13 @@ func tick(dt: float) -> void:
 				if t["k"] == "p":
 					t["x"] = pp.x
 					t["z"] = pp.y
+				elif t["k"] == "n":
+					# D9 (source part-001.txt:529): track the live civilian body.
+					var cc9 = t.get("c", null)
+					if typeof(cc9) == TYPE_DICTIONARY and cc9.get("body") != null and is_instance_valid(cc9["body"]):
+						var cb9: CharacterBody3D = cc9["body"]
+						t["x"] = cb9.global_position.x
+						t["z"] = cb9.global_position.z
 				var tx := float(t["x"]) - wp.x
 				var tz := float(t["z"]) - wp.y
 				var td := Vector2(tx, tz).length()
@@ -170,7 +183,11 @@ func tick(dt: float) -> void:
 						if o != d and not bool(o["dead"]):
 							var ob: CharacterBody3D = o["body"]
 							if Vector2(ob.global_position.x, ob.global_position.z).distance_to(wp) < 130.0:
-								o["tgt"] = {"k": t["k"], "x": t["x"], "z": t["z"]}
+								# D9 (source part-001.txt:533): herd copy keeps the civilian ref.
+								var herd_tgt: Dictionary = {"k": t["k"], "x": t["x"], "z": t["z"]}
+								if t.has("c"):
+									herd_tgt["c"] = t["c"]
+								o["tgt"] = herd_tgt
 								o["state"] = "chase"
 				if String(d["state"]) == "stalk":
 					if td > 0.001:

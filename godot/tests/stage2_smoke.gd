@@ -104,6 +104,63 @@ func _run() -> void:
 	wb.global_position = game.player.global_position + Vector3(-sin(game.yaw) * 2.0, 0, -cos(game.yaw) * 2.0)
 	game.wolf_ai.melee_hit()
 	expect(bool(wd["dead"]) and game.gold > gold0, "wolf: kill grants gold and marks dead")
+	# Batch 61 (GS defect D9): civilian prey tracks its live body, herd
+	# copies keep the civilian ref, dead civilians are skipped/re-picked.
+	# Source part-001.txt:489 (dead||sleeping skip), :526 (dead-target
+	# re-pick), :529 (t.x=t.o.x refresh), :533 (herd copy keeps o).
+	wd["dead"] = false
+	wd["dead_t"] = 0.0
+	wd["hp"] = 60.0
+	wd["cd"] = 0.0
+	wd["atk_t"] = 0.0
+	wd["atk_did"] = true
+	wd["eat_t"] = 0.0
+	wd["howl_cd"] = 10.0
+	wd["state"] = "chase"
+	wd["tgt"] = null
+	var civ9: Dictionary = game.civilians[0]
+	var civ9b: CharacterBody3D = civ9["body"]
+	for civ9c in game.civilians:
+		var cb9c: CharacterBody3D = civ9c["body"]
+		civ9c["dead"] = false
+		civ9c["sleeping"] = false
+		cb9c.global_position = wb.global_position + Vector3(200.0, 0, 0)
+	wb.global_position = game.player.global_position + Vector3(0, 0, 100.0)
+	civ9b.global_position = wb.global_position + Vector3(10.0, 0, 4.0)
+	game.city_time = 12.0
+	var prey9 = game.wolf_ai._prey(wd)
+	expect(prey9 != null and String(prey9.get("k", "")) == "n" and prey9.get("c", null) == civ9, "wolf D9: _prey picks the only live civilian in range with its ref")
+	civ9["dead"] = true
+	expect(game.wolf_ai._prey(wd) == null, "wolf D9: _prey skips a dead civilian (source dead||sleeping)")
+	civ9["dead"] = false
+	wd["tgt"] = {"k": "n", "c": civ9, "x": wb.global_position.x + 99.0, "z": wb.global_position.z + 99.0}
+	game.wolf_ai.tick(0.016)
+	var tgt9 = wd["tgt"]
+	expect(tgt9 != null and String(tgt9.get("k", "")) == "n" and float(tgt9["x"]) == civ9b.global_position.x and float(tgt9["z"]) == civ9b.global_position.z, "wolf D9: tick refreshes civilian target x/z from its live body")
+	civ9b.global_position += Vector3(15.0, 0, 9.0)
+	game.wolf_ai.tick(0.016)
+	tgt9 = wd["tgt"]
+	expect(tgt9 != null and float(tgt9["x"]) == civ9b.global_position.x and float(tgt9["z"]) == civ9b.global_position.z, "wolf D9: civilian target follows the civilian after it moves")
+	civ9["dead"] = true
+	game.wolf_ai.tick(0.016)
+	expect(wd["tgt"] == null, "wolf D9: tick re-picks and drops a target whose civilian died")
+	civ9["dead"] = false
+	var wd9b: Dictionary = game.wolf_ai.data[1]
+	var wb9b: CharacterBody3D = wd9b["body"]
+	wd9b["dead"] = false
+	wd9b["hp"] = 60.0
+	wd9b["eat_t"] = 0.0
+	wd9b["tgt"] = null
+	wb9b.global_position = wb.global_position + Vector3(20.0, 0, 0)
+	wd["howl_cd"] = 0.0
+	wd["state"] = "chase"
+	wd["tgt"] = {"k": "n", "c": civ9, "x": civ9b.global_position.x, "z": civ9b.global_position.z}
+	game.city_time = 23.0
+	game.wolf_ai.tick(0.016)
+	var herd9 = wd9b["tgt"]
+	expect(herd9 != null and String(herd9.get("k", "")) == "n" and herd9.get("c", null) == civ9, "wolf D9: night howl herd copy preserves the civilian ref")
+	game.city_time = 12.0
+	wd["howl_cd"] = 10.0
 
 	# 5. Guard AI: search state + witness + calm.
 	var g: Dictionary = game.guards[0]
