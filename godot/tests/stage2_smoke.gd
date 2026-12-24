@@ -216,6 +216,103 @@ func _run() -> void:
 	game.wolf_ai.tick(0.016)
 	expect(float(wd["eat_t"]) < 5.0 and float(wd["eat_t"]) > 4.9, "wolf D6: eat branch counts down from 5.0 (source :523-524)")
 	wd["eat_t"] = 0.0
+	# Batch 64 (wolf activation-defect check): logical clip names played by
+	# updateWolves (source part-001.txt:507-554) must resolve to native GLB
+	# clips on the actual rigs; the has_animation guard alone silently
+	# skipped Gallop/Eating/Idle_2 on every v28 rig (native Run/Eat/Howl;
+	# source F36 map part-002.txt:1325). Also: herd copies keep the animal
+	# record ref o (source :533 q.tgt={k,o,x,z}) and melee_hit skips
+	# invalid bodies like tick. enable_wolf_ai stays OFF by default (:44).
+	var grey64: Dictionary = {}
+	for e64 in game.wolves_v28:
+		if String(e64.get("model", "")) == "wolf-grey-lite":
+			grey64 = e64
+			break
+	var gap64: AnimationPlayer = null
+	if not grey64.is_empty():
+		gap64 = game._find_animation(grey64["visual"])
+	expect(gap64 != null, "wolf64: wolf-grey-lite rig has an AnimationPlayer")
+	expect(gap64 != null and gap64.has_animation("AttackBite") and gap64.has_animation("Eat") and gap64.has_animation("EatStart") and gap64.has_animation("Howl") and gap64.has_animation("Run") and gap64.has_animation("Death"), "wolf64: grey-lite rig carries native AttackBite/Eat/EatStart/Howl/Run/Death clips")
+	var allrun64 := true
+	for e64b in game.wolves_v28:
+		var ap64: AnimationPlayer = game._find_animation(e64b["visual"])
+		if ap64 == null or not ap64.has_animation("Run"):
+			allrun64 = false
+	expect(allrun64, "wolf64: every v28 rig resolves Gallop to an existing clip (Run)")
+	if gap64 != null:
+		game.wolf_ai._anim(grey64, "Gallop")
+		expect(gap64.current_animation == "Run", "wolf64: logical Gallop resolves to native Run on grey-lite (source F36 Gallop from Run)")
+		game.wolf_ai._anim(grey64, "Eating")
+		expect(gap64.current_animation == "Eat", "wolf64: logical Eating resolves to native Eat on grey-lite (source F36 Eating from Eat)")
+		game.wolf_ai._anim(grey64, "Idle_2")
+		expect(gap64.current_animation == "Howl", "wolf64: logical Idle_2 resolves to native Howl on grey-lite (source F36 Idle_2 from Howl)")
+		game.wolf_ai._anim(grey64, "Attack")
+		expect(gap64.current_animation == "AttackBite", "wolf64: logical Attack resolves to native AttackBite on grey-lite (source F36 Attack from AttackBite)")
+		game.wolf_ai._anim(grey64, "Death")
+		expect(gap64.current_animation == "Death", "wolf64: logical Death plays native Death on grey-lite")
+		game.wolf_ai._anim(grey64, "Walk")
+		expect(gap64.current_animation == "Walk", "wolf64: logical Walk plays native Walk on grey-lite")
+	var apw64: AnimationPlayer = game._find_animation(game.wolves_v28[0]["visual"])
+	expect(apw64 != null and apw64.has_animation("Idle") and apw64.has_animation("Walk") and apw64.has_animation("Run") and not apw64.has_animation("AttackBite"), "wolf64: minimal wolf rig has only Idle/Walk/Run (fallback subject)")
+	if apw64 != null:
+		game.wolf_ai._anim(game.wolves_v28[0], "Attack")
+		expect(apw64.current_animation == "Run", "wolf64: minimal rig logical Attack falls back to Run (source non-F36 Attack from Run)")
+		game.wolf_ai._anim(game.wolves_v28[0], "Eating")
+		expect(apw64.current_animation == "Idle", "wolf64: minimal rig logical Eating falls back to Idle (source non-F36 Eating from Idle)")
+		game.wolf_ai._anim(game.wolves_v28[0], "Death")
+		expect(apw64.current_animation == "Idle", "wolf64: minimal rig logical Death falls back to Idle (source non-F36 Death from Idle)")
+	# Tick-driven eat on the grey-lite rig itself.
+	var gd64: Dictionary = {}
+	for d64 in game.wolf_ai.data:
+		if typeof(d64.get("w", null)) == TYPE_DICTIONARY and String(d64["w"].get("model", "")) == "wolf-grey-lite":
+			gd64 = d64
+			break
+	expect(not gd64.is_empty(), "wolf64: grey-lite wolf has a hunter record")
+	if not gd64.is_empty():
+		gd64["dead"] = false
+		gd64["hp"] = 60.0
+		gd64["eat_t"] = 2.0
+		gd64["tgt"] = null
+		gd64["state"] = "wander"
+		var gb64: CharacterBody3D = gd64["body"]
+		gb64.global_position = game.player.global_position + Vector3(30.0, 0, 30.0)
+		game.city_time = 12.0
+		game.wolf_ai.tick(0.016)
+		expect(float(gd64["eat_t"]) < 2.0 and float(gd64["eat_t"]) > 1.9, "wolf64: tick eat branch counts down on the grey-lite hunter")
+		expect(gap64 != null and gap64.current_animation == "Eat", "wolf64: tick eat branch plays native Eat on grey-lite (was silent Eating skip)")
+		gd64["eat_t"] = 0.0
+	# Herd copy keeps the animal record ref (source :533). dt 0 keeps the
+	# random re-pick out of this tick so the herd branch is deterministic.
+	wd["dead"] = false
+	wd["hp"] = 60.0
+	wd["state"] = "chase"
+	wd["eat_t"] = 0.0
+	wd["cd"] = 1.0
+	wd["atk_did"] = true
+	wd["howl_cd"] = 0.0
+	wd9b["dead"] = false
+	wd9b["hp"] = 60.0
+	wd9b["eat_t"] = 0.0
+	wd9b["tgt"] = null
+	wb9b.global_position = wb.global_position + Vector3(20.0, 0, 0)
+	var ani64: Dictionary = {"x": wb.global_position.x + 50.0, "z": wb.global_position.z, "hp": 80.0, "dead": false}
+	wd["tgt"] = {"k": "a", "o": ani64, "x": ani64["x"], "z": ani64["z"]}
+	game.city_time = 23.0
+	game.wolf_ai.tick(0.0)
+	var herd64 = wd9b["tgt"]
+	expect(herd64 != null and String(herd64.get("k", "")) == "a" and herd64.get("o", null) == ani64, "wolf64: night howl herd copy preserves the animal ref o (source :533)")
+	game.city_time = 12.0
+	wd["howl_cd"] = 10.0
+	wd["tgt"] = null
+	wd9b["tgt"] = null
+	# melee_hit skips an invalid (Nil) body like tick, instead of erroring.
+	var ppos64: Vector3 = game.player.global_position
+	game.player.global_position += Vector3(5000.0, 0, 5000.0)
+	game.wolf_ai.data.insert(0, {"dead": false, "body": null, "hp": 60.0})
+	var melee64: bool = game.wolf_ai.melee_hit()
+	game.wolf_ai.data.remove_at(0)
+	game.player.global_position = ppos64
+	expect(not melee64, "wolf64: melee_hit skips a Nil-body hunter and connects with nothing in reach")
 
 	# 5. Guard AI: search state + witness + calm.
 	var g: Dictionary = game.guards[0]

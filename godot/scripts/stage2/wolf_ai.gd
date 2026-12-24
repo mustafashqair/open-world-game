@@ -46,8 +46,35 @@ func _anim(w: Dictionary, clip: String, fade: float = 0.2) -> void:
 	if visual == null:
 		return
 	var ap: AnimationPlayer = game._find_animation(visual)
-	if ap and ap.has_animation(clip) and ap.current_animation != clip:
-		ap.play(clip, fade)
+	if ap == null:
+		return
+	# Batch 64: resolve the logical clip names updateWolves plays (source
+	# part-001.txt:507-554 skPlay names) to native GLB clips exactly like
+	# the Three.js wolf template (part-002.txt:1325 F36 list): Gallop from
+	# Run, Eating from Eat or Idle, Idle_2 from Howl or Idle, Attack from
+	# AttackBite, Attack or Run. Without this the has_animation guard
+	# silently skipped Gallop/Eating/Idle_2 on every v28 rig, whose native
+	# names are Run/Eat/Howl (verified by the batch-64 probe). The first
+	# existing candidate wins; an already-current clip is not restarted.
+	var cands: Array = [clip]
+	match clip:
+		"Attack":
+			cands = ["AttackBite", "Attack", "Run"]
+		"Gallop":
+			cands = ["Gallop", "Run", "Walk"]
+		"Eating":
+			cands = ["Eating", "Eat", "Idle"]
+		"Idle_2":
+			cands = ["Idle_2", "Howl", "Idle"]
+		"Walk":
+			cands = ["Walk", "Run"]
+		"Death":
+			cands = ["Death", "Idle"]
+	for cand in cands:
+		if ap.has_animation(cand):
+			if ap.current_animation != cand:
+				ap.play(cand, fade)
+			return
 
 func _prey(d: Dictionary) -> Variant:
 	var b: CharacterBody3D = d["body"]
@@ -189,10 +216,13 @@ func tick(dt: float) -> void:
 						if o != d and not bool(o["dead"]):
 							var ob: CharacterBody3D = o["body"]
 							if Vector2(ob.global_position.x, ob.global_position.z).distance_to(wp) < 130.0:
-								# D9 (source part-001.txt:533): herd copy keeps the civilian ref.
+								# D9 + batch 64 (source part-001.txt:533): herd copy keeps
+								# the civilian ref c and the animal record ref o alike.
 								var herd_tgt: Dictionary = {"k": t["k"], "x": t["x"], "z": t["z"]}
 								if t.has("c"):
 									herd_tgt["c"] = t["c"]
+								if t.has("o"):
+									herd_tgt["o"] = t["o"]
 								o["tgt"] = herd_tgt
 								o["state"] = "chase"
 				if String(d["state"]) == "stalk":
@@ -258,6 +288,9 @@ func melee_hit() -> bool:
 		if bool(d["dead"]):
 			continue
 		var b: CharacterBody3D = d["body"]
+		# Batch 64: skip invalid bodies like tick; a Nil body errored here.
+		if b == null or not is_instance_valid(b):
+			continue
 		var dv := Vector2(b.global_position.x - game.player.global_position.x, b.global_position.z - game.player.global_position.z)
 		var dist := dv.length()
 		if dist < 2.7 and (facing.dot(dv.normalized()) if dist > 0.001 else 1.0) > 0.25:
