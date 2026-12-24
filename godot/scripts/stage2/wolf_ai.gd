@@ -3,8 +3,8 @@ extends RefCounted
 ## Stage 2 port of v50g3 WOLVES pack AI (updateWolves/wolfPrey/hitWolf),
 ## part-001:432-559. Opt-in: main.enable_wolf_ai. Converts the static v28 wolf
 ## props into CharacterBody3D hunters. Source A* pushOut is approximated with
-## Godot move_and_slide + NPCK keep-out; civilian/animal HP is not migrated, so
-## wolf bites on non-player prey only scare them (documented deviation).
+## Godot move_and_slide + NPCK keep-out; Godot has no animal prey records yet
+## (_prey never picks "a") and civilian records carry no hp, so npcHurt is blocked.
 
 const MAX_HP := 60.0
 const PREY_PLAYER_R := 30.0
@@ -173,6 +173,12 @@ func tick(dt: float) -> void:
 						var cb9: CharacterBody3D = cc9["body"]
 						t["x"] = cb9.global_position.x
 						t["z"] = cb9.global_position.z
+					elif t["k"] == "a":
+						# D6 (source part-001.txt:529): track the animal record x/z.
+						var aa6 = t.get("o", null)
+						if typeof(aa6) == TYPE_DICTIONARY and aa6.has("x") and aa6.has("z"):
+							t["x"] = aa6["x"]
+							t["z"] = aa6["z"]
 				var tx := float(t["x"]) - wp.x
 				var tz := float(t["z"]) - wp.y
 				var td := Vector2(tx, tz).length()
@@ -216,13 +222,24 @@ func tick(dt: float) -> void:
 						game.player_hp = maxf(0.0, game.player_hp - dmg)
 						if game.combat_log:
 							game.combat_log.text = "Wolf bite: -" + str(snappedf(dmg, 0.1)) + " HP"
-					# Stage-2 fix: a landed bite now feeds the wolf. eat_t was
-					# never set above zero in the delivered code, so the eat
-					# branch was unreachable; set it here and drop the prey.
-					if td < 2.6:
-						d["eat_t"] = 2.5
-						d["tgt"] = null
-						d["state"] = "wander"
+					# D6 (source part-001.txt:548): a landed strike hurts by prey
+					# kind; eating starts only on an animal kill (eat branch
+					# :523-524). Player/civilian bites never feed the wolf.
+					elif td < 2.6 and t["k"] == "a":
+						# Animal prey (source hitAnimal :569-571): 15 damage, and
+						# only a kill feeds: eat_t 5.0 (was 2.5 on any bite),
+						# hp +15 capped at MAX_HP, target dropped. No Godot
+						# animal records exist yet, so _prey never picks "a" here;
+						# npcHurt (source :3708-3709) stays blocked because the
+						# production civilian record carries no hp (main.gd:8946).
+						var prey_a = t.get("o", null)
+						if typeof(prey_a) == TYPE_DICTIONARY and not bool(prey_a.get("dead", false)):
+							prey_a["hp"] = float(prey_a.get("hp", 0.0)) - 15.0
+							if float(prey_a["hp"]) <= 0.0:
+								prey_a["dead"] = true
+								d["eat_t"] = 5.0
+								d["hp"] = minf(MAX_HP, float(d["hp"]) + 15.0)
+								d["tgt"] = null
 			else:
 				d["wa"] = float(d["wa"]) + dt * 0.35
 				var nx := sin(float(d["wa"])) * 1.1 * 3.0

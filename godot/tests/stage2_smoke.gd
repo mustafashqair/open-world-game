@@ -162,6 +162,61 @@ func _run() -> void:
 	game.city_time = 12.0
 	wd["howl_cd"] = 10.0
 
+	# Batch 62 (GS defect D6): wolf eating mirrors source part-001.txt:548:
+	# player/civilian bites never feed; only an animal kill sets eat_t 5.0
+	# (was 2.5 on any td<2.6 bite) with hp +15 capped at 60, target dropped.
+	# Godot has no animal prey records (_prey never picks "a") and civilian
+	# records carry no hp, so npcHurt stays blocked below, not faked.
+	wd["dead"] = false
+	wd["hp"] = 60.0
+	wd["state"] = "chase"
+	wd["eat_t"] = 0.0
+	# cd=1.0: mid-strike arming (atk_t<=0.3 pending); cd=0 restarts the attack anim and defers the hit.
+	wd["cd"] = 1.0
+	wd["atk_t"] = 0.0
+	wd["atk_did"] = false
+	wd["howl_cd"] = 10.0
+	game.city_time = 12.0
+	wb.global_position = game.player.global_position + Vector3(1.0, 0, 1.0)
+	wd["tgt"] = {"k": "p", "x": game.player.global_position.x, "z": game.player.global_position.z}
+	var php6: float = game.player_hp
+	game.wolf_ai.tick(0.016)
+	expect(game.player_hp < php6, "wolf D6: player bite still damages the player (source hurt 8)")
+	expect(float(wd["eat_t"]) == 0.0, "wolf D6: player bite does not start eating (source eatT only on animal kill)")
+	expect(wd["tgt"] != null and String(wd["tgt"].get("k", "")) == "p", "wolf D6: player bite keeps the target (no eat-and-drop)")
+	civ9["dead"] = false
+	civ9["sleeping"] = false
+	wb.global_position = game.player.global_position + Vector3(60.0, 0, 60.0)
+	civ9b.global_position = wb.global_position + Vector3(1.0, 0, 1.0)
+	wd["atk_did"] = false
+	wd["atk_t"] = 0.0
+	wd["cd"] = 1.0
+	wd["tgt"] = {"k": "n", "c": civ9, "x": civ9b.global_position.x, "z": civ9b.global_position.z}
+	game.wolf_ai.tick(0.016)
+	expect(float(wd["eat_t"]) == 0.0 and wd["tgt"] != null and String(wd["tgt"].get("k", "")) == "n", "wolf D6: civilian bite does not start eating or drop target (npcHurt blocked: no civilian hp)")
+	var ani6: Dictionary = {"x": wb.global_position.x, "z": wb.global_position.z, "hp": 80.0, "dead": false}
+	wd["hp"] = 50.0
+	wd["atk_did"] = false
+	wd["atk_t"] = 0.0
+	wd["cd"] = 1.0
+	wd["tgt"] = {"k": "a", "o": ani6, "x": ani6["x"], "z": ani6["z"]}
+	game.wolf_ai.tick(0.016)
+	expect(float(ani6["hp"]) == 65.0 and not bool(ani6["dead"]) and float(wd["eat_t"]) == 0.0 and float(wd["hp"]) == 50.0, "wolf D6: non-kill animal bite deals 15 with no eating and no hp gain (source hitAnimal 15)")
+	ani6["hp"] = 10.0
+	ani6["dead"] = false
+	ani6["x"] = wb.global_position.x
+	ani6["z"] = wb.global_position.z
+	wd["hp"] = 52.0
+	wd["atk_did"] = false
+	wd["atk_t"] = 0.0
+	wd["cd"] = 1.0
+	wd["tgt"] = {"k": "a", "o": ani6, "x": ani6["x"], "z": ani6["z"]}
+	game.wolf_ai.tick(0.016)
+	expect(bool(ani6["dead"]) and float(wd["eat_t"]) == 5.0 and float(wd["hp"]) == 60.0 and wd["tgt"] == null, "wolf D6: animal kill starts eating 5.0s, heals +15 capped at 60, drops target (source :548)")
+	game.wolf_ai.tick(0.016)
+	expect(float(wd["eat_t"]) < 5.0 and float(wd["eat_t"]) > 4.9, "wolf D6: eat branch counts down from 5.0 (source :523-524)")
+	wd["eat_t"] = 0.0
+
 	# 5. Guard AI: search state + witness + calm.
 	var g: Dictionary = game.guards[0]
 	var gb: CharacterBody3D = g["body"]
