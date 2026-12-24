@@ -5934,10 +5934,16 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # the persistent module state and containers are used and
  # threaded between ticks; a non-empty live dictionary serves
  # as both state and containers and is used as-is. The batch-72
- # manage plan is recomputed only when the containers supply
- # villages plus a valid wild_at callable; otherwise the
- # caller-owned persistent plan is kept, because no production
- # villages/field adapters exist to invent one from. Think
+ # manage plan is recomputed when the containers supply
+ # villages plus a valid wild_at callable (strict: {} propagates),
+ # or built from the batch-98 production adapters (caller-seeded
+ # villages/roads in the containers, production field callables)
+ # when they do not - that production path falls back to the
+ # caller-owned persistent plan when it cannot recompute. Batch 98
+ # also fills missing spawn_groups entries for the plan farm/
+ # city/wild spawn keys (best-effort cache fill: a failed
+ # computation leaves the key absent and the batch-87 manage
+ # apply then fails closed with zero spawns). Think
  # executes inside the composed tick only when ok_at/dry_at/
  # vil_at callables are supplied (batch 93); wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
@@ -6008,33 +6014,108 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   return {}
  var empty_plan97: Dictionary = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
  var plan97: Variant = containers97.get("manage_plan", empty_plan97)
- if containers97.has("villages") and containers97.has("wild_at"):
+ var city_live97 := false
+ if containers97.has("city_live"):
+  if not containers97["city_live"] is bool:
+   return {}
+  city_live97 = bool(containers97["city_live"])
+ var crows_ok97 := false
+ if containers97.has("crows_ok"):
+  if not containers97["crows_ok"] is bool:
+   return {}
+  crows_ok97 = bool(containers97["crows_ok"])
+ var peacocks_ok97 := false
+ if containers97.has("peacocks_ok"):
+  if not containers97["peacocks_ok"] is bool:
+   return {}
+  peacocks_ok97 = bool(containers97["peacocks_ok"])
+ var spawn_world98: Vector2 = org97 + Vector2(0.0, 110.0)
+ if containers97.get("spawn_world", null) is Vector2:
+  var sw98: Vector2 = containers97["spawn_world"]
+  if is_finite(sw98.x) and is_finite(sw98.y):
+   spawn_world98 = sw98
+ var city_zone98 := 600.0
+ if containers97.has("city_zone_radius"):
+  var zone98_v: Variant = _fauna_num_v73(containers97["city_zone_radius"])
+  if zone98_v != null and float(zone98_v) >= 0.0:
+   city_zone98 = float(zone98_v)
+ var city_dr98 := 60.0
+ if containers97.has("city_dr"):
+  var dr98_v: Variant = _fauna_num_v73(containers97["city_dr"])
+  if dr98_v != null and float(dr98_v) >= 0.0:
+   city_dr98 = float(dr98_v)
+ var villages98: Array = []
+ var roads98: Array = []
+ var have_villages98 := false
+ var have_roads98 := false
+ if containers97.get("villages", null) is Array:
+  villages98 = containers97["villages"]
+  have_villages98 = true
+ if containers97.get("roads", null) is Array:
+  roads98 = containers97["roads"]
+  have_roads98 = true
+ var supplied_villages98: bool = have_villages98
+ var supplied_roads98: bool = have_roads98
+ if not have_villages98 or not have_roads98:
+  var lists98: Dictionary = _fauna_world_lists_v98(String(containers97.get("world_lists_path", "res://data/source_world_roads_v68.raw.json")))
+  if not lists98.is_empty():
+   if not have_villages98:
+    villages98 = lists98.get("villages", [])
+    have_villages98 = true
+   if not have_roads98:
+    roads98 = lists98.get("roads", [])
+    have_roads98 = true
+ var lists_loaded98: bool = have_villages98 and have_roads98
+ if lists_loaded98:
+  containers97["villages"] = villages98
+  containers97["roads"] = roads98
+  if not supplied_villages98 or not supplied_roads98:
+   containers97["world_lists_loaded_v98"] = true
+ var caller_wild98: Variant = containers97.get("wild_at", null)
+ if caller_wild98 is Callable and (caller_wild98 as Callable).is_valid():
   if not containers97["villages"] is Array:
    return {}
-  var wild97: Variant = containers97["wild_at"]
-  if not wild97 is Callable or not (wild97 as Callable).is_valid():
+  var live_keys98: Array = (containers97.get("live_map", {}) as Dictionary).keys()
+  var recomputed98: Dictionary = _fauna_manage_plan_v72(player_world97, containers97["villages"], org97, live_keys98, city_live97, bool(state97.get("wolf_ok", false)), crows_ok97, peacocks_ok97, caller_wild98)
+  if recomputed98.is_empty():
    return {}
-  var city_live97 := false
-  if containers97.has("city_live"):
-   if not containers97["city_live"] is bool:
-    return {}
-   city_live97 = bool(containers97["city_live"])
-  var crows_ok97 := false
-  if containers97.has("crows_ok"):
-   if not containers97["crows_ok"] is bool:
-    return {}
-   crows_ok97 = bool(containers97["crows_ok"])
-  var peacocks_ok97 := false
-  if containers97.has("peacocks_ok"):
-   if not containers97["peacocks_ok"] is bool:
-    return {}
-   peacocks_ok97 = bool(containers97["peacocks_ok"])
-  var live_keys97: Array = (containers97.get("live_map", {}) as Dictionary).keys()
-  var recomputed97: Dictionary = _fauna_manage_plan_v72(player_world97, containers97["villages"], org97, live_keys97, city_live97, bool(state97.get("wolf_ok", false)), crows_ok97, peacocks_ok97, wild97)
-  if recomputed97.is_empty():
-   return {}
-  plan97 = recomputed97
-  containers97["manage_plan"] = recomputed97
+  plan97 = recomputed98
+  containers97["manage_plan"] = recomputed98
+ elif lists_loaded98 and supplied_villages98 and not bool(containers97.get("world_lists_loaded_v98", false)):
+  var prod_wild98: Callable = _fauna_live_wild_at_v98(org97, spawn_world98, city_zone98, city_wall97, villages98, roads98)
+  var live_keys98b: Array = (containers97.get("live_map", {}) as Dictionary).keys()
+  var recomputed98b: Dictionary = _fauna_manage_plan_v72(player_world97, villages98, org97, live_keys98b, city_live97, bool(state97.get("wolf_ok", false)), crows_ok97, peacocks_ok97, prod_wild98)
+  if not recomputed98b.is_empty():
+   plan97 = recomputed98b
+   containers97["manage_plan"] = recomputed98b
+   containers97["wild_at"] = prod_wild98
+ if plan97 is Dictionary:
+  var spawn_groups98: Dictionary = containers97.get("spawn_groups", {})
+  var pending98: Array = []
+  var plan98d: Dictionary = plan97
+  if plan98d.get("spawn_farms", null) is Array:
+   for pk98_v in (plan98d["spawn_farms"] as Array):
+    if pk98_v is String and not spawn_groups98.has(String(pk98_v)) and not pending98.has(String(pk98_v)):
+     pending98.append(String(pk98_v))
+  if plan98d.get("spawn_city", null) is bool and bool(plan98d["spawn_city"]) and not spawn_groups98.has("C"):
+   pending98.append("C")
+  if plan98d.get("spawn_wild", null) is Array:
+   for pw98_v in (plan98d["spawn_wild"] as Array):
+    if pw98_v is String and not spawn_groups98.has(String(pw98_v)) and not pending98.has(String(pw98_v)):
+     pending98.append(String(pw98_v))
+  if not pending98.is_empty() and lists_loaded98:
+   var fill_wild98: Variant = containers97.get("wild_at", null)
+   var fill_wild98c: Callable = _fauna_live_wild_at_v98(org97, spawn_world98, city_zone98, city_wall97, villages98, roads98)
+   if fill_wild98 is Callable and (fill_wild98 as Callable).is_valid():
+    fill_wild98c = fill_wild98
+   var vil98f := func(x: float, z: float) -> float:
+    return _fauna_village_dist_v98(x, z, villages98)
+   var computed98: Dictionary = _fauna_spawn_groups_v98(plan98d, villages98, roads98, org97, spawn_world98, city_dr98, city_zone98, city_wall97, _fauna_pop_v70(pop97), Callable(self, "_fauna_dry_at_v98"), Callable(self, "_fauna_solid_at_v98"), Callable(self, "_fauna_height_at_v98"), vil98f, Callable(self, "_fauna_coast_at_v98"), fill_wild98c)
+   if not computed98.is_empty():
+    for ck98 in computed98.keys():
+     if not spawn_groups98.has(String(ck98)):
+      spawn_groups98[String(ck98)] = computed98[ck98]
+    containers97["spawn_groups"] = spawn_groups98
 
  if state97.is_empty():
   state97 = {"started": false, "load_done": true, "models_ready": true, "elapsed_ms": 0.0, "wq_done": false, "sp_t": 0.0, "vis_t": 0.0, "dt": 0.0, "wolf_ok": false, "has_fly": false, "has_flap": false, "shadow_on": true, "pop": 1.0, "frame_n": 0, "manage_plan": {}, "spawn_groups": {}, "live_map": {}, "live_list": [], "groups": [], "parent": null, "think_members": [], "ground_ys": [], "frustum_ons": [], "wolves": [], "player_pos": Vector2.ZERO, "org": Vector2.ZERO, "rand_at": Callable()}
@@ -6101,6 +6182,383 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   return {}
  out97["live_tick_v97"] = true
  return out97
+
+func _fauna_road_dist_v98(x: float, z: float, roads: Array) -> float:
+ # Production roadD for the batch-70/71/72 fauna field gates
+ # (part-002 roadDist over the source road polylines): minimum
+ # point-to-segment distance over every flat-pair road in
+ # source-world coordinates. -1.0 is the documented fail-closed
+ # sentinel for non-finite points, an empty road list, or any
+ # malformed road row: every roadD > threshold gate then
+ # rejects, so no farm/city/wild pick can pass on an unreadable
+ # road list. Read-only; no switch is consulted or lifted here.
+ if not is_finite(x) or not is_finite(z) or roads.is_empty():
+  return -1.0
+ for road_v in roads:
+  if not road_v is Array:
+   return -1.0
+  var pl: Array = road_v
+  if pl.size() < 2 or pl.size() % 2 != 0:
+   return -1.0
+  for n_v in pl:
+   if not (n_v is int or n_v is float) or not is_finite(float(n_v)):
+    return -1.0
+ var best98 := INF
+ var px98 := Vector2(x, z)
+ for road_v in roads:
+  var pl2: Array = road_v
+  if pl2.size() == 2:
+   best98 = minf(best98, px98.distance_to(Vector2(float(pl2[0]), float(pl2[1]))))
+   continue
+  for s98 in range(0, pl2.size() - 2, 2):
+   var a98 := Vector2(float(pl2[s98]), float(pl2[s98 + 1]))
+   var b98 := Vector2(float(pl2[s98 + 2]), float(pl2[s98 + 3]))
+   var ab98: Vector2 = b98 - a98
+   var t98 := 0.0
+   var len2_98: float = ab98.length_squared()
+   if len2_98 > 0.0:
+    t98 = clampf((px98 - a98).dot(ab98) / len2_98, 0.0, 1.0)
+   best98 = minf(best98, px98.distance_to(a98 + ab98 * t98))
+ if not is_finite(best98):
+  return -1.0
+ return best98
+
+func _fauna_village_dist_v98(x: float, z: float, villages: Array) -> float:
+ # Production vilD for the batch-70/71 wild gates: minimum
+ # distance to the retained production villages (source-world
+ # x/z). -1.0 fail-closed sentinel for non-finite points, any
+ # malformed village row, or an empty list: every vilD > gate
+ # then rejects. Read-only.
+ if not is_finite(x) or not is_finite(z) or villages.is_empty():
+  return -1.0
+ var best98 := INF
+ var px98 := Vector2(x, z)
+ for v_v in villages:
+  if not v_v is Dictionary:
+   return -1.0
+  var v98: Dictionary = v_v
+  if not v98.has("x") or not v98.has("z"):
+   return -1.0
+  if not ((v98["x"] is int or v98["x"] is float) and (v98["z"] is int or v98["z"] is float)):
+   return -1.0
+  var vx98: float = float(v98["x"])
+  var vz98: float = float(v98["z"])
+  if not is_finite(vx98) or not is_finite(vz98):
+   return -1.0
+  best98 = minf(best98, px98.distance_to(Vector2(vx98, vz98)))
+ if not is_finite(best98):
+  return -1.0
+ return best98
+
+func _fauna_key_int_v98(s: String) -> Variant:
+ # Strict decimal parse for manage keys (V<seed>, W<i>,<j>:<n>):
+ # optional leading minus then digits only. Null otherwise.
+ if s.is_empty():
+  return null
+ var start98 := 1 if s.begins_with("-") else 0
+ if start98 == s.length():
+  return null
+ for k98 in range(start98, s.length()):
+  var c98: String = s.substr(k98, 1)
+  if c98 < "0" or c98 > "9":
+   return null
+ return int(s)
+
+func _fauna_world_lists_v98(path: String = "res://data/source_world_roads_v68.raw.json") -> Dictionary:
+ # Batch-98 fauna villages/roads reader: mirrors ONLY the
+ # batch-29 JSON read (Dictionary plus source_commit check,
+ # flat-pair roads and generation.non_city_villages, as already
+ # used at source_chunk_detail_v84.gd:32-36) but WITHOUT the
+ # enable_bandit_camps gate and with the fauna farm/manage
+ # requirement that every village carry a finite numeric seed.
+ # Read-only data prep: it lifts no switch (the bandit reader
+ # keeps its gate untouched), spawns nothing and retains
+ # nothing by itself - callers store the returned lists in
+ # their own containers. {} when the file is missing/invalid,
+ # the source commit differs, either list is empty, or any
+ # road/village shape is wrong - never an invented coordinate.
+ if not FileAccess.file_exists(path):
+  return {}
+ var json := JSON.new()
+ if json.parse(FileAccess.get_file_as_string(path)) != OK:
+  return {}
+ var raw: Variant = json.data
+ if not raw is Dictionary:
+  return {}
+ var raw_dict: Dictionary = raw
+ if String(raw_dict.get("source_commit", "")) != "584c75e66a69210ffee878d0824b0cfee90d726a":
+  return {}
+ var generation: Variant = raw_dict.get("generation", {})
+ if not generation is Dictionary:
+  return {}
+ var roads_v: Variant = raw_dict.get("roads", [])
+ var villages_v: Variant = (generation as Dictionary).get("non_city_villages", [])
+ if not roads_v is Array or not villages_v is Array:
+  return {}
+ var roads: Array = roads_v
+ var villages: Array = villages_v
+ if roads.is_empty() or villages.is_empty():
+  return {}
+ for road_v in roads:
+  if not road_v is Array:
+   return {}
+  var pl: Array = road_v
+  if pl.size() < 2 or pl.size() % 2 != 0:
+   return {}
+  for n_v in pl:
+   if not (n_v is int or n_v is float) or not is_finite(float(n_v)):
+    return {}
+ for vil_v in villages:
+  if not vil_v is Dictionary:
+   return {}
+  var vil: Dictionary = vil_v
+  if not vil.has("x") or not vil.has("z") or not vil.has("seed"):
+   return {}
+  if not ((vil["x"] is int or vil["x"] is float) and (vil["z"] is int or vil["z"] is float) and (vil["seed"] is int or vil["seed"] is float)):
+   return {}
+  if vil.has("city") and not vil["city"] is bool:
+   return {}
+  if not is_finite(float(vil["x"])) or not is_finite(float(vil["z"])) or not is_finite(float(vil["seed"])):
+   return {}
+ return {"villages": villages, "roads": roads}
+
+func _fauna_live_fields_v98() -> Variant:
+ # Ungated retained-fields accessor for the fauna adapters:
+ # delegates ONLY to the real retained chunk-detail fields
+ # instance (_source_chunk_detail_v84.fields, created at :842-847
+ # when chunk streaming + world detail are enabled) and only
+ # when it reports ready (source_world_fields_v84.gd:237,453).
+ # Unlike _bandit_world_fields (batch 26) this does NOT consult
+ # enable_bandit_camps: batch 98 must not lift that switch, and
+ # the fields instance is production world data, not a bandit
+ # feature. Null when absent/not ready; callers fail closed.
+ if _source_chunk_detail_v84 == null:
+  return null
+ var f: Variant = _source_chunk_detail_v84.fields
+ if f == null or not bool(f.get("ready")):
+  return null
+ return f
+
+func _fauna_dry_at_v98(x: float, z: float) -> bool:
+ # Source dry() (part-002:1351-1353) for source-world points,
+ # evaluated on the Godot tile height field exactly as
+ # _peacock_dry_v59 does for tile-local points: source minus
+ # _source_origin_v84 (the batch-27 proven conversion, local =
+ # source - city origin) then the tile dry test. False on any
+ # non-finite input, so every dry gate rejects fail-closed.
+ if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+  return false
+ return _peacock_dry_v59(x - _source_origin_v84.x, z - _source_origin_v84.y)
+
+func _fauna_solid_at_v98(x: float, z: float) -> bool:
+ # Tile substitute for source solidHit(x, z, 0.8) at fill time
+ # (part-002:1354): delegates to _peacock_solid_v59 with the
+ # same 0.8 margin on org-relative local coordinates (only
+ # placed v25 tree bodies exist in the Godot tile, as that
+ # helper documents). False on non-finite input.
+ if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+  return false
+ return _peacock_solid_v59(Vector2(x - _source_origin_v84.x, z - _source_origin_v84.y), 0.8)
+
+func _fauna_height_at_v98(x: float, z: float) -> float:
+ # Height for source-world member points: _terrain_height over
+ # org-relative local coordinates (the same sampling the
+ # batch-97 live lanes use). NAN on non-finite input so the
+ # _fauna_call_num_v70 gate in _fauna_member_v71 fails the
+ # descriptor closed instead of inventing a height.
+ if not is_finite(x) or not is_finite(z) or not is_finite(_source_origin_v84.x) or not is_finite(_source_origin_v84.y):
+  return NAN
+ return _terrain_height(x - _source_origin_v84.x, z - _source_origin_v84.y)
+
+func _fauna_region_w_at_v98(x: float, z: float) -> Array:
+ # Source regionW(x, z) (part-002:1401) on the retained fields
+ # instance, source-world coordinates unchanged. [] when the
+ # fields are unavailable: _fauna_nat_v70 then reads invalid
+ # (-1) and the deer/wolf wild tests fail closed.
+ if not is_finite(x) or not is_finite(z):
+  return []
+ var f: Variant = _fauna_live_fields_v98()
+ if f == null:
+  return []
+ return f.region_w(x, z)
+
+func _fauna_coast_at_v98(x: float, z: float) -> float:
+ # Source coastDist(x, z) on the retained fields instance.
+ # -1e9 when unavailable (the batch-26 unavailable sentinel):
+ # every coast > gate then rejects, so no wild pick passes on
+ # missing field data.
+ if not is_finite(x) or not is_finite(z):
+  return -1000000000.0
+ var f: Variant = _fauna_live_fields_v98()
+ if f == null:
+  return -1000000000.0
+ return float(f.coast_dist(x, z))
+
+func _fauna_camp_at_v98(x: float, z: float) -> bool:
+ # Source campAt for the wildPlan camp test (part-002:1418):
+ # Godot bandit camps are built and retained only behind
+ # enable_bandit_camps (default OFF, and this slice lifts no
+ # switch), and the retained bandit_camps list (:247) holds
+ # nothing while that switch is off, so false here is exactly
+ # the empty-camp-list source result - not an invented
+ # clearance. When camp placement is later enabled behind its
+ # own switch this adapter must consult bandit_camps instead;
+ # that wiring gap stays documented, not papered over.
+ return false
+
+func _fauna_live_wild_at_v98(org: Vector2, spawn_world: Vector2, city_zone_radius: float, city_wall_r: float, villages: Array, roads: Array) -> Callable:
+ # Production wild_at(i, j) for the batch-72 manage plan and
+ # the batch-98 spawn computation: binds _wild_plan_v70
+ # (part-002:1398-1419) to the production adapters above with
+ # the retained world half extents HW/HH = 5000
+ # (source_world_fields_v84.gd:34-35; JSON config half_width/
+ # half_height 5000) and returns the cell plans array, or null
+ # when _wild_plan_v70 fails closed ({}) so the manage plan
+ # reads invalid exactly as a caller wild_at returning a
+ # non-Array does. Wolf plans stay in the returned plans
+ # (manage decides spawn by wolf_ok); spawnWild's wolf branch
+ # itself stays HUNT36-deferred in batch 98 below.
+ var dry98 := Callable(self, "_fauna_dry_at_v98")
+ var coast98 := Callable(self, "_fauna_coast_at_v98")
+ var region98 := Callable(self, "_fauna_region_w_at_v98")
+ var camp98 := Callable(self, "_fauna_camp_at_v98")
+ var road98 := func(x: float, z: float) -> float:
+  return _fauna_road_dist_v98(x, z, roads)
+ var vil98 := func(x: float, z: float) -> float:
+  return _fauna_village_dist_v98(x, z, villages)
+ var wild98 := func(i: int, j: int):
+  var r98: Dictionary = _wild_plan_v70(i, j, org, spawn_world, city_zone_radius, city_wall_r, 5000.0, 5000.0, dry98, coast98, road98, vil98, region98, camp98)
+  if r98.is_empty():
+   return null
+  return r98.get("plans", [])
+ return wild98
+
+func _fauna_spawn_groups_v98(plan: Dictionary, villages: Array, roads: Array, org: Vector2, spawn_world: Vector2, city_dr: float, city_zone_radius: float, city_wall_r: float, pop_factor: float, dry_at: Callable, solid_at: Callable, height_at: Callable, vil_at: Callable, coast_at: Callable, wild_at: Callable) -> Dictionary:
+ # Batch-98 group computation feeding the live containers:
+ # for every spawn key of a batch-72 manage plan except the
+ # crows/peacocks keys (whose production builders are the
+ # batch-59 peacocks and batch-60 tile crows, untouched here),
+ # compute the source groups - farmFor per V<seed> key
+ # (part-002:1362-1376), cityFarm for C (part-002:1377-1388),
+ # spawnWild non-wolf per W<i>,<j>:<n> key (part-002:1410-1416)
+ # - through the batch-70/71 pure plans and compose them into
+ # batch-71 inst descriptors via _farm_group_members_v71, so
+ # the result is exactly the spawn_groups shape
+ # _fauna_manage_apply_v87 consumes ({key: [groups]}; an empty
+ # groups array is the valid no-pick result). Village seeds
+ # resolve against the supplied production villages; wild cell
+ # plans resolve through the supplied wild_at with the same
+ # index the manage plan used. {} fail-closed, before any
+ # group is returned, on: malformed plan/village shapes or
+ # duplicate seeds, a spawn key that resolves to no village/
+ # plan/row, spawn_crows/spawn_peacocks true (out of this
+ # slice), a wolf wild key (spawnWild's wolf branch is
+ # HUNT36-deferred), or any batch-70/71 plan failing ({}
+ # propagates: invalid predicate results included). Nothing
+ # is spawned, retained or written here; the caller stores
+ # the result in its containers. city_zone_radius is part of
+ # the production adapter bundle (the wild plans are taken
+ # from it) and is validated here so a bad bundle fails
+ # closed instead of silently drifting from _wild_plan_v70.
+ if not is_finite(org.x) or not is_finite(org.y) or not is_finite(spawn_world.x) or not is_finite(spawn_world.y) or not is_finite(city_dr) or city_dr < 0.0 or not is_finite(city_zone_radius) or city_zone_radius < 0.0 or not is_finite(city_wall_r) or city_wall_r < 0.0 or not is_finite(pop_factor) or pop_factor <= 0.0:
+  return {}
+ if not dry_at.is_valid() or not solid_at.is_valid() or not height_at.is_valid() or not vil_at.is_valid() or not coast_at.is_valid() or not wild_at.is_valid():
+  return {}
+ if not plan.has("spawn_farms") or not plan.has("spawn_city") or not plan.has("spawn_wild"):
+  return {}
+ if not plan["spawn_farms"] is Array or not plan["spawn_wild"] is Array or not plan["spawn_city"] is bool:
+  return {}
+ if bool(plan.get("spawn_crows", false)) or bool(plan.get("spawn_peacocks", false)):
+  return {}
+ var by_seed98: Dictionary = {}
+ for v_v in villages:
+  if not v_v is Dictionary:
+   return {}
+  var v98: Dictionary = v_v
+  if not v98.has("x") or not v98.has("z") or not v98.has("seed"):
+   return {}
+  if not ((v98["x"] is int or v98["x"] is float) and (v98["z"] is int or v98["z"] is float) and (v98["seed"] is int or v98["seed"] is float)):
+   return {}
+  if v98.has("city") and not v98["city"] is bool:
+   return {}
+  var vx98: float = float(v98["x"])
+  var vz98: float = float(v98["z"])
+  var vs98: float = float(v98["seed"])
+  if not is_finite(vx98) or not is_finite(vz98) or not is_finite(vs98):
+   return {}
+  var seed_int98: int = int(vs98)
+  if by_seed98.has(seed_int98):
+   return {}
+  by_seed98[seed_int98] = v98
+ var road98 := func(x: float, z: float) -> float:
+  return _fauna_road_dist_v98(x, z, roads)
+ var out98: Dictionary = {}
+ var farm_seen98: Dictionary = {}
+ for fk_v in (plan["spawn_farms"] as Array):
+  if not fk_v is String or String(fk_v).is_empty() or farm_seen98.has(String(fk_v)):
+   return {}
+  farm_seen98[String(fk_v)] = true
+  var fkey98: String = String(fk_v)
+  if not fkey98.begins_with("V"):
+   return {}
+  var fseed98: Variant = _fauna_key_int_v98(fkey98.substr(1))
+  if fseed98 == null or not by_seed98.has(int(fseed98)):
+   return {}
+  var farm_plan98: Dictionary = _farm_for_plan_v70(by_seed98[int(fseed98)], dry_at, road98, solid_at, pop_factor)
+  if farm_plan98.is_empty():
+   return {}
+  var farm_members98: Dictionary = _farm_group_members_v71(farm_plan98, height_at)
+  if farm_members98.is_empty():
+   return {}
+  out98[fkey98] = farm_members98.get("groups", [])
+ if bool(plan["spawn_city"]):
+  var city_plan98: Dictionary = _city_farm_plan_v70(org, spawn_world, city_dr, dry_at, road98, solid_at)
+  if city_plan98.is_empty():
+   return {}
+  var city_members98: Dictionary = _farm_group_members_v71(city_plan98, height_at)
+  if city_members98.is_empty():
+   return {}
+  out98["C"] = city_members98.get("groups", [])
+ var wild_seen98: Dictionary = {}
+ for wk_v in (plan["spawn_wild"] as Array):
+  if not wk_v is String or String(wk_v).is_empty() or wild_seen98.has(String(wk_v)):
+   return {}
+  wild_seen98[String(wk_v)] = true
+  var wkey98: String = String(wk_v)
+  if not wkey98.begins_with("W"):
+   return {}
+  var wparts98: PackedStringArray = wkey98.substr(1).split(":")
+  if wparts98.size() != 2:
+   return {}
+  var wij98: PackedStringArray = wparts98[0].split(",")
+  if wij98.size() != 2:
+   return {}
+  var wi98: Variant = _fauna_key_int_v98(wij98[0])
+  var wj98: Variant = _fauna_key_int_v98(wij98[1])
+  var wn98: Variant = _fauna_key_int_v98(wparts98[1])
+  if wi98 == null or wj98 == null or wn98 == null:
+   return {}
+  var plans98_v: Variant = wild_at.call(int(wi98), int(wj98))
+  if not plans98_v is Array:
+   return {}
+  var plans98: Array = plans98_v
+  if int(wn98) < 0 or int(wn98) >= plans98.size():
+   return {}
+  var wplan98_v: Variant = plans98[int(wn98)]
+  if not wplan98_v is Dictionary:
+   return {}
+  var wplan98: Dictionary = wplan98_v
+  if not wplan98.has("type") or String(wplan98.get("type", "")) == "wolf":
+   return {}
+  var fill98: Dictionary = _wild_fill_plan_v71(wplan98, pop_factor, org, city_wall_r, dry_at, vil_at, coast_at)
+  if fill98.is_empty():
+   return {}
+  var wrap98: Dictionary = {"groups": [{"kind": String(fill98.get("type", "")), "key": wkey98, "x": fill98.get("x", 0.0), "z": fill98.get("z", 0.0), "rad": fill98.get("rad", 0.0), "k2": false, "members": fill98.get("members", [])}]}
+  var wild_members98: Dictionary = _farm_group_members_v71(wrap98, height_at)
+  if wild_members98.is_empty():
+   return {}
+  out98[wkey98] = wild_members98.get("groups", [])
+ return out98
 
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D

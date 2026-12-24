@@ -5335,5 +5335,94 @@ func run():
  parent_b96.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick state adds no nodes under the game and leaves switches unchanged")
 
+ # Batch 98 (FAUNA production villages/field adapters): the
+ # batch-97 live tick now fills farm/city/wild spawn_groups
+ # into its containers from production adapters (read-only
+ # villages/roads lists, tile dry/solid/height, retained-fields
+ # region/coast, empty-camp-list camp) behind the same
+ # default-off enable_fauna_live_loop_v97 guard. The ungated
+ # fauna lists reader lifts no switch.
+ var children_before_b98: int = game.get_child_count()
+ var org_b98 := Vector2.ZERO
+ var dry_t_b98 := func(x: float, z: float) -> bool:
+  return true
+ var solid_f_b98 := func(x: float, z: float) -> bool:
+  return false
+ var height_5_b98 := func(x: float, z: float) -> float:
+  return 5.0
+ var vil_far_b98 := func(x: float, z: float) -> float:
+  return 500.0
+ var coast_100_b98 := func(x: float, z: float) -> float:
+  return 100.0
+ var roads_far_b98: Array = [[0.0, 100000.0, 100000.0, 100000.0]]
+ var villages_b98: Array = [{"x": 0.0, "z": 0.0, "seed": 777, "city": false}]
+ var wild_deer_b98 := func(i: int, j: int) -> Array:
+  return [{"type": "deer", "x": 1000.0, "z": 1000.0, "n": 3}]
+ var wild_wolf_b98 := func(i: int, j: int) -> Array:
+  return [{"type": "wolf", "x": 1000.0, "z": 1000.0, "n": 2}]
+ expect(is_equal_approx(game._fauna_road_dist_v98(3.0, 4.0, [[0.0, 0.0, 10.0, 0.0]]), 4.0) and game._fauna_road_dist_v98(0.0, 0.0, roads_far_b98) > 1000.0 and is_equal_approx(game._fauna_road_dist_v98(0.0, 0.0, [[1.0]]), -1.0) and is_equal_approx(game._fauna_road_dist_v98(0.0, 0.0, []), -1.0), "fauna road distance is the minimum point-to-segment distance with -1 fail-closed sentinels")
+ expect(is_equal_approx(game._fauna_village_dist_v98(3.0, 4.0, villages_b98), 5.0) and is_equal_approx(game._fauna_village_dist_v98(0.0, 0.0, [{"x": 0.0}]), -1.0) and is_equal_approx(game._fauna_village_dist_v98(0.0, 0.0, []), -1.0), "fauna village distance is the minimum village distance with -1 fail-closed sentinels")
+ var lists_b98: Dictionary = game._fauna_world_lists_v98()
+ expect((lists_b98.get("villages", []) as Array).size() == 19 and (lists_b98.get("roads", []) as Array).size() == 19 and ((lists_b98.get("villages", []) as Array)[0] as Dictionary).has("seed") and game._fauna_world_lists_v98("res://data/no_such_file_b98.json").is_empty() and game.enable_bandit_camps == false, "fauna world lists reader returns the 19 production villages and roads ungated without lifting the bandit switch")
+ expect(typeof(game._fauna_dry_at_v98(org_b97.x, org_b97.y)) == TYPE_BOOL and is_equal_approx(game._fauna_height_at_v98(org_b97.x + 10.0, org_b97.y + 20.0), game._terrain_height(10.0, 20.0)) and typeof(game._fauna_solid_at_v98(org_b97.x, org_b97.y)) == TYPE_BOOL and game._fauna_region_w_at_v98(org_b97.x, org_b97.y) is Array and typeof(game._fauna_coast_at_v98(org_b97.x, org_b97.y)) == TYPE_FLOAT and game._fauna_camp_at_v98(org_b97.x, org_b97.y) == false, "fauna production field adapters convert source world to tile local with documented unavailable shapes")
+ var farm_plan_b98: Dictionary = {"want": ["V777"], "spawn_farms": ["V777"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var farm_out_b98: Dictionary = game._fauna_spawn_groups_v98(farm_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98)
+ var farm_groups_b98: Array = farm_out_b98.get("V777", [])
+ var farm_member0_b98: Dictionary = {}
+ if farm_groups_b98.size() > 0 and (((farm_groups_b98[0] as Dictionary).get("members", []) as Array).size() > 0):
+  farm_member0_b98 = ((farm_groups_b98[0] as Dictionary)["members"] as Array)[0]
+ expect(farm_groups_b98.size() >= 1 and not farm_member0_b98.is_empty() and is_equal_approx(float(farm_member0_b98.get("y", -9.0)), 5.0) and String(farm_member0_b98.get("kb", "")) != "" and farm_member0_b98.has("k") and farm_member0_b98.has("face"), "fauna spawn groups farm key composes farmFor groups into inst descriptors at the injected height")
+ var city_plan_b98: Dictionary = {"want": ["C"], "spawn_farms": [], "spawn_city": true, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var city_out_b98: Dictionary = game._fauna_spawn_groups_v98(city_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98)
+ var city_groups_b98: Array = city_out_b98.get("C", [])
+ expect(city_groups_b98.size() >= 1 and (city_groups_b98[0] as Dictionary).get("members", []).size() >= 1, "fauna spawn groups city key composes cityFarm groups")
+ var wild_plan_b98: Dictionary = {"want": ["W0,0:0"], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": ["W0,0:0"], "remove": []}
+ var wild_out_b98: Dictionary = game._fauna_spawn_groups_v98(wild_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98)
+ var wild_groups_b98: Array = wild_out_b98.get("W0,0:0", [])
+ var wild_members_b98: Array = (wild_groups_b98[0] as Dictionary).get("members", []) if wild_groups_b98.size() == 1 else []
+ expect(wild_groups_b98.size() == 1 and wild_members_b98.size() == 3 and String((wild_members_b98[0] as Dictionary).get("k", "")) == "deer", "fauna spawn groups wild deer key composes spawnWild members")
+ expect(game._fauna_spawn_groups_v98(wild_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_wolf_b98).is_empty(), "fauna spawn groups wolf wild key stays HUNT36-deferred empty")
+ var bad_key_plan_b98: Dictionary = {"want": ["V999"], "spawn_farms": ["V999"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var dup_villages_b98: Array = [{"x": 0.0, "z": 0.0, "seed": 777}, {"x": 5.0, "z": 5.0, "seed": 777}]
+ var crows_plan_b98: Dictionary = {"want": ["K"], "spawn_farms": [], "spawn_city": false, "spawn_crows": true, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var bad_wild_plan_b98: Dictionary = {"want": ["W0,0"], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": ["W0,0"], "remove": []}
+ expect(game._fauna_spawn_groups_v98(bad_key_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty() and game._fauna_spawn_groups_v98(farm_plan_b98, dup_villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty() and game._fauna_spawn_groups_v98(crows_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty() and game._fauna_spawn_groups_v98(bad_wild_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty() and game._fauna_spawn_groups_v98(farm_plan_b98, villages_b98, roads_far_b98, Vector2(INF, 0.0), Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty(), "fauna spawn groups unknown duplicate crows malformed wild and non-finite origin shapes give empty")
+ var dry_bad_b98 := func(x: float, z: float):
+  return "bad"
+ var height_inf_b98 := func(x: float, z: float) -> float:
+  return INF
+ expect(game._fauna_spawn_groups_v98(farm_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_bad_b98, solid_f_b98, height_5_b98, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty() and game._fauna_spawn_groups_v98(farm_plan_b98, villages_b98, roads_far_b98, org_b98, Vector2.ZERO, 60.0, 600.0, 150.0, 1.0, dry_t_b98, solid_f_b98, height_inf_b98, vil_far_b98, coast_100_b98, wild_deer_b98).is_empty(), "fauna spawn groups invalid dry or height predicate results give empty")
+ var apply_parent_b98 := Node3D.new()
+ var live_map_b98: Dictionary = {}
+ var live_list_b98: Array = []
+ var groups_b98: Array = []
+ var applied_b98: Dictionary = game._fauna_manage_apply_v87(farm_plan_b98, farm_out_b98, live_map_b98, live_list_b98, groups_b98, apply_parent_b98)
+ expect(not applied_b98.is_empty() and live_map_b98.has("V777") and live_list_b98.size() >= 1 and int(applied_b98.get("spawned_members", 0)) == live_list_b98.size(), "fauna spawn groups farm output spawns through the batch-87 manage apply into the live containers")
+ apply_parent_b98.free()
+ var parent_b98 := Node3D.new()
+ var saved_player_pos_b98: Vector3 = game.player.position
+ game.player.position = Vector3(10000.0, 0.0, 10000.0)
+ var pw_b98 := Vector2(game.player.position.x, game.player.position.z) + org_b97
+ var far_road_b98: Array = [[pw_b98.x + 50000.0, pw_b98.y + 50000.0, pw_b98.x + 60000.0, pw_b98.y + 50000.0]]
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b98, "prod_wolves": [], "villages": [{"x": pw_b98.x + 10.0, "z": pw_b98.y + 5.0, "seed": 777, "city": false}], "roads": far_road_b98, "manage_plan": {"want": ["V777"], "spawn_farms": ["V777"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers_b98: Dictionary = game._fauna_live_containers_v97
+ var live1_b98: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var sg1_b98: Dictionary = containers_b98.get("spawn_groups", {})
+ expect(not live1_b98.is_empty() and sg1_b98.has("V777") and sg1_b98["V777"] is Array, "fauna live tick fills the farm spawn groups into the containers from caller-seeded production lists")
+ var live2_b98: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var sg2_b98: Dictionary = containers_b98.get("spawn_groups", {})
+ expect(not live2_b98.is_empty() and sg2_b98.has("V777"), "fauna live tick retains the filled spawn groups on the next tick")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b98, "prod_wolves": [], "villages": [{"x": pw_b98.x + 10.0, "z": pw_b98.y + 5.0, "seed": 555, "city": false}], "roads": far_road_b98, "manage_plan": {"want": ["V999"], "spawn_farms": ["V999"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers2_b98: Dictionary = game._fauna_live_containers_v97
+ var live3_b98: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var sg3_b98: Dictionary = containers2_b98.get("spawn_groups", {})
+ var plan3_b98: Dictionary = containers2_b98.get("manage_plan", {})
+ expect(not live3_b98.is_empty() and sg3_b98.has("V555") and not sg3_b98.has("V999") and (plan3_b98.get("spawn_farms", []) as Array).has("V555"), "fauna live tick production recompute fills only resolvable farm keys and never invents spawn groups for unknown keys")
+ game.player.position = saved_player_pos_b98
+ parent_b98.free()
+ expect(game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna production adapters remain off by default with every production switch unchanged")
+ expect(game.get_child_count() == children_before_b98, "fauna production adapters add no nodes under the game")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
