@@ -2331,5 +2331,113 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn update frames play restored default-off with empty registries")
+ # Batch 54 (#2 production-wiring prep): pure
+ # successive spawn-to-update-to-frames/play
+ # steps over direct batch-51 output (per
+ # step direct batch-37 update, then direct
+ # batch-47 on updated records, threading
+ # refreshed placement like repeated frames).
+ var child_count_b54: int = game.get_child_count()
+ var avail_b54: Array = ["Idle", "Walk", "Run"]
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = detail_b26
+ var spawnA_b54: Dictionary = game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0)
+ var spawnB_b54: Dictionary = game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0)
+ expect(spawnA_b54.size() == 1 and spawnA_b54["camps"].size() == 2 and spawnB_b54.size() == 1 and spawnB_b54["camps"].size() == 2, "bandit spawn update frames play steps precondition twin direct batch51 spawns have two camps each")
+ var player_b54 := Vector2(float(spawnA_b54["camps"][0]["x"]), float(spawnA_b54["camps"][0]["z"]))
+ var steps_b54: Array = [[{"dt": 0.1, "is_day": true, "player_pos": player_b54, "player_dead": false, "update_random_values": [0.0], "play_random_values": [0.0], "skinneds": [true], "piv_z_befores": [0.0], "rob_random": 0.0}, {"dt": 0.05, "is_day": true, "player_pos": player_b54, "player_dead": false, "update_random_values": [0.0], "play_random_values": [0.0], "skinneds": [true], "piv_z_befores": [0.0], "rob_random": 0.0}], [{"dt": 0.1, "is_day": true, "player_pos": player_b54, "player_dead": false, "update_random_values": [0.0, 0.0], "play_random_values": [0.0, 0.0], "skinneds": [true, false], "piv_z_befores": [0.0, 0.0], "rob_random": 0.0}, {"dt": 0.05, "is_day": true, "player_pos": player_b54, "player_dead": false, "update_random_values": [0.0, 0.0], "play_random_values": [0.0, 0.0], "skinneds": [true, false], "piv_z_befores": [0.0, 0.0], "rob_random": 0.0}]]
+ var bag_b54: Dictionary = {}
+ var membersB0_b54: Array = [spawnB_b54["camps"][0]["assemblies"][0]["record"]]
+ var membersB1_b54: Array = [spawnB_b54["camps"][1]["assemblies"][0]["record"], spawnB_b54["camps"][1]["assemblies"][1]["record"]]
+ var cur0_b54: Dictionary = {"x": float(spawnB_b54["camps"][0]["x"]), "z": float(spawnB_b54["camps"][0]["z"]), "camp_local": spawnB_b54["camps"][0]["camp_local"], "camp_height": float(spawnB_b54["camps"][0]["camp_height"]), "members": spawnB_b54["camps"][0]["placement_members"]}
+ var cur1_b54: Dictionary = {"x": float(spawnB_b54["camps"][1]["x"]), "z": float(spawnB_b54["camps"][1]["z"]), "camp_local": spawnB_b54["camps"][1]["camp_local"], "camp_height": float(spawnB_b54["camps"][1]["camp_height"]), "members": spawnB_b54["camps"][1]["placement_members"]}
+ var twin_steps0_b54: Array = []
+ var twin_steps1_b54: Array = []
+ for ci_b54 in range(2):
+  var members_b54: Array = membersB0_b54 if ci_b54 == 0 else membersB1_b54
+  var cur_b54: Dictionary = cur0_b54 if ci_b54 == 0 else cur1_b54
+  var twin_cur_b54: Array = []
+  for step_b54_v in (steps_b54[ci_b54] as Array):
+   var step_b54: Dictionary = step_b54_v
+   var upd_b54: Dictionary = game._bandit_update_frames(members_b54, cur_b54, float(step_b54["dt"]), bool(step_b54["is_day"]), step_b54["player_pos"], bool(step_b54["player_dead"]), city_b30, 600.0, [], good_h_b53, step_b54["update_random_values"], step_b54["skinneds"], step_b54["piv_z_befores"], 0, bag_b54, [], float(step_b54["rob_random"]), [])
+   var modes_b54: Array = []
+   var anims_b54: Array = []
+   for u_b54_v in (upd_b54["updates"] as Array):
+    var u_b54: Dictionary = u_b54_v
+    modes_b54.append(String(u_b54["mode"]))
+    anims_b54.append(String(u_b54["anim"]))
+   var fr_b54: Dictionary = game._bandit_frame_layouts_play(members_b54, upd_b54["placement"], step_b54["player_pos"], modes_b54, anims_b54, step_b54["play_random_values"], float(step_b54["dt"]), step_b54["skinneds"], step_b54["piv_z_befores"], avail_b54)
+   twin_cur_b54.append({"updates": upd_b54["updates"], "placement": upd_b54["placement"], "frames": fr_b54})
+   cur_b54 = upd_b54["placement"]
+  if ci_b54 == 0:
+   twin_steps0_b54 = twin_cur_b54
+   cur0_b54 = cur_b54
+  else:
+   twin_steps1_b54 = twin_cur_b54
+   cur1_b54 = cur_b54
+ expect(twin_steps0_b54.size() == 2 and not (twin_steps0_b54[0]["frames"] as Dictionary).is_empty() and not (twin_steps0_b54[1]["frames"] as Dictionary).is_empty(), "bandit spawn update frames play steps direct twin first camp has two non-empty step frames")
+ expect(twin_steps1_b54.size() == 2 and not (twin_steps1_b54[0]["frames"] as Dictionary).is_empty() and not (twin_steps1_b54[1]["frames"] as Dictionary).is_empty(), "bandit spawn update frames play steps direct twin second camp has two non-empty step frames")
+ var xA0_b54: float = float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"])
+ game.enable_bandit_camps = false
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, steps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xA0_b54), "bandit spawn update frames play steps switch off gives empty without updating records")
+ game.enable_bandit_camps = true
+ var terrain_b54: Dictionary = game.terrain_data
+ game.terrain_data = {}
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, steps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xA0_b54), "bandit spawn update frames play steps unavailable source origin gives empty without updating records")
+ game.terrain_data = terrain_b54
+ var res_b54: Dictionary = game._bandit_spawn_update_frames_play_steps(spawnA_b54, steps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54)
+ expect(res_b54.size() == 1 and res_b54["camps"].size() == 2 and res_b54["camps"][0].size() == 8 and res_b54["camps"][1].size() == 8 and int(res_b54["camps"][0]["member_count"]) == 1 and res_b54["camps"][0]["steps"].size() == 2 and res_b54["camps"][0]["frames"]["members"].size() == 1 and int(res_b54["camps"][1]["member_count"]) == 2 and res_b54["camps"][1]["steps"].size() == 2 and res_b54["camps"][1]["frames"]["members"].size() == 2, "bandit spawn update frames play steps shape is one key with both camps counts steps and final frame members")
+ expect((res_b54["camps"][0]["steps"][0] as Dictionary).size() == 3 and (res_b54["camps"][0]["steps"][1] as Dictionary).size() == 3 and (res_b54["camps"][1]["steps"][0] as Dictionary).size() == 3 and (res_b54["camps"][1]["steps"][1] as Dictionary).size() == 3, "bandit spawn update frames play steps every step entry has updates placement and frames keys")
+ expect(res_b54["camps"][0]["steps"] == twin_steps0_b54, "bandit spawn update frames play steps first camp steps equal direct threaded batch37 then batch47 twins")
+ expect(res_b54["camps"][1]["steps"] == twin_steps1_b54, "bandit spawn update frames play steps second camp steps equal direct threaded batch37 then batch47 twins")
+ expect(res_b54["camps"][0]["placement"] == cur0_b54, "bandit spawn update frames play steps first camp final placement equals direct twin final refreshed placement")
+ expect(res_b54["camps"][1]["placement"] == cur1_b54, "bandit spawn update frames play steps second camp final placement equals direct twin final refreshed placement")
+ expect(res_b54["camps"][0]["frames"] == twin_steps0_b54[1]["frames"], "bandit spawn update frames play steps first camp final frames equal direct twin final step frames")
+ expect(res_b54["camps"][1]["frames"] == twin_steps1_b54[1]["frames"], "bandit spawn update frames play steps second camp final frames equal direct twin final step frames")
+ expect(not res_b54["camps"][0]["frames"]["members"][0]["play"].is_empty() and String(res_b54["camps"][0]["frames"]["members"][0]["play"]["desired"]) == String(res_b54["camps"][0]["frames"]["members"][0]["node"]["clip"]) and bool(res_b54["camps"][0]["frames"]["members"][0]["play"]["play"]) == (String(res_b54["camps"][0]["steps"][1]["updates"][0]["anim"]) != String(res_b54["camps"][0]["frames"]["members"][0]["play"]["desired"])), "bandit spawn update frames play steps first camp final skinned play equals node clip and plays only when desired differs from final updated anim")
+ expect(not res_b54["camps"][1]["frames"]["members"][0]["play"].is_empty() and res_b54["camps"][1]["frames"]["members"][1]["play"].is_empty(), "bandit spawn update frames play steps second camp final skinned member has play and unskinned member has empty play")
+ expect(is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), float(spawnB_b54["camps"][0]["assemblies"][0]["record"]["x"])) and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["z"]), float(spawnB_b54["camps"][0]["assemblies"][0]["record"]["z"])), "bandit spawn update frames play steps first camp final record position equals direct twin")
+ expect(is_equal_approx(float(spawnA_b54["camps"][1]["assemblies"][1]["record"]["x"]), float(spawnB_b54["camps"][1]["assemblies"][1]["record"]["x"])) and is_equal_approx(float(spawnA_b54["camps"][1]["assemblies"][1]["record"]["hp"]), float(spawnB_b54["camps"][1]["assemblies"][1]["record"]["hp"])), "bandit spawn update frames play steps second camp second member final record scalars equal direct twin")
+ expect(game.get_child_count() == child_count_b54, "bandit spawn update frames play steps creates no nodes in main scene")
+ var xSent_b54: float = float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"])
+ expect(game._bandit_spawn_update_frames_play_steps({}, steps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty(), "bandit spawn update frames play steps empty spawn result gives empty")
+ expect(game._bandit_spawn_update_frames_play_steps({"camps": 123}, steps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty(), "bandit spawn update frames play steps non-array camps gives empty")
+ expect(game._bandit_spawn_update_frames_play_steps({"camps": []}, [], city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty(), "bandit spawn update frames play steps empty camps gives empty")
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, [steps_b54[0]], city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps steps size mismatch gives empty without updating records")
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, [[], steps_b54[1]], city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps empty first camp steps gives empty without updating records")
+ var step1_54: Dictionary = {"dt": 0.1, "is_day": true, "player_pos": player_b54, "player_dead": false, "update_random_values": [0.0], "play_random_values": [0.0], "skinneds": [true], "piv_z_befores": [0.0], "rob_random": 0.0}
+ var badSteps_b54: Array = steps_b54.duplicate(true)
+ (badSteps_b54[1][1] as Dictionary).erase("play_random_values")
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps second camp second step missing play random gives empty without updating any camp")
+ badSteps_b54 = steps_b54.duplicate(true)
+ badSteps_b54[0][0]["update_random_values"] = []
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps first camp step update random size mismatch gives empty without updating records")
+ badSteps_b54 = steps_b54.duplicate(true)
+ badSteps_b54[1][1]["play_random_values"] = [0.0, NAN]
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps second camp second step non-finite play random gives empty without updating records")
+ badSteps_b54 = steps_b54.duplicate(true)
+ badSteps_b54[0][1]["skinneds"] = [1]
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps non-bool skinned gives empty without updating records")
+ badSteps_b54 = steps_b54.duplicate(true)
+ badSteps_b54[1][0]["piv_z_befores"] = [0.0, INF]
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps non-finite piv gives empty without updating records")
+ badSteps_b54 = steps_b54.duplicate(true)
+ badSteps_b54[1][1]["dt"] = -0.1
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps negative second step dt gives empty without updating records")
+ badSteps_b54 = steps_b54.duplicate(true)
+ badSteps_b54[0][0]["player_pos"] = Vector2(INF, 0.0)
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps non-finite step player gives empty without updating records")
+ badSteps_b54 = steps_b54.duplicate(true)
+ badSteps_b54[0][0] = 123
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, badSteps_b54, city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps non-dictionary step gives empty without updating records")
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, steps_b54, city_b30, 600.0, [], good_h_b53, [123], 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps non-string available action gives empty without updating records")
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, steps_b54, city_b30, 600.0, [], Callable(), avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps invalid height callable gives empty without updating records")
+ expect(game._bandit_spawn_update_frames_play_steps(spawnA_b54, steps_b54, city_b30, -1.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty() and is_equal_approx(float(spawnA_b54["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b54), "bandit spawn update frames play steps negative city zone gives empty without updating records")
+ expect(game._bandit_spawn_update_frames_play_steps({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 1, "assemblies": [{"record": {}}]}]}, [[step1_54]], city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty(), "bandit spawn update frames play steps camp missing placement members gives empty")
+ expect(game._bandit_spawn_update_frames_play_steps({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 2, "placement_members": [{"local": Vector2.ZERO, "height": 1.0}], "assemblies": [{"record": {}}]}]}, [[{"dt": 0.1, "is_day": true, "player_pos": player_b54, "player_dead": false, "update_random_values": [0.0, 0.0], "play_random_values": [0.0, 0.0], "skinneds": [false, false], "piv_z_befores": [0.0, 0.0], "rob_random": 0.0}]], city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty(), "bandit spawn update frames play steps member count mismatch gives empty")
+ expect(game._bandit_spawn_update_frames_play_steps({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 1, "placement_members": [{"local": Vector2.ZERO, "height": 1.0}], "assemblies": [{"record": {"dead": false}}]}]}, [[step1_54]], city_b30, 600.0, [], good_h_b53, avail_b54, 0, bag_b54).is_empty(), "bandit spawn update frames play steps deep invalid member record gives empty")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn update frames play steps restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
