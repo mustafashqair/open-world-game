@@ -6348,5 +6348,111 @@ func run():
  parent_b108.free()
  expect(game.get_child_count() == children_before_b108 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna post-manage lane alignment leaves every switch off and adds no nodes under the game")
 
+ # Batch 109 (FAUNA flyer-spawn lane-rebuild override): the
+ # first named gap in the batch-108 Not-proven tail - the
+ # has_fly/has_flap override path was wired identically to
+ # the pre-manage scan but never separately exercised by a
+ # flyer-spawn tick (the batch-108 cattle/sheep clips carry
+ # no Fly/Flap). A production crows-K live scenario with a
+ # deterministic zero rand proves it end to end: the
+ # pre-manage live list is empty (pre-manage flags false),
+ # manage() spawns 7 crow/raven perch members on tick2, and
+ # the batch-108 rebuild derives has_fly/has_flap from that
+ # post-manage list, so every spawned member hop-starts on
+ # the spawn tick itself (the hop-start gate needs a fly
+ # flag) and the next tick's hop arc plays Fly for all 7.
+ # Derivation contrasts over copies of a real spawned
+ # member pin the Fly-only, Flap-only and wolf-record scans.
+ # Temporary parent only; switches off.
+ var children_before_b109: int = game.get_child_count()
+ var parent_b109 := Node3D.new()
+ var org_b109: Vector2 = game._source_origin_v84
+ var saved_player_pos_b109: Vector3 = game.player.position
+ var saved_player_vel_b109: Vector3 = game.player.velocity
+ var rand_zero_b109 := func() -> float:
+  return 0.0
+ game.player.position = Vector3(0.0, 0.0, 0.0)
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b109, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "city_live": true, "rand_at": rand_zero_b109, "manage_plan": {"want": ["K"], "spawn_farms": [], "spawn_city": false, "spawn_crows": true, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers_b109: Dictionary = game._fauna_live_containers_v97
+ var tick1_b109: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var sg1_b109: Dictionary = containers_b109.get("spawn_groups", {})
+ expect(not tick1_b109.is_empty() and String(tick1_b109.get("phase", "?")) == "start_now" and (sg1_b109.get("K", []) as Array).size() == 7, "fauna live tick production crows fill computes the 7 K perch groups on the start tick")
+ var tick2_b109: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var live2_b109: Array = containers_b109.get("live_list", [])
+ var live_map_b109: Dictionary = containers_b109.get("live_map", {})
+ var live_groups_b109: Array = containers_b109.get("groups", [])
+ expect(not tick2_b109.is_empty() and String(tick2_b109.get("phase", "?")) == "run" and bool(tick2_b109.get("manage_ran", false)) and int(tick2_b109.get("spawned_members", -1)) == 7 and live2_b109.size() == 7 and live_groups_b109.size() == 7 and live_map_b109.has("K") and parent_b109.get_child_count() == 7, "fauna live tick manage spawns the 7 K crow members on the flyer spawn tick")
+ var results2_b109: Array = tick2_b109.get("results", [])
+ expect(tick2_b109.get("applied", false) == true and tick2_b109.get("loop_ran", false) == true and tick2_b109.get("loop_failed", true) == false and results2_b109.size() == 7 and int(tick2_b109.get("applied_count", -1)) == 7, "fauna live tick flyer spawn tick loop applies over the rebuilt lanes with 7 results")
+ var perch2_b109 := 0
+ for r2_b109_v in results2_b109:
+  var r2_b109: Dictionary = r2_b109_v
+  if String(r2_b109.get("route", "?")) == "perch":
+   perch2_b109 += 1
+ expect(perch2_b109 == 7, "fauna live tick every spawned crow member routes perch on the spawn tick")
+ var hop2_b109 := 0
+ var clips2_b109 := 0
+ for m2_b109_v in live2_b109:
+  var m2_b109: Dictionary = m2_b109_v
+  if is_equal_approx(float(m2_b109.get("hop", -9.0)), 2.4):
+   hop2_b109 += 1
+  var mclips_b109: Array = m2_b109.get("clips", [])
+  if mclips_b109.has("Fly") and mclips_b109.has("Flap"):
+   clips2_b109 += 1
+ expect(hop2_b109 == 7, "fauna live tick every spawned crow hop-starts on the spawn tick through the post-manage fly flags")
+ expect(clips2_b109 == 7, "fauna live tick every spawned crow member clips carry both Fly and Flap")
+ var rebuild_b109: Variant = (game._fauna_live_state_v97 as Dictionary).get("lanes_rebuild_at", null)
+ expect(rebuild_b109 is Callable and (rebuild_b109 as Callable).is_valid(), "fauna live tick flyer scenario supplies the post-manage lane rebuild callable in its threaded state")
+ var rebuilt_b109: Variant = (rebuild_b109 as Callable).call(live2_b109) if rebuild_b109 is Callable and (rebuild_b109 as Callable).is_valid() else {}
+ expect(rebuilt_b109 is Dictionary and (rebuilt_b109 as Dictionary).get("has_fly", null) == true and (rebuilt_b109 as Dictionary).get("has_flap", null) == true and ((rebuilt_b109 as Dictionary).get("think_members", []) as Array).size() == 7 and ((rebuilt_b109 as Dictionary).get("ground_ys", []) as Array).size() == 7 and ((rebuilt_b109 as Dictionary).get("frustum_ons", []) as Array).size() == 7, "fauna lane rebuild over the post-manage crow list derives fly and flap true with aligned lanes")
+ var rebuilt_empty_b109: Variant = (rebuild_b109 as Callable).call([]) if rebuild_b109 is Callable and (rebuild_b109 as Callable).is_valid() else {}
+ expect(rebuilt_empty_b109 is Dictionary and (rebuilt_empty_b109 as Dictionary).get("has_fly", null) == false and (rebuilt_empty_b109 as Dictionary).get("has_flap", null) == false and ((rebuilt_empty_b109 as Dictionary).get("think_members", [1]) as Array).is_empty(), "fauna lane rebuild over an empty list derives both fly flags false proving derivation from the post-manage list")
+ var copy_fly_b109: Dictionary = (live2_b109[0] as Dictionary).duplicate(true) if live2_b109.size() > 0 else {}
+ copy_fly_b109["clips"] = ["Fly"]
+ var rb_fly_b109: Dictionary = game._fauna_live_lanes_rebuild_v108([copy_fly_b109], org_b109, [])
+ expect(not copy_fly_b109.is_empty() and rb_fly_b109.get("has_fly", null) == true and rb_fly_b109.get("has_flap", null) == false, "fauna lane rebuild Fly-only clips derive fly true and flap false")
+ var copy_flap_b109: Dictionary = (live2_b109[0] as Dictionary).duplicate(true) if live2_b109.size() > 0 else {}
+ copy_flap_b109["clips"] = ["Flap"]
+ var rb_flap_b109: Dictionary = game._fauna_live_lanes_rebuild_v108([copy_flap_b109], org_b109, [])
+ expect(not copy_flap_b109.is_empty() and rb_flap_b109.get("has_fly", null) == false and rb_flap_b109.get("has_flap", null) == true, "fauna lane rebuild Flap-only clips derive fly false and flap true")
+ var copy_idle_b109: Dictionary = (live2_b109[0] as Dictionary).duplicate(true) if live2_b109.size() > 0 else {}
+ copy_idle_b109["clips"] = ["Idle"]
+ var rb_wolf_b109: Dictionary = game._fauna_live_lanes_rebuild_v108([copy_idle_b109], org_b109, [{"clips": ["Fly"]}])
+ expect(not copy_idle_b109.is_empty() and rb_wolf_b109.get("has_fly", null) == true and rb_wolf_b109.get("has_flap", null) == false, "fauna lane rebuild scans wolf records so a Fly wolf record derives fly true")
+ var tick3_b109: Dictionary = game._fauna_live_tick_v97(0.3, {})
+ var live3_b109: Array = containers_b109.get("live_list", [])
+ var results3_b109: Array = tick3_b109.get("results", [])
+ var fly3_b109 := 0
+ var perch3_b109 := 0
+ for r3_b109_v in results3_b109:
+  var r3_b109: Dictionary = r3_b109_v
+  if String(r3_b109.get("route", "?")) == "perch":
+   perch3_b109 += 1
+  if String(r3_b109.get("played_clip", "?")) == "Fly":
+   fly3_b109 += 1
+ expect(not tick3_b109.is_empty() and String(tick3_b109.get("phase", "?")) == "run" and bool(tick3_b109.get("manage_ran", true)) == false and tick3_b109.get("applied", false) == true and results3_b109.size() == 7 and perch3_b109 == 7 and fly3_b109 == 7, "fauna live tick crow hop arc on the next tick plays Fly for every member through the fly flag")
+ var hop3_b109 := 0
+ var hy3_b109 := 0
+ var inst3_b109 := 0
+ for m3_b109_v in live3_b109:
+  var m3_b109: Dictionary = m3_b109_v
+  if is_equal_approx(float(m3_b109.get("hop", -9.0)), 2.1):
+   hop3_b109 += 1
+  if float(m3_b109.get("hy", 0.0)) > 0.0:
+   hy3_b109 += 1
+  var vis3_b109: Variant = m3_b109.get("visual", null)
+  if m3_b109.get("instantiated", false) == true and vis3_b109 is Node3D and (vis3_b109 as Node3D).get_parent() == parent_b109:
+   inst3_b109 += 1
+ expect(hop3_b109 == 7 and hy3_b109 == 7, "fauna live tick crow hop arc advances hop to 2.1 with a positive arc height on every member")
+ expect(inst3_b109 == 7 and live3_b109.size() == 7, "fauna live tick every crow visual stays instantiated under the caller parent after the flyer ticks")
+ game.player.position = saved_player_pos_b109
+ game.player.velocity = saved_player_vel_b109
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b109.free()
+ expect(game.get_child_count() == children_before_b109 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna flyer-spawn lane-rebuild override leaves every switch off and adds no nodes under the game")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
