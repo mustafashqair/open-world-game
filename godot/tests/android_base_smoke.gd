@@ -3287,5 +3287,66 @@ func run():
  expect(game._fauna_tick_prologue_plan_v76(true, true, true, -1.0, true, 0.5, 0.3, 0.1, true).is_empty() and game._fauna_tick_prologue_plan_v76(true, true, true, 1500.0, true, INF, 0.3, 0.1, true).is_empty(), "fauna tick prologue negative elapsed and infinite sp timer give empty")
  expect(game._fauna_tick_prologue_plan_v76(true, true, true, 1500.0, true, 0.5, INF, 0.1, true).is_empty(), "fauna tick prologue infinite vis timer gives empty")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick prologue decisions create no nodes and leave switches unchanged")
+  # Batch 77 (FAUNA wolfTick): pure wolfTick() speed/timeScale/
+ # death-tilt decisions (part-002:1422-1427) over duplicated caller
+ # wolf records. No node, mixer or clip touched; the batch-76
+ # prologue wolf_tick gate stays the caller decision to run this.
+ var wolf_fast_b77: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var wolf_fast_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_fast_b77], 0.5, false)
+ var wolf_fast_dec_b77: Dictionary = (wolf_fast_plan_b77.get("decisions", []) as Array)[0] if (wolf_fast_plan_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(int(wolf_fast_plan_b77.get("count", -1)) == 1 and int(wolf_fast_plan_b77.get("processed", -1)) == 1 and is_equal_approx(float(wolf_fast_dec_b77.get("sp", -9.0)), 10.0) and is_equal_approx(float(wolf_fast_dec_b77.get("vs", -9.0)), 9.0) and is_equal_approx(float(wolf_fast_dec_b77.get("walk_ts", -9.0)), 1.5) and is_equal_approx(float(wolf_fast_dec_b77.get("gallop_ts", -9.0)), 2.1) and is_equal_approx(float(wolf_fast_dec_b77.get("attack_ts", -9.0)), 2.0) and is_equal_approx(float(wolf_fast_dec_b77.get("tl", -9.0)), 0.0) and is_equal_approx(float(wolf_fast_dec_b77.get("rot_z", -9.0)), 0.0) and is_equal_approx(float(wolf_fast_dec_b77.get("pos_y", -9.0)), 0.0), "fauna wolfTick vanilla fast wolf caps speed at 9 and clamps timeScales")
+ var wolf_fast_out_b77: Dictionary = (wolf_fast_plan_b77.get("wolves", []) as Array)[0] if (wolf_fast_plan_b77.get("wolves", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_fast_out_b77.get("px", -9.0)), 3.0) and is_equal_approx(float(wolf_fast_out_b77.get("pz", -9.0)), 4.0) and is_equal_approx(float(wolf_fast_out_b77.get("vs", -9.0)), 9.0) and is_equal_approx(float(wolf_fast_out_b77.get("tl", -9.0)), 0.0) and is_equal_approx(float(wolf_fast_b77["px"]), 0.0) and is_equal_approx(float(wolf_fast_b77["vs"]), 0.0), "fauna wolfTick writes px pz vs tl only on the owned copy")
+ var wolf_fast_w36_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_fast_b77], 0.5, true)
+ var wolf_fast_w36_dec_b77: Dictionary = (wolf_fast_w36_b77.get("decisions", []) as Array)[0] if (wolf_fast_w36_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_fast_w36_dec_b77.get("vs", -9.0)), 9.0) and is_equal_approx(float(wolf_fast_w36_dec_b77.get("walk_ts", -9.0)), 1.9) and is_equal_approx(float(wolf_fast_w36_dec_b77.get("gallop_ts", -9.0)), 1.125) and is_equal_approx(float(wolf_fast_w36_dec_b77.get("attack_ts", -9.0)), 1.3), "fauna wolfTick w36 table clamps walk gallop and attack at real-clip speeds")
+ var wolf_smooth_b77: Dictionary = {"x": 0.32, "z": 0.0, "px": 0.0, "pz": 0.0, "vs": 1.6, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var wolf_smooth_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_smooth_b77], 0.1, false)
+ var wolf_smooth_dec_b77: Dictionary = (wolf_smooth_plan_b77.get("decisions", []) as Array)[0] if (wolf_smooth_plan_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_smooth_dec_b77.get("sp", -9.0)), 3.2) and is_equal_approx(float(wolf_smooth_dec_b77.get("vs", -9.0)), 2.56) and is_equal_approx(float(wolf_smooth_dec_b77.get("walk_ts", -9.0)), 0.8) and is_equal_approx(float(wolf_smooth_dec_b77.get("gallop_ts", -9.0)), 0.9) and is_equal_approx(float(wolf_smooth_dec_b77.get("attack_ts", -9.0)), 2.0), "fauna wolfTick vs smoothing by dt*6 partial factor gives mid timeScales")
+ var wolf_nopx_b77: Dictionary = {"x": 7.0, "z": 9.0, "vs": 3.2, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var wolf_nopx_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_nopx_b77], 0.1, false)
+ var wolf_nopx_dec_b77: Dictionary = (wolf_nopx_plan_b77.get("decisions", []) as Array)[0] if (wolf_nopx_plan_b77.get("decisions", []) as Array).size() == 1 else {}
+ var wolf_nopx_out_b77: Dictionary = (wolf_nopx_plan_b77.get("wolves", []) as Array)[0] if (wolf_nopx_plan_b77.get("wolves", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_nopx_dec_b77.get("sp", -9.0)), 0.0) and is_equal_approx(float(wolf_nopx_dec_b77.get("vs", -9.0)), 1.28) and is_equal_approx(float(wolf_nopx_out_b77.get("px", -9.0)), 7.0) and is_equal_approx(float(wolf_nopx_out_b77.get("pz", -9.0)), 9.0), "fauna wolfTick missing px pz falls back to x z for zero speed")
+ var wolf_dead_b77: Dictionary = {"x": 5.0, "z": 5.0, "px": 5.0, "pz": 5.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": true, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var wolf_dead_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_dead_b77], 0.1, false)
+ var wolf_dead_dec_b77: Dictionary = (wolf_dead_plan_b77.get("decisions", []) as Array)[0] if (wolf_dead_plan_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_dead_dec_b77.get("tl", -9.0)), 0.5) and is_equal_approx(float(wolf_dead_dec_b77.get("rot_z", -9.0)), 0.725) and is_equal_approx(float(wolf_dead_dec_b77.get("pos_y", -9.0)), 0.05), "fauna wolfTick dead wolf eases corpse tilt by dt*5")
+ var wolf_decay_src_b77: Dictionary = wolf_dead_b77.duplicate(true)
+ wolf_decay_src_b77["dead"] = false
+ wolf_decay_src_b77["tl"] = 1.0
+ var wolf_decay_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_decay_src_b77], 0.05, false)
+ var wolf_decay_dec_b77: Dictionary = (wolf_decay_plan_b77.get("decisions", []) as Array)[0] if (wolf_decay_plan_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_decay_dec_b77.get("tl", -9.0)), 0.75) and is_equal_approx(float(wolf_decay_dec_b77.get("rot_z", -9.0)), 1.0875) and is_equal_approx(float(wolf_decay_dec_b77.get("pos_y", -9.0)), 0.075), "fauna wolfTick alive wolf decays corpse tilt back toward zero")
+ var wolf_skip_a_b77: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.25, "v14": false, "g_visible": true, "has_child": true}
+ var wolf_skip_b_b77: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.25, "v14": true, "g_visible": false, "has_child": true}
+ var wolf_skip_c_b77: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.25, "v14": true, "g_visible": true, "has_child": false}
+ var wolf_skip_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_skip_a_b77, wolf_skip_b_b77, wolf_skip_c_b77], 0.1, false)
+ var wolf_skip_outs_b77: Array = wolf_skip_plan_b77.get("wolves", [])
+ expect(int(wolf_skip_plan_b77.get("count", -1)) == 3 and int(wolf_skip_plan_b77.get("processed", -1)) == 0 and (wolf_skip_plan_b77.get("decisions", []) as Array).is_empty() and wolf_skip_outs_b77.size() == 3 and is_equal_approx(float((wolf_skip_outs_b77[0] as Dictionary).get("vs", -9.0)), 2.0) and is_equal_approx(float((wolf_skip_outs_b77[1] as Dictionary).get("px", -9.0)), 0.0) and is_equal_approx(float((wolf_skip_outs_b77[2] as Dictionary).get("tl", -9.0)), 0.25), "fauna wolfTick non-v14 invisible and childless wolves are skipped unchanged")
+ var wolf_zero_b77: Dictionary = {"x": 5.0, "z": 5.0, "px": 0.0, "pz": 0.0, "vs": 2.0, "tl": 0.8, "v14": true, "g_visible": true, "has_child": true, "dead": true, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var wolf_zero_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_zero_b77], 0.0, false)
+ var wolf_zero_dec_b77: Dictionary = (wolf_zero_plan_b77.get("decisions", []) as Array)[0] if (wolf_zero_plan_b77.get("decisions", []) as Array).size() == 1 else {}
+ var wolf_zero_out_b77: Dictionary = (wolf_zero_plan_b77.get("wolves", []) as Array)[0] if (wolf_zero_plan_b77.get("wolves", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_zero_dec_b77.get("sp", -9.0)), 0.0) and is_equal_approx(float(wolf_zero_dec_b77.get("vs", -9.0)), 2.0) and is_equal_approx(float(wolf_zero_dec_b77.get("tl", -9.0)), 0.8) and is_equal_approx(float(wolf_zero_dec_b77.get("rot_z", -9.0)), 1.16) and is_equal_approx(float(wolf_zero_out_b77.get("px", -9.0)), 5.0), "fauna wolfTick zero dt keeps vs and tl while still recording px pz")
+ var wolf_noclips_b77: Dictionary = {"x": 2.0, "z": 2.0, "px": 2.0, "pz": 2.0, "vs": 1.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": false, "has_gallop": false, "has_attack": false}
+ var wolf_noclips_plan_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_noclips_b77], 0.1, true)
+ var wolf_noclips_dec_b77: Dictionary = (wolf_noclips_plan_b77.get("decisions", []) as Array)[0] if (wolf_noclips_plan_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_noclips_dec_b77.get("walk_ts", -9.0)), -1.0) and is_equal_approx(float(wolf_noclips_dec_b77.get("gallop_ts", -9.0)), -1.0) and is_equal_approx(float(wolf_noclips_dec_b77.get("attack_ts", -9.0)), -1.0), "fauna wolfTick absent clips report minus one timeScales on both tables")
+ var wolf_stop_b77: Dictionary = {"x": 2.0, "z": 2.0, "px": 2.0, "pz": 2.0, "vs": 0.0, "tl": 0.0, "v14": true, "g_visible": true, "has_child": true, "dead": false, "has_walk": true, "has_gallop": true, "has_attack": true}
+ var wolf_stop_w36_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_stop_b77], 0.1, true)
+ var wolf_stop_w36_dec_b77: Dictionary = (wolf_stop_w36_b77.get("decisions", []) as Array)[0] if (wolf_stop_w36_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_stop_w36_dec_b77.get("walk_ts", -9.0)), 0.5) and is_equal_approx(float(wolf_stop_w36_dec_b77.get("gallop_ts", -9.0)), 0.55) and is_equal_approx(float(wolf_stop_w36_dec_b77.get("attack_ts", -9.0)), 1.3), "fauna wolfTick w36 stopped wolf hits lower timeScale clamps")
+ var wolf_stop_van_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_stop_b77], 0.1, false)
+ var wolf_stop_van_dec_b77: Dictionary = (wolf_stop_van_b77.get("decisions", []) as Array)[0] if (wolf_stop_van_b77.get("decisions", []) as Array).size() == 1 else {}
+ expect(is_equal_approx(float(wolf_stop_van_dec_b77.get("walk_ts", -9.0)), 0.45) and is_equal_approx(float(wolf_stop_van_dec_b77.get("gallop_ts", -9.0)), 0.9) and is_equal_approx(float(wolf_stop_van_dec_b77.get("attack_ts", -9.0)), 2.0), "fauna wolfTick vanilla stopped wolf hits lower timeScale clamps")
+ var wolf_multi_b77: Dictionary = game._fauna_wolf_tick_plan_v77([wolf_skip_a_b77, wolf_stop_b77, wolf_fast_b77], 0.1, false)
+ var wolf_multi_decs_b77: Array = wolf_multi_b77.get("decisions", [])
+ expect(int(wolf_multi_b77.get("count", -1)) == 3 and int(wolf_multi_b77.get("processed", -1)) == 2 and wolf_multi_decs_b77.size() == 2 and int((wolf_multi_decs_b77[0] as Dictionary).get("index", -1)) == 1 and int((wolf_multi_decs_b77[1] as Dictionary).get("index", -1)) == 2, "fauna wolfTick multi input keeps decisions in input order with skipped index omitted")
+ expect(game._fauna_wolf_tick_plan_v77([wolf_fast_b77], -0.1, false).is_empty() and game._fauna_wolf_tick_plan_v77([wolf_fast_b77], INF, false).is_empty(), "fauna wolfTick negative or infinite dt gives empty")
+ expect(game._fauna_wolf_tick_plan_v77([{"z": 1.0}], 0.1, false).is_empty() and game._fauna_wolf_tick_plan_v77(["wolf"], 0.1, false).is_empty() and game._fauna_wolf_tick_plan_v77([{"x": 1.0, "z": 1.0, "v14": 1}], 0.1, false).is_empty() and game._fauna_wolf_tick_plan_v77([{"x": 1.0, "z": 1.0, "vs": INF}], 0.1, false).is_empty(), "fauna wolfTick missing x non-dict non-bool v14 and infinite vs give empty")
+ var wolf_empty_b77: Dictionary = game._fauna_wolf_tick_plan_v77([], 0.1, false)
+ expect(int(wolf_empty_b77.get("count", -1)) == 0 and int(wolf_empty_b77.get("processed", -1)) == 0 and (wolf_empty_b77.get("wolves", [1]) as Array).is_empty() and (wolf_empty_b77.get("decisions", [1]) as Array).is_empty() and game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and is_equal_approx(float(wolf_fast_b77["px"]), 0.0), "fauna wolfTick empty input is valid decisions create no nodes leave switches unchanged and originals untouched")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

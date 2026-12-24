@@ -3930,6 +3930,80 @@ func _fauna_tick_prologue_plan_v76(started: bool, load_done: bool, models_ready:
   vis_after = 0.25
  return {"phase": "run", "started_after": true, "wq_after": true, "need_wolf_reskin": not wq_done, "sp_t_after": sp_after, "manage_due": manage_due, "wolf_tick": wolf_ok, "frame_advance": true, "vis_t_after": vis_after, "vis_due": vis_due}
 
+func _fauna_wolf_tick_plan_v77(wolves: Array, dt: float, w36: bool) -> Dictionary:
+ # Source wolfTick() (part-002:1422-1427) as pure speed/timeScale/
+ # death-tilt decisions over duplicated caller wolf records: a wolf
+ # is skipped unless v14, its group is visible and a first child
+ # exists; sp comes from the previous px/pz (each axis falls back
+ # to x/z when absent) capped at 9 inside the vs smoothing toward
+ # min(sp, 9) by min(1, dt*6); Walk/Gallop timeScales follow the
+ # w36/vanilla clamp tables with Attack constant 1.3/2.0 and absent
+ # clips reporting -1.0; tl eases toward dead?1:0 by min(1, dt*5),
+ # giving rot_z tl*1.45 and pos_y tl*0.1. px/pz/vs/tl land on the
+ # owned copies only. {} on any invalid shape with every wolf
+ # pre-validated first; originals untouched, no node, mixer or clip
+ # touched, no production caller.
+ if not is_finite(dt) or dt < 0.0:
+  return {}
+ for w_v in wolves:
+  if not w_v is Dictionary:
+   return {}
+  var w0: Dictionary = w_v
+  if _fauna_num_v73(w0.get("x", null)) == null or _fauna_num_v73(w0.get("z", null)) == null:
+   return {}
+  for bkey in ["v14", "g_visible", "has_child", "dead", "has_walk", "has_gallop", "has_attack"]:
+   if w0.has(bkey) and not w0[bkey] is bool:
+    return {}
+  for nkey in ["px", "pz", "vs", "tl"]:
+   if w0.has(nkey) and _fauna_num_v73(w0[nkey]) == null:
+    return {}
+ var out_wolves: Array = []
+ var decisions: Array = []
+ var processed: int = 0
+ for idx_v in range(wolves.size()):
+  var src_w: Dictionary = wolves[idx_v]
+  var wcopy: Dictionary = src_w.duplicate(true)
+  if not bool(wcopy.get("v14", false)) or not bool(wcopy.get("g_visible", false)) or not bool(wcopy.get("has_child", false)):
+   out_wolves.append(wcopy)
+   continue
+  var wx: float = float(wcopy["x"])
+  var wz: float = float(wcopy["z"])
+  var px: float = float(wcopy.get("px", wx))
+  var pz: float = float(wcopy.get("pz", wz))
+  var sp: float = 0.0
+  if dt > 0.0:
+   sp = Vector2(wx, wz).distance_to(Vector2(px, pz)) / dt
+  var vs_old: float = float(wcopy.get("vs", 0.0))
+  var vs_new: float = vs_old + (minf(sp, 9.0) - vs_old) * minf(1.0, dt * 6.0)
+  wcopy["px"] = wx
+  wcopy["pz"] = wz
+  wcopy["vs"] = vs_new
+  var walk_ts: float = -1.0
+  var gallop_ts: float = -1.0
+  var attack_ts: float = -1.0
+  if w36:
+   if bool(wcopy.get("has_walk", false)):
+    walk_ts = clampf(vs_new / 1.3, 0.5, 1.9)
+   if bool(wcopy.get("has_gallop", false)):
+    gallop_ts = clampf(vs_new / 8.0, 0.55, 1.4)
+   if bool(wcopy.get("has_attack", false)):
+    attack_ts = 1.3
+  else:
+   if bool(wcopy.get("has_walk", false)):
+    walk_ts = clampf(vs_new / 3.2, 0.45, 1.5)
+   if bool(wcopy.get("has_gallop", false)):
+    gallop_ts = clampf(vs_new / 3.2, 0.9, 2.1)
+   if bool(wcopy.get("has_attack", false)):
+    attack_ts = 2.0
+  var tl_old: float = float(wcopy.get("tl", 0.0))
+  var tg: float = 1.0 if bool(wcopy.get("dead", false)) else 0.0
+  var tl_new: float = tl_old + (tg - tl_old) * minf(1.0, dt * 5.0)
+  wcopy["tl"] = tl_new
+  processed += 1
+  out_wolves.append(wcopy)
+  decisions.append({"index": idx_v, "sp": sp, "vs": vs_new, "walk_ts": walk_ts, "gallop_ts": gallop_ts, "attack_ts": attack_ts, "tl": tl_new, "rot_z": tl_new * 1.45, "pos_y": tl_new * 0.1})
+ return {"count": wolves.size(), "processed": processed, "wolves": out_wolves, "decisions": decisions}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
