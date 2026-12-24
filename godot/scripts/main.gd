@@ -4278,6 +4278,66 @@ func _fauna_crows_plan_v82(solids: Array, has_solids: bool, city_pos: Vector2, c
   perches.append({"kind": kind, "x": snappedf(x, 0.1), "z": snappedf(z, 0.1), "y": snappedf(y, 0.01)})
  return {"ok": true, "groups": groups, "perches": perches}
 
+func _fauna_instantiate_v83(member: Dictionary, parent: Node) -> Dictionary:
+ # Source inst() node creation (part-002:1329-1335) for an already
+ # decided member descriptor (batch-71 _fauna_member_v71, optionally
+ # with the batch-82 has_perch/perch_y keys): instantiate the mapped
+ # lite PackedScene (_fauna_scene_v71), apply the initial transform
+ # (y = perch_y for perch members, else the member ground y; face as
+ # rotation.y), start hidden exactly as the source inst() does, bind
+ # the AnimationPlayer (_find_animation) and play Idle with the
+ # source play() fallback to the first clip (part-002:1336), then add
+ # the node to the caller-owned parent. Returns a duplicate of the
+ # member plus {visual, anim, clips, node_y, instantiated}; the
+ # input dictionary is untouched. {} on any invalid shape (nothing
+ # is added). No production caller yet: manage/fill/crows wiring and
+ # every switch stay for later steps.
+ if parent == null:
+  return {}
+ if not member.has("k") or not (member["k"] is String) or String(member["k"]).is_empty():
+  return {}
+ var kind: String = String(member["k"])
+ var packed: PackedScene = _fauna_scene_v71(kind)
+ if packed == null:
+  return {}
+ var x_v: Variant = _fauna_num_v73(member.get("x", null))
+ var z_v: Variant = _fauna_num_v73(member.get("z", null))
+ var y_v: Variant = _fauna_num_v73(member.get("y", null))
+ var face_v: Variant = _fauna_num_v73(member.get("face", null))
+ if x_v == null or z_v == null or y_v == null or face_v == null:
+  return {}
+ var node_y: float = float(y_v)
+ if member.has("has_perch"):
+  if not (member["has_perch"] is bool):
+   return {}
+  if bool(member["has_perch"]):
+   var perch_v: Variant = _fauna_num_v73(member.get("perch_y", null))
+   if perch_v == null:
+    return {}
+   node_y = float(perch_v)
+ var actor := packed.instantiate() as Node3D
+ if actor == null:
+  return {}
+ actor.name = "Fauna_" + kind
+ actor.position = Vector3(float(x_v), node_y, float(z_v))
+ actor.rotation.y = float(face_v)
+ actor.visible = false
+ parent.add_child(actor)
+ var ap := _find_animation(actor)
+ var clips: Array = []
+ if ap != null:
+  for clip_name in ap.get_animation_list():
+   clips.append(String(clip_name))
+  if clips.size() > 0:
+   ap.play("Idle" if ap.has_animation("Idle") else String(clips[0]))
+ var out: Dictionary = member.duplicate()
+ out["visual"] = actor
+ out["anim"] = ap
+ out["clips"] = clips
+ out["node_y"] = node_y
+ out["instantiated"] = true
+ return out
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

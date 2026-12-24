@@ -3622,5 +3622,51 @@ func run():
  expect(game._fauna_crows_plan_v82([{"z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([{"x": 0.0, "z": 0.0, "top": 8.0, "hw": "wide", "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([{"x": INF, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty(), "fauna crows invalid solid shapes give empty")
  expect(game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_bad_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty() == false and game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 10.0, height_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(INF, 0.0), 150.0, height_b82, ray_null_b82).is_empty(), "fauna crows invalid height result and city shape give empty")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and solid_a_b82.size() == 5 and is_equal_approx(float(solid_a_b82["top"]), 8.0) and not solid_a_b82.has("member") and not solid_a_b82.has("perch"), "fauna crows decisions create no nodes leave switches unchanged and originals untouched")
+ # Batch 83 (FAUNA node instantiation): inst() node creation from a
+ # decided member descriptor into a caller-owned parent (part-002:
+ # 1329-1336). The parent here is a temporary test node freed below;
+ # no production caller and no switch change.
+ var height_b83 := func(x: float, z: float) -> float: return 5.0
+ var parent_b83 := Node3D.new()
+ var inst_perch_b83: Dictionary = game._fauna_instantiate_v83(one_member_b82, parent_b83)
+ var inst_visual_b83: Node3D = inst_perch_b83.get("visual", null) as Node3D
+ expect(not inst_perch_b83.is_empty() and inst_visual_b83 != null and inst_visual_b83.get_parent() == parent_b83 and parent_b83.get_child_count() == 1 and inst_perch_b83.get("instantiated", false) == true and String(inst_perch_b83.get("k", "?")) == "crow" and String(inst_perch_b83.get("kb", "?")) == "crow", "fauna instantiation perch crow member creates a node under the caller parent")
+ expect(is_equal_approx(float(inst_perch_b83.get("node_y", -9.0)), 8.01) and inst_visual_b83 != null and is_equal_approx(inst_visual_b83.position.x, float(one_member_b82["x"])) and is_equal_approx(inst_visual_b83.position.y, 8.01) and is_equal_approx(inst_visual_b83.position.z, float(one_member_b82["z"])) and is_equal_approx(inst_visual_b83.rotation.y, float(one_member_b82["face"])), "fauna instantiation perch member starts at perch_y with member x z and face")
+ expect(inst_visual_b83 != null and inst_visual_b83.visible == false and bool(one_member_b82.get("vis", true)) == false, "fauna instantiation node starts hidden like the source inst")
+ var inst_clips_b83: Array = inst_perch_b83.get("clips", [])
+ var inst_anim_b83: AnimationPlayer = inst_perch_b83.get("anim", null) as AnimationPlayer
+ var inst_expect_clip_b83: String = "Idle" if inst_clips_b83.has("Idle") else (String(inst_clips_b83[0]) if inst_clips_b83.size() > 0 else "")
+ expect(inst_anim_b83 != null and inst_clips_b83.size() > 0 and inst_anim_b83.current_animation == inst_expect_clip_b83, "fauna instantiation binds the animation player and plays idle or the first clip fallback")
+ expect(not one_member_b82.has("visual") and not one_member_b82.has("anim") and not one_member_b82.has("instantiated") and is_equal_approx(float(one_member_b82.get("perch_y", -9.0)), 8.01), "fauna instantiation leaves the input member dictionary untouched")
+ var ground_member_b83: Dictionary = game._fauna_member_v71("chicken", 10.0, 20.0, 10.0, 20.0, height_b83)
+ var inst_ground_b83: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b83)
+ var ground_visual_b83: Node3D = inst_ground_b83.get("visual", null) as Node3D
+ expect(not ground_member_b83.is_empty() and not inst_ground_b83.is_empty() and ground_visual_b83 != null and parent_b83.get_child_count() == 2 and is_equal_approx(float(inst_ground_b83.get("node_y", -9.0)), 5.0) and is_equal_approx(ground_visual_b83.position.y, 5.0) and is_equal_approx(ground_visual_b83.rotation.y, float(ground_member_b83["face"])), "fauna instantiation ground member starts at its caller ground height")
+ var badface_b83: Dictionary = ground_member_b83.duplicate()
+ badface_b83.erase("face")
+ expect(game._fauna_instantiate_v83(badface_b83, parent_b83).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation missing face gives empty and adds nothing")
+ var badx_b83: Dictionary = ground_member_b83.duplicate()
+ badx_b83["x"] = INF
+ expect(game._fauna_instantiate_v83(badx_b83, parent_b83).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation infinite x gives empty and adds nothing")
+ var wolf_member_b83: Dictionary = {"k": "wolf", "x": 0.0, "z": 0.0, "y": 0.0, "face": 0.0}
+ expect(game._fauna_instantiate_v83(wolf_member_b83, parent_b83).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation wolf kind stays with the deferred wolf pen and adds nothing")
+ expect(game._fauna_instantiate_v83(ground_member_b83, null).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation without a parent gives empty")
+ var badperch_b83: Dictionary = one_member_b82.duplicate()
+ badperch_b83.erase("perch_y")
+ expect(game._fauna_instantiate_v83(badperch_b83, parent_b83).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation perch member without perch_y gives empty and adds nothing")
+ var badperchflag_b83: Dictionary = one_member_b82.duplicate()
+ badperchflag_b83["has_perch"] = "yes"
+ expect(game._fauna_instantiate_v83(badperchflag_b83, parent_b83).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation non-bool has_perch gives empty and adds nothing")
+ var badkind_b83: Dictionary = ground_member_b83.duplicate()
+ badkind_b83.erase("k")
+ expect(game._fauna_instantiate_v83(badkind_b83, parent_b83).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation missing kind gives empty and adds nothing")
+ var bady_b83: Dictionary = ground_member_b83.duplicate()
+ bady_b83["y"] = "high"
+ expect(game._fauna_instantiate_v83(bady_b83, parent_b83).is_empty() and parent_b83.get_child_count() == 2, "fauna instantiation non-numeric ground y gives empty and adds nothing")
+ var inst_second_b83: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b83)
+ var second_visual_b83: Node3D = inst_second_b83.get("visual", null) as Node3D
+ expect(second_visual_b83 != null and ground_visual_b83 != null and second_visual_b83 != ground_visual_b83 and parent_b83.get_child_count() == 3, "fauna instantiation of the same member again creates a distinct second node")
+ parent_b83.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna instantiation adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
