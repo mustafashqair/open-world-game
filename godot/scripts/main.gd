@@ -5720,6 +5720,90 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
  out92["frame_n_after"] = frame_eff92
  return out92
 
+func _fauna_tick_state_apply_v96(state: Dictionary) -> Dictionary:
+ # Source tick() state threading (part-002:1521-1538) as the
+ # caller-owned state-dictionary composition over the
+ # batch-92 composed tick: the wrapper validates the whole
+ # state shape before any tick effect, then delegates one
+ # tick to _fauna_tick_composed_v92 and threads only the
+ # returned *_after timers/gates/frame back into the same
+ # dictionary in place, exactly as source F retains started/
+ # wq/spT/visT/fN/wolfOk between F.tick calls. dt stays
+ # caller-refreshed each tick and is never threaded. Unknown
+ # extra keys are tolerated and preserved. {} on any invalid
+ # state shape with the state untouched, and {} from the
+ # composed tick propagates as {} with nothing threaded (a
+ # reskin already applied in source order before a later
+ # manage {} stays applied, as in source). No production
+ # caller, no real height/frustum sampling, no computed
+ # manage plans or lane arrays, no real template loading,
+ # no switch change; huntTick/HUNT36, the H0 branch and the
+ # over-720 m wolf cull stay separate/deferred.
+ for bk96_v in ["started", "load_done", "models_ready", "wq_done", "wolf_ok", "has_fly", "has_flap", "shadow_on"]:
+  var bk96: String = String(bk96_v)
+  if not state.has(bk96) or not (state[bk96] is bool):
+   return {}
+ var elapsed96: Variant = _fauna_num_v73(state.get("elapsed_ms", null))
+ var sp_t96: Variant = _fauna_num_v73(state.get("sp_t", null))
+ var vis_t96: Variant = _fauna_num_v73(state.get("vis_t", null))
+ var dt96: Variant = _fauna_num_v73(state.get("dt", null))
+ var pop96: Variant = _fauna_num_v73(state.get("pop", null))
+ if elapsed96 == null or float(elapsed96) < 0.0 or sp_t96 == null or vis_t96 == null or dt96 == null or float(dt96) < 0.0 or pop96 == null or float(pop96) < 0.0:
+  return {}
+ if not state.has("frame_n") or not (state["frame_n"] is int) or int(state["frame_n"]) < 0:
+  return {}
+ for dk96_v in ["manage_plan", "spawn_groups", "live_map", "clip_durations"]:
+  var dk96: String = String(dk96_v)
+  if not state.has(dk96) or not (state[dk96] is Dictionary):
+   return {}
+ for ak96_v in ["live_list", "groups", "think_members", "ground_ys", "frustum_ons", "wolves"]:
+  var ak96: String = String(ak96_v)
+  if not state.has(ak96) or not (state[ak96] is Array):
+   return {}
+ if not state.has("parent") or not (state["parent"] == null or state["parent"] is Node):
+  return {}
+ if not state.has("player_pos") or not (state["player_pos"] is Vector2) or not is_finite((state["player_pos"] as Vector2).x) or not is_finite((state["player_pos"] as Vector2).y):
+  return {}
+ if not state.has("org") or not (state["org"] is Vector2) or not is_finite((state["org"] as Vector2).x) or not is_finite((state["org"] as Vector2).y):
+  return {}
+ if not state.has("rand_at") or not (state["rand_at"] is Callable) or not (state["rand_at"] as Callable).is_valid():
+  return {}
+ var player_speed96: float = 0.0
+ if state.has("player_speed"):
+  var ps96: Variant = _fauna_num_v73(state["player_speed"])
+  if ps96 == null or float(ps96) < 0.0:
+   return {}
+  player_speed96 = float(ps96)
+ for ck96_v in ["ok_at", "dry_at", "vil_at"]:
+  var ck96: String = String(ck96_v)
+  if state.has(ck96) and not (state[ck96] is Callable):
+   return {}
+ var city_pos96: Vector2 = state.get("city_pos", Vector2.ZERO)
+ if state.has("city_pos") and (not (state["city_pos"] is Vector2) or not is_finite((state["city_pos"] as Vector2).x) or not is_finite((state["city_pos"] as Vector2).y)):
+  return {}
+ var city_wall96: float = 0.0
+ if state.has("city_wall_r"):
+  var cw96: Variant = _fauna_num_v73(state["city_wall_r"])
+  if cw96 == null or float(cw96) < 0.0:
+   return {}
+  city_wall96 = float(cw96)
+ for ek96_v in ["execute_think", "execute_wolf_tick", "wolf_w36", "execute_wolf_reskin"]:
+  var ek96: String = String(ek96_v)
+  if state.has(ek96) and not (state[ek96] is bool):
+   return {}
+ var parent96: Node = state["parent"]
+ var out96: Dictionary = _fauna_tick_composed_v92(bool(state["started"]), bool(state["load_done"]), bool(state["models_ready"]), float(elapsed96), bool(state["wq_done"]), float(sp_t96), float(vis_t96), float(dt96), bool(state["wolf_ok"]), state["manage_plan"], state["spawn_groups"], state["live_map"], state["live_list"], state["groups"], parent96, state["think_members"], state["ground_ys"], state["frustum_ons"], state["wolves"], state["player_pos"], float(pop96), state["rand_at"], bool(state["has_fly"]), bool(state["has_flap"]), state["clip_durations"], state["org"], bool(state["shadow_on"]), int(state["frame_n"]), player_speed96, state.get("ok_at", Callable()), state.get("dry_at", Callable()), city_pos96, city_wall96, state.get("vil_at", Callable()), bool(state.get("execute_think", false)), bool(state.get("execute_wolf_tick", false)), bool(state.get("wolf_w36", false)), bool(state.get("execute_wolf_reskin", false)), state.get("wolf_template", null))
+ if out96.is_empty():
+  return {}
+ state["started"] = bool(out96.get("started_after", bool(state["started"])))
+ state["wq_done"] = bool(out96.get("wq_after", bool(state["wq_done"])))
+ state["sp_t"] = float(out96.get("sp_t_after", float(sp_t96)))
+ state["vis_t"] = float(out96.get("vis_t_after", float(vis_t96)))
+ state["wolf_ok"] = bool(out96.get("wolf_ok_after", bool(state["wolf_ok"])))
+ state["frame_n"] = int(out96.get("frame_n_after", int(state["frame_n"])))
+ out96["state_threaded"] = true
+ return out96
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

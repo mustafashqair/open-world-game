@@ -5042,5 +5042,203 @@ func run():
  expect(out_r_b95.get("applied", false) == true and out_r_b95.get("wolf_reskin_ran", true) == false and int(out_r_b95.get("wolf_reskinned", -1)) == 0 and out_r_b95.get("wolf_ok_after", false) == true and out_r_b95.get("wolf_tick_ran", false) == true and int(out_r_b95.get("wolf_processed", -1)) == 0 and wolf_r_b95.get("visual", null) == wold_r_b95 and bool(wolf_r_b95.get("v14", false)) == false and is_equal_approx(float(wolf_r_b95.get("px", -9.0)), 0.0), "fauna tick composed with wolf_ok already true reskins nothing while wolfTick still runs and skips the non-v14 wolf")
  parent_b95.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna reskinWolves apply adds no nodes under the game and leaves switches unchanged")
+ # Batch 96 (FAUNA tick state threading): the batch-92
+ # composed tick driven through one caller-owned state
+ # dictionary by _fauna_tick_state_apply_v96, threading the
+ # returned *_after started/wq/spT/visT/wolfOk/frame values
+ # back into the same dictionary between ticks exactly as
+ # source F retains them. Temporary parent only; the caller
+ # still computes manage plans, lane arrays and the template.
+ var parent_b96 := Node3D.new()
+ var state_tpl_b96: Dictionary = {"started": false, "load_done": false, "models_ready": false, "elapsed_ms": 0.0, "wq_done": false, "sp_t": 0.25, "vis_t": 0.2, "dt": 0.1, "wolf_ok": false, "manage_plan": {}, "spawn_groups": {}, "live_map": {}, "live_list": [], "groups": [], "parent": parent_b96, "think_members": [], "ground_ys": [], "frustum_ons": [], "wolves": [], "player_pos": Vector2(0.0, 0.0), "pop": 0.5, "rand_at": rand_b73, "has_fly": false, "has_flap": false, "clip_durations": {}, "org": Vector2(0.0, 0.0), "shadow_on": true, "frame_n": 7, "note_b96": "keep"}
+ var st1_b96: Dictionary = state_tpl_b96.duplicate()
+ st1_b96["wolves"] = ["bad"]
+ st1_b96["execute_wolf_reskin"] = true
+ st1_b96["execute_wolf_tick"] = true
+ st1_b96["wolf_template"] = "bad"
+ var out1_b96: Dictionary = game._fauna_tick_state_apply_v96(st1_b96)
+ expect(not out1_b96.is_empty() and String(out1_b96.get("phase", "?")) == "wait_load" and bool(out1_b96.get("state_threaded", false)) == true and out1_b96.get("loop_ran", true) == false and out1_b96.get("wolf_reskin_ran", true) == false and bool(st1_b96.get("started", true)) == false and bool(st1_b96.get("wq_done", true)) == false and is_equal_approx(float(st1_b96.get("sp_t", -9.0)), 0.25) and is_equal_approx(float(st1_b96.get("vis_t", -9.0)), 0.2) and bool(st1_b96.get("wolf_ok", true)) == false and int(st1_b96.get("frame_n", -1)) == 7 and String(st1_b96.get("note_b96", "")) == "keep", "fauna tick state wait_load threads unchanged timers and frame preserving the unknown extra key and never consulting wolves or template")
+ var st2_b96: Dictionary = state_tpl_b96.duplicate()
+ st2_b96["load_done"] = true
+ st2_b96["models_ready"] = true
+ var out2_b96: Dictionary = game._fauna_tick_state_apply_v96(st2_b96)
+ expect(not out2_b96.is_empty() and String(out2_b96.get("phase", "?")) == "start_now" and bool(st2_b96.get("started", false)) == true and int(st2_b96.get("frame_n", -1)) == 7 and is_equal_approx(float(st2_b96.get("sp_t", -9.0)), 0.25), "fauna tick state start_now flips started in the state dictionary with timers and frame unchanged")
+ var st3_b96: Dictionary = state_tpl_b96.duplicate()
+ st3_b96["started"] = true
+ st3_b96["load_done"] = true
+ st3_b96["models_ready"] = true
+ st3_b96["elapsed_ms"] = 1000.0
+ st3_b96["sp_t"] = 0.1
+ st3_b96["frame_n"] = 4
+ var out3_b96: Dictionary = game._fauna_tick_state_apply_v96(st3_b96)
+ expect(not out3_b96.is_empty() and String(out3_b96.get("phase", "?")) == "wait_lazy" and bool(st3_b96.get("started", false)) == true and is_equal_approx(float(st3_b96.get("sp_t", -9.0)), 0.1) and int(st3_b96.get("frame_n", -1)) == 4 and out3_b96.get("loop_ran", true) == false, "fauna tick state wait_lazy keeps started and the undue sp timer and frame in the state dictionary")
+ var wold_b96 := Node3D.new()
+ parent_b96.add_child(wold_b96)
+ wold_b96.position = Vector3(3.0, 0.0, 4.0)
+ wold_b96.visible = true
+ var wolf_b96: Dictionary = {"x": 3.0, "z": 4.0, "px": 0.0, "pz": 0.0, "vs": 0.0, "tl": 0.0, "v14": false, "dead": false, "visual": wold_b96, "clips": []}
+ var st4_b96: Dictionary = state_tpl_b96.duplicate()
+ st4_b96["started"] = true
+ st4_b96["load_done"] = true
+ st4_b96["models_ready"] = true
+ st4_b96["elapsed_ms"] = 2000.0
+ st4_b96["sp_t"] = 2.0
+ st4_b96["vis_t"] = 2.0
+ st4_b96["dt"] = 0.5
+ st4_b96["frame_n"] = 0
+ st4_b96["wolves"] = [wolf_b96]
+ st4_b96["player_pos"] = Vector2(8.0, 20.0)
+ st4_b96["execute_wolf_reskin"] = true
+ st4_b96["wolf_template"] = wolf_tpl_b95
+ st4_b96["execute_wolf_tick"] = true
+ var out4_b96: Dictionary = game._fauna_tick_state_apply_v96(st4_b96)
+ var fresh_b96: Node3D = wolf_b96.get("visual", null) as Node3D
+ expect(not out4_b96.is_empty() and bool(out4_b96.get("state_threaded", false)) == true and out4_b96.get("applied", false) == true and out4_b96.get("wolf_reskin_ran", false) == true and int(out4_b96.get("wolf_reskinned", -1)) == 1 and out4_b96.get("wolf_tick_ran", false) == true and int(out4_b96.get("wolf_processed", -1)) == 1 and bool(st4_b96.get("wq_done", false)) == true and bool(st4_b96.get("wolf_ok", false)) == true and is_equal_approx(float(st4_b96.get("sp_t", -9.0)), 1.5) and is_equal_approx(float(st4_b96.get("vis_t", -9.0)), 1.5) and int(st4_b96.get("frame_n", -1)) == 1 and bool(wolf_b96.get("v14", false)) == true and is_equal_approx(float(wolf_b96.get("px", -9.0)), 3.0) and is_equal_approx(float(wolf_b96.get("pz", -9.0)), 4.0) and is_equal_approx(float(wolf_b96.get("vs", -9.0)), 9.0) and fresh_b96 != null and fresh_b96.get_parent() == parent_b96, "fauna tick state run reskins before manage and runs wolfTick the same tick threading wq wolfOk timers and frame into the state")
+ st4_b96["execute_wolf_tick"] = false
+ var out5_b96: Dictionary = game._fauna_tick_state_apply_v96(st4_b96)
+ expect(not out5_b96.is_empty() and out5_b96.get("loop_ran", false) == true and out5_b96.get("wolf_reskin_ran", true) == false and int(st4_b96.get("frame_n", -1)) == 2 and is_equal_approx(float(st4_b96.get("sp_t", -9.0)), 1.0) and is_equal_approx(float(st4_b96.get("vis_t", -9.0)), 1.0) and bool(st4_b96.get("wq_done", false)) == true and bool(st4_b96.get("wolf_ok", false)) == true, "fauna tick state second sequential tick consumes the threaded state without rerunning reskin")
+ var st6_b96: Dictionary = state_tpl_b96.duplicate()
+ st6_b96["started"] = true
+ st6_b96["load_done"] = true
+ st6_b96["models_ready"] = true
+ st6_b96["elapsed_ms"] = 2000.0
+ st6_b96["wq_done"] = true
+ st6_b96["sp_t"] = 0.1
+ st6_b96["vis_t"] = 0.1
+ st6_b96["dt"] = 0.5
+ st6_b96["frame_n"] = 10
+ st6_b96["manage_plan"] = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}
+ var out6_b96: Dictionary = game._fauna_tick_state_apply_v96(st6_b96)
+ expect(not out6_b96.is_empty() and bool(out6_b96.get("manage_ran", false)) == true and bool(out6_b96.get("vis_due", false)) == true and out6_b96.get("loop_ran", false) == true and is_equal_approx(float(st6_b96.get("sp_t", -9.0)), 1.0) and is_equal_approx(float(st6_b96.get("vis_t", -9.0)), 0.25) and int(st6_b96.get("frame_n", -1)) == 11, "fauna tick state manage due and vis due reset both timers threaded back into the state")
+ var st7_b96: Dictionary = state_tpl_b96.duplicate()
+ st7_b96["started"] = true
+ st7_b96["load_done"] = true
+ st7_b96["models_ready"] = true
+ st7_b96["elapsed_ms"] = 2000.0
+ st7_b96["wq_done"] = true
+ st7_b96["sp_t"] = 0.1
+ st7_b96["vis_t"] = 0.1
+ st7_b96["dt"] = 0.5
+ st7_b96["frame_n"] = 10
+ var out7_b96: Dictionary = game._fauna_tick_state_apply_v96(st7_b96)
+ expect(out7_b96.is_empty() and is_equal_approx(float(st7_b96.get("sp_t", -9.0)), 0.1) and int(st7_b96.get("frame_n", -1)) == 10 and String(st7_b96.get("note_b96", "")) == "keep", "fauna tick state composed empty from an invalid manage plan propagates empty threading nothing into the state")
+ var wolf_bad_b96: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "v14": false, "visual": 5}
+ var st8_b96: Dictionary = state_tpl_b96.duplicate()
+ st8_b96["started"] = true
+ st8_b96["load_done"] = true
+ st8_b96["models_ready"] = true
+ st8_b96["elapsed_ms"] = 2000.0
+ st8_b96["sp_t"] = 2.0
+ st8_b96["vis_t"] = 2.0
+ st8_b96["dt"] = 0.5
+ st8_b96["frame_n"] = 2
+ st8_b96["wolves"] = [wolf_bad_b96]
+ st8_b96["execute_wolf_reskin"] = true
+ st8_b96["wolf_template"] = wolf_tpl_b95
+ st8_b96["execute_wolf_tick"] = true
+ var out8_b96: Dictionary = game._fauna_tick_state_apply_v96(st8_b96)
+ expect(not out8_b96.is_empty() and out8_b96.get("reskin_failed", false) == true and bool(out8_b96.get("state_threaded", false)) == true and bool(st8_b96.get("wq_done", false)) == true and bool(st8_b96.get("wolf_ok", true)) == false and is_equal_approx(float(st8_b96.get("sp_t", -9.0)), 2.0) and int(st8_b96.get("frame_n", -1)) == 2, "fauna tick state reskin failure threads wq done with timers and frame unadvanced")
+ var st9_b96: Dictionary = state_tpl_b96.duplicate()
+ st9_b96["started"] = true
+ st9_b96["load_done"] = true
+ st9_b96["models_ready"] = true
+ st9_b96["elapsed_ms"] = 2000.0
+ st9_b96["wq_done"] = true
+ st9_b96["wolf_ok"] = true
+ st9_b96["sp_t"] = 2.0
+ st9_b96["vis_t"] = 2.0
+ st9_b96["dt"] = 0.5
+ st9_b96["frame_n"] = 3
+ st9_b96["wolves"] = ["bad"]
+ st9_b96["execute_wolf_tick"] = true
+ var out9_b96: Dictionary = game._fauna_tick_state_apply_v96(st9_b96)
+ expect(not out9_b96.is_empty() and out9_b96.get("wolf_failed", false) == true and bool(out9_b96.get("state_threaded", false)) == true and int(st9_b96.get("frame_n", -1)) == 4 and is_equal_approx(float(st9_b96.get("sp_t", -9.0)), 1.5) and bool(st9_b96.get("wolf_ok", false)) == true, "fauna tick state wolf failure threads the advanced frame and decremented sp timer")
+ var st10_b96: Dictionary = state_tpl_b96.duplicate()
+ st10_b96["started"] = true
+ st10_b96["load_done"] = true
+ st10_b96["models_ready"] = true
+ st10_b96["elapsed_ms"] = 2000.0
+ st10_b96["wq_done"] = true
+ st10_b96["sp_t"] = 2.0
+ st10_b96["vis_t"] = 2.0
+ st10_b96["dt"] = 0.5
+ st10_b96["frame_n"] = 5
+ st10_b96["think_members"] = [{}]
+ var out10_b96: Dictionary = game._fauna_tick_state_apply_v96(st10_b96)
+ expect(not out10_b96.is_empty() and out10_b96.get("loop_failed", false) == true and out10_b96.get("loop_ran", true) == false and bool(out10_b96.get("state_threaded", false)) == true and int(st10_b96.get("frame_n", -1)) == 6 and is_equal_approx(float(st10_b96.get("sp_t", -9.0)), 1.5), "fauna tick state loop pre-failure threads the advanced frame and timers back into the state")
+ var st11_b96: Dictionary = state_tpl_b96.duplicate()
+ st11_b96["started"] = true
+ st11_b96["load_done"] = true
+ st11_b96["models_ready"] = true
+ st11_b96["elapsed_ms"] = 2000.0
+ st11_b96["sp_t"] = 2.0
+ st11_b96["vis_t"] = 2.0
+ st11_b96["dt"] = 0.5
+ st11_b96["frame_n"] = 0
+ st11_b96["wolves"] = ["bad"]
+ var out11_b96: Dictionary = game._fauna_tick_state_apply_v96(st11_b96)
+ expect(not out11_b96.is_empty() and out11_b96.get("applied", false) == true and out11_b96.get("loop_ran", false) == true and out11_b96.get("wolf_reskin_ran", true) == false and bool(st11_b96.get("wolf_ok", true)) == false and int(st11_b96.get("frame_n", -1)) == 1, "fauna tick state legacy mode with optional keys omitted never consults bad wolves or template")
+ var inv1_b96: Dictionary = state_tpl_b96.duplicate()
+ inv1_b96.erase("dt")
+ var inv2_b96: Dictionary = state_tpl_b96.duplicate()
+ inv2_b96["started"] = "yes"
+ var inv3_b96: Dictionary = state_tpl_b96.duplicate()
+ inv3_b96["elapsed_ms"] = -1.0
+ var inv4_b96: Dictionary = state_tpl_b96.duplicate()
+ inv4_b96["dt"] = INF
+ var inv5_b96: Dictionary = state_tpl_b96.duplicate()
+ inv5_b96["player_pos"] = Vector2(INF, 0.0)
+ var inv6_b96: Dictionary = state_tpl_b96.duplicate()
+ inv6_b96["rand_at"] = Callable()
+ var inv7_b96: Dictionary = state_tpl_b96.duplicate()
+ inv7_b96["pop"] = -1.0
+ var inv8_b96: Dictionary = state_tpl_b96.duplicate()
+ inv8_b96["parent"] = 5
+ var inv9_b96: Dictionary = state_tpl_b96.duplicate()
+ inv9_b96["player_speed"] = -1.0
+ var inv10_b96: Dictionary = state_tpl_b96.duplicate()
+ inv10_b96["execute_think"] = "yes"
+ expect(game._fauna_tick_state_apply_v96(inv1_b96).is_empty() and game._fauna_tick_state_apply_v96(inv2_b96).is_empty() and game._fauna_tick_state_apply_v96(inv3_b96).is_empty() and game._fauna_tick_state_apply_v96(inv4_b96).is_empty() and game._fauna_tick_state_apply_v96(inv5_b96).is_empty() and game._fauna_tick_state_apply_v96(inv6_b96).is_empty() and game._fauna_tick_state_apply_v96(inv7_b96).is_empty() and game._fauna_tick_state_apply_v96(inv8_b96).is_empty() and game._fauna_tick_state_apply_v96(inv9_b96).is_empty() and game._fauna_tick_state_apply_v96(inv10_b96).is_empty() and not inv1_b96.has("dt") and String(inv2_b96.get("started", "")) == "yes" and int(inv5_b96.get("frame_n", -1)) == 7 and String(inv8_b96.get("note_b96", "")) == "keep", "fauna tick state invalid shapes give empty leaving every state dictionary untouched")
+ var invf1_b96: Dictionary = state_tpl_b96.duplicate()
+ invf1_b96["frame_n"] = -1
+ var invf2_b96: Dictionary = state_tpl_b96.duplicate()
+ invf2_b96["frame_n"] = 1.5
+ expect(game._fauna_tick_state_apply_v96(invf1_b96).is_empty() and game._fauna_tick_state_apply_v96(invf2_b96).is_empty() and int(invf1_b96.get("frame_n", 0)) == -1 and is_equal_approx(float(invf2_b96.get("frame_n", -9.0)), 1.5) and String(invf2_b96.get("note_b96", "")) == "keep", "fauna tick state negative or float frame numbers give empty leaving the state untouched")
+ var wold14_b96 := Node3D.new()
+ parent_b96.add_child(wold14_b96)
+ var wolf14_b96: Dictionary = {"x": 1.0, "z": 1.0, "px": 0.0, "v14": false, "visual": wold14_b96}
+ var st14_b96: Dictionary = state_tpl_b96.duplicate()
+ st14_b96["started"] = true
+ st14_b96["load_done"] = true
+ st14_b96["models_ready"] = true
+ st14_b96["elapsed_ms"] = 2000.0
+ st14_b96["wq_done"] = true
+ st14_b96["wolf_ok"] = true
+ st14_b96["sp_t"] = 2.0
+ st14_b96["vis_t"] = 2.0
+ st14_b96["dt"] = 0.5
+ st14_b96["frame_n"] = 0
+ st14_b96["wolves"] = [wolf14_b96]
+ st14_b96["execute_wolf_reskin"] = true
+ st14_b96["wolf_template"] = wolf_tpl_b95
+ st14_b96["execute_wolf_tick"] = true
+ var out14_b96: Dictionary = game._fauna_tick_state_apply_v96(st14_b96)
+ expect(not out14_b96.is_empty() and out14_b96.get("wolf_reskin_ran", true) == false and int(out14_b96.get("wolf_processed", -1)) == 0 and bool(st14_b96.get("wolf_ok", false)) == true and int(st14_b96.get("frame_n", -1)) == 1 and wolf14_b96.get("visual", null) == wold14_b96 and bool(wolf14_b96.get("v14", false)) == false, "fauna tick state with wq done and wolfOk already true reskins nothing while wolfTick runs and skips the non-v14 wolf")
+ var st15_b96: Dictionary = state_tpl_b96.duplicate()
+ st15_b96["started"] = true
+ st15_b96["load_done"] = true
+ st15_b96["models_ready"] = true
+ st15_b96["elapsed_ms"] = 2000.0
+ st15_b96["wq_done"] = true
+ st15_b96["sp_t"] = 2.0
+ st15_b96["vis_t"] = 2.0
+ st15_b96["dt"] = 0.5
+ st15_b96["frame_n"] = 0
+ st15_b96["execute_think"] = true
+ var out15_b96: Dictionary = game._fauna_tick_state_apply_v96(st15_b96)
+ expect(not out15_b96.is_empty() and out15_b96.get("applied", false) == true and out15_b96.get("loop_ran", false) == true and out15_b96.get("execute_think", false) == true and int(out15_b96.get("think_count", -1)) == 0 and int(st15_b96.get("frame_n", -1)) == 1, "fauna tick state execute_think with no candidate never consults the default invalid think inputs")
+ parent_b96.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna tick state adds no nodes under the game and leaves switches unchanged")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
