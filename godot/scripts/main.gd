@@ -6117,6 +6117,27 @@ func _fauna_source_origin_v112() -> Variant:
   return null
  return Vector2(ox112, oy112)
 
+func _fauna_is_production_wild_v113(raw98: Variant, containers98: Dictionary) -> bool:
+ # Batch 113: true when a callable stored under the caller
+ # wild_at key is in fact the production wild_at built by
+ # _fauna_live_wild_at_v98 (a pre-batch-100 store inside a
+ # reused containers dictionary): either the identical
+ # callable retained under wild_at_production_v100, or a
+ # main.gd-defined anonymous lambda, the exact shape that
+ # builder returns (its callable object is this instance). A
+ # caller lambda defined in any other script and any
+ # named-method callable are genuine caller wild_at values
+ # and keep their exact strict semantics.
+ if not (raw98 is Callable):
+  return false
+ var cb98: Callable = raw98 as Callable
+ if not cb98.is_valid():
+  return false
+ var stored98: Variant = containers98.get("wild_at_production_v100", null)
+ if stored98 is Callable and (stored98 as Callable).is_valid() and cb98 == (stored98 as Callable):
+  return true
+ return cb98.is_custom() and cb98.get_method() == "<anonymous lambda>" and cb98.get_object() == self
+
 func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # Production live-loop entry (batch 97): builds one tick of
  # batch-96 state from real _physics_process surroundings -
@@ -6218,7 +6239,17 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # (terrain_data.city, fail-closed) instead of
  # _source_origin_v84, which defaults ZERO with the chunk
  # stream off, so a live tick with streaming off still places
- # think in true city-origin source coordinates. wolfTick (batch 94)
+ # think in true city-origin source coordinates. Batch 113
+ # also reclassifies a production wild callable found under
+ # the caller wild_at key in a reused containers dictionary
+ # (a pre-batch-100 store): _fauna_is_production_wild_v113
+ # recognizes the identical wild_at_production_v100 reference
+ # and the main.gd anonymous-lambda shape
+ # _fauna_live_wild_at_v98 returns, migrates it under
+ # wild_at_production_v100, erases the old key and runs the
+ # production branch or fallback instead of the strict caller
+ # path; a genuine caller wild_at keeps exact strict
+ # semantics. wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
  # normal tables; HUNT36 deferred). {} on any invalid input
  # with persistent timers/frame untouched; huntTick/HUNT36,
@@ -6376,7 +6407,14 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   containers97["roads"] = roads98
   if not supplied_villages98 or not supplied_roads98:
    containers97["world_lists_loaded_v98"] = true
- var caller_wild98: Variant = containers97.get("wild_at", null)
+ var raw_wild98: Variant = containers97.get("wild_at", null)
+ var legacy_wild98: bool = _fauna_is_production_wild_v113(raw_wild98, containers97)
+ if legacy_wild98:
+  var migrated98: Variant = containers97.get("wild_at_production_v100", null)
+  if not (migrated98 is Callable and (migrated98 as Callable).is_valid()):
+   containers97["wild_at_production_v100"] = raw_wild98
+  containers97.erase("wild_at")
+ var caller_wild98: Variant = null if legacy_wild98 else raw_wild98
  if caller_wild98 is Callable and (caller_wild98 as Callable).is_valid():
   if not containers97["villages"] is Array:
    return {}
@@ -6414,13 +6452,13 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
     if pw98_v is String and not spawn_groups98.has(String(pw98_v)) and not pending98.has(String(pw98_v)):
      pending98.append(String(pw98_v))
   if not pending98.is_empty() and lists_loaded98:
-   var fill_wild98: Variant = containers97.get("wild_at", null)
+   var fill_wild98: Variant = caller_wild98
    if not (fill_wild98 is Callable and (fill_wild98 as Callable).is_valid()):
     fill_wild98 = containers97.get("wild_at_production_v100", null)
    var fill_wild98c: Callable = _fauna_live_wild_at_v98(org97, spawn_world98, city_zone98, city_wall97, villages98, roads98)
    if fill_wild98 is Callable and (fill_wild98 as Callable).is_valid():
     fill_wild98c = fill_wild98
-   var caller_fill98: Variant = containers97.get("wild_at", null)
+   var caller_fill98: Variant = caller_wild98
    if not (caller_fill98 is Callable and (caller_fill98 as Callable).is_valid()):
     _fauna_ensure_live_fields_v101()
    var vil98f := func(x: float, z: float) -> float:

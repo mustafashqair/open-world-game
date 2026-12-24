@@ -6787,5 +6787,101 @@ func run():
 
 
 
+ # Batch 113 (FAUNA old-key production wild_at): a
+ # production wild callable stored under the caller wild_at
+ # key inside a reused containers dictionary (pre-batch-100
+ # store) is reclassified by _fauna_is_production_wild_v113,
+ # migrated under wild_at_production_v100 and never read as a
+ # strict caller callable; a genuine caller wild_at keeps its
+ # exact strict semantics. Behind the same default-off
+ # enable_fauna_live_loop_v97 guard.
+ var children_before_b113: int = game.get_child_count()
+ var parent_b113 := Node3D.new()
+ var saved_player_pos_b113: Vector3 = game.player.position
+ var saved_player_vel_b113: Vector3 = game.player.velocity
+ var saved_detail_b113: Variant = game._source_chunk_detail_v84
+ var org_b113 := Vector2(float(game.terrain_data.city[0]), float(game.terrain_data.city[1]))
+ var prod_direct_b113: Callable = game._fauna_live_wild_at_v98(org_b113, org_b113 + Vector2(0.0, 110.0), 600.0, 0.0, [], [])
+ var caller_lambda_b113 := func(i: int, j: int) -> Array: return []
+ var bound_b113: Callable = Callable(game, "_fauna_dry_at_v98")
+ expect(game._fauna_is_production_wild_v113(prod_direct_b113, {}) and not game._fauna_is_production_wild_v113(caller_lambda_b113, {}) and not game._fauna_is_production_wild_v113(bound_b113, {}) and not game._fauna_is_production_wild_v113(null, {}) and not game._fauna_is_production_wild_v113("wild", {}), "fauna batch-113 production wild classifier recognizes the production lambda and the retained production reference while genuine caller lambda named bound null and text stay caller values")
+ game.player.position = Vector3(10000.0, 0.0, 10000.0)
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ var seed_tick_b113: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var containers_b113: Dictionary = game._fauna_live_containers_v97
+ var stored_prod_b113: Variant = containers_b113.get("wild_at_production_v100", null)
+ var seeded_villages_b113: Array = containers_b113.get("villages", [])
+ var seeded_roads_b113: Array = containers_b113.get("roads", [])
+ expect(not seed_tick_b113.is_empty() and seeded_villages_b113.size() == 19 and stored_prod_b113 is Callable and (stored_prod_b113 as Callable).is_valid() and not containers_b113.has("wild_at"), "fauna batch-113 seed tick stores the separated production wild callable with the seeded lists and no caller key")
+ containers_b113["parent"] = parent_b113
+ containers_b113["prod_wolves"] = []
+ containers_b113["wolf_template"] = wolf_tpl_b95
+ (game._fauna_live_state_v97 as Dictionary)["wolves"] = []
+ containers_b113["wild_at"] = stored_prod_b113
+ containers_b113["villages"] = [123]
+ containers_b113["roads"] = []
+ containers_b113["manage_plan"] = empty_plan_b105.duplicate()
+ var same_ref_tick_b113: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(not same_ref_tick_b113.is_empty(), "fauna batch-113 same-reference production callable under the old key does not abort the tick through the strict caller path when the production recompute fails closed")
+ var same_new_b113: Variant = containers_b113.get("wild_at_production_v100", null)
+ expect(not containers_b113.has("wild_at") and same_new_b113 is Callable and (same_new_b113 as Callable).is_valid() and same_new_b113 == stored_prod_b113, "fauna batch-113 same-reference old key is erased keeping the identical separated production callable")
+ var same_plan_b113: Dictionary = containers_b113.get("manage_plan", {})
+ expect((same_plan_b113.get("want", []) as Array).is_empty() and (same_plan_b113.get("spawn_farms", []) as Array).is_empty(), "fauna batch-113 same-reference production recompute failure falls back to the retained persistent plan instead of propagating empty")
+ containers_b113.erase("wild_at_production_v100")
+ var legacy_b113: Callable = game._fauna_live_wild_at_v98(org_b113, org_b113 + Vector2(0.0, 110.0), 600.0, 0.0, seeded_villages_b113, seeded_roads_b113)
+ containers_b113["wild_at"] = legacy_b113
+ var legacy_tick_b113: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(not legacy_tick_b113.is_empty(), "fauna batch-113 legacy production lambda stored only under the old key does not abort the tick through the strict caller path")
+ expect(not containers_b113.has("wild_at"), "fauna batch-113 legacy production lambda old key is erased on migration")
+ var legacy_new_b113: Variant = containers_b113.get("wild_at_production_v100", null)
+ expect(legacy_new_b113 is Callable and (legacy_new_b113 as Callable).is_valid() and legacy_new_b113 == legacy_b113, "fauna batch-113 legacy production lambda migrates under the separated production key with its identity kept")
+ containers_b113["villages"] = seeded_villages_b113
+ containers_b113["roads"] = seeded_roads_b113
+ var first_village_b113: Dictionary = seeded_villages_b113[0] if seeded_villages_b113.size() == 19 else {}
+ var village_key_b113 := "V" + str(int(first_village_b113.get("seed", -1)))
+ game.player.position = Vector3(float(first_village_b113.get("x", 0.0)) - org_b113.x, 0.0, float(first_village_b113.get("z", 0.0)) - org_b113.y)
+ var wild_null_b113 := func(i: int, j: int):
+  return null
+ containers_b113["wild_at"] = wild_null_b113
+ var frame_before_b113: int = int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1))
+ var genuine_null_tick_b113: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(genuine_null_tick_b113.is_empty() and int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -2)) == frame_before_b113, "fauna batch-113 genuine caller wild_at returning null still gives empty leaving the persistent frame untouched")
+ expect(containers_b113.has("wild_at"), "fauna batch-113 genuine caller wild_at key is retained and never migrated as production")
+ var wild_none_b113 := func(i: int, j: int) -> Array:
+  return []
+ containers_b113["wild_at"] = wild_none_b113
+ var genuine_tick_b113: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var genuine_plan_b113: Dictionary = containers_b113.get("manage_plan", {})
+ expect(not genuine_tick_b113.is_empty() and (genuine_plan_b113.get("want", []) as Array).has(village_key_b113), "fauna batch-113 genuine caller wild_at still recomputes strictly from the containers villages ahead of the production path")
+ var genuine_sg_b113: Dictionary = containers_b113.get("spawn_groups", {})
+ expect(genuine_sg_b113.has(village_key_b113) and genuine_sg_b113[village_key_b113] is Array and containers_b113.has("wild_at"), "fauna batch-113 genuine caller wild_at fills the village spawn groups and keeps its key")
+ containers_b113.erase("wild_at")
+ containers_b113.erase("wild_at_production_v100")
+ containers_b113["spawn_groups"] = {}
+ containers_b113["world_lists_loaded_v98"] = true
+ var fill_plan_b113: Dictionary = empty_plan_b105.duplicate()
+ fill_plan_b113["spawn_farms"] = [village_key_b113]
+ containers_b113["manage_plan"] = fill_plan_b113
+ var legacy2_b113: Callable = game._fauna_live_wild_at_v98(org_b113, org_b113 + Vector2(0.0, 110.0), 600.0, 0.0, seeded_villages_b113, seeded_roads_b113)
+ containers_b113["wild_at"] = legacy2_b113
+ game._source_chunk_detail_v84 = null
+ game.player.position = Vector3(10000.0, 0.0, 10000.0)
+ var fill_tick_b113: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ expect(not fill_tick_b113.is_empty(), "fauna batch-113 spawn fill with a legacy production callable under the old key completes the tick on the retained fallback plan")
+ var fill_sg_b113: Dictionary = containers_b113.get("spawn_groups", {})
+ expect(fill_sg_b113.has(village_key_b113) and fill_sg_b113[village_key_b113] is Array, "fauna batch-113 spawn fill fills the preset village farm key through the migrated production callable")
+ var fill_new_b113: Variant = containers_b113.get("wild_at_production_v100", null)
+ expect(not containers_b113.has("wild_at") and fill_new_b113 is Callable and (fill_new_b113 as Callable).is_valid() and fill_new_b113 == legacy2_b113 and game._source_chunk_detail_v84 != null and game._fauna_live_fields_v98() != null and bool(game._fauna_live_fields_v98().get("ready")), "fauna batch-113 spawn fill migrates the legacy callable and ensures the retained fields with no genuine caller wild_at")
+ game.player.position = saved_player_pos_b113
+ game.player.velocity = saved_player_vel_b113
+ game._source_chunk_detail_v84 = saved_detail_b113
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b113.free()
+ expect(game.get_child_count() == children_before_b113 and game._source_chunk_detail_v84 == saved_detail_b113 and game._fauna_live_containers_v97.is_empty() and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna batch-113 old-key exercise restores player detail and containers leaving every switch off with no nodes added")
+
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
