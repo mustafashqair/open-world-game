@@ -1440,5 +1440,89 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit update frames steps restored default-off with empty registries")
+ # Batch 40 (#2 production-wiring prep): pure
+ # relocated-placement link (batch-17
+ # _bandit_relocate then batch-28
+ # _bandit_local_placement merged to the 8-key
+ # placement). Direct equivalence below calls
+ # _bandit_relocate + _bandit_local_placement
+ # separately on an identical twin camp. No
+ # spawn/node/tree/prop/production-caller claim;
+ # the pendingMove and >170m gate stays in
+ # _bandit_update_all.
+ var roads_b40: Array = [[-2100.0, -2000.0, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0, 2100.0, 2000.0]]
+ var region_b40 := func(_x: float, _z: float) -> Array: return [0.0, 0.95, 0.05, 0.0, 0.0, 0.0]
+ var coast_b40 := func(_x: float, _z: float) -> float: return 300.0
+ var r2000_b40 := (2000.0 / 4500.0 + 1.0) * 0.5
+ var rand_b40: Array = [r2000_b40, r2000_b40, 0.0]
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ var campA_b40: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memA_b40: Dictionary = game._make_bandit_member_record(campA_b40, 0, "viking")
+ campA_b40["members"].append(memA_b40)
+ game._bandit_layout_camp(campA_b40, [], false)
+ memA_b40["x"] = float(memA_b40["homeX"])
+ memA_b40["z"] = float(memA_b40["homeZ"])
+ campA_b40["pendingMove"] = true
+ campA_b40["alert"] = true
+ campA_b40["robbed"] = true
+ campA_b40["lostT"] = 2.0
+ expect(game._bandit_relocated_placement(campA_b40, [campA_b40], rand_b40, far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campA_b40["x"]), 0.0) and campA_b40["pendingMove"] == true, "bandit relocated placement switch off gives empty and relocates nothing despite retained sampler")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = null
+ expect(game._bandit_relocated_placement(campA_b40, [campA_b40], rand_b40, far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campA_b40["x"]), 0.0) and campA_b40["pendingMove"] == true, "bandit relocated placement absent retained fields gives empty before any relocation")
+ game._source_chunk_detail_v84 = detail_b26
+ var placeA_b40: Dictionary = game._bandit_relocated_placement(campA_b40, [campA_b40], rand_b40, far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, [])
+ expect(placeA_b40.size() == 8 and int(placeA_b40.get("member_count", -1)) == 1 and placeA_b40["members"].size() == 1 and is_equal_approx(float(placeA_b40["x"]), 2000.0) and is_equal_approx(float(placeA_b40["z"]), 2000.0) and placeA_b40["amb"] == Vector2(2100, 2000), "bandit relocated placement returns 8-key placement at the direct relocation site")
+ expect(campA_b40["pendingMove"] == false and campA_b40["alert"] == false and campA_b40["robbed"] == false and is_equal_approx(float(campA_b40["lostT"]), 0.0) and is_equal_approx(float(memA_b40["x"]), float(memA_b40["homeX"])) and is_equal_approx(float(memA_b40["z"]), float(memA_b40["homeZ"])) and is_equal_approx(float(memA_b40["fleeT"]), 0.0), "bandit relocated placement camp fields reset and member stands at new home exactly as direct relocate")
+ var campB_b40: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memB_b40: Dictionary = game._make_bandit_member_record(campB_b40, 0, "viking")
+ campB_b40["members"].append(memB_b40)
+ game._bandit_layout_camp(campB_b40, [], false)
+ memB_b40["x"] = float(memB_b40["homeX"])
+ memB_b40["z"] = float(memB_b40["homeZ"])
+ campB_b40["pendingMove"] = true
+ campB_b40["alert"] = true
+ campB_b40["robbed"] = true
+ campB_b40["lostT"] = 2.0
+ var direct_relocated_b40: bool = game._bandit_relocate(campB_b40, [campB_b40], rand_b40.duplicate(), far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, [])
+ var placeB_b40: Dictionary = game._bandit_local_placement(campB_b40)
+ expect(direct_relocated_b40 and is_equal_approx(float(placeA_b40["x"]), float(campB_b40["x"])) and is_equal_approx(float(placeA_b40["z"]), float(campB_b40["z"])) and placeA_b40["amb"] == campB_b40["amb"], "bandit relocated placement site equals direct relocate on identical twin camp")
+ expect(placeA_b40["camp_local"] == placeB_b40["camp_local"] and placeA_b40["ambush_local"] == placeB_b40["ambush_local"] and is_equal_approx(float(placeA_b40["camp_height"]), float(placeB_b40["camp_height"])) and placeA_b40["members"] == placeB_b40["members"], "bandit relocated placement locals and members equal direct local placement after direct relocate")
+ expect(is_equal_approx(float(placeA_b40["camp_height"]), float(detail_b26.fields.height(float(placeA_b40["x"]), float(placeA_b40["z"])))), "bandit relocated placement camp height equals real fields height at relocated camp site")
+ var pmA_b40: Dictionary = placeA_b40["members"][0]
+ expect(pmA_b40["local"] == game._bandit_world_to_local(Vector2(float(memA_b40["x"]), float(memA_b40["z"]))) and pmA_b40["home_local"] == game._bandit_world_to_local(Vector2(float(memA_b40["homeX"]), float(memA_b40["homeZ"]))) and is_equal_approx(float(pmA_b40["height"]), float(detail_b26.fields.height(float(memA_b40["x"]), float(memA_b40["z"])))), "bandit relocated placement member locals and height equal direct conversion and real fields at relocated member")
+ var child_count_b40: int = game.get_child_count()
+ campA_b40["pendingMove"] = true
+ expect(game._bandit_relocated_placement(campA_b40, [campA_b40], [0.5], far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campA_b40["x"]), 2000.0) and campA_b40["pendingMove"] == true, "bandit relocated placement exhausted randomness gives empty and keeps camp site and pendingMove")
+ var campC_b40: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memC_b40: Dictionary = game._make_bandit_member_record(campC_b40, 0, "viking")
+ campC_b40["members"].append(memC_b40)
+ game._bandit_layout_camp(campC_b40, [], false)
+ campC_b40["pendingMove"] = true
+ expect(game._bandit_relocated_placement(campC_b40, [campC_b40], rand_b40, Vector2(INF, 0.0), zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campC_b40["x"]), 0.0) and campC_b40["pendingMove"] == true, "bandit relocated placement non-finite city gives empty before relocation")
+ expect(game._bandit_relocated_placement(campC_b40, [campC_b40], rand_b40, far_city_b14, -1.0, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campC_b40["x"]), 0.0), "bandit relocated placement negative zone gives empty before relocation")
+ expect(game._bandit_relocated_placement(campC_b40, [campC_b40], rand_b40, far_city_b14, zone_b14, [], roads_b40, Callable(), region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campC_b40["x"]), 0.0), "bandit relocated placement invalid height callable gives empty before relocation")
+ var campD_b40: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memD_b40: Dictionary = game._make_bandit_member_record(campD_b40, 0, "viking")
+ campD_b40["members"].append(memD_b40)
+ game._bandit_layout_camp(campD_b40, [], false)
+ memD_b40.erase("homeX")
+ campD_b40["pendingMove"] = true
+ expect(game._bandit_relocated_placement(campD_b40, [campD_b40], rand_b40, far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campD_b40["x"]), 0.0) and campD_b40["pendingMove"] == true, "bandit relocated placement member missing home gives empty before relocation")
+ var campE_b40: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ var memE_b40: Dictionary = game._make_bandit_member_record(campE_b40, 0, "viking")
+ campE_b40["members"].append(memE_b40)
+ game._bandit_layout_camp(campE_b40, [], false)
+ memE_b40["x"] = INF
+ campE_b40["pendingMove"] = true
+ expect(game._bandit_relocated_placement(campE_b40, [campE_b40], rand_b40, far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campE_b40["x"]), 0.0) and campE_b40["pendingMove"] == true, "bandit relocated placement non-finite member coordinate gives empty before relocation")
+ var campF_b40: Dictionary = game._make_bandit_camp_record(0.0, 0.0, Vector2(100.0, 0.0))
+ campF_b40.erase("amb")
+ expect(game._bandit_relocated_placement(campF_b40, [campF_b40], rand_b40, far_city_b14, zone_b14, [], roads_b40, good_h_b14, region_b40, coast_b40, []).is_empty() and is_equal_approx(float(campF_b40["x"]), 0.0), "bandit relocated placement missing amb gives empty before relocation")
+ expect(game.get_child_count() == child_count_b40, "bandit relocated placement creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit relocated placement restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

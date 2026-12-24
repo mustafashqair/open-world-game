@@ -3634,7 +3634,7 @@ func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: A
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4642), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4717), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
@@ -4157,6 +4157,81 @@ func _bandit_relocate(camp: Dictionary, all_camps: Array, random_values: Array, 
   m["z"] = float(m["homeZ"])
   m["fleeT"] = 0.0
  return true
+
+# Batch 40 (#2 production-wiring prep): pure
+# relocated-placement link chaining the proven
+# batch-17 relocation and batch-28 local placement,
+# behind enable_bandit_camps (default OFF). Source
+# order: onNewDay (part-001.txt:5053, batch 39)
+# marks pendingMove, then updateBandits (:5148)
+# relocates camps via banRelocate (:5054:
+# banFindCamp at :5055, camp fields reset, banLayout
+# :5057, members set to home) BEFORE the member loop
+# (:5164). The batch-37/38 frames pipelines never
+# relocate, so a relocated camp would keep stale
+# camp_local/camp_height in its placement; this
+# helper closes that link in one call: validate,
+# run direct _bandit_relocate exactly once on the
+# camp record, then rebuild the 8-key placement
+# shape through direct _bandit_local_placement
+# (:2884) merged with the relocated camp
+# x/z/amb/member_count, exactly as the batch-30
+# assembler tail does after layout. Returns that
+# placement primitives dict (8 keys) or {}: OFF,
+# invalid city/zone/callables, retained fields
+# unavailable (checked BEFORE any relocation),
+# invalid camp/member shape, no site
+# (_bandit_relocate false mutates nothing), or
+# local placement {} after a successful relocation
+# (cannot un-mutate, documented like batch 37).
+# The pendingMove and >170m player gate stays with
+# the caller, exactly as in _bandit_update_all
+# (:3926); this helper relocates when called.
+# Creates/writes no node, no spawn/production
+# caller, no playback claim; relocation mutates
+# the camp/member records in place exactly as
+# direct _bandit_relocate does (batch 17).
+func _bandit_relocated_placement(camp: Dictionary, all_camps: Array, random_values: Array, city_pos: Vector2, city_zone_radius: float, villages: Array, roads: Array, height_at: Callable, region_w_at: Callable, coast_at: Callable, tree_positions: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0:
+  return {}
+ if not height_at.is_valid() or not region_w_at.is_valid() or not coast_at.is_valid():
+  return {}
+ if _bandit_world_fields() == null:
+  return {}
+ if not camp.has("x") or not camp.has("z") or not camp.has("amb") or not camp.has("members"):
+  return {}
+ if not (camp["amb"] is Vector2) or not (camp["members"] is Array):
+  return {}
+ var amb_v: Vector2 = camp["amb"]
+ if not is_finite(amb_v.x) or not is_finite(amb_v.y):
+  return {}
+ if (typeof(camp["x"]) != TYPE_INT and typeof(camp["x"]) != TYPE_FLOAT) or (typeof(camp["z"]) != TYPE_INT and typeof(camp["z"]) != TYPE_FLOAT):
+  return {}
+ if not is_finite(float(camp["x"])) or not is_finite(float(camp["z"])):
+  return {}
+ var members_v: Array = camp["members"]
+ for mv in members_v:
+  if not (mv is Dictionary):
+   return {}
+  var mm: Dictionary = mv
+  if not mm.has("x") or not mm.has("z") or not mm.has("homeX") or not mm.has("homeZ") or not mm.has("hideX") or not mm.has("hideZ"):
+   return {}
+  for fname in ["x", "z", "homeX", "homeZ", "hideX", "hideZ"]:
+   var fv: Variant = mm[fname]
+   if (typeof(fv) != TYPE_INT and typeof(fv) != TYPE_FLOAT) or not is_finite(float(fv)):
+    return {}
+ if not _bandit_relocate(camp, all_camps, random_values, city_pos, city_zone_radius, villages, roads, height_at, region_w_at, coast_at, tree_positions):
+  return {}
+ var placement: Dictionary = _bandit_local_placement(camp)
+ if placement.is_empty() or not placement.has("camp_local") or not placement.has("camp_height") or not placement.has("ambush_local") or not placement.has("members"):
+  return {}
+ if not (placement["members"] is Array) or (placement["members"] as Array).size() != members_v.size():
+  return {}
+ if not is_finite(float(placement["camp_height"])):
+  return {}
+ return {"x": float(camp["x"]), "z": float(camp["z"]), "amb": camp["amb"], "camp_local": placement["camp_local"], "camp_height": placement["camp_height"], "ambush_local": placement["ambush_local"], "member_count": members_v.size(), "members": placement["members"]}
 
 func _build_combat_encounter() -> void:
  # A single test opponent stands along the southern road; this is not the full bandit camp system.
