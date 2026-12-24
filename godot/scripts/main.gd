@@ -4207,6 +4207,56 @@ func _bandit_play_decision(member: Dictionary, mode: String, current_anim: Strin
   crossfade_from_pd = current_anim
  return {"desired": desired_pd, "action": action_pd, "play": play_pd, "next_current": desired_pd if play_pd else current_anim, "once": once_pd, "fade": fade_pd, "crossfade_from": crossfade_from_pd, "crossfade": fade_pd if crossfade_from_pd != "" else 0.0, "mixer_update": group_visible}
 
+# Batch 47 (#2 production-wiring prep): pure aggregate
+# frame layouts plus playback decisions for a whole
+# placement, behind enable_bandit_camps (default OFF).
+# Source banAnimate (part-001.txt:5083-5098): the
+# skinned branch (:5084) calls banAnim36 (:5020-5028),
+# whose play branches (:5022-5026, batch 45
+# _bandit_play_decision) run only for a skinned member
+# and whose mixer update is gated on the MEMBER group
+# visibility b.g.visible (:5027), set in banUpdateOne
+# (:5108 dead formula, :5113 alive dP < 200) before
+# banAnimate is called (:5146) - exactly the batch-31
+# node visible inside the batch-34 frame. The
+# unskinned branch (:5085-5098) is procedural piv only
+# and imports no playback decision. This helper only
+# COMBINES the direct batch-35 aggregate
+# (_bandit_frame_layouts) with direct batch-45 play
+# decisions per aligned skinned member, passing that
+# member's own node visible as group_visible and one
+# shared caller-injected available_anims list (source
+# BAN36.clips keys, part-001.txt:5005-5014). Returns
+# PRIMITIVES ONLY {camp_group_position,
+# camp_group_visible, members:[{node, piv, play}]}
+# where play is the direct batch-45 result for a
+# skinned member and {} for an unskinned member.
+# {} when OFF, available_anims is not an Array of
+# Strings, the batch-35 aggregate is {}, or any
+# skinned play decision is {} (all-or-nothing).
+# Creates/writes no node, mixer, clip or record, no
+# production caller, no spawn, no playback claim.
+func _bandit_frame_layouts_play(members: Array, placement: Dictionary, player_pos: Vector2, modes: Array, current_anims: Array, random_values: Array, dt: float, skinneds: Array, piv_z_befores: Array, available_anims: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ for a47 in available_anims:
+  if typeof(a47) != TYPE_STRING:
+   return {}
+ var frames47: Dictionary = _bandit_frame_layouts(members, placement, player_pos, modes, current_anims, random_values, dt, skinneds, piv_z_befores)
+ if frames47.is_empty():
+  return {}
+ var out47: Array = []
+ var frame_members47: Array = frames47["members"]
+ for i47 in range(frame_members47.size()):
+  var frame47: Dictionary = frame_members47[i47]
+  var play47: Dictionary = {}
+  if bool(skinneds[i47]):
+   play47 = _bandit_play_decision(members[i47], String(modes[i47]), String(current_anims[i47]), float(random_values[i47]), available_anims, bool(frame47["node"]["visible"]))
+   if play47.is_empty():
+    return {}
+  out47.append({"node": frame47["node"], "piv": frame47["piv"], "play": play47})
+ return {"camp_group_position": frames47["camp_group_position"], "camp_group_visible": frames47["camp_group_visible"], "members": out47}
+
 # Batch 17 (#2 slice 6): guard DPS + banditsCalm + daily relocation on
 # the pure records, still under default-off enable_bandit_camps and
 # never called from production. Mirrors the guard loop in banUpdateOne

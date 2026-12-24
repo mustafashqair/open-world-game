@@ -1960,5 +1960,62 @@ func run():
  expect(game.get_child_count() == child_count_b46, "bandit make visual creates no nodes in main scene")
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit make visual restored default-off with empty registries")
+ # Batch 47 (#2 production-wiring prep): pure aggregate
+ # frames plus playback decisions (batch 35 + batch 45,
+ # skinned members only). No nodes/playback/caller.
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ var camp_b47: Dictionary = game._make_bandit_camp_record(center_b30.x, center_b30.y, Vector2(center_b30.x + 100.0, center_b30.y))
+ var mem0_b47: Dictionary = game._make_bandit_member_record(camp_b47, 0, "viking")
+ var mem1_b47: Dictionary = game._make_bandit_member_record(camp_b47, 1, "viking")
+ camp_b47["members"].append(mem0_b47)
+ camp_b47["members"].append(mem1_b47)
+ game._bandit_layout_camp(camp_b47, [], false)
+ game.enable_bandit_camps = true
+ mem0_b47["x"] = float(mem0_b47["homeX"])
+ mem0_b47["z"] = float(mem0_b47["homeZ"])
+ mem1_b47["x"] = float(mem1_b47["homeX"])
+ mem1_b47["z"] = float(mem1_b47["homeZ"])
+ mem0_b47["face"] = 0.5
+ mem1_b47["face"] = -1.0
+ mem1_b47["mv"] = true
+ var place_b47: Dictionary = game._bandit_local_placement(camp_b47)
+ place_b47["x"] = center_b30.x
+ place_b47["z"] = center_b30.y
+ var child_count_b47: int = game.get_child_count()
+ var face0_b47: float = float(mem0_b47["face"])
+ var x0_b47: float = float(mem0_b47["x"])
+ var hp0_b47: float = float(mem0_b47["hp"])
+ game.enable_bandit_camps = false
+ expect(game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0], avail_b45).is_empty(), "bandit frames play switch off gives empty")
+ game.enable_bandit_camps = true
+ var agg_b47: Dictionary = game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0], avail_b45)
+ var direct_b47: Dictionary = game._bandit_frame_layouts([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0])
+ var direct_play0_b47: Dictionary = game._bandit_play_decision(mem0_b47, "camp", "", 0.0, avail_b45, bool(direct_b47["members"][0]["node"]["visible"]))
+ expect(agg_b47.size() == 3 and agg_b47["camp_group_position"] == direct_b47["camp_group_position"] and bool(agg_b47["camp_group_visible"]) == true and agg_b47["members"].size() == 2 and agg_b47["members"][0].size() == 3 and agg_b47["members"][0].has("play"), "bandit frames play aggregate shape and camp group equal direct batch35")
+ expect(agg_b47["members"][0] == {"node": direct_b47["members"][0]["node"], "piv": direct_b47["members"][0]["piv"], "play": direct_play0_b47}, "bandit frames play skinned member equals direct frame halves plus direct play decision twin")
+ expect(agg_b47["members"][1]["play"].is_empty() and agg_b47["members"][1]["node"] == direct_b47["members"][1]["node"] and agg_b47["members"][1]["piv"] == direct_b47["members"][1]["piv"], "bandit frames play unskinned member has empty play and direct frame halves")
+ expect(String(agg_b47["members"][0]["play"]["desired"]) == String(agg_b47["members"][0]["node"]["clip"]) and String(agg_b47["members"][0]["play"]["action"]) == "Idle" and agg_b47["members"][0]["play"]["play"] == true and String(agg_b47["members"][0]["play"]["next_current"]) == "Idle" and agg_b47["members"][0]["play"]["mixer_update"] == true, "bandit frames play skinned idle desired equals node clip and mixer follows member visible")
+ var agg_far_b47: Dictionary = game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, Vector2(center_b30.x + 250.0, center_b30.y), ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0], avail_b45)
+ expect(bool(agg_far_b47["camp_group_visible"]) == true and agg_far_b47["members"][0]["node"]["visible"] == false and agg_far_b47["members"][0]["play"]["mixer_update"] == false, "bandit frames play mixer follows member visibility beyond 200 while camp group still visible within 320")
+ var direct_un_b47: Dictionary = game._bandit_frame_layouts([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0])
+ var agg_un_b47: Dictionary = game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0], avail_b45)
+ expect(agg_un_b47["members"][0]["play"].is_empty() and agg_un_b47["members"][1]["play"].is_empty() and agg_un_b47["members"][0]["node"] == direct_un_b47["members"][0]["node"] and agg_un_b47["members"][0]["piv"] == direct_un_b47["members"][0]["piv"], "bandit frames play both unskinned members have empty plays and equal direct unskinned frames")
+ var empty_b47: Dictionary = game._bandit_frame_layouts_play([], synth_b32, Vector2.ZERO, [], [], [], 0.1, [], [], avail_b45)
+ expect(empty_b47.size() == 3 and empty_b47["members"].size() == 0 and bool(empty_b47["camp_group_visible"]) == true, "bandit frames play empty aligned arrays return camp group with no members")
+ expect(game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0], [123]).is_empty(), "bandit frames play non-string available action gives empty for skinned")
+ expect(game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0], [123]).is_empty(), "bandit frames play non-string available action gives empty even when all unskinned")
+ expect(game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, center_b30, ["camp"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0], avail_b45).is_empty(), "bandit frames play modes size mismatch gives empty")
+ expect(game._bandit_frame_layouts_play([mem0_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [NAN, 0.0], 0.1, [true, false], [0.0, 0.0], avail_b45).is_empty(), "bandit frames play non-finite random gives empty")
+ var badmem_b47: Dictionary = mem0_b47.duplicate()
+ badmem_b47["dead"] = 1
+ var bad_frames_b47: Dictionary = game._bandit_frame_layouts([badmem_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0])
+ expect(not bad_frames_b47.is_empty() and game._bandit_frame_layouts_play([badmem_b47, mem1_b47], place_b47, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0], avail_b45).is_empty(), "bandit frames play non-bool dead skinned member gives empty all-or-nothing while direct frames succeed")
+ expect(game.get_child_count() == child_count_b47, "bandit frames play creates no nodes in main scene")
+ expect(is_equal_approx(float(mem0_b47["face"]), face0_b47) and is_equal_approx(float(mem0_b47["x"]), x0_b47) and is_equal_approx(float(mem0_b47["hp"]), hp0_b47), "bandit frames play does not mutate member record scalars")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit frames play restored default-off with empty registries")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
