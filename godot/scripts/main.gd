@@ -1660,8 +1660,8 @@ func _apply_preset_values(preset_name: String) -> void:
 # scaling is 2.0 by engine clamp — observed and documented here, not
 # a code cap inherited from the source. The unrelated second renderer
 # in the source (doll preview, part-001.txt:4528 min(2,DPR)) is NOT
-# inherited. Default OFF and never auto-called on load: nothing
-# changes until a caller enables the switch and calls this.
+# inherited. Batch 59 calls this from the gated lowAuto/tier
+# production entries below; still default OFF, never on load alone.
 func _apply_preset_to_render_nodes() -> void:
  if not renderer_preset_apply_enabled:return
  var vp := get_viewport()
@@ -1733,8 +1733,8 @@ func _apply_quality_tier(q_tier: String) -> void:
 # proven Godot/Android counterpart here, so the production entry
 # accepts only an explicitly entered user-arg tier and otherwise
 # does nothing (documented gap, no invented signal). Applying the
-# tier changes preset data only; render-node application stays
-# behind the separate batch-9 renderer_preset_apply_enabled.
+# tier changes preset data, and batch 59 then invokes the batch-9
+# render applicator behind its separate default-OFF switch.
 func _quality_tier_from_user_args(args) -> String:
  for a in args:
   var st := str(a)
@@ -1751,7 +1751,7 @@ func _run_quality_tier_once(q_tier: String, save_path: String = SAVE_PATH) -> Di
   return {"applied":false,"reason":"same_tier","tier":q_tier,"preset":quality_preset}
  _apply_quality_tier(q_tier)
  if quality_tier_applied == q_tier:
-  _save_progress(save_path)
+  _apply_preset_to_render_nodes();_save_progress(save_path)
  return {"applied":true,"reason":"applied","tier":q_tier,"preset":quality_preset}
 
 func _quality_tier_on_load_once(save_path: String = SAVE_PATH) -> Dictionary:
@@ -1882,10 +1882,10 @@ func _run_lowauto_once(has_saved_settings: bool, lowauto_optout: bool, device_me
  var decision: Dictionary = _lowauto_decision(quality_preset, has_saved_settings, lowauto_vlow_seen, lowauto_seen, lowauto_optout, device_memory_gb, gpu_renderer)
  var applied := str(decision.get("apply_preset", ""))
  if not applied.is_empty():
-  _apply_preset_values(applied)
+  _apply_preset_values(applied);_apply_preset_to_render_nodes()
   quality_preset = applied
  elif decision.get("refresh_preset", false) == true:
-  _apply_preset_values(quality_preset)
+  _apply_preset_values(quality_preset);_apply_preset_to_render_nodes()
  var marker_changed := false
  if decision.get("set_vlow_marker", false) == true:
   lowauto_vlow_seen = true

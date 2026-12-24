@@ -587,6 +587,93 @@ func _run() -> void:
 	game.quality_prev = {}
 	game.quality_prev_has_snapshot = false
 
+	# Batch 59 (#11 production wiring): the gated lowAuto and quality-tier
+	# production entries now invoke the batch-9 render applicator on the
+	# same transition that changes preset values (still behind the
+	# separate default-OFF renderer_preset_apply_enabled, never on load
+	# alone). Headless entered-tier/entered-signal proof through the
+	# production entries only; no Galaxy A14 measurement is claimed.
+	expect(game.renderer_preset_apply_enabled == false and game.lowauto_auto_enabled == false and game.quality_tier_auto_enabled == false, "batch59 production wiring: all three #11 switches default/restored OFF before section")
+	var base_scale59: float = vp9.scaling_3d_scale
+	var base_fog59: bool = env9.fog_enabled
+	var base_fog_begin59: float = env9.fog_depth_begin
+	var base_fog_end59: float = env9.fog_depth_end
+	var base_shadow59: bool = game.sun_light_node.shadow_enabled
+	var ps_size59: int = int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size"))
+	var ps_mobile59: int = int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size.mobile"))
+	# Tier chain with renderer applicator OFF: values change, render untouched.
+	game.quality_tier_auto_enabled = true
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.quality_tier_applied = "mobile"
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	var t59_off: Dictionary = game._run_quality_tier_once("high", TMP_TIER)
+	expect(t59_off.get("applied", false) == true and game.quality_preset == "high" and is_equal_approx(vp9.scaling_3d_scale, base_scale59) and env9.fog_enabled == base_fog59 and is_equal_approx(env9.fog_depth_end, base_fog_end59) and game.sun_light_node.shadow_enabled == base_shadow59, "batch59 tier entry with renderer OFF changes preset values but leaves render scaling/fog/shadow untouched")
+	# Tier chain with renderer applicator ON: same entry now applies render.
+	game.renderer_preset_apply_enabled = true
+	game.quality_preset = "low"
+	game._apply_preset_values("low")
+	game.quality_tier_applied = "mobile"
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	var t59_on: Dictionary = game._run_quality_tier_once("high", TMP_TIER)
+	expect(t59_on.get("applied", false) == true and is_equal_approx(vp9.scaling_3d_scale, 2.0) and env9.fog_enabled and is_equal_approx(env9.fog_depth_end, 1094.4) and game.sun_light_node.shadow_enabled == true, "batch59 tier entry with renderer ON applies high pr2.0/view9 fog/shadow to render nodes")
+	game.renderer_preset_apply_enabled = false
+	game.quality_tier_auto_enabled = false
+	# LowAuto chain with renderer OFF, then ON.
+	game.lowauto_auto_enabled = true
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	var base_scale59b: float = vp9.scaling_3d_scale
+	var base_fog_end59b: float = env9.fog_depth_end
+	var r59_off: Dictionary = game._run_lowauto_once(true, false, 2.0, "", TMP_LOW)
+	expect(String(r59_off.get("apply_preset", "")) == "vlow" and is_equal_approx(vp9.scaling_3d_scale, base_scale59b) and is_equal_approx(env9.fog_depth_end, base_fog_end59b), "batch59 lowauto entry with renderer OFF drops values to vlow but leaves render untouched")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	game.renderer_preset_apply_enabled = true
+	var r59_on: Dictionary = game._run_lowauto_once(true, false, 2.0, "", TMP_LOW)
+	expect(String(r59_on.get("apply_preset", "")) == "vlow" and is_equal_approx(vp9.scaling_3d_scale, 0.55) and env9.fog_enabled and is_equal_approx(env9.fog_depth_end, 364.8) and game.sun_light_node.shadow_enabled == false, "batch59 lowauto entry with renderer ON applies vlow pr0.55/view3 fog and shadow-off to render nodes")
+	# Refresh branch also reaches render; marker-only branch does not.
+	game.quality_preset = "low"
+	game.lowauto_vlow_seen = true
+	game.lowauto_seen = true
+	game.preset_pr = 9.9
+	game.preset_view = 99
+	var r59_refresh: Dictionary = game._run_lowauto_once(true, false, 8.0, "", TMP_LOW)
+	expect(r59_refresh.get("refresh_preset", false) == true and is_equal_approx(game.preset_pr, 0.75) and is_equal_approx(vp9.scaling_3d_scale, 0.75) and is_equal_approx(env9.fog_depth_end, 486.4), "batch59 lowauto refresh entry with renderer ON reapplies low values to render nodes")
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	vp9.scaling_3d_scale = 1.11
+	var r59_markers: Dictionary = game._run_lowauto_once(true, false, 8.0, "", TMP_LOW)
+	expect(String(r59_markers.get("apply_preset", "x")) == "" and r59_markers.get("refresh_preset", true) == false and game.lowauto_seen == true and is_equal_approx(vp9.scaling_3d_scale, 1.11), "batch59 lowauto marker-only decision does not invoke render applicator")
+	# Restore: switches OFF, medium values, render/project settings baseline.
+	game.renderer_preset_apply_enabled = false
+	game.lowauto_auto_enabled = false
+	game.quality_tier_auto_enabled = false
+	game.quality_preset = "medium"
+	game._apply_preset_values("medium")
+	game.quality_tier_applied = ""
+	game.quality_prev = {}
+	game.quality_prev_has_snapshot = false
+	game.lowauto_vlow_seen = false
+	game.lowauto_seen = false
+	vp9.scaling_3d_scale = base_scale59
+	env9.fog_enabled = base_fog59
+	env9.fog_depth_begin = base_fog_begin59
+	env9.fog_depth_end = base_fog_end59
+	game.sun_light_node.shadow_enabled = base_shadow59
+	ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size", ps_size59)
+	ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size.mobile", ps_mobile59)
+	RenderingServer.directional_shadow_atlas_set_size(ps_size59, true)
+	expect(game.renderer_preset_apply_enabled == false and game.lowauto_auto_enabled == false and game.quality_tier_auto_enabled == false, "batch59 switches restored OFF after production-wiring section")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
