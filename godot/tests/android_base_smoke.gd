@@ -3348,5 +3348,41 @@ func run():
  expect(game._fauna_wolf_tick_plan_v77([{"z": 1.0}], 0.1, false).is_empty() and game._fauna_wolf_tick_plan_v77(["wolf"], 0.1, false).is_empty() and game._fauna_wolf_tick_plan_v77([{"x": 1.0, "z": 1.0, "v14": 1}], 0.1, false).is_empty() and game._fauna_wolf_tick_plan_v77([{"x": 1.0, "z": 1.0, "vs": INF}], 0.1, false).is_empty(), "fauna wolfTick missing x non-dict non-bool v14 and infinite vs give empty")
  var wolf_empty_b77: Dictionary = game._fauna_wolf_tick_plan_v77([], 0.1, false)
  expect(int(wolf_empty_b77.get("count", -1)) == 0 and int(wolf_empty_b77.get("processed", -1)) == 0 and (wolf_empty_b77.get("wolves", [1]) as Array).is_empty() and (wolf_empty_b77.get("decisions", [1]) as Array).is_empty() and game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and is_equal_approx(float(wolf_fast_b77["px"]), 0.0), "fauna wolfTick empty input is valid decisions create no nodes leave switches unchanged and originals untouched")
+  # Batch 78 (FAUNA tick member): pure tick() route/y/transform
+ # decisions (part-002:1533-1535) over caller post-route member
+ # copies. No think/perch run here, no node written; frustum and
+ # mixer gating stay the batch-74 plan.
+ var tickm_near_b78: Dictionary = {"x": 10.0, "z": 20.0, "face": 0.5}
+ var tickm_near_plan_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_near_b78, 0.1, 219.9, 3.0, Vector2(4.0, 5.0))
+ var tickm_near_out_b78: Dictionary = tickm_near_plan_b78.get("member", {})
+ expect(tickm_near_plan_b78.get("skipped_hunt", true) == false and String(tickm_near_plan_b78.get("route", "")) == "think" and tickm_near_plan_b78.get("route_runs", false) == true and tickm_near_plan_b78.get("is_perch", true) == false and tickm_near_plan_b78.get("y_set", false) == true and is_equal_approx(float(tickm_near_plan_b78.get("y", -9.0)), 3.0) and is_equal_approx(float(tickm_near_plan_b78.get("pos_x", -9.0)), 6.0) and is_equal_approx(float(tickm_near_plan_b78.get("pos_y", -9.0)), 3.0) and is_equal_approx(float(tickm_near_plan_b78.get("pos_z", -9.0)), 15.0) and is_equal_approx(float(tickm_near_plan_b78.get("rot_y", -9.0)), 0.5) and is_equal_approx(float(tickm_near_out_b78.get("y", -9.0)), 3.0) and not tickm_near_b78.has("y"), "fauna tick member near non-perch routes think and decides ground y with org-relative position")
+ var tickm_edge_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_near_b78, 0.1, 220.0, 3.0, Vector2(4.0, 5.0))
+ expect(String(tickm_edge_b78.get("route", "?")) == "none" and tickm_edge_b78.get("route_runs", true) == false and tickm_edge_b78.get("y_set", false) == true and is_equal_approx(float(tickm_edge_b78.get("y", -9.0)), 3.0), "fauna tick member dist exactly 220 does not run route but still decides y")
+ var tickm_perchfar_b78: Dictionary = {"x": 1.0, "z": 2.0, "face": 1.0, "has_perch": true, "perch_y": 12.0, "hy": 1.5}
+ var tickm_perchfar_plan_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_perchfar_b78, 0.1, 500.0, 99.0, Vector2(0.0, 0.0))
+ expect(String(tickm_perchfar_plan_b78.get("route", "?")) == "none" and tickm_perchfar_plan_b78.get("is_perch", false) == true and is_equal_approx(float(tickm_perchfar_plan_b78.get("y", -9.0)), 13.5) and is_equal_approx(float(tickm_perchfar_plan_b78.get("pos_y", -9.0)), 13.5), "fauna tick member far perch skips route but y is perch plus hy not ground")
+ var tickm_perch_b78: Dictionary = {"x": 1.0, "z": 2.0, "face": 1.0, "has_perch": true, "perch_y": 12.0, "hy": 2.0}
+ var tickm_perch_plan_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_perch_b78, 0.1, 10.0, 99.0, Vector2(0.0, 0.0))
+ expect(String(tickm_perch_plan_b78.get("route", "")) == "perch" and tickm_perch_plan_b78.get("route_runs", false) == true and is_equal_approx(float(tickm_perch_plan_b78.get("y", -9.0)), 14.0), "fauna tick member near perch routes perch and y is perch plus hy")
+ var tickm_perchnohy_b78: Dictionary = {"x": 1.0, "z": 2.0, "face": 1.0, "has_perch": true, "perch_y": 12.0}
+ var tickm_perchnohy_plan_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_perchnohy_b78, 0.1, 10.0, 99.0, Vector2(0.0, 0.0))
+ expect(is_equal_approx(float(tickm_perchnohy_plan_b78.get("y", -9.0)), 12.0), "fauna tick member perch without hy uses perch height plus zero")
+ var tickm_dt0_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_near_b78, 0.0, 10.0, 7.0, Vector2(4.0, 5.0))
+ expect(String(tickm_dt0_b78.get("route", "?")) == "none" and tickm_dt0_b78.get("route_runs", true) == false and is_equal_approx(float(tickm_dt0_b78.get("y", -9.0)), 7.0), "fauna tick member zero dt runs no route but still decides ground y")
+ var tickm_hunt_b78: Dictionary = {"x": 3.0, "z": 4.0, "face": 2.0, "y": 7.0, "hunt": true, "has_perch": true, "perch_y": 12.0, "hy": 9.0}
+ var tickm_hunt_plan_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_hunt_b78, 1.0, 1.0, 99.0, Vector2(1.0, 1.0))
+ var tickm_hunt_out_b78: Dictionary = tickm_hunt_plan_b78.get("member", {})
+ expect(tickm_hunt_plan_b78.get("skipped_hunt", false) == true and String(tickm_hunt_plan_b78.get("route", "")) == "hunt_skip" and tickm_hunt_plan_b78.get("route_runs", true) == false and tickm_hunt_plan_b78.get("y_set", true) == false and is_equal_approx(float(tickm_hunt_plan_b78.get("y", -9.0)), 7.0) and is_equal_approx(float(tickm_hunt_out_b78.get("y", -9.0)), 7.0) and is_equal_approx(float(tickm_hunt_b78["y"]), 7.0), "fauna tick member hunt animal is skipped with y untouched")
+ var tickm_neg_b78: Dictionary = {"x": -10.0, "z": -20.0, "face": -1.0}
+ var tickm_neg_plan_b78: Dictionary = game._fauna_tick_member_plan_v78(tickm_neg_b78, 0.1, 300.0, -2.0, Vector2(-4.0, -5.0))
+ expect(is_equal_approx(float(tickm_neg_plan_b78.get("pos_x", 9.0)), -6.0) and is_equal_approx(float(tickm_neg_plan_b78.get("pos_z", 9.0)), -15.0) and is_equal_approx(float(tickm_neg_plan_b78.get("pos_y", 9.0)), -2.0) and is_equal_approx(float(tickm_neg_plan_b78.get("rot_y", 9.0)), -1.0), "fauna tick member negative coords and org offset give signed position and rotation decisions")
+ expect(game._fauna_tick_member_plan_v78(tickm_near_b78, -0.1, 100.0, 3.0, Vector2(4.0, 5.0)).is_empty(), "fauna tick member negative dt gives empty")
+ expect(game._fauna_tick_member_plan_v78(tickm_near_b78, 0.1, INF, 3.0, Vector2(4.0, 5.0)).is_empty() and game._fauna_tick_member_plan_v78(tickm_near_b78, 0.1, -1.0, 3.0, Vector2(4.0, 5.0)).is_empty(), "fauna tick member infinite or negative dist gives empty")
+ expect(game._fauna_tick_member_plan_v78(tickm_near_b78, 0.1, 100.0, INF, Vector2(4.0, 5.0)).is_empty() and game._fauna_tick_member_plan_v78(tickm_near_b78, 0.1, 100.0, 3.0, Vector2(INF, 5.0)).is_empty(), "fauna tick member infinite ground or org gives empty")
+ expect(game._fauna_tick_member_plan_v78({"x": 1.0, "z": 2.0}, 0.1, 100.0, 3.0, Vector2(0.0, 0.0)).is_empty(), "fauna tick member missing face gives empty")
+ expect(game._fauna_tick_member_plan_v78({"x": 1.0, "z": 2.0, "face": 0.0, "has_perch": true}, 0.1, 100.0, 3.0, Vector2(0.0, 0.0)).is_empty(), "fauna tick member perch without perch_y gives empty")
+ expect(game._fauna_tick_member_plan_v78({"x": 1.0, "z": 2.0, "face": 0.0, "hunt": 1}, 0.1, 100.0, 3.0, Vector2(0.0, 0.0)).is_empty(), "fauna tick member non-bool hunt gives empty")
+ expect(game._fauna_tick_member_plan_v78({"x": 1.0, "z": 2.0, "face": 0.0, "has_perch": true, "perch_y": 12.0, "hy": INF}, 0.1, 100.0, 3.0, Vector2(0.0, 0.0)).is_empty(), "fauna tick member infinite hy gives empty")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and not tickm_perch_b78.has("y"), "fauna tick member decisions create no nodes leave switches unchanged and originals untouched")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

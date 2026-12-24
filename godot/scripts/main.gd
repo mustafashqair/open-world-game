@@ -4004,6 +4004,55 @@ func _fauna_wolf_tick_plan_v77(wolves: Array, dt: float, w36: bool) -> Dictionar
   decisions.append({"index": idx_v, "sp": sp, "vs": vs_new, "walk_ts": walk_ts, "gallop_ts": gallop_ts, "attack_ts": attack_ts, "tl": tl_new, "rot_z": tl_new * 1.45, "pos_y": tl_new * 0.1})
  return {"count": wolves.size(), "processed": processed, "wolves": out_wolves, "decisions": decisions}
 
+func _fauna_tick_member_plan_v78(member_after: Dictionary, dt: float, dist: float, ground_y: float, org: Vector2) -> Dictionary:
+ # Source tick() per-animal route/y/transform decisions
+ # (part-002:1533-1535) as pure decisions over a caller-supplied
+ # post-route member copy: hunt animals are skipped with the copy
+ # unchanged and no y written; otherwise the route is perch when
+ # has_perch, else think, and it runs only when dist < 220 and
+ # dt > 0. y is always decided for non-hunt animals: perch_y +
+ # (hy or 0) for perch groups, else ground_y (the caller H(x, z)
+ # twin sampled at the post-route x/z). Position decisions are
+ # pos_x = x - org.x, pos_y = y, pos_z = z - org.y (org is the
+ # world-origin offset as a Vector2 whose y component is world z)
+ # and rot_y = face. member_after is what the batch-73 think or
+ # batch-75 perch plan produced; this plan does not run think or
+ # perchThink, does not write any node, and touches no mixer or
+ # clip (frustum/mixer gating stays the batch-74 plan). {} on any
+ # invalid shape with the original untouched.
+ if not is_finite(dt) or dt < 0.0 or not is_finite(dist) or dist < 0.0 or not is_finite(ground_y) or not is_finite(org.x) or not is_finite(org.y):
+  return {}
+ if _fauna_num_v73(member_after.get("x", null)) == null or _fauna_num_v73(member_after.get("z", null)) == null or _fauna_num_v73(member_after.get("face", null)) == null:
+  return {}
+ if member_after.has("hunt") and not member_after["hunt"] is bool:
+  return {}
+ if member_after.has("has_perch") and not member_after["has_perch"] is bool:
+  return {}
+ if member_after.has("hy") and _fauna_num_v73(member_after["hy"]) == null:
+  return {}
+ if member_after.has("y") and _fauna_num_v73(member_after["y"]) == null:
+  return {}
+ if member_after.has("perch_y") and _fauna_num_v73(member_after["perch_y"]) == null:
+  return {}
+ var is_perch: bool = bool(member_after.get("has_perch", false))
+ if is_perch and _fauna_num_v73(member_after.get("perch_y", null)) == null:
+  return {}
+ var mcopy: Dictionary = member_after.duplicate(true)
+ var mx: float = float(mcopy["x"])
+ var mz: float = float(mcopy["z"])
+ if bool(mcopy.get("hunt", false)):
+  var y_keep: float = float(mcopy.get("y", 0.0))
+  return {"skipped_hunt": true, "route": "hunt_skip", "route_runs": false, "is_perch": is_perch, "y_set": false, "y": y_keep, "pos_x": mx - org.x, "pos_y": y_keep, "pos_z": mz - org.y, "rot_y": float(mcopy["face"]), "member": mcopy}
+ var route_runs: bool = dist < 220.0 and dt > 0.0
+ var route: String = "none"
+ if route_runs:
+  route = "perch" if is_perch else "think"
+ var y_new: float = ground_y
+ if is_perch:
+  y_new = float(mcopy["perch_y"]) + float(mcopy.get("hy", 0.0))
+ mcopy["y"] = y_new
+ return {"skipped_hunt": false, "route": route, "route_runs": route_runs, "is_perch": is_perch, "y_set": true, "y": y_new, "pos_x": mx - org.x, "pos_y": y_new, "pos_z": mz - org.y, "rot_y": float(mcopy["face"]), "member": mcopy}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
