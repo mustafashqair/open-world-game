@@ -1092,5 +1092,52 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit frame layout restored default-off with empty registries")
+ # Batch 35 (#2 production-wiring prep): pure aggregate
+ # combined frame layouts for a whole placement plus
+ # camp-group (batch-32 primitives + direct batch-34
+ # layouts aligned). No nodes/spawn/playback/caller.
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0]).is_empty(), "bandit frame layouts switch off gives empty")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = detail_b26
+ var child_count_b35: int = game.get_child_count()
+ var agg_b35: Dictionary = game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0])
+ expect(agg_b35.size() == 3 and agg_b35.has("camp_group_position") and agg_b35.has("camp_group_visible") and agg_b35["members"] is Array and agg_b35["members"].size() == 2, "bandit frame layouts aggregate has camp group and two members")
+ expect(agg_b35["camp_group_position"] == Vector3((place_b32["camp_local"] as Vector2).x, float(place_b32["camp_height"]), (place_b32["camp_local"] as Vector2).y), "bandit frame layouts camp group position equals placement camp local plus height with no invented offset")
+ expect(bool(agg_b35["camp_group_visible"]) == true, "bandit frame layouts camp group visible at camp source position within 320")
+ expect(bool(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, Vector2(center_b30.x + 500.0, center_b30.y), ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0])["camp_group_visible"]) == false, "bandit frame layouts camp group invisible beyond 320 formula")
+ expect(agg_b35["members"][0] == game._bandit_frame_layout(mem0_b32, place_b32["members"][0], center_b30, "camp", "", 0.0, 0.1, false, 0.0), "bandit frame layouts first member equals direct batch34 frame")
+ expect(agg_b35["members"][1] == game._bandit_frame_layout(mem1_b32, place_b32["members"][1], center_b30, "chase", "", 0.0, 0.1, false, 0.0), "bandit frame layouts second member equals direct batch34 frame")
+ expect(String(agg_b35["members"][0]["node"]["clip"]) == "Idle" and is_equal_approx(float(agg_b35["members"][0]["piv"]["ph_after"]), 0.16), "bandit frame layouts idle member Idle clip with ph advance dt times 1.6")
+ expect(String(agg_b35["members"][1]["node"]["clip"]) == "Run" and is_equal_approx(float(agg_b35["members"][1]["piv"]["ph_after"]), 1.7), "bandit frame layouts moving member Run clip with ph advance dt times 7")
+ var skinagg_b35: Dictionary = game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [true, false], [0.0, 0.0])
+ expect(skinagg_b35["members"][0] == game._bandit_frame_layout(mem0_b32, place_b32["members"][0], center_b30, "camp", "", 0.0, 0.1, true, 0.0) and is_equal_approx(float(skinagg_b35["members"][0]["piv"]["sk_inner_yaw"]), PI), "bandit frame layouts skinned member equals direct frame with inner yaw PI")
+ var deadmem_b35: Dictionary = mem1_b32.duplicate()
+ deadmem_b35["dead"] = true
+ deadmem_b35["deadA"] = 0.0
+ var deadagg_b35: Dictionary = game._bandit_frame_layouts([mem0_b32, deadmem_b35], place_b32, center_b30, ["camp", "dead"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.33])
+ expect(deadagg_b35["members"][1] == game._bandit_frame_layout(deadmem_b35, place_b32["members"][1], center_b30, "dead", "", 0.0, 0.1, false, 0.33) and is_equal_approx(float(deadagg_b35["members"][1]["piv"]["deadA_after"]), 0.24) and is_equal_approx(float(deadagg_b35["members"][1]["piv"]["piv_rotation"].z), 0.33), "bandit frame layouts dead member equals direct frame with deadA advance and carried piv z")
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0]).is_empty(), "bandit frame layouts modes size mismatch gives empty")
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false], [0.0, 0.0]).is_empty(), "bandit frame layouts skinneds size mismatch gives empty")
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0]).is_empty(), "bandit frame layouts piv z befores size mismatch gives empty")
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], -0.1, [false, false], [0.0, 0.0]).is_empty(), "bandit frame layouts negative dt gives empty")
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, Vector2(INF, 0.0), ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0]).is_empty(), "bandit frame layouts non-finite player gives empty")
+ var badplace_b35: Dictionary = place_b32.duplicate()
+ badplace_b35.erase("camp_local")
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], badplace_b35, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0]).is_empty(), "bandit frame layouts missing camp local gives empty")
+ expect(game._bandit_frame_layouts([{"x": mx_b31, "z": mz_b31}], asm_b31, camp_pos_b32, ["camp"], [""], [0.0], 0.1, [false], [0.0]).is_empty(), "bandit frame layouts invalid member gives empty all-or-nothing")
+ var rangemem_b35: Dictionary = mem1_b32.duplicate()
+ rangemem_b35["deadA"] = 1.5
+ expect(game._bandit_frame_layouts([mem0_b32, rangemem_b35], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, false], [0.0, 0.0]).is_empty(), "bandit frame layouts piv-invalid second member gives empty all-or-nothing")
+ expect(game._bandit_frame_layouts([mem0_b32, mem1_b32], place_b32, center_b30, ["camp", "chase"], ["", ""], [0.0, 0.0], 0.1, [false, 1], [0.0, 0.0]).is_empty(), "bandit frame layouts non-bool skinned entry gives empty")
+ var empty_b35: Dictionary = game._bandit_frame_layouts([], synth_b32, Vector2.ZERO, [], [], [], 0.1, [], [])
+ expect(empty_b35.size() == 3 and empty_b35["members"].size() == 0 and bool(empty_b35["camp_group_visible"]) == true, "bandit frame layouts empty aligned arrays return camp group with no members")
+ expect(bool(game._bandit_frame_layouts([], synth_b32, Vector2(320.0, 0.0), [], [], [], 0.1, [], [])["camp_group_visible"]) == false, "bandit frame layouts camp group invisible at strict 320 boundary")
+ expect(game.get_child_count() == child_count_b35, "bandit frame layouts creates no nodes in main scene")
+ expect(is_equal_approx(float(mem0_b32["face"]), face0_b32) and is_equal_approx(float(mem0_b32["x"]), x0_b32) and is_equal_approx(float(mem0_b32["hp"]), hp0_b32) and is_equal_approx(float(mem1_b32["ph"]), 1.0), "bandit frame layouts does not mutate member record scalars")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit frame layouts restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

@@ -3272,6 +3272,72 @@ func _bandit_frame_layout(member: Dictionary, placement_member: Dictionary, play
   return {}
  return {"node": node_layout, "piv": piv_layout}
 
+# Batch 35 (#2 production-wiring prep): pure aggregate
+# combined frame layouts for a whole batch-30
+# placement, plus camp-group visibility, behind
+# enable_bandit_camps (default OFF). Source
+# updateBandits(dt) (part-001.txt:5148) writes each
+# camp group c.g position/visibility (:5154-5155,
+# mapped by batch-32 _bandit_node_layouts) and then
+# loops BANDITS with the SAME dt (:5164) calling
+# banUpdateOne -> banAnimate (:5146), which writes
+# both member halves every frame (batch-34
+# _bandit_frame_layout :3264). This aggregator only
+# combines the proven batch-32 camp-group primitives
+# with direct batch-34 frame layouts in aligned
+# order. Aligned arrays members/modes/current_anims/
+# random_values/skinneds/piv_z_befores must all match
+# placement members size; dt is the single
+# updateBandits frame dt for every member, and the
+# source per-member sk presence (b.sk) and carried
+# piv rotation.z become the aligned skinneds and
+# piv_z_befores inputs. Returns PRIMITIVES ONLY
+# {camp_group_position, camp_group_visible,
+# members:[direct batch-34 layouts]}. {} when OFF,
+# dt negative/non-finite, any input missing/invalid/
+# non-finite, size mismatch, or any member frame {}
+# (all-or-nothing, no partial aggregate). Creates/
+# writes no node, mutates no record, no production
+# caller, no spawn, no playback claim.
+func _bandit_frame_layouts(members: Array, placement: Dictionary, player_pos: Vector2, modes: Array, current_anims: Array, random_values: Array, dt: float, skinneds: Array, piv_z_befores: Array) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(dt) or dt < 0.0:
+  return {}
+ if not is_finite(player_pos.x) or not is_finite(player_pos.y):
+  return {}
+ if placement.is_empty() or not placement.has("x") or not placement.has("z") or not placement.has("camp_local") or not placement.has("camp_height") or not placement.has("members"):
+  return {}
+ if not (placement["camp_local"] is Vector2) or not (placement["members"] is Array):
+  return {}
+ var camp_local_v: Vector2 = placement["camp_local"]
+ var camp_height_v: float = float(placement["camp_height"])
+ var px: float = float(placement["x"])
+ var pz: float = float(placement["z"])
+ if not is_finite(camp_local_v.x) or not is_finite(camp_local_v.y) or not is_finite(camp_height_v) or not is_finite(px) or not is_finite(pz):
+  return {}
+ var pmembers: Array = placement["members"]
+ if members.size() != pmembers.size() or modes.size() != pmembers.size() or current_anims.size() != pmembers.size() or random_values.size() != pmembers.size() or skinneds.size() != pmembers.size() or piv_z_befores.size() != pmembers.size():
+  return {}
+ var out_members: Array = []
+ for i in range(pmembers.size()):
+  if not (members[i] is Dictionary) or not (pmembers[i] is Dictionary):
+   return {}
+  if not (modes[i] is String) or not (current_anims[i] is String):
+   return {}
+  if typeof(random_values[i]) != TYPE_INT and typeof(random_values[i]) != TYPE_FLOAT:
+   return {}
+  if not (skinneds[i] is bool):
+   return {}
+  if typeof(piv_z_befores[i]) != TYPE_INT and typeof(piv_z_befores[i]) != TYPE_FLOAT:
+   return {}
+  var one: Dictionary = _bandit_frame_layout(members[i], pmembers[i], player_pos, String(modes[i]), String(current_anims[i]), float(random_values[i]), dt, bool(skinneds[i]), float(piv_z_befores[i]))
+  if one.is_empty():
+   return {}
+  out_members.append(one)
+ var camp_visible: bool = player_pos.distance_to(Vector2(px, pz)) < 320.0
+ return {"camp_group_position": Vector3(camp_local_v.x, camp_height_v, camp_local_v.y), "camp_group_visible": camp_visible, "members": out_members}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -3292,7 +3358,7 @@ func _bandit_frame_layout(member: Dictionary, placement_member: Dictionary, play
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4261), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4327), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
