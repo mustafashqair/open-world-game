@@ -2899,5 +2899,61 @@ func run():
  else:
   expect(false, "wildPlan invalid region result gives empty (no deer cell found)")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false, "farm plans create no nodes and leave switches unchanged")
+ # Batch 71 (FAUNA inst descriptors + spawnWild deer/bird fills): pure
+ # inst() primitives and spawnWild fill plans (part-002:1284-1334,
+ # :1410-1416). No nodes, no spawn, no switch lifted; heights injected.
+ var height_b71 := func(x: float, z: float) -> float: return 1.7
+ var height_bad_b71 := func(x: float, z: float): return "bad"
+ expect(game._fauna_kb_v71("deer-red") == "deer" and game._fauna_kb_v71("hdeer") == "deer" and game._fauna_kb_v71("cow") == "cow" and game._fauna_kb_v71("") == "", "fauna kb maps deer kinds and empty")
+ var consts_deer_b71: Dictionary = game._fauna_consts_v71("deer-red")
+ expect(String(consts_deer_b71.get("kb", "")) == "deer" and is_equal_approx(float(consts_deer_b71.get("spd", 0.0)), 0.6) and is_equal_approx(float(consts_deer_b71.get("size", 0.0)), 1.2) and String(consts_deer_b71.get("graze", "")) == "Graze", "fauna consts deer-red twins SPD SIZE GRAZE by kb")
+ var consts_chick_b71: Dictionary = game._fauna_consts_v71("chicken")
+ expect(is_equal_approx(float(consts_chick_b71.get("spd", 0.0)), 0.3) and is_equal_approx(float(consts_chick_b71.get("size", 0.0)), 0.3) and String(consts_chick_b71.get("graze", "")) == "Peck", "fauna consts chicken twins source tables")
+ var consts_crow_b71: Dictionary = game._fauna_consts_v71("crow")
+ expect(is_equal_approx(float(consts_crow_b71.get("spd", 0.0)), 0.3) and is_equal_approx(float(consts_crow_b71.get("size", 0.0)), 0.4) and String(consts_crow_b71.get("graze", "")) == "Peck", "fauna consts crow twins post-1293 additions")
+ var consts_sheep_b71: Dictionary = game._fauna_consts_v71("sheep")
+ expect(is_equal_approx(float(consts_sheep_b71.get("cref", 0.0)), 1.17) and is_equal_approx(float(game._fauna_consts_v71("cow").get("cref", -1.0)), 0.0) and game._fauna_consts_v71("").is_empty(), "fauna consts cref 1.17 only raw sheep kinds and empty kind gives empty")
+ var consts_unknown_b71: Dictionary = game._fauna_consts_v71("nosuchkind")
+ expect(is_equal_approx(float(consts_unknown_b71.get("spd", 0.0)), 0.4) and is_equal_approx(float(consts_unknown_b71.get("size", 0.0)), 0.8) and String(consts_unknown_b71.get("graze", "x")) == "", "fauna consts unknown kinds fall back to inst defaults")
+ expect(game._fauna_scene_v71("cow") != null and game._fauna_scene_v71("cow").resource_path == "res://assets/animals36/cow-lite.glb" and game._fauna_scene_v71("bull").resource_path == "res://assets/animals36/bull-lite.glb" and game._fauna_scene_v71("deer-red").resource_path == "res://assets/animals36/stag-red-lite.glb" and game._fauna_scene_v71("eagle").resource_path == "res://assets/animals/eagle.glb", "fauna scene map twins F36 lite paths")
+ expect(game._fauna_scene_v71("wolf") == null and game._fauna_scene_v71("wolf-black") == null and game._fauna_scene_v71("nosuchkind") == null and game._fauna_scene_v71("") == null, "fauna scene wolf and unknown kinds stay null for deferred pen kinds")
+ var member_b71: Dictionary = game._fauna_member_v71("deer-red", 10.0, 20.0, 4.0, 5.0, height_b71)
+ expect(not member_b71.is_empty() and String(member_b71.get("k", "")) == "deer-red" and String(member_b71.get("kb", "")) == "deer" and is_equal_approx(float(member_b71.get("sz", 0.0)), 1.2) and is_equal_approx(float(member_b71.get("ref", 0.0)), 0.6) and String(member_b71.get("graze", "")) == "Graze" and is_equal_approx(float(member_b71.get("y", 0.0)), 1.7) and is_equal_approx(float(member_b71.get("hx", 0.0)), 6.0) and is_equal_approx(float(member_b71.get("hz", 0.0)), 15.0) and String(member_b71.get("state", "")) == "idle" and is_equal_approx(float(member_b71.get("face", 0.0)), game._hash_v59(100, 200, 7) * 6.283), "fauna member deer-red twins inst record fields face and home offsets")
+ expect(game._fauna_member_v71("wolf", 10.0, 20.0, 4.0, 5.0, height_b71).is_empty() and game._fauna_member_v71("deer", 10.0, 20.0, 4.0, 5.0, height_bad_b71).is_empty() and game._fauna_member_v71("deer", 10.0, 20.0, 4.0, 5.0, Callable()).is_empty(), "fauna member wolf deferred and bad height shapes give empty")
+ var farm_members_b71: Dictionary = game._farm_group_members_v71(farm_b70, height_b71)
+ var farm_member_groups_b71: Array = farm_members_b71.get("groups", [])
+ expect(farm_member_groups_b71.size() == 2 and (farm_member_groups_b71[0]["members"] as Array).size() == 3 and (farm_member_groups_b71[1]["members"] as Array).size() == 6, "farm groups compose inst descriptors cattle 3 sheep 6")
+ var farm_first_b71: Dictionary = (farm_member_groups_b71[0]["members"] as Array)[0] if farm_member_groups_b71.size() == 2 else {}
+ expect(not farm_first_b71.is_empty() and is_equal_approx(float(farm_first_b71.get("y", 0.0)), 1.7) and is_equal_approx(float(farm_first_b71.get("hx", 0.0)), float((farm_groups_b70[0]["members"] as Array)[0]["x"]) - float(farm_member_groups_b71[0]["x"])) and is_equal_approx(float(farm_first_b71.get("hz", 0.0)), float((farm_groups_b70[0]["members"] as Array)[0]["z"]) - float(farm_member_groups_b71[0]["z"])), "farm first inst descriptor y and home offsets twin fill member and group centre")
+ var city_members_b71: Dictionary = game._farm_group_members_v71(city60_b70, height_b71)
+ expect((city_members_b71.get("groups", []) as Array).size() == 3, "city farm groups compose inst descriptors")
+ expect(game._farm_group_members_v71({}, height_b71).is_empty() and game._farm_group_members_v71(farm_b70, height_bad_b71).is_empty() and game._farm_group_members_v71(farm_b70, Callable()).is_empty(), "farm compose invalid plan or height gives empty all-or-nothing")
+ var vil_small_b71 := func(x: float, z: float) -> float: return 10.0
+ expect(game._wild_ok_v71(500.0, 500.0, Vector2.ZERO, 210.0, dry_t_b70, vil_big_b70, coast_big_b70) == 1 and game._wild_ok_v71(500.0, 500.0, Vector2.ZERO, 210.0, dry_t_b70, vil_small_b71, coast_big_b70) == 0 and game._wild_ok_v71(500.0, 500.0, Vector2.ZERO, 210.0, dry_bad_b70, vil_big_b70, coast_big_b70) == -1, "wildOk tri-state permissive rejected and invalid dry")
+ var wild_far_b71 := Vector2(10000.0, 10000.0)
+ var deer_fill_b71: Dictionary = game._wild_fill_plan_v71(deer_pos_b70, 1.0, wild_far_b71, 210.0, dry_t_b70, vil_big_b70, coast_big_b70)
+ expect(not deer_fill_b71.is_empty() and is_equal_approx(float(deer_fill_b71.get("rad", 0.0)), 14.0) and bool(deer_fill_b71.get("flee", false)) == true and int(deer_fill_b71.get("seed", -1)) == int(game._hash_v59(int(float(deer_pos_b70["x"])), int(float(deer_pos_b70["z"])), 5) * 1000000000.0) and (deer_fill_b71.get("members", []) as Array).size() == (deer_fill_b71.get("kinds", []) as Array).size(), "wild deer fill rad flee seed and member count twin spawnWild")
+ if not deer_fill_b71.is_empty() and not (deer_fill_b71.get("members", []) as Array).is_empty():
+  var deer_fill_st_b71: Array = [int(deer_fill_b71.get("seed", 0))]
+  var d_ang_b71: float = game._rngf_next_v59(deer_fill_st_b71) * 6.283
+  var d_rr_b71: float = (0.25 + 0.7 * game._rngf_next_v59(deer_fill_st_b71)) * 14.0
+  var d_fm_b71: Dictionary = (deer_fill_b71["members"] as Array)[0]
+  expect(is_equal_approx(float(d_fm_b71.get("x", 0.0)), float(deer_pos_b70["x"]) + cos(d_ang_b71) * d_rr_b71) and is_equal_approx(float(d_fm_b71.get("z", 0.0)), float(deer_pos_b70["z"]) + sin(d_ang_b71) * d_rr_b71), "wild deer fill first member twins fill rngF seed stream")
+ else:
+  expect(false, "wild deer fill first member twins fill rngF seed stream (no members)")
+ var bird_fill_b71: Dictionary = game._wild_fill_plan_v71(bird_b70, 1.0, wild_far_b71, 210.0, dry_t_b70, vil_big_b70, coast_big_b70)
+ expect(not bird_fill_b71.is_empty() and is_equal_approx(float(bird_fill_b71.get("rad", 0.0)), 6.0) and bool(bird_fill_b71.get("flee", true)) == false and (bird_fill_b71.get("kinds", []) as Array).size() == int(bird_b70["n"]) and (bird_fill_b71.get("members", []) as Array).size() == int(bird_b70["n"]), "wild bird fill rad kinds and member count twin spawnWild")
+ expect(game._wild_fill_plan_v71(wolf_b70, 1.0, wild_far_b71, 210.0, dry_t_b70, vil_big_b70, coast_big_b70).is_empty() and game._wild_fill_plan_v71(deer_pos_b70, 0.0, wild_far_b71, 210.0, dry_t_b70, vil_big_b70, coast_big_b70).is_empty() and game._wild_fill_plan_v71(deer_pos_b70, 1.0, wild_far_b71, 210.0, dry_bad_b70, vil_big_b70, coast_big_b70).is_empty(), "wild fill wolf deferred zero pop and invalid dry give empty")
+ if not deer_neg_b70.is_empty() and float(deer_neg_b70["x"]) < 0.0:
+  var west_raw_b71: Array = game._wild_kinds_v70(deer_neg_b70, 1.0)
+  var west_filtered_b71: int = 0
+  for wk_b71 in west_raw_b71:
+   if String(wk_b71) != "":
+    west_filtered_b71 += 1
+  var west_fill_b71: Dictionary = game._wild_fill_plan_v71(deer_neg_b70, 1.0, wild_far_b71, 210.0, dry_t_b70, vil_big_b70, coast_big_b70)
+  expect(west_filtered_b71 < west_raw_b71.size() and west_filtered_b71 > 0 and not west_fill_b71.is_empty() and (west_fill_b71.get("members", []) as Array).size() == west_filtered_b71 and (west_fill_b71.get("kinds", []) as Array).size() == west_filtered_b71, "wild west deer fill drops JS undefined empty kinds exactly")
+ else:
+  expect(false, "wild west deer fill drops JS undefined empty kinds exactly (no west deer found)")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false, "fauna inst descriptors and wild fills create no nodes and leave switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

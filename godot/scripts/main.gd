@@ -3117,6 +3117,176 @@ func _wild_kinds_v70(plan: Dictionary, pop_factor: float) -> Array:
   kinds.append(String(cycle[js_rem]) if js_rem >= 0 else "")
  return kinds
 
+func _fauna_kb_v71(kind: String) -> String:
+ # Source KB() (part-002:1293): deer kinds and hdeer share kb "deer".
+ if kind.is_empty():
+  return ""
+ if kind.begins_with("deer") or kind == "hdeer":
+  return "deer"
+ return kind
+
+func _fauna_consts_v71(kind: String) -> Dictionary:
+ # Source SPD/SIZE/GRAZE (part-002:1284-1287, crow :1294) keyed by KB, with
+ # inst() defaults (part-002:1334: sz 0.8, ref 0.4) for kinds missing from
+ # the tables. cref is 1.17 only for the raw kinds sheep/ram/woolsheep
+ # (source v33 note at :1334); elsewhere the source value is undefined and
+ # is kept here as the explicit 0.0 sentinel. Unknown-kb graze is "".
+ var kb: String = _fauna_kb_v71(kind)
+ if kb.is_empty():
+  return {}
+ var spd_tab := {"cow": 0.4, "bull": 0.4, "sheep": 0.75, "ram": 0.75, "woolsheep": 0.75, "chicken": 0.3, "goose": 0.3, "peacock": 0.4, "raven": 0.3, "crow": 0.3, "eagle": 0.3, "deer": 0.6}
+ var size_tab := {"cow": 1.3, "bull": 1.3, "deer": 1.2, "sheep": 0.8, "ram": 0.8, "woolsheep": 0.8, "peacock": 0.9, "goose": 0.5, "eagle": 0.5, "raven": 0.4, "crow": 0.4, "chicken": 0.3}
+ var graze_tab := {"cow": "Graze", "bull": "Graze", "sheep": "Graze", "ram": "Graze", "woolsheep": "Graze", "deer": "Graze", "chicken": "Peck", "goose": "Peck", "peacock": "Peck", "raven": "Peck", "crow": "Peck", "eagle": "Peck"}
+ var cref: float = 1.17 if kind == "sheep" or kind == "ram" or kind == "woolsheep" else 0.0
+ return {"kb": kb, "spd": float(spd_tab.get(kb, 0.4)), "size": float(size_tab.get(kb, 0.8)), "graze": String(graze_tab.get(kb, "")), "cref": cref}
+
+func _fauna_scene_v71(kind: String) -> PackedScene:
+ # Source F36 lite map (part-002:1290-1292) plus BASE eagle, bound to the
+ # scenes already preloaded in main.gd. Wolf kinds return null: they are
+ # owned by the makeWolf/wolf_ai pen (WOLF_V28 :140) and spawnWild's wolf
+ # branch stays HUNT36-deferred, so fauna inst() descriptors never claim them.
+ if kind == "cow":
+  return BARN_COW
+ if kind == "bull":
+  return FARM_BULL_V58
+ if kind == "sheep":
+  return BARN_SHEEP
+ if kind == "ram":
+  return FARM_RAM_V58
+ if kind == "woolsheep":
+  return FARM_WOOLSHEEP_V58
+ if kind == "chicken":
+  return ROOSTER_SCENE_V61
+ if kind == "goose":
+  return GOOSE_SCENE_V61
+ if kind == "peacock":
+  return PEACOCK_SCENE_V59
+ if kind == "raven":
+  return RAVEN_SCENE_V60
+ if kind == "crow":
+  return CROW_SCENE_V60
+ if kind == "deer":
+  return STAG_BROWN_SCENE_V61
+ if kind == "deer-red" or kind == "hdeer":
+  return STAG_RED_SCENE_V61
+ if kind == "deer-black":
+  return STAG_BLACK_SCENE_V61
+ if kind == "deer-olive":
+  return STAG_OLIVE_SCENE_V61
+ if kind == "eagle":
+  return EAGLE_SCENE_V61
+ return null
+
+func _fauna_member_v71(kind: String, x: float, z: float, gx: float, gz: float, height_at: Callable) -> Dictionary:
+ # Source inst() record (part-002:1334) as primitives, minus node/mixer/
+ # clips (instantiation is a separate step) and minus the source random
+ # t (Math.random there; not reproduced, so no "t" key). y comes from the
+ # caller height_at; hx/hz are the source home offsets from the group.
+ if kind.is_empty() or not is_finite(x) or not is_finite(z) or not is_finite(gx) or not is_finite(gz) or not height_at.is_valid():
+  return {}
+ if _fauna_scene_v71(kind) == null:
+  return {}
+ var consts: Dictionary = _fauna_consts_v71(kind)
+ if consts.is_empty():
+  return {}
+ var y_v: Variant = _fauna_call_num_v70(height_at, x, z)
+ if y_v == null:
+  return {}
+ return {"k": kind, "kb": String(consts["kb"]), "sz": float(consts["size"]), "ref": float(consts["spd"]), "cref": float(consts["cref"]), "graze": String(consts["graze"]), "x": x, "z": z, "y": float(y_v), "face": _hash_v59(int(x * 10.0), int(z * 10.0), 7) * 6.283, "hx": x - gx, "hz": z - gz, "state": "idle", "tx": x, "tz": z, "spd": 0.0, "fleeT": 0.0, "acc": 0.0, "vis": false, "d": 1000000000.0}
+
+func _wild_ok_v71(x: float, z: float, city_pos: Vector2, city_wall_r: float, dry_at: Callable, vil_at: Callable, coast_at: Callable) -> int:
+ # Source spawnWild wildOk (part-002:1411): dry && vilD > 95 &&
+ # cityD > CITY_WR + 30 && coastDist > 30. Returns 1 ok, 0 rejected,
+ # -1 invalid predicate shape.
+ if not is_finite(x) or not is_finite(z) or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_wall_r) or city_wall_r < 0.0 or not dry_at.is_valid() or not vil_at.is_valid() or not coast_at.is_valid():
+  return -1
+ var dry_v: Variant = _fauna_call_bool_v70(dry_at, x, z)
+ if dry_v == null:
+  return -1
+ if not bool(dry_v):
+  return 0
+ var vil_v: Variant = _fauna_call_num_v70(vil_at, x, z)
+ var coast_v: Variant = _fauna_call_num_v70(coast_at, x, z)
+ if vil_v == null or coast_v == null:
+  return -1
+ var city_d: float = Vector2(x, z).distance_to(city_pos)
+ return 1 if float(vil_v) > 95.0 and city_d > city_wall_r + 30.0 and float(coast_v) > 30.0 else 0
+
+func _wild_fill_plan_v71(plan: Dictionary, pop_factor: float, city_pos: Vector2, city_wall_r: float, dry_at: Callable, vil_at: Callable, coast_at: Callable) -> Dictionary:
+ # Source spawnWild non-wolf branch (part-002:1410-1416): deer radius 14
+ # with flee=true, eagle/raven radius 6, group ok is wildOk alone (no k2
+ # solid check), fill seed (hash(p.x,p.z,5)*1e9)|0. Wolf plans return {}
+ # (makeWolf/HUNT36 deferred). Deer kinds use the JS truncated-modulo
+ # cycle from _wild_kinds_v70; "" slots are dropped because the source
+ # need("") callback receives null and inst() is never called for them.
+ if not plan.has("type") or not plan.has("x") or not plan.has("z") or not plan.has("n"):
+  return {}
+ var ptype: String = String(plan["type"]) if plan["type"] is String else ""
+ if ptype != "deer" and ptype != "eagle" and ptype != "raven":
+  return {}
+ if not (plan["x"] is int or plan["x"] is float) or not (plan["z"] is int or plan["z"] is float):
+  return {}
+ var px: float = float(plan["x"])
+ var pz: float = float(plan["z"])
+ if not is_finite(px) or not is_finite(pz) or not dry_at.is_valid() or not vil_at.is_valid() or not coast_at.is_valid():
+  return {}
+ if _wild_ok_v71(px, pz, city_pos, city_wall_r, dry_at, vil_at, coast_at) < 0:
+  return {}
+ var raw_kinds: Array = _wild_kinds_v70(plan, pop_factor)
+ if raw_kinds.is_empty():
+  return {}
+ var kinds: Array = []
+ for kv in raw_kinds:
+  if kv is String and not String(kv).is_empty():
+   kinds.append(String(kv))
+ if kinds.is_empty():
+  return {}
+ var rad: float = 14.0 if ptype == "deer" else 6.0
+ var seed_value: int = int(_hash_v59(int(px), int(pz), 5) * 1000000000.0)
+ var group_ok := func(qx: float, qz: float) -> bool:
+  return _wild_ok_v71(qx, qz, city_pos, city_wall_r, dry_at, vil_at, coast_at) == 1
+ var fill_plan: Dictionary = _fauna_fill_plan_v70(Vector2(px, pz), rad, kinds, seed_value, group_ok, Callable(), false)
+ if fill_plan.is_empty():
+  return {}
+ return {"type": ptype, "x": px, "z": pz, "rad": rad, "flee": ptype == "deer", "seed": seed_value, "kinds": kinds, "members": fill_plan.get("members", [])}
+
+func _farm_group_members_v71(plan: Dictionary, height_at: Callable) -> Dictionary:
+ # Compose batch-70 farmFor/cityFarm group plans (members carrying only
+ # kind/x/z/face from fill) into source inst() descriptors via
+ # _fauna_member_v71. All-or-nothing: any invalid group/member/height
+ # shape returns {} and no group is partially returned. No nodes.
+ if not height_at.is_valid() or not plan.has("groups") or not plan["groups"] is Array:
+  return {}
+ var out_groups: Array = []
+ for g_v in plan["groups"]:
+  if not g_v is Dictionary:
+   return {}
+  var g: Dictionary = g_v
+  if not g.has("x") or not g.has("z") or not g.has("members"):
+   return {}
+  if not (g["x"] is int or g["x"] is float) or not (g["z"] is int or g["z"] is float) or not g["members"] is Array:
+   return {}
+  var gx: float = float(g["x"])
+  var gz: float = float(g["z"])
+  var rad_out: float = float(g["rad"]) if g.has("rad") and (g["rad"] is int or g["rad"] is float) else 0.0
+  if not is_finite(gx) or not is_finite(gz) or not is_finite(rad_out):
+   return {}
+  var descriptors: Array = []
+  for m_v in g["members"]:
+   if not m_v is Dictionary:
+    return {}
+   var m: Dictionary = m_v
+   if not m.has("kind") or not m.has("x") or not m.has("z"):
+    return {}
+   if not m["kind"] is String or not (m["x"] is int or m["x"] is float) or not (m["z"] is int or m["z"] is float):
+    return {}
+   var desc: Dictionary = _fauna_member_v71(String(m["kind"]), float(m["x"]), float(m["z"]), gx, gz, height_at)
+   if desc.is_empty():
+    return {}
+   descriptors.append(desc)
+  out_groups.append({"kind": String(g.get("kind", "")), "key": String(g.get("key", "")), "x": gx, "z": gz, "rad": rad_out, "k2": bool(g.get("k2", false)), "members": descriptors})
+ return {"groups": out_groups}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
