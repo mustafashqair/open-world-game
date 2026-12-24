@@ -3792,5 +3792,55 @@ func run():
  expect(game._fauna_spawn_group_v85(badkey_group_b85, live_b85, parent_b85).is_empty() and parent_b85.get_child_count() == 4 and live_b85.size() == 4, "fauna group spawn rejects a non-string group key")
  parent_b85.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna group spawn adds no nodes under the game and leaves switches unchanged")
+ # Batch 86 (FAUNA killGroup removal): a spawned+registered
+ # group (batch-85 output) killed from caller-owned containers
+ # (part-002:1357) - dead flag, member visuals freed, live list
+ # and groups list spliced, sibling group untouched. The parent
+ # is a temporary test node freed below; no production caller
+ # and no switch change.
+ var parent_b86 := Node3D.new()
+ var live_b86: Array = []
+ var groups_b86: Array = []
+ var group_b86: Dictionary = {"kind": "poultry", "key": "test86", "x": 10.0, "z": 20.0, "rad": 5.5, "members": [ground_member_b83.duplicate(), ground_member_b83.duplicate()]}
+ var spawn_b86: Dictionary = game._fauna_spawn_group_v85(group_b86, live_b86, parent_b86)
+ groups_b86.append(group_b86)
+ var members_b86a: Array = group_b86.get("members", [])
+ var vis_a1_b86: Node = (members_b86a[0] as Dictionary).get("visual", null) as Node if members_b86a.size() == 2 else null
+ var vis_a2_b86: Node = (members_b86a[1] as Dictionary).get("visual", null) as Node if members_b86a.size() == 2 else null
+ var group_b86b: Dictionary = {"kind": "poultry", "key": "test86b", "members": [ground_member_b83.duplicate()]}
+ var spawn_b86b: Dictionary = game._fauna_spawn_group_v85(group_b86b, live_b86, parent_b86)
+ groups_b86.append(group_b86b)
+ var members_b86b: Array = group_b86b.get("members", [])
+ var vis_b_b86: Node = (members_b86b[0] as Dictionary).get("visual", null) as Node if members_b86b.size() == 1 else null
+ var perch_group_b86: Dictionary = {"kind": "perch", "key": "perch86", "x": 0.0, "z": 0.0, "rad": 0.3, "member": one_member_b82.duplicate()}
+ var spawn_perch_b86: Dictionary = game._fauna_spawn_group_v85(perch_group_b86, live_b86, parent_b86)
+ groups_b86.append(perch_group_b86)
+ var perch_member_b86: Dictionary = perch_group_b86.get("member", {})
+ var vis_c_b86: Node = perch_member_b86.get("visual", null) as Node
+ var kill_a_b86: Dictionary = game._fauna_kill_group_v86(group_b86, live_b86, groups_b86)
+ expect(not spawn_b86.is_empty() and not spawn_b86b.is_empty() and not spawn_perch_b86.is_empty() and parent_b86.get_child_count() == 2 and live_b86.size() == 2 and groups_b86.size() == 2 and not kill_a_b86.is_empty() and kill_a_b86.get("dead", false) == true and int(kill_a_b86.get("removed", -1)) == 2 and String(kill_a_b86.get("group_key", "?")) == "test86" and (kill_a_b86.get("members", [1]) as Array).is_empty(), "fauna kill group removes a spawned members group from caller containers and reports the removal")
+ expect(group_b86.get("dead", false) == true and (group_b86.get("members", [1]) as Array).is_empty(), "fauna kill group marks the group dead and clears its members like g.mem.length=0")
+ expect(live_b86.size() == 2 and (live_b86[0] as Dictionary).get("visual", null) == vis_b_b86 and (live_b86[1] as Dictionary).get("visual", null) == vis_c_b86, "fauna kill group splices only the killed members out of the caller live list")
+ expect(parent_b86.get_child_count() == 2 and vis_b_b86 != null and vis_b_b86.get_parent() == parent_b86 and vis_c_b86 != null and vis_c_b86.get_parent() == parent_b86, "fauna kill group frees only the killed visuals from the parent")
+ expect(groups_b86.size() == 2 and String((groups_b86[0] as Dictionary).get("key", "?")) == "test86b" and String((groups_b86[1] as Dictionary).get("key", "?")) == "perch86", "fauna kill group splices the killed group out of the caller groups list")
+ expect(not is_instance_valid(vis_a1_b86) and not is_instance_valid(vis_a2_b86) and vis_b_b86 != null and is_instance_valid(vis_b_b86), "fauna kill group freed visuals are invalid while the sibling visual stays valid")
+ var kill_c_b86: Dictionary = game._fauna_kill_group_v86(perch_group_b86, live_b86, groups_b86)
+ expect(not kill_c_b86.is_empty() and kill_c_b86.get("dead", false) == true and int(kill_c_b86.get("removed", -1)) == 1 and String(kill_c_b86.get("group_key", "?")) == "perch86", "fauna kill group removes a spawned singular perch group and reports one removal")
+ expect(perch_group_b86.get("dead", false) == true and not perch_group_b86.has("member"), "fauna kill group marks the singular group dead and erases its member slot")
+ expect(live_b86.size() == 1 and parent_b86.get_child_count() == 1 and groups_b86.size() == 1 and String((groups_b86[0] as Dictionary).get("key", "?")) == "test86b" and not is_instance_valid(vis_c_b86) and vis_b_b86 != null and is_instance_valid(vis_b_b86) and vis_b_b86.get_parent() == parent_b86, "fauna kill group leaves the sibling group, live list, parent and groups list with only that sibling")
+ var both_group_b86: Dictionary = {"kind": "perch", "key": "both86", "members": members_b86b.duplicate(), "member": {}}
+ expect(game._fauna_kill_group_v86(both_group_b86, live_b86, groups_b86).is_empty() and live_b86.size() == 1 and parent_b86.get_child_count() == 1 and groups_b86.size() == 1 and vis_b_b86 != null and is_instance_valid(vis_b_b86), "fauna kill group rejects a group with both member slots and changes nothing")
+ var badkey_group_b86: Dictionary = {"kind": "poultry", "key": 86, "members": members_b86b.duplicate()}
+ expect(game._fauna_kill_group_v86(badkey_group_b86, live_b86, groups_b86).is_empty() and live_b86.size() == 1 and parent_b86.get_child_count() == 1 and vis_b_b86 != null and is_instance_valid(vis_b_b86), "fauna kill group rejects a non-string group key and changes nothing")
+ expect(game._fauna_kill_group_v86(group_b86, live_b86, groups_b86).is_empty() and live_b86.size() == 1 and parent_b86.get_child_count() == 1 and groups_b86.size() == 1, "fauna kill group rejects an already dead group and changes nothing")
+ var unreg_group_b86: Dictionary = {"kind": "poultry", "key": "unreg86", "members": [ground_member_b83.duplicate()]}
+ expect(game._fauna_kill_group_v86(unreg_group_b86, live_b86, groups_b86).is_empty() and live_b86.size() == 1 and parent_b86.get_child_count() == 1 and groups_b86.size() == 1, "fauna kill group rejects a never-registered uninstantiated member and changes nothing")
+ var dup_group_b86: Dictionary = {"kind": "poultry", "key": "dup86", "members": [members_b86b[0], members_b86b[0]]}
+ expect(game._fauna_kill_group_v86(dup_group_b86, live_b86, groups_b86).is_empty() and live_b86.size() == 1 and parent_b86.get_child_count() == 1 and vis_b_b86 != null and is_instance_valid(vis_b_b86) and vis_b_b86.get_parent() == parent_b86, "fauna kill group rejects a duplicate visual in the group and changes nothing")
+ var nodict_group_b86: Dictionary = {"kind": "poultry", "key": "nodict86", "members": [42]}
+ var bare_group_b86: Dictionary = {"kind": "poultry", "key": "bare86"}
+ expect(game._fauna_kill_group_v86(nodict_group_b86, live_b86, groups_b86).is_empty() and game._fauna_kill_group_v86(bare_group_b86, live_b86, groups_b86).is_empty() and live_b86.size() == 1 and parent_b86.get_child_count() == 1 and groups_b86.size() == 1, "fauna kill group rejects a non-dictionary member or a group with neither member slot")
+ parent_b86.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna kill group adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

@@ -4513,6 +4513,100 @@ func _fauna_spawn_group_v85(group: Dictionary, live_list: Array, parent: Node) -
   group["members"] = registered_members
  return {"members": registered_members, "count": registered_members.size(), "group_key": String(group.get("key", "")) if group.get("key", "") is String else ""}
 
+func _fauna_kill_group_v86(group: Dictionary, live_list: Array, groups: Array) -> Dictionary:
+ # Source killGroup() (part-002:1357) over caller-owned Godot
+ # containers for a group whose members were spawned and
+ # registered by batches 84-85: mark the group dead, stop each
+ # member animation player (the Godot counterpart of the source
+ # mixer.stopAllAction()), remove each member visual from its
+ # parent and free it, remove the members from the caller-owned
+ # live list, clear the member slot (the source g.mem.length
+ # = 0; the singular batch-82 slot is erased), and remove the
+ # group itself from the caller-owned groups list (the source
+ # F.groups splice). Everything is pre-validated before any
+ # mutation - dead a bool flag that is not already true, key a
+ # string when present, exactly one member slot of the right
+ # type, and every member a registered instantiated copy
+ # (batch-84/85 output: non-empty k, instantiated true,
+ # registered true, valid parented visual, no duplicate visual
+ # in the group) - so {} changes nothing. The source hw/hunt/
+ # wolves parts have no shapes in these Godot helpers (no hw
+ # node on farm/perch groups, HUNT36 deferred, no wolf pack in
+ # the group) and are not executed; no keyed live map, no tick
+ # driving, no production caller and no switch change.
+ if group.has("dead"):
+  if not (group["dead"] is bool):
+   return {}
+  if bool(group["dead"]):
+   return {}
+ if group.has("key") and not (group["key"] is String):
+  return {}
+ var has_members: bool = group.has("members")
+ var has_member: bool = group.has("member")
+ if has_members == has_member:
+  return {}
+ var members: Array = []
+ if has_members:
+  if not (group["members"] is Array):
+   return {}
+  members = group["members"]
+ else:
+  if not (group["member"] is Dictionary):
+   return {}
+  members = [group["member"]]
+ var visuals: Array = []
+ var anims: Array = []
+ for m_v in members:
+  if not (m_v is Dictionary):
+   return {}
+  var m: Dictionary = m_v
+  if not m.has("k") or not (m["k"] is String) or String(m["k"]).is_empty():
+   return {}
+  if not (m.get("instantiated", false) is bool) or not bool(m.get("instantiated", false)):
+   return {}
+  if not (m.get("registered", false) is bool) or not bool(m.get("registered", false)):
+   return {}
+  var visual_v: Variant = m.get("visual", null)
+  if visual_v == null or not (visual_v is Node):
+   return {}
+  var visual := visual_v as Node
+  if not is_instance_valid(visual) or visual.get_parent() == null:
+   return {}
+  if visuals.has(visual):
+   return {}
+  if m.has("anim") and m.get("anim", null) != null and not (m["anim"] is AnimationPlayer):
+   return {}
+  visuals.append(visual)
+  anims.append(m.get("anim", null))
+ group["dead"] = true
+ for a_v in anims:
+  var ap := a_v as AnimationPlayer
+  if ap != null and is_instance_valid(ap):
+   ap.stop()
+ var li: int = live_list.size() - 1
+ while li >= 0:
+  var e_v: Variant = live_list[li]
+  if e_v is Dictionary and visuals.has((e_v as Dictionary).get("visual", null)):
+   live_list.remove_at(li)
+  li -= 1
+ for v_v in visuals:
+  var vis := v_v as Node
+  if is_instance_valid(vis):
+   if vis.get_parent() != null:
+    vis.get_parent().remove_child(vis)
+   vis.free()
+ if has_members:
+  members.clear()
+ else:
+  group.erase("member")
+ var gi: int = 0
+ while gi < groups.size():
+  if groups[gi] is Dictionary and (groups[gi] as Dictionary) == group:
+   groups.remove_at(gi)
+   break
+  gi += 1
+ return {"dead": true, "removed": visuals.size(), "group_key": String(group.get("key", "")) if group.get("key", "") is String else "", "members": []}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:
