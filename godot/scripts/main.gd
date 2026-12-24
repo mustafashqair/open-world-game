@@ -3245,6 +3245,33 @@ func _bandit_piv_layout(member: Dictionary, mode: String, dt: float, skinned: bo
   rot_x = 0.5 * sin(PI * kk_atk)
  return {"piv_rotation": Vector3(rot_x, 0.0, rot_z), "piv_bob_y": bob_v, "sk_inner_yaw": 0.0, "ph_after": ph2, "deadA_after": 0.0, "skinned": false}
 
+# Batch 34 (#2 production-wiring prep): pure combined
+# single-member frame layout, behind enable_bandit_camps
+# (default OFF). Source banAnimate (part-001.txt:5083-5098)
+# writes both halves every frame from the same member and
+# mode: g position/yaw (:5084, batch 31 _bandit_node_layout)
+# and the piv procedural values via banAnim36 (:5021 reset
+# for the skinned branch; unskinned dead :5085-5087 and
+# alive :5089-5095 branches, batch 33 _bandit_piv_layout).
+# This helper only COMBINES those two proven pure mappings
+# for one member: it calls them directly with the same
+# member/mode and returns PRIMITIVES ONLY
+# {node: <batch-31 layout>, piv: <batch-33 layout>}.
+# {} when OFF or either part returns {} (all-or-nothing;
+# each part keeps its own guards). Creates/writes no node,
+# mutates no record, no production caller, no spawn, no
+# playback claim.
+func _bandit_frame_layout(member: Dictionary, placement_member: Dictionary, player_pos: Vector2, mode: String, current_anim: String, random_value: float, dt: float, skinned: bool, piv_z_before: float = 0.0) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ var node_layout: Dictionary = _bandit_node_layout(member, placement_member, player_pos, mode, current_anim, random_value)
+ if node_layout.is_empty():
+  return {}
+ var piv_layout: Dictionary = _bandit_piv_layout(member, mode, dt, skinned, piv_z_before)
+ if piv_layout.is_empty():
+  return {}
+ return {"node": node_layout, "piv": piv_layout}
+
 # Batch 13 (#2 slice 2): bandit-camp placement/layout/prop descriptors.
 # Pure helpers in SOURCE-WORLD coordinates (fields v84, v68 roads and
 # villages, minimap points), mirroring part-001.txt:4938-5001; never
@@ -3265,7 +3292,7 @@ func _bandit_piv_layout(member: Dictionary, mode: String, dt: float, skinned: bo
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:4234), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:4261), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo

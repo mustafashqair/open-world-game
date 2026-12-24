@@ -1045,5 +1045,52 @@ func run():
  expect(game.get_child_count() == child_count_b33, "bandit piv layout creates no nodes in main scene")
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit piv layout restored default-off with empty registries")
+ # Batch 34 (#2 production-wiring prep): pure combined
+ # single-member frame layout (batch-31 node + batch-33
+ # piv) for one member/mode, primitives only. Direct
+ # equivalence calls both parts separately. No nodes,
+ # spawn, playback or production-caller claim.
+ game.enable_bandit_camps = false
+ game._source_chunk_detail_v84 = detail_b26
+ expect(game._bandit_frame_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0, 0.0, false).is_empty(), "bandit frame layout switch off gives empty")
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = detail_b26
+ mem_b30["dead"] = false
+ mem_b30["deadT"] = 0.0
+ mem_b30["mv"] = false
+ mem_b30["atkT"] = 0.0
+ mem_b30["deadA"] = 0.0
+ mem_b30["ph"] = PI / 2.0
+ var child_count_b34: int = game.get_child_count()
+ var frame_b34: Dictionary = game._bandit_frame_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0, 0.0, false)
+ expect(frame_b34.size() == 2 and frame_b34["node"] == game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0) and frame_b34["piv"] == game._bandit_piv_layout(mem_b30, "camp", 0.0, false), "bandit frame layout combines direct node and piv layouts for idle alive member")
+ expect(String(frame_b34["node"]["clip"]) == "Idle" and bool(frame_b34["node"]["visible"]) == true and is_equal_approx(float(frame_b34["piv"]["piv_bob_y"]), 0.01), "bandit frame layout idle member node visible Idle with piv bob formula")
+ mem_b30["mv"] = true
+ mem_b30["ph"] = 0.0
+ var chase_b34: Dictionary = game._bandit_frame_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "chase", "", 0.0, 0.1, false)
+ expect(chase_b34["node"] == game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "chase", "", 0.0) and chase_b34["piv"] == game._bandit_piv_layout(mem_b30, "chase", 0.1, false) and String(chase_b34["node"]["clip"]) == "Run" and is_equal_approx(float(chase_b34["piv"]["ph_after"]), 0.7), "bandit frame layout chase moving member equals direct parts with Run clip and ph advance")
+ mem_b30["mv"] = false
+ mem_b30["dead"] = true
+ mem_b30["deadA"] = 0.0
+ mem_b30["ph"] = PI / 2.0
+ var dead_b34: Dictionary = game._bandit_frame_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "dead", "", 0.0, 0.25, false, 0.33)
+ expect(dead_b34["node"] == game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "dead", "", 0.0) and dead_b34["piv"] == game._bandit_piv_layout(mem_b30, "dead", 0.25, false, 0.33) and String(dead_b34["node"]["clip"]) == "Death" and is_equal_approx(float(dead_b34["piv"]["deadA_after"]), 0.6) and is_equal_approx(float(dead_b34["piv"]["piv_rotation"].z), 0.33), "bandit frame layout dead member equals direct parts with Death clip and carried piv z")
+ mem_b30["dead"] = false
+ mem_b30["deadA"] = 0.0
+ var skin_b34: Dictionary = game._bandit_frame_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0, 0.5, true)
+ expect(skin_b34["piv"] == game._bandit_piv_layout(mem_b30, "camp", 0.5, true) and is_equal_approx(float(skin_b34["piv"]["sk_inner_yaw"]), PI) and skin_b34["node"] == game._bandit_node_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0), "bandit frame layout skinned member equals direct parts with inner yaw PI")
+ expect(game._bandit_frame_layout(mem_b30, {}, Vector2(mx_b31, mz_b31), "camp", "", 0.0, 0.0, false).is_empty(), "bandit frame layout invalid placement gives empty all-or-nothing")
+ expect(game._bandit_frame_layout(mem_b30, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0, -0.1, false).is_empty(), "bandit frame layout negative dt gives empty all-or-nothing")
+ var range_b34: Dictionary = mem_b30.duplicate()
+ range_b34["deadA"] = 1.5
+ expect(game._bandit_frame_layout(range_b34, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0, 0.0, false).is_empty(), "bandit frame layout piv-invalid member gives empty all-or-nothing")
+ var miss_b34: Dictionary = mem_b30.duplicate()
+ miss_b34.erase("ph")
+ expect(game._bandit_frame_layout(miss_b34, am_b31, Vector2(mx_b31, mz_b31), "camp", "", 0.0, 0.0, false).is_empty(), "bandit frame layout missing ph member gives empty")
+ expect(is_equal_approx(float(mem_b30["ph"]), PI / 2.0) and is_equal_approx(float(mem_b30["deadA"]), 0.0) and is_equal_approx(float(mem_b30["face"]), 1.25), "bandit frame layout does not mutate member record scalars")
+ expect(game.get_child_count() == child_count_b34, "bandit frame layout creates no nodes in main scene")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit frame layout restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
