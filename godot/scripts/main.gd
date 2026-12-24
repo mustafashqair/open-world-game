@@ -4780,6 +4780,258 @@ func _bandit_spawn_update_frames_play_steps(spawn_result: Dictionary, steps_per_
   out54.append({"x": float(camp54b["x"]), "z": float(camp54b["z"]), "camp_local": camp54b["camp_local"], "camp_height": float(camp54b["camp_height"]), "member_count": int(float(camp54b["member_count"])), "steps": step_results54, "placement": cur_placement54, "frames": last_frames54})
  return {"camps": out54}
 
+# Batch 55 (#2 production-wiring prep): pure
+# spawn-to-relocated-update-to-frames/play
+# composition over the direct batch-51
+# spawnBandits output, behind
+# enable_bandit_camps (default OFF).
+# Source order: spawnBandits
+# (part-001.txt:5039-5049) creates camps and
+# members and sets members home, then
+# updateBandits(dt) (:5148) runs the one-time
+# treeDone layout segment (:5149, batch 42),
+# derives day from ENV.T (:5150, direct
+# _bandit_is_day inside batch 43), then per
+# camp applies the pendingMove && dc > 170
+# relocation gate (:5152-5153, batch 40/41),
+# writes the camp group (:5154-5155) and the
+# alert segment (:5157-5162, batch 41), and
+# finally loops BANDITS with the SAME dt
+# (:5164) via banUpdateOne -> banAnimate
+# (:5146, :5083-5098; skinned banAnim36
+# :5020-5028). Batches 52-54 chained spawn
+# output straight to frames/play or to
+# batch-37 updates but never relocate, alert
+# or run treeDone; batch 43 already chains
+# treeDone+relocate+alert+batch-37 on caller
+# camps, so this helper closes the last pure
+# link in source order: it consumes an
+# ALREADY spawned direct batch-51 result
+# (no re-find, no sampler, no spawn), takes
+# each placed camp record from the first
+# assembly record's camp reference (the
+# factory camp batch 51 built, with
+# pendingMove/alert/lostT/robbed/members,
+# exactly the object source CAMPS holds),
+# calls direct batch-43
+# _bandit_update_all_frames once, then per
+# camp derives modes/anims from the batch-41
+# update returns and calls direct batch-47
+# _bandit_frame_layouts_play on the updated
+# records and refreshed placement at the
+# single dt. Returns PRIMITIVES ONLY
+# {tree_done, laid_out, is_day, camps:[
+# {x,z,camp_local,camp_height,member_count,
+# relocated, placement, updates,
+# refreshed_placement, frames:<direct
+# batch-47>}]} (4 keys; camp dict 10 keys).
+# {} WITHOUT any mutation when OFF,
+# dt/env_t/player/city/rob non-finite,
+# dt/zone negative, height/region/coast
+# invalid, origin unavailable, spawn/camp/
+# placement/assembly/record/anchor-camp
+# shape invalid (incl. batch-37 numeric
+# member fields, deadA range, camp
+# amb/alert/robbed and anchor
+# x/z/pendingMove/alert/lostT/members), or
+# update_inputs/relocate array size or
+# per-camp key/size/type invalid: every
+# camp/input/record is prevalidated before
+# the first batch-43 call. Valid calls
+# mutate camp/member records in place
+# exactly as direct batch-43 then batch-47
+# calls do; a later runtime {} cannot
+# un-mutate treeDone/updates already run,
+# mirroring banUpdateOne mutating before
+# banAnimate (batches 37/41/43/53
+# precedent). Creates/writes no
+# node/mixer/clip, no load/clone/spawn/
+# playback, no production caller.
+func _bandit_spawn_relocated_update_frames_play(spawn_result: Dictionary, player_pos: Vector2, player_dead: bool, dt: float, env_t: float, relocate_random_per_camp: Array, roads: Array, tree_positions: Array, region_w_at: Callable, coast_at: Callable, tree_done: bool, tree_ready: bool, city_pos: Vector2, city_zone_radius: float, villages: Array, height_at: Callable, update_inputs: Array, available_anims: Array, player_gold: int = 0, bag: Dictionary = {}, ordered_ids: Array = [], rob_random: float = 0.0, live_villages: Array = []) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(dt) or dt < 0.0 or not is_finite(env_t) or not is_finite(player_pos.x) or not is_finite(player_pos.y) or not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_zone_radius) or city_zone_radius < 0.0 or not is_finite(rob_random):
+  return {}
+ if not height_at.is_valid() or not region_w_at.is_valid() or not coast_at.is_valid():
+  return {}
+ if _bandit_source_origin() == null:
+  return {}
+ if not spawn_result.has("camps") or not (spawn_result["camps"] is Array):
+  return {}
+ var camps55_res: Array = spawn_result["camps"]
+ if camps55_res.is_empty() or update_inputs.size() != camps55_res.size() or relocate_random_per_camp.size() != camps55_res.size():
+  return {}
+ for a55 in available_anims:
+  if typeof(a55) != TYPE_STRING:
+   return {}
+ for rr55_v in relocate_random_per_camp:
+  if not (rr55_v is Array):
+   return {}
+ var num_fields55: Array = ["x", "z", "y", "face", "deadT", "deadA", "cd", "atkT", "hitT", "flash", "ph", "fleeT", "hp", "maxHp", "homeX", "homeZ", "hideX", "hideZ"]
+ var update_randoms55: Array = []
+ var skinneds_per_camp55: Array = []
+ var piv_per_camp55: Array = []
+ for i55 in range(camps55_res.size()):
+  var camp55_v: Variant = camps55_res[i55]
+  if not (camp55_v is Dictionary):
+   return {}
+  var camp55: Dictionary = camp55_v
+  if not camp55.has("x") or not camp55.has("z") or not camp55.has("camp_local") or not camp55.has("camp_height") or not camp55.has("placement_members") or not camp55.has("assemblies") or not camp55.has("member_count"):
+   return {}
+  if (typeof(camp55["x"]) != TYPE_INT and typeof(camp55["x"]) != TYPE_FLOAT) or (typeof(camp55["z"]) != TYPE_INT and typeof(camp55["z"]) != TYPE_FLOAT) or (typeof(camp55["camp_height"]) != TYPE_INT and typeof(camp55["camp_height"]) != TYPE_FLOAT) or (typeof(camp55["member_count"]) != TYPE_INT and typeof(camp55["member_count"]) != TYPE_FLOAT):
+   return {}
+  if not is_finite(float(camp55["x"])) or not is_finite(float(camp55["z"])) or not is_finite(float(camp55["camp_height"])) or not is_finite(float(camp55["member_count"])):
+   return {}
+  if not (camp55["camp_local"] is Vector2):
+   return {}
+  var cl55: Vector2 = camp55["camp_local"]
+  if not is_finite(cl55.x) or not is_finite(cl55.y):
+   return {}
+  var mc55: int = int(float(camp55["member_count"]))
+  if mc55 < 1:
+   return {}
+  if not (camp55["placement_members"] is Array) or not (camp55["assemblies"] is Array):
+   return {}
+  if (camp55["placement_members"] as Array).size() != mc55 or (camp55["assemblies"] as Array).size() != mc55:
+   return {}
+  for pm55_v in (camp55["placement_members"] as Array):
+   if not (pm55_v is Dictionary):
+    return {}
+   var pm55: Dictionary = pm55_v
+   if not pm55.has("local") or not pm55.has("height") or not (pm55["local"] is Vector2):
+    return {}
+   var pml55: Vector2 = pm55["local"]
+   if not is_finite(pml55.x) or not is_finite(pml55.y) or (typeof(pm55["height"]) != TYPE_INT and typeof(pm55["height"]) != TYPE_FLOAT) or not is_finite(float(pm55["height"])):
+    return {}
+  for asm55_v in (camp55["assemblies"] as Array):
+   if not (asm55_v is Dictionary):
+    return {}
+   var asm55: Dictionary = asm55_v
+   if not asm55.has("record") or not (asm55["record"] is Dictionary):
+    return {}
+   var rec55: Dictionary = asm55["record"]
+   if not rec55.has("dead") or not rec55.has("mv") or not rec55.has("camp"):
+    return {}
+   for fname55_v in num_fields55:
+    var fname55: String = fname55_v
+    if not rec55.has(fname55):
+     return {}
+    var fv55: Variant = rec55[fname55]
+    if (typeof(fv55) != TYPE_INT and typeof(fv55) != TYPE_FLOAT) or not is_finite(float(fv55)):
+     return {}
+   if float(rec55["deadA"]) < 0.0 or float(rec55["deadA"]) > 1.0:
+    return {}
+   if not (rec55["camp"] is Dictionary):
+    return {}
+   var camprec55: Dictionary = rec55["camp"]
+   if not camprec55.has("amb") or not camprec55.has("alert") or not camprec55.has("robbed") or not (camprec55["amb"] is Vector2):
+    return {}
+   var amb55: Vector2 = camprec55["amb"]
+   if not is_finite(amb55.x) or not is_finite(amb55.y):
+    return {}
+  var first_asm55: Dictionary = (camp55["assemblies"] as Array)[0]
+  var first_rec55: Dictionary = first_asm55["record"]
+  var anchor55: Dictionary = first_rec55["camp"]
+  if not anchor55.has("x") or not anchor55.has("z") or not anchor55.has("pendingMove") or not anchor55.has("alert") or not anchor55.has("lostT") or not anchor55.has("robbed") or not anchor55.has("amb") or not anchor55.has("members"):
+   return {}
+  for afname55_v in ["x", "z", "lostT"]:
+   var afname55: String = afname55_v
+   var afv55: Variant = anchor55[afname55]
+   if (typeof(afv55) != TYPE_INT and typeof(afv55) != TYPE_FLOAT) or not is_finite(float(afv55)):
+    return {}
+  if typeof(anchor55["pendingMove"]) != TYPE_BOOL or typeof(anchor55["alert"]) != TYPE_BOOL:
+   return {}
+  if not (anchor55["amb"] is Vector2) or not (anchor55["members"] is Array):
+   return {}
+  var aamb55: Vector2 = anchor55["amb"]
+  if not is_finite(aamb55.x) or not is_finite(aamb55.y):
+   return {}
+  if (anchor55["members"] as Array).size() != mc55:
+   return {}
+  for amv55 in (anchor55["members"] as Array):
+   if not (amv55 is Dictionary):
+    return {}
+   var amm55: Dictionary = amv55
+   if not amm55.has("dead") or not amm55.has("x") or not amm55.has("z"):
+    return {}
+   if typeof(amm55["dead"]) != TYPE_BOOL:
+    return {}
+   for amfname55_v in ["x", "z"]:
+    var amfname55: String = amfname55_v
+    var amf55: Variant = amm55[amfname55]
+    if (typeof(amf55) != TYPE_INT and typeof(amf55) != TYPE_FLOAT) or not is_finite(float(amf55)):
+     return {}
+  var ui55_v: Variant = update_inputs[i55]
+  if not (ui55_v is Dictionary):
+   return {}
+  var ui55: Dictionary = ui55_v
+  if not ui55.has("update_random_values") or not ui55.has("play_random_values") or not ui55.has("skinneds") or not ui55.has("piv_z_befores"):
+   return {}
+  if not (ui55["update_random_values"] is Array) or not (ui55["play_random_values"] is Array) or not (ui55["skinneds"] is Array) or not (ui55["piv_z_befores"] is Array):
+   return {}
+  if (ui55["update_random_values"] as Array).size() != mc55 or (ui55["play_random_values"] as Array).size() != mc55 or (ui55["skinneds"] as Array).size() != mc55 or (ui55["piv_z_befores"] as Array).size() != mc55:
+   return {}
+  for ur55 in (ui55["update_random_values"] as Array):
+   if (typeof(ur55) != TYPE_INT and typeof(ur55) != TYPE_FLOAT) or not is_finite(float(ur55)):
+    return {}
+  for pr55 in (ui55["play_random_values"] as Array):
+   if (typeof(pr55) != TYPE_INT and typeof(pr55) != TYPE_FLOAT) or not is_finite(float(pr55)):
+    return {}
+  for sk55 in (ui55["skinneds"] as Array):
+   if not (sk55 is bool):
+    return {}
+  for pz55 in (ui55["piv_z_befores"] as Array):
+   if (typeof(pz55) != TYPE_INT and typeof(pz55) != TYPE_FLOAT) or not is_finite(float(pz55)):
+    return {}
+  update_randoms55.append(ui55["update_random_values"])
+  skinneds_per_camp55.append(ui55["skinneds"])
+  piv_per_camp55.append(ui55["piv_z_befores"])
+ var camps55: Array = []
+ var placements55: Array = []
+ var members_per_camp55: Array = []
+ for j55 in range(camps55_res.size()):
+  var camp55b: Dictionary = camps55_res[j55]
+  var members55: Array = []
+  for asm55b_v in (camp55b["assemblies"] as Array):
+   var asm55b: Dictionary = asm55b_v
+   members55.append(asm55b["record"])
+  var first_rec55b: Dictionary = members55[0]
+  camps55.append(first_rec55b["camp"])
+  placements55.append({"x": float(camp55b["x"]), "z": float(camp55b["z"]), "camp_local": camp55b["camp_local"], "camp_height": float(camp55b["camp_height"]), "members": camp55b["placement_members"]})
+  members_per_camp55.append(members55)
+ var all55: Dictionary = _bandit_update_all_frames(camps55, placements55, members_per_camp55, relocate_random_per_camp, roads, tree_positions, region_w_at, coast_at, tree_done, tree_ready, dt, env_t, player_pos, player_dead, city_pos, city_zone_radius, villages, height_at, update_randoms55, skinneds_per_camp55, piv_per_camp55, player_gold, bag, ordered_ids, rob_random, live_villages)
+ if all55.is_empty() or not all55.has("tree_done") or not all55.has("laid_out") or not all55.has("is_day") or not all55.has("camps"):
+  return {}
+ var all_camps55: Array = all55["camps"]
+ if all_camps55.size() != camps55_res.size():
+  return {}
+ var out55: Array = []
+ for j55b in range(camps55_res.size()):
+  var camp55c: Dictionary = camps55_res[j55b]
+  var b41_55_v: Variant = all_camps55[j55b]
+  if not (b41_55_v is Dictionary):
+   return {}
+  var b41_55: Dictionary = b41_55_v
+  if not b41_55.has("relocated") or not b41_55.has("placement") or not b41_55.has("updates") or not b41_55.has("refreshed_placement"):
+   return {}
+  if not (b41_55["updates"] is Array):
+   return {}
+  var modes55: Array = []
+  var anims55: Array = []
+  for upd55_v in (b41_55["updates"] as Array):
+   if not (upd55_v is Dictionary):
+    return {}
+   var upd55d: Dictionary = upd55_v
+   if not upd55d.has("mode") or not upd55d.has("anim"):
+    return {}
+   modes55.append(String(upd55d["mode"]))
+   anims55.append(String(upd55d["anim"]))
+  var ui55b: Dictionary = update_inputs[j55b]
+  var frames55: Dictionary = _bandit_frame_layouts_play(members_per_camp55[j55b], b41_55["refreshed_placement"], player_pos, modes55, anims55, ui55b["play_random_values"] as Array, dt, skinneds_per_camp55[j55b], piv_per_camp55[j55b], available_anims)
+  if frames55.is_empty():
+   return {}
+  out55.append({"x": float(camp55c["x"]), "z": float(camp55c["z"]), "camp_local": camp55c["camp_local"], "camp_height": float(camp55c["camp_height"]), "member_count": int(float(camp55c["member_count"])), "relocated": bool(b41_55["relocated"]), "placement": b41_55["placement"], "updates": b41_55["updates"], "refreshed_placement": b41_55["refreshed_placement"], "frames": frames55})
+ return {"tree_done": all55["tree_done"], "laid_out": all55["laid_out"], "is_day": all55["is_day"], "camps": out55}
 
 # Batch 14 (#2 slice 3): bandit alert + movement-mode logic on the pure
 # batch-10/13 records, under the same default-off enable_bandit_camps

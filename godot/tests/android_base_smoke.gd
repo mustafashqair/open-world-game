@@ -2439,5 +2439,100 @@ func run():
  game._source_chunk_detail_v84 = null
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn update frames play steps restored default-off with empty registries")
+ # Batch 55 (#2 production-wiring prep): pure
+ # spawn-to-relocated-update-to-frames/play
+ # over direct batch-51 output (first-record
+ # camp anchors, direct batch-43 once, then
+ # direct batch-47 per camp on refreshed
+ # placements). Camp0 pendingMove=true with a
+ # far player relocates to the batch-40 site;
+ # camp1 gate stays false and uses its spawn
+ # placement. Twin below is direct batch-43
+ # then direct batch-47 calls on spawnB.
+ var child_count_b55: int = game.get_child_count()
+ var avail_b55: Array = ["Idle", "Walk", "Run"]
+ var global_tree_b55: bool = game.bandit_camp_tree_done
+ game.enable_bandit_camps = true
+ game._source_chunk_detail_v84 = detail_b26
+ var spawnA_b55: Dictionary = game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0)
+ var spawnB_b55: Dictionary = game._bandit_spawn_assemblies(specs_b51, city_b30, 600.0)
+ expect(spawnA_b55.size() == 1 and spawnA_b55["camps"].size() == 2 and spawnB_b55.size() == 1 and spawnB_b55["camps"].size() == 2, "bandit spawn relocated update frames play precondition twin direct batch51 spawns have two camps each")
+ var campA0_b55: Dictionary = spawnA_b55["camps"][0]["assemblies"][0]["record"]["camp"]
+ var campA1_b55: Dictionary = spawnA_b55["camps"][1]["assemblies"][0]["record"]["camp"]
+ var campB0_b55: Dictionary = spawnB_b55["camps"][0]["assemblies"][0]["record"]["camp"]
+ var campB1_b55: Dictionary = spawnB_b55["camps"][1]["assemblies"][0]["record"]["camp"]
+ campA0_b55["pendingMove"] = true
+ campB0_b55["pendingMove"] = true
+ var player_b55 := Vector2(1000.0, 0.0)
+ var relocate_b55: Array = [rand_b40.duplicate(), [0.5]]
+ var relocateT_b55: Array = [rand_b40.duplicate(), [0.5]]
+ var inputs_b55: Array = [{"update_random_values": [0.0], "play_random_values": [0.0], "skinneds": [true], "piv_z_befores": [0.0]}, {"update_random_values": [0.0, 0.0], "play_random_values": [0.0, 0.0], "skinneds": [true, false], "piv_z_befores": [0.0, 0.0]}]
+ var bagA_b55: Dictionary = {}
+ var bagB_b55: Dictionary = {}
+ var membersB0_b55: Array = [spawnB_b55["camps"][0]["assemblies"][0]["record"]]
+ var membersB1_b55: Array = [spawnB_b55["camps"][1]["assemblies"][0]["record"], spawnB_b55["camps"][1]["assemblies"][1]["record"]]
+ var placeB0_b55: Dictionary = {"x": float(spawnB_b55["camps"][0]["x"]), "z": float(spawnB_b55["camps"][0]["z"]), "camp_local": spawnB_b55["camps"][0]["camp_local"], "camp_height": float(spawnB_b55["camps"][0]["camp_height"]), "members": spawnB_b55["camps"][0]["placement_members"]}
+ var placeB1_b55: Dictionary = {"x": float(spawnB_b55["camps"][1]["x"]), "z": float(spawnB_b55["camps"][1]["z"]), "camp_local": spawnB_b55["camps"][1]["camp_local"], "camp_height": float(spawnB_b55["camps"][1]["camp_height"]), "members": spawnB_b55["camps"][1]["placement_members"]}
+ var twin_all_b55: Dictionary = game._bandit_update_all_frames([campB0_b55, campB1_b55], [placeB0_b55, placeB1_b55], [membersB0_b55, membersB1_b55], relocateT_b55, roads_b40, [], region_b40, coast_b40, false, true, 0.1, 12.0, player_b55, false, city_b30, 600.0, [], good_h_b53, [[0.0], [0.0, 0.0]], [[true], [true, false]], [[0.0], [0.0, 0.0]], 0, bagB_b55, [], 0.0, [])
+ var twin_frames_b55: Array = [{}, {}]
+ if not twin_all_b55.is_empty() and twin_all_b55.has("camps") and (twin_all_b55["camps"] as Array).size() == 2:
+  for ci_b55 in range(2):
+   var membersT_b55: Array = membersB0_b55 if ci_b55 == 0 else membersB1_b55
+   var playT_b55: Array = [0.0] if ci_b55 == 0 else [0.0, 0.0]
+   var skinT_b55: Array = [true] if ci_b55 == 0 else [true, false]
+   var pivT_b55: Array = [0.0] if ci_b55 == 0 else [0.0, 0.0]
+   var modesT_b55: Array = []
+   var animsT_b55: Array = []
+   for uT_b55_v in ((twin_all_b55["camps"][ci_b55] as Dictionary)["updates"] as Array):
+    var uT_b55: Dictionary = uT_b55_v
+    modesT_b55.append(String(uT_b55["mode"]))
+    animsT_b55.append(String(uT_b55["anim"]))
+   twin_frames_b55[ci_b55] = game._bandit_frame_layouts_play(membersT_b55, (twin_all_b55["camps"][ci_b55] as Dictionary)["refreshed_placement"], player_b55, modesT_b55, animsT_b55, playT_b55, 0.1, skinT_b55, pivT_b55, avail_b55)
+ expect(twin_all_b55.size() == 4 and twin_all_b55["tree_done"] == true and int(twin_all_b55["laid_out"]) == 2 and twin_all_b55["is_day"] == true and (twin_all_b55["camps"][0] as Dictionary)["relocated"] == true and (twin_all_b55["camps"][1] as Dictionary)["relocated"] == false and not (twin_frames_b55[0] as Dictionary).is_empty() and not (twin_frames_b55[1] as Dictionary).is_empty(), "bandit spawn relocated update frames play direct twin batch43 then batch47 relocates first camp only")
+ var xA0_b55: float = float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"])
+ game.enable_bandit_camps = false
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty() and campA0_b55["pendingMove"] == true and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xA0_b55), "bandit spawn relocated update frames play switch off gives empty without relocating or updating")
+ game.enable_bandit_camps = true
+ var terrain_b55: Dictionary = game.terrain_data
+ game.terrain_data = {}
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty() and campA0_b55["pendingMove"] == true and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xA0_b55), "bandit spawn relocated update frames play unavailable source origin gives empty without relocating or updating")
+ game.terrain_data = terrain_b55
+ var res_b55: Dictionary = game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55)
+ expect(res_b55.size() == 4 and res_b55["tree_done"] == true and int(res_b55["laid_out"]) == 2 and res_b55["is_day"] == true and res_b55["camps"].size() == 2 and res_b55["camps"][0].size() == 10 and res_b55["camps"][0]["relocated"] == true and int(res_b55["camps"][0]["member_count"]) == 1 and is_equal_approx(float(res_b55["camps"][0]["placement"]["x"]), 2000.0) and is_equal_approx(float(res_b55["camps"][0]["placement"]["z"]), 2000.0) and res_b55["camps"][0]["frames"]["members"].size() == 1 and res_b55["camps"][1]["relocated"] == false and int(res_b55["camps"][1]["member_count"]) == 2 and res_b55["camps"][1]["frames"]["members"].size() == 2, "bandit spawn relocated update frames play shape is four keys with treeDone day and relocated first camp at batch40 site")
+ expect(res_b55["camps"][0]["placement"] == (twin_all_b55["camps"][0] as Dictionary)["placement"] and res_b55["camps"][0]["updates"] == (twin_all_b55["camps"][0] as Dictionary)["updates"] and res_b55["camps"][0]["refreshed_placement"] == (twin_all_b55["camps"][0] as Dictionary)["refreshed_placement"] and res_b55["camps"][0]["frames"] == twin_frames_b55[0], "bandit spawn relocated update frames play first camp placement updates refreshed and frames equal direct batch43 then batch47 twin")
+ expect(res_b55["camps"][1]["placement"] == (twin_all_b55["camps"][1] as Dictionary)["placement"] and res_b55["camps"][1]["updates"] == (twin_all_b55["camps"][1] as Dictionary)["updates"] and res_b55["camps"][1]["refreshed_placement"] == (twin_all_b55["camps"][1] as Dictionary)["refreshed_placement"] and res_b55["camps"][1]["frames"] == twin_frames_b55[1], "bandit spawn relocated update frames play second camp placement updates refreshed and frames equal direct batch43 then batch47 twin")
+ expect(res_b55["tree_done"] == twin_all_b55["tree_done"] and int(res_b55["laid_out"]) == int(twin_all_b55["laid_out"]) and res_b55["is_day"] == twin_all_b55["is_day"], "bandit spawn relocated update frames play outer treeDone laidOut and isDay equal direct batch43 twin")
+ expect(campA0_b55["pendingMove"] == false and campA0_b55["alert"] == false and campA0_b55["robbed"] == false and is_equal_approx(float(campA0_b55["lostT"]), 0.0), "bandit spawn relocated update frames play relocation clears first camp fields and far alert stays cleared")
+ expect(is_equal_approx(float(campA1_b55["x"]), float(spawnB_b55["camps"][1]["x"])) and is_equal_approx(float(campA1_b55["z"]), float(spawnB_b55["camps"][1]["z"])) and campA1_b55["pendingMove"] == false, "bandit spawn relocated update frames play second camp keeps spawn site and pendingMove false")
+ expect(is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), float(spawnB_b55["camps"][0]["assemblies"][0]["record"]["x"])) and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["z"]), float(spawnB_b55["camps"][0]["assemblies"][0]["record"]["z"])), "bandit spawn relocated update frames play first camp final record position equals direct twin")
+ expect(is_equal_approx(float(spawnA_b55["camps"][1]["assemblies"][1]["record"]["x"]), float(spawnB_b55["camps"][1]["assemblies"][1]["record"]["x"])) and is_equal_approx(float(spawnA_b55["camps"][1]["assemblies"][1]["record"]["hp"]), float(spawnB_b55["camps"][1]["assemblies"][1]["record"]["hp"])), "bandit spawn relocated update frames play second camp second member final record scalars equal direct twin")
+ expect(not res_b55["camps"][0]["frames"]["members"][0]["play"].is_empty() and String(res_b55["camps"][0]["frames"]["members"][0]["play"]["desired"]) == String(res_b55["camps"][0]["frames"]["members"][0]["node"]["clip"]) and bool(res_b55["camps"][0]["frames"]["members"][0]["play"]["play"]) == (String(res_b55["camps"][0]["updates"][0]["anim"]) != String(res_b55["camps"][0]["frames"]["members"][0]["play"]["desired"])), "bandit spawn relocated update frames play first camp skinned play equals node clip and plays only when desired differs from updated anim")
+ expect(not res_b55["camps"][1]["frames"]["members"][0]["play"].is_empty() and res_b55["camps"][1]["frames"]["members"][1]["play"].is_empty(), "bandit spawn relocated update frames play second camp skinned member has play and unskinned member has empty play")
+ expect(game.get_child_count() == child_count_b55, "bandit spawn relocated update frames play creates no nodes in main scene")
+ expect(game.bandit_camp_tree_done == global_tree_b55, "bandit spawn relocated update frames play never reads or writes global treeDone flag")
+ var xSent_b55: float = float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"])
+ expect(game._bandit_spawn_relocated_update_frames_play({}, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty(), "bandit spawn relocated update frames play empty spawn result gives empty")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, [inputs_b55[0]], avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play update inputs size mismatch gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, [[0.5]], roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play relocate inputs size mismatch gives empty without updating")
+ var badInputs_b55: Array = inputs_b55.duplicate(true)
+ (badInputs_b55[1] as Dictionary).erase("play_random_values")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, badInputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play second camp missing play random gives empty without updating any camp")
+ badInputs_b55 = inputs_b55.duplicate(true)
+ badInputs_b55[1]["update_random_values"] = [0.0, NAN]
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, badInputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play second camp non-finite update random gives empty without updating")
+ badInputs_b55 = inputs_b55.duplicate(true)
+ badInputs_b55[1]["skinneds"] = [true, 1]
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, badInputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play non-bool skinned gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, [123], 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play non-string available action gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], Callable(), inputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play invalid height callable gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], Callable(), coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play invalid region callable gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, -1.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play negative city zone gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, -0.1, 12.0, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play negative dt gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play(spawnA_b55, player_b55, false, 0.1, NAN, relocate_b55, roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, inputs_b55, avail_b55, 0, bagA_b55).is_empty() and is_equal_approx(float(spawnA_b55["camps"][0]["assemblies"][0]["record"]["x"]), xSent_b55), "bandit spawn relocated update frames play non-finite env time gives empty without updating")
+ expect(game._bandit_spawn_relocated_update_frames_play({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 1, "assemblies": [{"record": {}}]}]}, player_b55, false, 0.1, 12.0, [[0.5]], roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, [[{"update_random_values": [0.0], "play_random_values": [0.0], "skinneds": [false], "piv_z_befores": [0.0]}]], avail_b55, 0, bagA_b55).is_empty(), "bandit spawn relocated update frames play camp missing placement members gives empty")
+ expect(game._bandit_spawn_relocated_update_frames_play({"camps": [{"x": 1.0, "z": 2.0, "camp_local": Vector2.ZERO, "camp_height": 1.0, "member_count": 1, "placement_members": [{"local": Vector2.ZERO, "height": 1.0}], "assemblies": [{"record": {"dead": false}}]}]}, player_b55, false, 0.1, 12.0, [[0.5]], roads_b40, [], region_b40, coast_b40, false, true, city_b30, 600.0, [], good_h_b53, [[{"update_random_values": [0.0], "play_random_values": [0.0], "skinneds": [false], "piv_z_befores": [0.0]}]], avail_b55, 0, bagA_b55).is_empty(), "bandit spawn relocated update frames play deep invalid member record gives empty")
+ game._source_chunk_detail_v84 = null
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit spawn relocated update frames play restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
