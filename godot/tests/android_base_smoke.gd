@@ -5302,7 +5302,7 @@ func run():
  containers_b97["dry_at"] = dry_t_b70
  containers_b97["vil_at"] = vil_far_b73
  var out7_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
- expect(think_before_b97 == false and not out7_b97.is_empty() and bool((game._fauna_live_state_v97 as Dictionary).get("execute_think", false)), "fauna live tick executes think only when caller containers supply ok dry and village callables")
+ expect(think_before_b97 == true and not out7_b97.is_empty() and bool((game._fauna_live_state_v97 as Dictionary).get("execute_think", false)) and bool((game._fauna_live_state_v97 as Dictionary).get("use_group_ok", true)) == false and (game._fauna_live_state_v97 as Dictionary).get("ok_at", null) == ok_t_b73, "fauna live tick production dry and village pair already completes per-group and caller containers then supply the single trio exactly")
  var frame_before_b97: int = int((game._fauna_live_state_v97 as Dictionary).get("frame_n", -1))
  containers_b97["live_list"] = "bad"
  var inv1_b97: Dictionary = game._fauna_live_tick_v97(0.01, {})
@@ -5796,7 +5796,18 @@ func run():
  var pg0_b104: Dictionary = p_groups_b104[0] if p_groups_b104.size() == 2 else {}
  var pm0_b104: Dictionary = (pg0_b104.get("members", []) as Array)[0] if (pg0_b104.get("members", []) as Array).size() == 1 else {}
  var p_expect_b104: Array = game._farm_group_members_v71({"groups": dgroups_b104}, height0_b103).get("groups", [])
- expect(p_groups_b104.size() == 2 and p_groups_b104 == p_expect_b104 and String(pm0_b104.get("k", "?")) == "peacock" and String(pm0_b104.get("kb", "?")) == "peacock" and is_equal_approx(float(pm0_b104.get("sz", -9.0)), 0.9) and String(pm0_b104.get("graze", "?")) == "Peck" and is_equal_approx(float(pm0_b104.get("y", -9.0)), 0.0), "fauna spawn groups peacocks key composes the direct batch-104 groups into peacock inst descriptors exactly")
+ var p_stripped_b104: Array = []
+ for pg_b104 in p_groups_b104:
+  var pg_copy_b104: Dictionary = (pg_b104 as Dictionary).duplicate()
+  pg_copy_b104.erase("ok_at")
+  p_stripped_b104.append(pg_copy_b104)
+ var p_expect_stripped_b104: Array = []
+ for pe_b104 in p_expect_b104:
+  var pe_copy_b104: Dictionary = (pe_b104 as Dictionary).duplicate()
+  pe_copy_b104.erase("ok_at")
+  p_expect_stripped_b104.append(pe_copy_b104)
+ var pg0_ok_b104: Variant = pg0_b104.get("ok_at", null)
+ expect(p_groups_b104.size() == 2 and p_stripped_b104 == p_expect_stripped_b104 and pg0_ok_b104 is Callable and (pg0_ok_b104 as Callable).is_valid() and String(pm0_b104.get("k", "?")) == "peacock" and String(pm0_b104.get("kb", "?")) == "peacock" and is_equal_approx(float(pm0_b104.get("sz", -9.0)), 0.9) and String(pm0_b104.get("graze", "?")) == "Peck" and is_equal_approx(float(pm0_b104.get("y", -9.0)), 0.0), "fauna spawn groups peacocks key composes the direct batch-104 groups into peacock inst descriptors exactly apart from retained ok_at identity")
  var solid14_adv_b104 := func(x: float, z: float) -> bool:
   return is_equal_approx(x, c215_t0_b104.x) and is_equal_approx(z, c215_t0_b104.y)
  var adv_b104: Dictionary = game._fauna_peacocks_plan_v104(hill_b104, true, 0.0, dry_t_b98, solid14_adv_b104, solid_f_b98)
@@ -5862,10 +5873,10 @@ func run():
  # live tick now supplies the production dry_at adapter and
  # a fresh production village-distance vil_at when the
  # containers do not supply valid ones, so a caller ok_at
- # alone completes the batch-93 think trio. ok_at is never
- # invented (per-group source closures are not retained in
- # batch-71 group records), so execute_think stays false
- # without a caller or retained-state ok_at.
+ # alone completes the batch-93 think trio. A single ok_at is never
+ # invented; batch 106 retains the per-group closures on
+ # the group records and completes per-group instead when
+ # no single ok_at is supplied (expects updated there).
  var children_before_b105: int = game.get_child_count()
  var parent_b105 := Node3D.new()
  var org_b105: Vector2 = game._source_origin_v84
@@ -5891,7 +5902,7 @@ func run():
   vil_dist_b105 = float((vil_state_b105 as Callable).call(10003.0, 10004.0))
  expect(not tick1_b105.is_empty() and not tick2_b105.is_empty() and dry_state_b105 is Callable and (dry_state_b105 as Callable).is_valid() and dry_state_b105 == Callable(game, "_fauna_dry_at_v98") and typeof(dry_call_b105) == TYPE_BOOL and dry_call_b105 == game._fauna_dry_at_v98(org_b105.x, org_b105.y) and vil_state_b105 is Callable and (vil_state_b105 as Callable).is_valid() and is_equal_approx(vil_dist_b105, 5.0) and is_equal_approx(game._fauna_village_dist_v98(10003.0, 10004.0, villages_b105), 5.0), "fauna live tick supplies the production dry adapter and a production village lambda computing the retained-list distance when containers supply neither")
  var ok_state_b105: Variant = state_b105.get("ok_at", null)
- expect(bool(state_b105.get("execute_think", true)) == false and not (ok_state_b105 is Callable and (ok_state_b105 as Callable).is_valid()), "fauna live tick never invents ok_at so execute_think stays false with only the production dry and village pair")
+ expect(bool(state_b105.get("execute_think", false)) and bool(state_b105.get("use_group_ok", false)) and not (ok_state_b105 is Callable and (ok_state_b105 as Callable).is_valid()), "fauna live tick never invents a single ok_at so with only the production dry and village pair it completes per-group")
  expect(game._fauna_dry_at_v98(INF, 0.0) == false and (dry_state_b105 as Callable).call(INF, 0.0) == false, "fauna live tick production dry callable rejects non-finite points fail-closed")
  containers_b105["villages"] = [{"x": 10003.0, "z": 10004.0, "seed": 778, "city": false}]
  var tick3_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
@@ -5929,7 +5940,7 @@ func run():
  var tick11_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
  var state11_b105: Dictionary = game._fauna_live_state_v97
  var ok11_b105: Variant = state11_b105.get("ok_at", null)
- expect(not tick10_b105.is_empty() and not tick11_b105.is_empty() and bool(state11_b105.get("execute_think", true)) == false and not (ok11_b105 is Callable and (ok11_b105 as Callable).is_valid()) and state11_b105.get("vil_at", null) == vil_far_b98, "fauna live tick malformed caller ok is never replaced so execute_think stays false")
+ expect(not tick10_b105.is_empty() and not tick11_b105.is_empty() and bool(state11_b105.get("execute_think", false)) and bool(state11_b105.get("use_group_ok", false)) and not (ok11_b105 is Callable and (ok11_b105 as Callable).is_valid()) and state11_b105.get("vil_at", null) == vil_far_b98, "fauna live tick malformed caller ok is never replaced so no single ok_at exists and the tick completes per-group")
  game._fauna_live_state_v97 = {}
  game._fauna_live_containers_v97 = {"parent": parent_b105, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "ok_at": ok_t_b73, "dry_at": dry_t_b98, "vil_at": vil_far_b98}
  var tick12_b105: Dictionary = game._fauna_live_tick_v97(0.01, {})
@@ -5987,5 +5998,145 @@ func run():
  game._fauna_live_containers_v97 = {}
  parent_b105.free()
  expect(game.get_child_count() == children_before_b105 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna production think dry and village pair leaves every switch off and adds no nodes under the game")
+ # Batch 106 (FAUNA per-group ok retention): the batch-70/71
+ # farm/city/wild/peacock group records now retain their
+ # source ok closure under ok_at, the batch-91 loop supplies
+ # each candidate member its own group callable under
+ # use_group_ok, and the live tick completes per-group when
+ # no valid single ok_at is supplied but the production
+ # dry/village pair is complete. Crows perch groups carry
+ # no ok_at (perch routing never thinks) and wolf groups
+ # stay HUNT36-deferred. Temporary parents only; switches off.
+ var children_before_b106: int = game.get_child_count()
+ var parent_b106 := Node3D.new()
+ var org_b106: Vector2 = game._source_origin_v84
+ var saved_player_pos_b106: Vector3 = game.player.position
+ var saved_player_vel_b106: Vector3 = game.player.velocity
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ var farm_group0_b106: Dictionary = farm_groups_b70[0] if farm_groups_b70.size() == 2 else {}
+ var farm_ok_b106: Variant = farm_group0_b106.get("ok_at", null)
+ expect(farm_ok_b106 is Callable and (farm_ok_b106 as Callable).is_valid() and (farm_ok_b106 as Callable).call(float(farm_group0_b106["x"]), float(farm_group0_b106["z"])) == true and (farm_ok_b106 as Callable).call(float(village_b70["x"]), float(village_b70["z"])) == false and (farm_ok_b106 as Callable).call(float(farm_group0_b106["x"]) + float(farm_group0_b106["rad"]) + 10.0, float(farm_group0_b106["z"])) == false, "fauna farmFor group retains its ok closure true at its centre and false at the village and outside its radius")
+ var farm_member0_b106: Dictionary = farm_member_groups_b71[0] if farm_member_groups_b71.size() == 2 else {}
+ var farm_member_ok_b106: Variant = farm_member0_b106.get("ok_at", null)
+ expect(farm_member_ok_b106 is Callable and (farm_member_ok_b106 as Callable).is_valid() and (farm_member_ok_b106 as Callable).call(float(farm_member0_b106["x"]), float(farm_member0_b106["z"])) == true and (farm_member_ok_b106 as Callable).call(float(village_b70["x"]), float(village_b70["z"])) == false, "fauna farm group members compose propagates the retained farm ok closure with the same centre and village answers")
+ var city_group0_b106: Dictionary = city_groups_b70[0] if city_groups_b70.size() == 3 else {}
+ var city_ok_b106: Variant = city_group0_b106.get("ok_at", null)
+ expect(city_ok_b106 is Callable and (city_ok_b106 as Callable).is_valid() and (city_ok_b106 as Callable).call(float(city_group0_b106["x"]), float(city_group0_b106["z"])) == true and (city_ok_b106 as Callable).call(0.0, 0.0) == false, "fauna cityFarm group retains its ok closure true at its centre and false at the city centre")
+ var city_member0_b106: Dictionary = city_members_b71.get("groups", [])[0] if (city_members_b71.get("groups", []) as Array).size() == 3 else {}
+ var city_member_ok_b106: Variant = city_member0_b106.get("ok_at", null)
+ expect(city_member_ok_b106 is Callable and (city_member_ok_b106 as Callable).is_valid() and (city_member_ok_b106 as Callable).call(float(city_member0_b106["x"]), float(city_member0_b106["z"])) == true and (city_member_ok_b106 as Callable).call(0.0, 0.0) == false, "fauna city group members compose propagates the retained city ok closure with the same centre and city answers")
+ var wild_ok_b106: Variant = deer_fill_b71.get("ok_at", null)
+ expect(wild_ok_b106 is Callable and (wild_ok_b106 as Callable).is_valid() and (wild_ok_b106 as Callable).call(float(deer_pos_b70["x"]), float(deer_pos_b70["z"])) == true and (wild_ok_b106 as Callable).call(wild_far_b71.x, wild_far_b71.y) == false, "fauna wild fill retains the wildOk closure true at the deer centre and false at the city centre")
+ var wild_spawn0_b106: Dictionary = wild_groups_b98[0] if wild_groups_b98.size() == 1 else {}
+ var wild_spawn_ok_b106: Variant = wild_spawn0_b106.get("ok_at", null)
+ expect(wild_spawn_ok_b106 is Callable and (wild_spawn_ok_b106 as Callable).is_valid() and (wild_spawn_ok_b106 as Callable).call(1000.0, 1000.0) == true and (wild_spawn_ok_b106 as Callable).call(0.0, 0.0) == false, "fauna spawn groups wild wrap propagates the retained wildOk closure through the batch-71 compose")
+ var pea_direct0_b106: Dictionary = dgroups_b104[0] if dgroups_b104.size() == 2 else {}
+ var pea_direct_ok_b106: Variant = pea_direct0_b106.get("ok_at", null)
+ expect(pea_direct_ok_b106 is Callable and (pea_direct_ok_b106 as Callable).is_valid() and (pea_direct_ok_b106 as Callable).call(c215_t0_b104.x, c215_t0_b104.y) == true and (pea_direct_ok_b106 as Callable).call(hill_b104.x, hill_b104.y) == false, "fauna peacocks plan group retains its ok closure true at the pea215 centre and false at the hill centre")
+ var pea_spawn0_b106: Dictionary = p_groups_b104[0] if p_groups_b104.size() == 2 else {}
+ var pea_spawn_ok_b106: Variant = pea_spawn0_b106.get("ok_at", null)
+ expect(pea_spawn_ok_b106 is Callable and (pea_spawn_ok_b106 as Callable).is_valid() and (pea_spawn_ok_b106 as Callable).call(c215_t0_b104.x, c215_t0_b104.y) == true and (pea_spawn_ok_b106 as Callable).call(hill_b104.x, hill_b104.y) == false, "fauna spawn groups peacocks key propagates the retained peacock ok closure through the batch-71 compose")
+ var farm_spawn0_b106: Dictionary = farm_groups_b98[0] if farm_groups_b98.size() > 0 else {}
+ var farm_spawn_ok_b106: Variant = farm_spawn0_b106.get("ok_at", null)
+ expect(farm_spawn_ok_b106 is Callable and (farm_spawn_ok_b106 as Callable).is_valid() and (farm_spawn_ok_b106 as Callable).call(float(farm_spawn0_b106["x"]), float(farm_spawn0_b106["z"])) == true and (farm_spawn_ok_b106 as Callable).call(0.0, 0.0) == false, "fauna spawn groups farm key propagates the retained farm ok closure true at its centre and false at its village")
+ var city_spawn0_b106: Dictionary = city_groups_b98[0] if city_groups_b98.size() > 0 else {}
+ var city_spawn_ok_b106: Variant = city_spawn0_b106.get("ok_at", null)
+ expect(city_spawn_ok_b106 is Callable and (city_spawn_ok_b106 as Callable).is_valid() and (city_spawn_ok_b106 as Callable).call(float(city_spawn0_b106["x"]), float(city_spawn0_b106["z"])) == true and (city_spawn_ok_b106 as Callable).call(0.0, 0.0) == false, "fauna spawn groups city key propagates the retained city ok closure true at its centre and false at the city centre")
+ var bad_member0_b106: Variant = (farm_group0_b106.get("members", []) as Array)[0] if (farm_group0_b106.get("members", []) as Array).size() > 0 else {}
+ var bad_group_b106: Dictionary = {"kind": "cattle", "key": "bad106", "x": float(farm_group0_b106.get("x", 0.0)), "z": float(farm_group0_b106.get("z", 0.0)), "rad": float(farm_group0_b106.get("rad", 5.0)), "k2": true, "ok_at": "yes", "members": [bad_member0_b106]}
+ expect(game._farm_group_members_v71({"groups": [bad_group_b106]}, height_b71).is_empty(), "fauna farm group members compose rejects a present but invalid retained ok_at fail-closed")
+ var centre_ok_b106 := func(x: float, z: float) -> bool: return Vector2(x, z).distance_to(Vector2(10.0, 20.0)) < 8.5
+ var desc_s_b106: Dictionary = ground_member_b83.duplicate()
+ desc_s_b106["t"] = 1.0
+ desc_s_b106["face"] = PI / 2.0
+ var group_s_b106: Dictionary = {"kind": "poultry", "key": "tick106a", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_s_b106], "ok_at": centre_ok_b106}
+ var live_s_b106: Array = []
+ var spawn_s_b106: Dictionary = game._fauna_spawn_group_v85(group_s_b106, live_s_b106, parent_b106)
+ var live0_s_b106: Dictionary = live_s_b106[0] if live_s_b106.size() == 1 else {}
+ live0_s_b106["d"] = 2.0
+ live0_s_b106["vis"] = true
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var out_s_b106: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, live_s_b106, [group_s_b106], parent_b106, [{}], [7.0], [true], [], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, Callable(), dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true, false, false, false, null, true)
+ var draws_s_b106: int = int(rand_state_b73["i"])
+ var results_s_b106: Array = out_s_b106.get("results", [])
+ var result_s_b106: Dictionary = results_s_b106[0] if results_s_b106.size() == 1 else {}
+ var after_s_b106: Dictionary = live_s_b106[0] if live_s_b106.size() == 1 else {}
+ expect(not spawn_s_b106.is_empty() and out_s_b106.get("applied", false) == true and bool(out_s_b106.get("use_group_ok", false)) and int(out_s_b106.get("think_count", -1)) == 1 and String(result_s_b106.get("route", "?")) == "think" and result_s_b106.get("think_executed", false) == true and result_s_b106.get("via_step", false) == true and result_s_b106.get("think_moved", false) == true and draws_s_b106 == 0 and String(after_s_b106.get("state", "?")) == "shy" and is_equal_approx(float(after_s_b106.get("tx", -9.0)), 15.0) and is_equal_approx(float(after_s_b106.get("t", -9.0)), 1.1), "fauna tick composed per-group ok supplies the retained group callable with no single ok_at and thinks the shy walk")
+ var desc_a2_b106: Dictionary = ground_member_b83.duplicate()
+ desc_a2_b106["t"] = 1.0
+ desc_a2_b106["face"] = PI / 2.0
+ var group_a2_b106: Dictionary = {"kind": "poultry", "key": "tick106true", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_a2_b106], "ok_at": centre_ok_b106}
+ var desc_b2_b106: Dictionary = ground_member_b83.duplicate()
+ desc_b2_b106["t"] = 1.0
+ desc_b2_b106["face"] = PI / 2.0
+ var group_b2_b106: Dictionary = {"kind": "poultry", "key": "tick106false", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_b2_b106], "ok_at": ok_f_b73}
+ var live_tw_b106: Array = []
+ var spawn_a2_b106: Dictionary = game._fauna_spawn_group_v85(group_a2_b106, live_tw_b106, parent_b106)
+ var spawn_b2_b106: Dictionary = game._fauna_spawn_group_v85(group_b2_b106, live_tw_b106, parent_b106)
+ var live_a2_b106: Dictionary = live_tw_b106[0] if live_tw_b106.size() == 2 else {}
+ live_a2_b106["d"] = 2.0
+ live_a2_b106["vis"] = true
+ var live_b2_b106: Dictionary = live_tw_b106[1] if live_tw_b106.size() == 2 else {}
+ live_b2_b106["d"] = 2.0
+ live_b2_b106["vis"] = true
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var out_tw_b106: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, live_tw_b106, [group_a2_b106, group_b2_b106], parent_b106, [{}, {}], [7.0, 7.0], [true, true], [], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, Callable(), dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true, false, false, false, null, true)
+ var draws_tw_b106: int = int(rand_state_b73["i"])
+ var results_tw_b106: Array = out_tw_b106.get("results", [])
+ var result_a2_b106: Dictionary = results_tw_b106[0] if results_tw_b106.size() == 2 else {}
+ var result_b2_b106: Dictionary = results_tw_b106[1] if results_tw_b106.size() == 2 else {}
+ var after_a2_b106: Dictionary = live_tw_b106[0] if live_tw_b106.size() == 2 else {}
+ var after_b2_b106: Dictionary = live_tw_b106[1] if live_tw_b106.size() == 2 else {}
+ var members_b2_b106: Array = group_b2_b106.get("members", []) as Array
+ var gmember_b2_b106: Dictionary = members_b2_b106[0] if members_b2_b106.size() == 1 else {}
+ expect(not spawn_a2_b106.is_empty() and not spawn_b2_b106.is_empty() and out_tw_b106.get("applied", false) == true and int(out_tw_b106.get("think_count", -1)) == 2 and draws_tw_b106 == 1 and result_a2_b106.get("think_moved", false) == true and String(after_a2_b106.get("state", "?")) == "shy" and is_equal_approx(float(after_a2_b106.get("t", -9.0)), 1.1) and result_b2_b106.get("think_moved", true) == false and String(after_b2_b106.get("state", "?")) == "idle" and is_equal_approx(float(after_b2_b106.get("t", -9.0)), 2.0) and String(gmember_b2_b106.get("state", "?")) == "idle", "fauna tick composed per-group ok differentiates members by their own group callable true shy moves and false blocks to idle")
+ var desc_m_b106: Dictionary = ground_member_b83.duplicate()
+ desc_m_b106["t"] = 1.0
+ desc_m_b106["face"] = PI / 2.0
+ var group_m_b106: Dictionary = {"kind": "poultry", "key": "tick106missing", "x": 10.0, "z": 20.0, "rad": 5.5, "flee": false, "members": [desc_m_b106]}
+ var live_m_b106: Array = []
+ var spawn_m_b106: Dictionary = game._fauna_spawn_group_v85(group_m_b106, live_m_b106, parent_b106)
+ var live0_m_b106: Dictionary = live_m_b106[0] if live_m_b106.size() == 1 else {}
+ live0_m_b106["d"] = 2.0
+ live0_m_b106["vis"] = true
+ rand_state_b73["vals"] = [0.5]
+ rand_state_b73["i"] = 0
+ var out_m_b106: Dictionary = game._fauna_tick_composed_v92(true, true, true, 2000.0, true, 2.0, 2.0, 0.5, false, {}, {}, {}, live_m_b106, [group_m_b106], parent_b106, [{}], [7.0], [true], [], Vector2(8.0, 20.0), 0.5, rand_b73, false, false, {}, Vector2(0.0, 0.0), true, 0, 0.0, Callable(), dry_t_b70, Vector2(0.0, 1000.0), 150.0, vil_far_b73, true, false, false, false, null, true)
+ var draws_m_b106: int = int(rand_state_b73["i"])
+ var after_m_b106: Dictionary = live_m_b106[0] if live_m_b106.size() == 1 else {}
+ expect(not spawn_m_b106.is_empty() and not out_m_b106.is_empty() and out_m_b106.get("loop_failed", false) == true and out_m_b106.get("applied", true) == false and bool(out_m_b106.get("use_group_ok", false)) and draws_m_b106 == 0 and is_equal_approx(float(after_m_b106.get("t", -9.0)), 1.0) and String(after_m_b106.get("state", "?")) == "idle", "fauna tick composed per-group ok missing on a candidate group fails the loop before any write")
+ var live_centre_ok_b106 := func(x: float, z: float) -> bool: return Vector2(x, z).distance_to(Vector2(org_b106.x + 10.0, org_b106.y + 20.0)) < 8.5
+ var desc_l_b106: Dictionary = game._fauna_member_v71("chicken", org_b106.x + 10.0, org_b106.y + 20.0, org_b106.x + 10.0, org_b106.y + 20.0, height_b83)
+ desc_l_b106["t"] = 1.0
+ desc_l_b106["face"] = 0.0
+ var group_l_b106: Dictionary = {"kind": "poultry", "key": "tick106live", "x": org_b106.x + 10.0, "z": org_b106.y + 20.0, "rad": 5.5, "flee": false, "members": [desc_l_b106], "ok_at": live_centre_ok_b106}
+ var live_l_b106: Array = []
+ var spawn_l_b106: Dictionary = game._fauna_spawn_group_v85(group_l_b106, live_l_b106, parent_b106)
+ var live0_l_b106: Dictionary = live_l_b106[0] if live_l_b106.size() == 1 else {}
+ live0_l_b106["d"] = 2.0
+ live0_l_b106["vis"] = true
+ game.player.position = Vector3(8.0, 0.0, 20.0)
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b106, "prod_wolves": [], "live_list": live_l_b106, "groups": [group_l_b106], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true}
+ var tick18_b106: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var tick19_b106: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var state19_b106: Dictionary = game._fauna_live_state_v97
+ var ok19_b106: Variant = state19_b106.get("ok_at", null)
+ var results19_b106: Array = tick19_b106.get("results", []) as Array
+ var result19_b106: Dictionary = results19_b106[0] if results19_b106.size() == 1 else {}
+ var after19_b106: Dictionary = live_l_b106[0] if live_l_b106.size() == 1 else {}
+ var members19_b106: Array = group_l_b106.get("members", []) as Array
+ var gmember19_b106: Dictionary = members19_b106[0] if members19_b106.size() == 1 else {}
+ expect(not spawn_l_b106.is_empty() and not tick18_b106.is_empty() and not tick19_b106.is_empty() and bool(state19_b106.get("execute_think", false)) and bool(state19_b106.get("use_group_ok", false)) and not (ok19_b106 is Callable and (ok19_b106 as Callable).is_valid()) and int(tick19_b106.get("think_count", -1)) == 1 and String(result19_b106.get("route", "?")) == "think" and result19_b106.get("think_executed", false) == true and String(after19_b106.get("state", "?")) == "shy" and is_equal_approx(float(after19_b106.get("tx", -9.0)), org_b106.x + 15.0) and is_equal_approx(float(after19_b106.get("t", -9.0)), -0.4) and String(gmember19_b106.get("state", "?")) == "shy" and is_equal_approx(float(gmember19_b106.get("tx", -9.0)), org_b106.x + 15.0), "fauna live tick with no single ok_at completes per-group from the production dry and village pair and thinks the shy walk through the retained group callable")
+ game.player.position = saved_player_pos_b106
+ game.player.velocity = saved_player_vel_b106
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b106.free()
+ expect(game.get_child_count() == children_before_b106 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna per-group ok retention leaves every switch off and adds no nodes under the game")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
