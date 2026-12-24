@@ -4171,6 +4171,113 @@ func _fauna_tick_member_wiring_plan_v81(member_before: Dictionary, think_member_
   return {}
  return {"skipped_hunt": false, "route": String(link.get("route", "")), "route_runs": bool(link.get("route_runs", false)), "is_perch": bool(member_plan.get("is_perch", false)), "perch_runs": bool(link.get("perch_runs", false)), "clip": String(link.get("clip", "")), "fade": float(link.get("fade", 0.0)), "member_route": member_route, "y_set": bool(member_plan.get("y_set", false)), "y": float(member_plan.get("y", 0.0)), "pos_x": float(member_plan.get("pos_x", 0.0)), "pos_y": float(member_plan.get("pos_y", 0.0)), "pos_z": float(member_plan.get("pos_z", 0.0)), "rot_y": float(member_plan.get("rot_y", 0.0)), "member": member_final, "vis": vis_flag, "sphere_needed": bool(sphere.get("sphere_needed", false)), "sphere_tested": bool(sphere.get("sphere_tested", false)), "center_x": float(sphere.get("center_x", 0.0)), "center_y": float(sphere.get("center_y", 0.0)), "center_z": float(sphere.get("center_z", 0.0)), "radius": float(sphere.get("radius", 0.0)), "on": bool(render.get("on", false)), "cast_shadow": bool(render.get("cast_shadow", false)), "mixer_update": bool(render.get("mixer_update", false)), "mixer_dt": float(render.get("mixer_dt", 0.0)), "acc_next": float(render.get("acc_next", 0.0))}
 
+func _fauna_crows_plan_v82(solids: Array, has_solids: bool, city_pos: Vector2, city_r: float, height_at: Callable, ray_y_at: Callable) -> Dictionary:
+ # Source crows() (part-002:1446-1454) FAUNA live-K perch-group
+ # creation as pure decisions over caller-owned CITYV.live.solid
+ # records ({x, z, top, hw, hd}; source o[0]/o[1]/o[3]/o[4]). This is
+ # NOT the batch-59/60 tile builder (_build_crows_v60 :2501 already
+ # production-builds tile crows): no node is created, no raycast is
+ # executed (ray_y_at is the caller raycast twin), F.perches is not
+ # pushed to, and there is no production caller or switch change.
+ # has_solids mirrors the source null return (no live city solids:
+ # !L || !L.solid) as {ok: false, groups: [], perches: []}; an empty
+ # solids list is a truthy empty array in the source, so it returns
+ # {ok: true, groups: [], perches: []}. Candidates skip a missing or
+ # zero top, half-extents outside the strict (1.6, 9) band, heights
+ # top-H(x,z) outside [3.2, 13], and cityD > city_r - 10 (source
+ # CITY_R = CITY_WALL_R = 150, part-001:1437/part-000:426, injected
+ # here as city_r). Survivors sort by hash(x*10, z*10, 41), then in
+ # that order take at most 7 with centres at least 28 m apart, at
+ # x = ox + (hash(ox, oz, 43) - 0.5) * hw * 0.5 and z likewise with
+ # hash 47, y = top refined by ray_y_at when it returns a finite
+ # number above H(x, z) + 2.5 (the source find filter; null keeps
+ # top, an invalid callable skips refinement like a missing L.g),
+ # perch = y + 0.01, kind raven when index % 3 == 2 else crow. Each
+ # group decision is {kind: "perch", key, x, z, rad: 0.3, ok: false,
+ # perch, crow_kind, index, solid_x, solid_z, member} where member
+ # is the batch-71 inst() descriptor with face overridden to
+ # hash(x, z, 51) * 6.283 (source need callback) and has_perch /
+ # perch_y set for the batch-78/80 tick plans; its y stays the
+ # caller height (source inst ground y) until a tick plan runs.
+ # Perches records mirror F.perches {kind, x, z, y} with the source
+ # toFixed(1)/toFixed(2) rounding. {} on any invalid shape
+ # (pre-validated before any height call), originals untouched.
+ if not is_finite(city_pos.x) or not is_finite(city_pos.y) or not is_finite(city_r) or city_r <= 10.0:
+  return {}
+ if not height_at.is_valid():
+  return {}
+ if not has_solids:
+  return {"ok": false, "groups": [], "perches": []}
+ var rows: Array = []
+ for s_v in solids:
+  if not s_v is Dictionary:
+   return {}
+  var s: Dictionary = s_v
+  if _fauna_num_v73(s.get("x", null)) == null or _fauna_num_v73(s.get("z", null)) == null or _fauna_num_v73(s.get("hw", null)) == null or _fauna_num_v73(s.get("hd", null)) == null:
+   return {}
+  var top_v: Variant = s.get("top", null)
+  if top_v != null and _fauna_num_v73(top_v) == null:
+   return {}
+  rows.append({"x": float(s["x"]), "z": float(s["z"]), "hw": float(s["hw"]), "hd": float(s["hd"]), "top": 0.0 if top_v == null else float(top_v)})
+ var cand: Array = []
+ for r_v in rows:
+  var r: Dictionary = r_v
+  if float(r["top"]) == 0.0:
+   continue
+  if not (float(r["hw"]) > 1.6 and float(r["hd"]) > 1.6 and float(r["hw"]) < 9.0 and float(r["hd"]) < 9.0):
+   continue
+  var h_at: Variant = _fauna_call_num_v70(height_at, float(r["x"]), float(r["z"]))
+  if h_at == null:
+   return {}
+  var hgt: float = float(r["top"]) - float(h_at)
+  if hgt < 3.2 or hgt > 13.0:
+   continue
+  if Vector2(float(r["x"]), float(r["z"])).distance_to(city_pos) > city_r - 10.0:
+   continue
+  cand.append({"x": float(r["x"]), "z": float(r["z"]), "hw": float(r["hw"]), "hd": float(r["hd"]), "top": float(r["top"]), "sort_key": _hash_v59(int(float(r["x"]) * 10.0), int(float(r["z"]) * 10.0), 41)})
+ cand.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["sort_key"]) < float(b["sort_key"]))
+ var groups: Array = []
+ var perches: Array = []
+ var used: Array = []
+ for c_v in cand:
+  if groups.size() >= 7:
+   break
+  var c: Dictionary = c_v
+  var centre := Vector2(float(c["x"]), float(c["z"]))
+  var spaced := false
+  for u_v in used:
+   if (u_v as Vector2).distance_to(centre) < 28.0:
+    spaced = true
+    break
+  if spaced:
+   continue
+  var index: int = groups.size()
+  var x: float = float(c["x"]) + (_hash_v59(int(float(c["x"])), int(float(c["z"])), 43) - 0.5) * float(c["hw"]) * 0.5
+  var z: float = float(c["z"]) + (_hash_v59(int(float(c["x"])), int(float(c["z"])), 47) - 0.5) * float(c["hd"]) * 0.5
+  var y: float = float(c["top"])
+  if ray_y_at.is_valid():
+   var ray_v: Variant = ray_y_at.call(x, z)
+   if ray_v != null:
+    if _fauna_num_v73(ray_v) == null:
+     return {}
+    var ground_v: Variant = _fauna_call_num_v70(height_at, x, z)
+    if ground_v == null:
+     return {}
+    if float(ray_v) > float(ground_v) + 2.5:
+     y = float(ray_v)
+  used.append(centre)
+  var kind: String = "raven" if index % 3 == 2 else "crow"
+  var perch: float = y + 0.01
+  var member: Dictionary = _fauna_member_v71(kind, x, z, x, z, height_at)
+  if member.is_empty():
+   return {}
+  member["face"] = _hash_v59(int(x), int(z), 51) * 6.283
+  member["perch_y"] = perch
+  member["has_perch"] = true
+  groups.append({"kind": "perch", "key": "perch" + str(index), "x": x, "z": z, "rad": 0.3, "ok": false, "perch": perch, "crow_kind": kind, "index": index, "solid_x": float(c["x"]), "solid_z": float(c["z"]), "member": member})
+  perches.append({"kind": kind, "x": snappedf(x, 0.1), "z": snappedf(z, 0.1), "y": snappedf(y, 0.01)})
+ return {"ok": true, "groups": groups, "perches": perches}
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

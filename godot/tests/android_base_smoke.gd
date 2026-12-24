@@ -3549,5 +3549,78 @@ func run():
  tickwire_nosz_b81.erase("sz")
  expect(game._fauna_tick_member_wiring_plan_v81(tickwire_nosz_b81, {}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 99.0, Vector2(0.0, 0.0), true, true, 0.0, 0, 0.0).is_empty() and game._fauna_tick_member_wiring_plan_v81(tickwire_base_b81, {}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 99.0, Vector2(0.0, 0.0), true, true, -1.0, 0, 0.0).is_empty() and game._fauna_tick_member_wiring_plan_v81(tickwire_thinkmem_b81, {"x": 1.0, "z": 2.0, "sz": 2.0, "vis": true}, 0.1, 10.0, Vector2(100.0, 0.0), rand_b73, false, false, {}, 3.0, Vector2(0.0, 0.0), true, true, 0.0, 0, 0.0).is_empty(), "fauna tick member wiring missing sz negative acc and think copy missing face give empty")
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and is_equal_approx(float(tickwire_base_b81["t"]), 5.0) and not tickwire_base_b81.has("y") and is_equal_approx(float(tickwire_hopmem_b81["hop"]), 1.2) and is_equal_approx(float(tickwire_huntmem_b81["y"]), 7.0) and not tickwire_thinkcopy_b81.has("y"), "fauna tick member wiring decisions create no nodes leave switches unchanged and originals untouched")
+ # Batch 82 (FAUNA live-K crows): pure crows() perch-group creation
+ # decisions (part-002:1446-1454) over caller solids. Not the
+ # batch-60 tile builder; no node created, no raycast executed.
+ var height_b82 := func(x: float, z: float) -> float: return 0.0
+ var height_bad_b82 := func(x: float, z: float) -> String: return "flat"
+ var ray_null_b82 := func(x: float, z: float) -> Variant: return null
+ var ray_high_b82 := func(x: float, z: float) -> float: return 20.0
+ var ray_low_b82 := func(x: float, z: float) -> float: return 2.0
+ var ray_bad_b82 := func(x: float, z: float) -> String: return "roof"
+ var ray_state_b82: Dictionary = {"n": 0}
+ var ray_count_b82 := func(x: float, z: float) -> float:
+  ray_state_b82["n"] = int(ray_state_b82["n"]) + 1
+  return 20.0
+ var solid_a_b82: Dictionary = {"x": 0.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}
+ var crows_null_b82: Dictionary = game._fauna_crows_plan_v82([], false, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82)
+ expect(crows_null_b82.get("ok", true) == false and crows_null_b82.get("groups", [1]).is_empty() and crows_null_b82.get("perches", [1]).is_empty(), "fauna crows no solids mirrors the source null return")
+ var crows_empty_b82: Dictionary = game._fauna_crows_plan_v82([], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_bad_b82)
+ expect(crows_empty_b82.get("ok", false) == true and crows_empty_b82.get("groups", [1]).is_empty() and crows_empty_b82.get("perches", [1]).is_empty(), "fauna crows empty solids is a truthy empty result")
+ var crows_one_b82: Dictionary = game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82)
+ var one_groups_b82: Array = crows_one_b82.get("groups", [])
+ var one_g0_b82: Dictionary = one_groups_b82[0] if one_groups_b82.size() == 1 else {}
+ var one_member_b82: Dictionary = one_g0_b82.get("member", {})
+ var expect_x_b82: float = 0.0 + (game._hash_v59(0, 0, 43) - 0.5) * 4.0 * 0.5
+ var expect_z_b82: float = 0.0 + (game._hash_v59(0, 0, 47) - 0.5) * 4.0 * 0.5
+ expect(crows_one_b82.get("ok", false) == true and one_groups_b82.size() == 1 and String(one_g0_b82.get("kind", "?")) == "perch" and String(one_g0_b82.get("key", "?")) == "perch0" and String(one_g0_b82.get("crow_kind", "?")) == "crow" and int(one_g0_b82.get("index", -1)) == 0 and is_equal_approx(float(one_g0_b82.get("rad", -9.0)), 0.3) and one_g0_b82.get("ok", true) == false and is_equal_approx(float(one_g0_b82.get("perch", -9.0)), 8.01) and is_equal_approx(float(one_g0_b82.get("x", -9.0)), expect_x_b82) and is_equal_approx(float(one_g0_b82.get("z", -9.0)), expect_z_b82) and String(one_member_b82.get("kb", "?")) == "crow" and is_equal_approx(float(one_member_b82.get("face", -9.0)), game._hash_v59(int(expect_x_b82), int(expect_z_b82), 51) * 6.283) and is_equal_approx(float(one_member_b82.get("perch_y", -9.0)), 8.01) and one_member_b82.get("has_perch", false) == true and is_equal_approx(float(one_member_b82.get("hx", -9.0)), 0.0) and is_equal_approx(float(one_member_b82.get("hz", -9.0)), 0.0), "fauna crows single valid solid gives perch group with hash offsets face51 and member perch keys")
+ var crows_ray_b82: Dictionary = game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_high_b82)
+ var ray_groups_b82: Array = crows_ray_b82.get("groups", [])
+ var ray_perches_b82: Array = crows_ray_b82.get("perches", [])
+ expect(ray_groups_b82.size() == 1 and ray_perches_b82.size() == 1 and is_equal_approx(float((ray_groups_b82[0] as Dictionary).get("perch", -9.0)), 20.01) and is_equal_approx(float((ray_perches_b82[0] as Dictionary).get("y", -9.0)), 20.0), "fauna crows raycast twin above ground plus 2.5 refines the perch height")
+ var crows_raylow_b82: Dictionary = game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_low_b82)
+ var raylow_groups_b82: Array = crows_raylow_b82.get("groups", [])
+ expect(raylow_groups_b82.size() == 1 and is_equal_approx(float((raylow_groups_b82[0] as Dictionary).get("perch", -9.0)), 8.01), "fauna crows raycast twin at or below the find filter keeps the solid top")
+ expect(game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_bad_b82).is_empty(), "fauna crows non-numeric raycast twin result gives empty")
+ var crows_filters_b82: Dictionary = game._fauna_crows_plan_v82([{"x": 0.0, "z": 0.0, "hw": 4.0, "hd": 4.0}, {"x": 0.0, "z": 0.0, "top": 0.0, "hw": 4.0, "hd": 4.0}, {"x": 0.0, "z": 0.0, "top": 8.0, "hw": 1.6, "hd": 4.0}, {"x": 0.0, "z": 0.0, "top": 8.0, "hw": 9.0, "hd": 4.0}, {"x": 0.0, "z": 0.0, "top": 3.0, "hw": 4.0, "hd": 4.0}, {"x": 0.0, "z": 0.0, "top": 13.1, "hw": 4.0, "hd": 4.0}, {"x": 141.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82)
+ expect(crows_filters_b82.get("ok", false) == true and crows_filters_b82.get("groups", [1]).is_empty() and crows_filters_b82.get("perches", [1]).is_empty(), "fauna crows filters skip missing zero top strict extents low high height and far city solids")
+ var crows_bounds_b82: Dictionary = game._fauna_crows_plan_v82([{"x": 0.0, "z": 0.0, "top": 13.0, "hw": 4.0, "hd": 4.0}, {"x": 140.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82)
+ var bound_vals_b82: Array = []
+ for bg_v in (crows_bounds_b82.get("groups", []) as Array):
+  bound_vals_b82.append(float((bg_v as Dictionary).get("perch", -9.0)))
+ bound_vals_b82.sort()
+ expect(bound_vals_b82.size() == 2 and is_equal_approx(float(bound_vals_b82[0]), 8.01) and is_equal_approx(float(bound_vals_b82[1]), 13.01), "fauna crows boundary height 13 and city distance 140 solids are accepted")
+ ray_state_b82["n"] = 0
+ var crows_space_b82: Dictionary = game._fauna_crows_plan_v82([solid_a_b82, {"x": 5.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_count_b82)
+ var space_groups_b82: Array = crows_space_b82.get("groups", [])
+ expect(space_groups_b82.size() == 1 and int(ray_state_b82["n"]) == 1 and is_equal_approx(float((space_groups_b82[0] as Dictionary).get("perch", -9.0)), 20.01), "fauna crows centres closer than 28 skip before any raycast twin call")
+ var crows_kinds_b82: Dictionary = game._fauna_crows_plan_v82([{"x": 0.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 40.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 80.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82)
+ var kind_groups_b82: Array = crows_kinds_b82.get("groups", [])
+ var ravens_b82: int = 0
+ for kg_v in kind_groups_b82:
+  if String((kg_v as Dictionary).get("crow_kind", "")) == "raven":
+   ravens_b82 += 1
+ expect(kind_groups_b82.size() == 3 and ravens_b82 == 1 and String((kind_groups_b82[0] as Dictionary).get("key", "?")) == "perch0" and String((kind_groups_b82[1] as Dictionary).get("key", "?")) == "perch1" and String((kind_groups_b82[2] as Dictionary).get("key", "?")) == "perch2" and String((kind_groups_b82[2] as Dictionary).get("crow_kind", "?")) == "raven" and int((kind_groups_b82[2] as Dictionary).get("index", -1)) == 2, "fauna crows third accepted group is the raven with sequential perch keys")
+ var crows_max_b82: Dictionary = game._fauna_crows_plan_v82([{"x": 0.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 40.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 80.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 120.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 0.0, "z": 40.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 40.0, "z": 40.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 80.0, "z": 40.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 120.0, "z": 40.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 0.0, "z": 80.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82)
+ var max_groups_b82: Array = crows_max_b82.get("groups", [])
+ expect(max_groups_b82.size() == 7 and crows_max_b82.get("perches", []).size() == 7 and String((max_groups_b82[6] as Dictionary).get("key", "?")) == "perch6", "fauna crows creation stops at seven groups")
+ var kind_perches_b82: Array = crows_kinds_b82.get("perches", [])
+ var round_ok_b82: bool = kind_perches_b82.size() == kind_groups_b82.size()
+ if round_ok_b82:
+  for ri2 in range(kind_groups_b82.size()):
+   var kg2_b82: Dictionary = kind_groups_b82[ri2]
+   var kp2_b82: Dictionary = kind_perches_b82[ri2]
+   if String(kp2_b82.get("kind", "?")) != String(kg2_b82.get("crow_kind", "")) or not is_equal_approx(float(kp2_b82.get("x", -9.0)), snappedf(float(kg2_b82.get("x", 0.0)), 0.1)) or not is_equal_approx(float(kp2_b82.get("z", -9.0)), snappedf(float(kg2_b82.get("z", 0.0)), 0.1)) or not is_equal_approx(float(kp2_b82.get("y", -9.0)), snappedf(float(kg2_b82.get("perch", 0.0)) - 0.01, 0.01)):
+    round_ok_b82 = false
+ expect(round_ok_b82 and kind_groups_b82.size() == 3, "fauna crows perch records mirror the groups with toFixed rounding")
+ var sort_key_a_b82: float = game._hash_v59(int(0.0 * 10.0), int(0.0 * 10.0), 41)
+ var sort_key_b_b82: float = game._hash_v59(int(40.0 * 10.0), int(0.0 * 10.0), 41)
+ var crows_sort_b82: Dictionary = game._fauna_crows_plan_v82([{"x": 0.0, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}, {"x": 40.0, "z": 0.0, "top": 9.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82)
+ var sort_groups_b82: Array = crows_sort_b82.get("groups", [])
+ var sort_first_x_b82: float = 0.0 if sort_key_a_b82 < sort_key_b_b82 else 40.0
+ expect(sort_groups_b82.size() == 2 and not is_equal_approx(sort_key_a_b82, sort_key_b_b82) and is_equal_approx(float((sort_groups_b82[0] as Dictionary).get("solid_x", -9.0)), sort_first_x_b82), "fauna crows candidates are taken in hash41 sort order")
+ expect(game._fauna_crows_plan_v82([{"z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([{"x": 0.0, "z": 0.0, "top": 8.0, "hw": "wide", "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([{"x": INF, "z": 0.0, "top": 8.0, "hw": 4.0, "hd": 4.0}], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty(), "fauna crows invalid solid shapes give empty")
+ expect(game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_bad_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 150.0, height_b82, ray_null_b82).is_empty() == false and game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(0.0, 0.0), 10.0, height_b82, ray_null_b82).is_empty() and game._fauna_crows_plan_v82([solid_a_b82], true, Vector2(INF, 0.0), 150.0, height_b82, ray_null_b82).is_empty(), "fauna crows invalid height result and city shape give empty")
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false and solid_a_b82.size() == 5 and is_equal_approx(float(solid_a_b82["top"]), 8.0) and not solid_a_b82.has("member") and not solid_a_b82.has("perch"), "fauna crows decisions create no nodes leave switches unchanged and originals untouched")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
