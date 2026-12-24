@@ -6145,9 +6145,11 @@ func run():
  # road/solid/dry adapters captured inside the retained group
  # ok closures), batch-83 instantiation now stamps the source
  # inst() initial t=0.5 on spawned members so they pass the
- # batch-73 think validation, and the next aligned tick (manage
- # not due, vis due) executes batch-73 think through each
- # candidate's own retained group ok_at. Temporary parents
+ # batch-73 think validation, and (batch 108) the spawn tick
+ # itself executes batch-73 think through each candidate's own
+ # retained group ok_at after the post-manage lane rebuild; the
+ # following aligned tick (manage not due, vis due) re-executes
+ # it. Temporary parents
  # only; switches off.
  var children_before_b107: int = game.get_child_count()
  var parent_b107 := Node3D.new()
@@ -6189,13 +6191,13 @@ func run():
  var live_map_b107: Dictionary = containers_b107.get("live_map", {})
  var live_groups_b107: Array = containers_b107.get("groups", [])
  expect(not tick2_b107.is_empty() and String(tick2_b107.get("phase", "?")) == "run" and bool(tick2_b107.get("manage_ran", false)) and int(tick2_b107.get("spawned_members", -1)) == 22 and live_b107.size() == 22 and live_map_b107.size() == 2 and live_map_b107.has("V777") and live_map_b107.has("C") and live_groups_b107.size() == 5, "fauna live tick manage spawns the production farm and city members into the live list map and groups")
- expect(bool(tick2_b107.get("loop_failed", false)) and int(tick2_b107.get("think_count", -1)) == 0 and (tick2_b107.get("results", []) as Array).is_empty(), "fauna live tick spawn tick fails the loop closed before think because the lanes were built pre-manage")
+ expect(tick2_b107.get("applied", false) == true and tick2_b107.get("loop_failed", true) == false and int(tick2_b107.get("think_count", -1)) > 0 and (tick2_b107.get("results", []) as Array).size() == 22, "fauna live tick spawn tick applies the loop with think on the same tick after the batch-108 post-manage lane rebuild")
  var t_ok_b107 := 0
  for tm_v in live_b107:
   var tm_b107: Dictionary = tm_v
-  if tm_b107.has("t") and is_equal_approx(float(tm_b107["t"]), 0.5) and game._fauna_member_ok_v73(tm_b107):
+  if tm_b107.has("t") and game._fauna_member_ok_v73(tm_b107):
    t_ok_b107 += 1
- expect(t_ok_b107 == 22, "fauna instantiate stamps t 0.5 on every production spawned member so the batch-73 think validation passes")
+ expect(t_ok_b107 == 22, "fauna instantiate stamps t on every production spawned member so the batch-73 think validation still passes after same-tick think consumed the timers")
  var live0_b107: Dictionary = live_b107[0] if live_b107.size() > 0 else {}
  var vis0_b107: Variant = live0_b107.get("visual", null)
  expect(vis0_b107 is Node3D and (vis0_b107 as Node3D).get_parent() == parent_b107 and live0_b107.get("instantiated", false) == true, "fauna live tick spawned member visual is instantiated under the caller parent")
@@ -6241,5 +6243,110 @@ func run():
  game._fauna_live_containers_v97 = {}
  parent_b107.free()
  expect(game.get_child_count() == children_before_b107 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna end-to-end live spawn leaves every switch off and adds no nodes under the game")
+ # Batch 108 (FAUNA post-manage lane alignment): a second
+ # persistent-containers live scenario, farm-only V888, proving
+ # the batch-107 named tail is closed - on the tick where
+ # manage() spawns the groups, the composed tick rebuilds the
+ # think/ground/frustum lanes from the post-manage live list
+ # (supplied by _fauna_live_tick_v97 through the bound
+ # _fauna_live_lanes_rebuild_v108 callable threaded in the
+ # state) so the loop and per-group think run that same tick
+ # instead of failing closed until the next aligned tick; a
+ # later manage tick that removes the group likewise rebuilds
+ # from the emptied list and applies with zero results.
+ # Temporary parents only; switches off.
+ var children_before_b108: int = game.get_child_count()
+ var parent_b108 := Node3D.new()
+ var org_b108: Vector2 = game._source_origin_v84
+ var saved_player_pos_b108: Vector3 = game.player.position
+ var saved_player_vel_b108: Vector3 = game.player.velocity
+ var pw_b108 := Vector2(org_b108.x + 8.0, org_b108.y + 20.0)
+ var far_road_b108: Array = [[pw_b108.x + 50000.0, pw_b108.y + 50000.0, pw_b108.x + 60000.0, pw_b108.y + 50000.0]]
+ game.player.position = Vector3(8.0, 0.0, 20.0)
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b108, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": [{"x": org_b108.x, "z": org_b108.y, "seed": 888, "city": false}], "roads": far_road_b108, "world_lists_loaded_v98": true, "city_live": true, "manage_plan": {"want": ["V888"], "spawn_farms": ["V888"], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers_b108: Dictionary = game._fauna_live_containers_v97
+ var tick1_b108: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var sg_b108: Dictionary = containers_b108.get("spawn_groups", {})
+ var fgroups_b108: Array = sg_b108.get("V888", [])
+ var fmem_b108 := 0
+ var flat_b108: Array = []
+ for fg_b108_v in fgroups_b108:
+  var fg_b108: Dictionary = fg_b108_v
+  var fmems_b108: Array = fg_b108.get("members", [])
+  fmem_b108 += fmems_b108.size()
+  for fm_b108_v in fmems_b108:
+   flat_b108.append(fm_b108_v)
+ var fkey0_b108: String = String((fgroups_b108[0] as Dictionary).get("key", "")) if fgroups_b108.size() > 0 else ""
+ expect(not tick1_b108.is_empty() and String(tick1_b108.get("phase", "?")) == "start_now" and fgroups_b108.size() == 2 and fmem_b108 == 9 and fkey0_b108 == "v888cattle", "fauna live tick production farm fill computes the V888 cattle and sheep groups on the start tick")
+ var first_desc_b108: Dictionary = flat_b108[0] if flat_b108.size() > 0 else {}
+ var tx0_b108: float = float(first_desc_b108.get("x", org_b108.x))
+ var tz0_b108: float = float(first_desc_b108.get("z", org_b108.y))
+ game.player.position = Vector3(tx0_b108 - org_b108.x - 2.0, 0.0, tz0_b108 - org_b108.y)
+ var tick2_b108: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var live_b108: Array = containers_b108.get("live_list", [])
+ var live_map_b108: Dictionary = containers_b108.get("live_map", {})
+ var live_groups_b108: Array = containers_b108.get("groups", [])
+ expect(not tick2_b108.is_empty() and String(tick2_b108.get("phase", "?")) == "run" and bool(tick2_b108.get("manage_ran", false)) and int(tick2_b108.get("spawned_members", -1)) == 9 and live_b108.size() == 9 and live_groups_b108.size() == 2 and live_map_b108.has("V888"), "fauna live tick manage spawns the V888 farm members on the spawn tick")
+ expect(tick2_b108.get("applied", false) == true and tick2_b108.get("loop_ran", false) == true and tick2_b108.get("loop_failed", true) == false, "fauna live tick loop applies on the spawn tick itself after the post-manage lane rebuild")
+ var results_b108: Array = tick2_b108.get("results", []) as Array
+ expect(results_b108.size() == 9 and int(tick2_b108.get("think_count", -1)) == 9 and int(tick2_b108.get("applied_count", -1)) == 9, "fauna live tick spawn tick thinks every spawned member through the rebuilt lanes")
+ var target_idx_b108 := -1
+ var target_x_b108 := 0.0
+ var target_z_b108 := 0.0
+ var best_b108 := 1e18
+ var pworld_b108 := Vector2(tx0_b108 - 2.0, tz0_b108)
+ for li_b108 in range(live_b108.size()):
+  var lm_b108: Dictionary = live_b108[li_b108]
+  if String(lm_b108.get("group_key", "")) != "v888cattle":
+   continue
+  var dd_b108: float = Vector2(float(lm_b108["x"]), float(lm_b108["z"])).distance_to(pworld_b108)
+  if dd_b108 < best_b108:
+   best_b108 = dd_b108
+   target_idx_b108 = li_b108
+   target_x_b108 = float(lm_b108["x"])
+   target_z_b108 = float(lm_b108["z"])
+ var result_t_b108: Dictionary = results_b108[target_idx_b108] if target_idx_b108 >= 0 and target_idx_b108 < results_b108.size() else {}
+ var after_t_b108: Dictionary = live_b108[target_idx_b108] if target_idx_b108 >= 0 and target_idx_b108 < live_b108.size() else {}
+ expect(target_idx_b108 >= 0 and String(result_t_b108.get("route", "?")) == "think" and result_t_b108.get("think_executed", false) == true and result_t_b108.get("via_step", false) == true and result_t_b108.get("applied", false) == true, "fauna live tick spawned cattle member thinks on the spawn tick through its retained group ok_at")
+ expect(String(after_t_b108.get("state", "?")) == "shy" and absf(float(after_t_b108.get("tx", -9.0)) - (target_x_b108 + 5.0)) < 0.01 and absf(float(after_t_b108.get("tz", -9.0)) - target_z_b108) < 0.01, "fauna live tick spawned cattle member shy decision on the spawn tick writes the away target")
+ expect(String(result_t_b108.get("played_clip", "?")) == "Walk" and String(result_t_b108.get("think_clip", "?")) == "Walk", "fauna live tick spawned cattle member think on the spawn tick starts the walk clip")
+ var gmember_t_b108: Dictionary = {}
+ for gg_b108_v in live_groups_b108:
+  var gg_b108: Dictionary = gg_b108_v
+  for gm_b108_v in (gg_b108.get("members", []) as Array):
+   var gm_b108: Dictionary = gm_b108_v
+   if gm_b108.get("visual", null) == after_t_b108.get("visual", null) and after_t_b108.get("visual", null) != null:
+    gmember_t_b108 = gm_b108
+ expect(String(gmember_t_b108.get("state", "?")) == "shy" and absf(float(gmember_t_b108.get("tx", -9.0)) - (target_x_b108 + 5.0)) < 0.01, "fauna live tick spawned cattle member shy decision on the spawn tick syncs into its group member")
+ var ok_all_b108 := 0
+ for tm_b108_v in live_b108:
+  var tm_b108: Dictionary = tm_b108_v
+  if game._fauna_member_ok_v73(tm_b108):
+   ok_all_b108 += 1
+ expect(ok_all_b108 == 9, "fauna live tick every member spawned and thought on the spawn tick still passes the batch-73 think validation")
+ var vis_t_b108: Variant = after_t_b108.get("visual", null)
+ expect(vis_t_b108 is Node3D and (vis_t_b108 as Node3D).get_parent() == parent_b108 and after_t_b108.get("instantiated", false) == true, "fauna live tick spawned cattle member visual is instantiated under the caller parent on the spawn tick")
+ var rebuild_b108: Variant = (game._fauna_live_state_v97 as Dictionary).get("lanes_rebuild_at", null)
+ expect(rebuild_b108 is Callable and (rebuild_b108 as Callable).is_valid(), "fauna live tick supplies the post-manage lane rebuild callable in its threaded state")
+ var rebuilt_b108: Variant = (rebuild_b108 as Callable).call(live_b108) if rebuild_b108 is Callable and (rebuild_b108 as Callable).is_valid() else {}
+ expect(rebuilt_b108 is Dictionary and ((rebuilt_b108 as Dictionary).get("think_members", []) as Array).size() == 9 and ((rebuilt_b108 as Dictionary).get("ground_ys", []) as Array).size() == 9 and ((rebuilt_b108 as Dictionary).get("frustum_ons", []) as Array).size() == 9, "fauna lane rebuild over the post-manage live list returns aligned think ground and frustum lanes")
+ containers_b108["spawn_groups"] = {}
+ containers_b108["manage_plan"] = {"want": [], "spawn_farms": [], "spawn_city": false, "spawn_crows": false, "spawn_peacocks": false, "spawn_wild": [], "remove": ["V888"]}
+ var tickr_b108: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var live_r_b108: Array = containers_b108.get("live_list", [])
+ var live_map_r_b108: Dictionary = containers_b108.get("live_map", {})
+ var live_groups_r_b108: Array = containers_b108.get("groups", [])
+ expect(not tickr_b108.is_empty() and String(tickr_b108.get("phase", "?")) == "run" and bool(tickr_b108.get("manage_ran", false)) and int(tickr_b108.get("removed_members", -1)) == 9, "fauna live tick manage removes the V888 farm groups on the removal tick")
+ expect(live_r_b108.size() == 0 and live_groups_r_b108.size() == 0 and live_map_r_b108.is_empty(), "fauna live tick removal tick empties the live list groups and live map")
+ expect(tickr_b108.get("applied", false) == true and tickr_b108.get("loop_failed", true) == false and (tickr_b108.get("results", []) as Array).is_empty() and int(tickr_b108.get("think_count", -1)) == 0, "fauna live tick removal tick loop applies over the rebuilt empty lanes with no results")
+ game.player.position = saved_player_pos_b108
+ game.player.velocity = saved_player_vel_b108
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b108.free()
+ expect(game.get_child_count() == children_before_b108 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna post-manage lane alignment leaves every switch off and adds no nodes under the game")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

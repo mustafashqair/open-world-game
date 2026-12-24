@@ -5640,7 +5640,7 @@ func _fauna_tick_loop_apply_v91(live_list: Array, think_members: Array, ground_y
   results91.append({"index": i91, "route": String(applied91.get("route", "")), "applied": bool(applied91.get("applied", false)), "skipped_hunt": bool(applied91.get("skipped_hunt", false)), "on": applied91.get("on", null), "cast_shadow": applied91.get("cast_shadow", null), "mixer_advanced": bool(applied91.get("mixer_advanced", false)), "acc_next": applied91.get("acc_next", null), "played_clip": String(applied91.get("played_clip", "")), "think_executed": think_ran91, "think_clip": String(applied91.get("think_clip", "")), "think_fade": float(applied91.get("think_fade", 0.0)), "think_ts": float(applied91.get("think_ts", 1.0)), "via_step": via_step91, "think_moved": think_moved91})
  return {"applied": true, "count": live_list.size(), "applied_count": live_list.size(), "hunt_skipped": hunt_skipped91, "vis_recomputed": vis_recomputed91, "vis": vis_out91, "results": results91, "think_count": think_count91, "execute_think": execute_think, "use_group_ok": use_group_ok}
 
-func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool, elapsed_ms: float, wq_done: bool, sp_t: float, vis_t: float, dt: float, wolf_ok: bool, manage_plan: Dictionary, spawn_groups: Dictionary, live_map: Dictionary, live_list: Array, groups: Array, parent: Node, think_members: Array, ground_ys: Array, frustum_ons: Array, wolves: Array, player_pos: Vector2, pop: float, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, org: Vector2, shadow_on: bool, frame_n: int, player_speed: float = 0.0, ok_at: Callable = Callable(), dry_at: Callable = Callable(), city_pos: Vector2 = Vector2.ZERO, city_wall_r: float = 0.0, vil_at: Callable = Callable(), execute_think: bool = false, execute_wolf_tick: bool = false, wolf_w36: bool = false, execute_wolf_reskin: bool = false, wolf_template: Variant = null, use_group_ok: bool = false) -> Dictionary:
+func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool, elapsed_ms: float, wq_done: bool, sp_t: float, vis_t: float, dt: float, wolf_ok: bool, manage_plan: Dictionary, spawn_groups: Dictionary, live_map: Dictionary, live_list: Array, groups: Array, parent: Node, think_members: Array, ground_ys: Array, frustum_ons: Array, wolves: Array, player_pos: Vector2, pop: float, rand_at: Callable, has_fly: bool, has_flap: bool, clip_durations: Dictionary, org: Vector2, shadow_on: bool, frame_n: int, player_speed: float = 0.0, ok_at: Callable = Callable(), dry_at: Callable = Callable(), city_pos: Vector2 = Vector2.ZERO, city_wall_r: float = 0.0, vil_at: Callable = Callable(), execute_think: bool = false, execute_wolf_tick: bool = false, wolf_w36: bool = false, execute_wolf_reskin: bool = false, wolf_template: Variant = null, use_group_ok: bool = false, lanes_rebuild_at: Callable = Callable()) -> Dictionary:
  # Source tick() whole composition (part-002:1521-1538) threading
  # the batch-88 prologue/manage timing into the batch-91 whole
  # loop: the prologue runs first exactly as source returns early
@@ -5687,6 +5687,17 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
  # on spawned nodes, any production caller and any
  # switch change stay separate/deferred; heights and frustum
  # answers stay caller-aligned exactly as in batch 91.
+ # Batch 108: when the caller supplies lanes_rebuild_at and
+ # manage() actually ran this tick, the think/ground/frustum
+ # lanes (and the has_fly/has_flap flags when the rebuild
+ # returns them) are rebuilt from the POST-manage live_list
+ # before the loop, exactly as source reads F.list after
+ # manage(); a rebuild that returns {} or malformed lanes
+ # fails the loop closed with loop_failed and the manage
+ # effects kept, like a batch-91 pre-loop failure. Without
+ # the callable (or when manage did not run) the
+ # caller-aligned lanes are used unchanged, preserving every
+ # pre-batch-108 caller contract.
  if frame_n < 0 or not rand_at.is_valid() or not is_finite(player_pos.x) or not is_finite(player_pos.y):
   return {}
  var reskin_ran95 := false
@@ -5772,7 +5783,27 @@ func _fauna_tick_composed_v92(started: bool, load_done: bool, models_ready: bool
   wolf_ran92 = true
   wolf_processed92 = int(wolf_out92.get("processed", 0))
   wolf_decisions92 = wolf_out92.get("decisions", [])
- var loop_out92: Dictionary = _fauna_tick_loop_apply_v91(live_list, think_members, ground_ys, frustum_ons, groups, wolves, player_pos, pop, bool(out92["vis_due"]), dt, rand_at, has_fly, has_flap, clip_durations, org, shadow_on, frame_eff92, player_speed, ok_at, dry_at, city_pos, city_wall_r, vil_at, execute_think, use_group_ok)
+ var think_members92: Array = think_members
+ var ground_ys92: Array = ground_ys
+ var frustum_ons92: Array = frustum_ons
+ var has_fly92: bool = has_fly
+ var has_flap92: bool = has_flap
+ var loop_out92: Dictionary = {}
+ var rebuild_failed92 := false
+ if lanes_rebuild_at.is_valid() and bool(out92.get("manage_ran", false)):
+  var rebuilt92: Variant = lanes_rebuild_at.call(live_list)
+  if rebuilt92 is Dictionary and not (rebuilt92 as Dictionary).is_empty() and (rebuilt92 as Dictionary).get("think_members", null) is Array and (rebuilt92 as Dictionary).get("ground_ys", null) is Array and (rebuilt92 as Dictionary).get("frustum_ons", null) is Array:
+   think_members92 = (rebuilt92 as Dictionary)["think_members"]
+   ground_ys92 = (rebuilt92 as Dictionary)["ground_ys"]
+   frustum_ons92 = (rebuilt92 as Dictionary)["frustum_ons"]
+   if (rebuilt92 as Dictionary).get("has_fly", null) is bool:
+    has_fly92 = bool((rebuilt92 as Dictionary)["has_fly"])
+   if (rebuilt92 as Dictionary).get("has_flap", null) is bool:
+    has_flap92 = bool((rebuilt92 as Dictionary)["has_flap"])
+  else:
+   rebuild_failed92 = true
+ if not rebuild_failed92:
+  loop_out92 = _fauna_tick_loop_apply_v91(live_list, think_members92, ground_ys92, frustum_ons92, groups, wolves, player_pos, pop, bool(out92["vis_due"]), dt, rand_at, has_fly92, has_flap92, clip_durations, org, shadow_on, frame_eff92, player_speed, ok_at, dry_at, city_pos, city_wall_r, vil_at, execute_think, use_group_ok)
  if loop_out92.is_empty():
   out92["loop_ran"] = false
   out92["loop_failed"] = true
@@ -5898,8 +5929,10 @@ func _fauna_tick_state_apply_v96(state: Dictionary) -> Dictionary:
   var ek96: String = String(ek96_v)
   if state.has(ek96) and not (state[ek96] is bool):
    return {}
+ if state.has("lanes_rebuild_at") and not (state["lanes_rebuild_at"] is Callable):
+  return {}
  var parent96: Node = state["parent"]
- var out96: Dictionary = _fauna_tick_composed_v92(bool(state["started"]), bool(state["load_done"]), bool(state["models_ready"]), float(elapsed96), bool(state["wq_done"]), float(sp_t96), float(vis_t96), float(dt96), bool(state["wolf_ok"]), state["manage_plan"], state["spawn_groups"], state["live_map"], state["live_list"], state["groups"], parent96, state["think_members"], state["ground_ys"], state["frustum_ons"], state["wolves"], state["player_pos"], float(pop96), state["rand_at"], bool(state["has_fly"]), bool(state["has_flap"]), state["clip_durations"], state["org"], bool(state["shadow_on"]), int(state["frame_n"]), player_speed96, state.get("ok_at", Callable()), state.get("dry_at", Callable()), city_pos96, city_wall96, state.get("vil_at", Callable()), bool(state.get("execute_think", false)), bool(state.get("execute_wolf_tick", false)), bool(state.get("wolf_w36", false)), bool(state.get("execute_wolf_reskin", false)), state.get("wolf_template", null), bool(state.get("use_group_ok", false)))
+ var out96: Dictionary = _fauna_tick_composed_v92(bool(state["started"]), bool(state["load_done"]), bool(state["models_ready"]), float(elapsed96), bool(state["wq_done"]), float(sp_t96), float(vis_t96), float(dt96), bool(state["wolf_ok"]), state["manage_plan"], state["spawn_groups"], state["live_map"], state["live_list"], state["groups"], parent96, state["think_members"], state["ground_ys"], state["frustum_ons"], state["wolves"], state["player_pos"], float(pop96), state["rand_at"], bool(state["has_fly"]), bool(state["has_flap"]), state["clip_durations"], state["org"], bool(state["shadow_on"]), int(state["frame_n"]), player_speed96, state.get("ok_at", Callable()), state.get("dry_at", Callable()), city_pos96, city_wall96, state.get("vil_at", Callable()), bool(state.get("execute_think", false)), bool(state.get("execute_wolf_tick", false)), bool(state.get("wolf_w36", false)), bool(state.get("execute_wolf_reskin", false)), state.get("wolf_template", null), bool(state.get("use_group_ok", false)), state.get("lanes_rebuild_at", Callable()))
  if out96.is_empty():
   return {}
  state["started"] = bool(out96.get("started_after", bool(state["started"])))
@@ -6026,6 +6059,39 @@ func _fauna_live_lanes_v97(live_list: Array, org: Vector2) -> Dictionary:
   think97.append(m97.duplicate())
  return {"ground_ys": ground97, "frustum_ons": frustum97, "think_members": think97}
 
+func _fauna_live_lanes_rebuild_v108(post_list: Array, org: Vector2, wolves: Array) -> Dictionary:
+ # Batch-108 post-manage lane rebuild: rebuilds the live-tick
+ # lanes (think copies, ground heights, frustum answers) from
+ # the POST-manage live list exactly as source F.tick reads
+ # F.list after manage() has run, plus the has_fly/has_flap
+ # clip flags re-derived from that same post-manage list and
+ # the wolf records (the same clip scan _fauna_live_tick_v97
+ # does pre-manage). {} on any invalid shape, delegated from
+ # the lanes builder; nothing is written to members or nodes.
+ if not is_finite(org.x) or not is_finite(org.y):
+  return {}
+ var lanes108: Dictionary = _fauna_live_lanes_v97(post_list, org)
+ if lanes108.is_empty():
+  return {}
+ var has_fly108 := false
+ var has_flap108 := false
+ var sources108: Array = post_list.duplicate()
+ sources108.append_array(wolves)
+ for s108_v in sources108:
+  if not s108_v is Dictionary:
+   continue
+  var s108: Dictionary = s108_v
+  if not s108.get("clips", null) is Array:
+   continue
+  for c108_v in (s108["clips"] as Array):
+   if String(c108_v) == "Fly":
+    has_fly108 = true
+   elif String(c108_v) == "Flap":
+    has_flap108 = true
+ lanes108["has_fly"] = has_fly108
+ lanes108["has_flap"] = has_flap108
+ return lanes108
+
 func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # Production live-loop entry (batch 97): builds one tick of
  # batch-96 state from real _physics_process surroundings -
@@ -6115,7 +6181,13 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # sets use_group_ok so the loop supplies each candidate
  # member's own retained group ok_at instead; a valid
  # single ok_at (container or retained state) still wins
- # the legacy single-callable mode. wolfTick (batch 94)
+ # the legacy single-callable mode. Batch 108 also supplies
+ # lanes_rebuild_at (the _fauna_live_lanes_rebuild_v108 bound
+ # callable) so that on a tick where manage() spawns or kills
+ # groups, the composed tick rebuilds the lanes from the
+ # post-manage live list and think runs on the spawn tick
+ # itself, as source reads F.list after manage(); ticks
+ # where manage does not run keep the pre-built lanes. wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
  # normal tables; HUNT36 deferred). {} on any invalid input
  # with persistent timers/frame untouched; huntTick/HUNT36,
@@ -6417,6 +6489,7 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  state97["wolf_w36"] = false
  state97["execute_wolf_reskin"] = true
  state97["wolf_template"] = containers97.get("wolf_template", WOLF_V28[0] if WOLF_V28.size() > 0 else null)
+ state97["lanes_rebuild_at"] = Callable(self, "_fauna_live_lanes_rebuild_v108").bind(org97, wolf_records97.get("wolves", []))
  var out97: Dictionary = _fauna_tick_state_apply_v96(state97)
  if out97.is_empty():
   return {}
