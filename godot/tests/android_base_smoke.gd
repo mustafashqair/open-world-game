@@ -6605,6 +6605,119 @@ func run():
  parent_b110.free()
  expect(game.get_child_count() == children_before_b110 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna malformed-rebuild fail-closed exercise leaves every switch off and adds no nodes under the game")
 
+ # Batch 111 (FAUNA played Flap arc, has_fly=false, in a live
+ # tick): the second named gap in the batch-110 tail - the
+ # hop arc's Flap branch (perch plan returns Fly only when
+ # has_fly, else Flap) was never separately exercised inside
+ # a live tick; batches 109 played Fly with both flags true.
+ # Replaying the production crows-K scenario, after tick2
+ # hop-starts all 7 members the Fly entry is stripped from
+ # every live member clips array (prod_wolves is empty, so
+ # no wolf record reintroduces it; the real AnimationPlayers
+ # still carry Flap, which is what member apply consults for
+ # playback). The live tick3 flag scan then derives
+ # has_fly=false / has_flap=true from the live list itself,
+ # and the hop arc plays Flap for every member. Temporary
+ # parent only; switches off.
+ var children_before_b111: int = game.get_child_count()
+ var parent_b111 := Node3D.new()
+ var org_b111: Vector2 = game._source_origin_v84
+ var saved_player_pos_b111: Vector3 = game.player.position
+ var saved_player_vel_b111: Vector3 = game.player.velocity
+ var rand_zero_b111 := func() -> float:
+  return 0.0
+ game.player.position = Vector3(0.0, 0.0, 0.0)
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b111, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "city_live": true, "rand_at": rand_zero_b111, "manage_plan": {"want": ["K"], "spawn_farms": [], "spawn_city": false, "spawn_crows": true, "spawn_peacocks": false, "spawn_wild": [], "remove": []}}
+ var containers_b111: Dictionary = game._fauna_live_containers_v97
+ var tick1_b111: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var sg1_b111: Dictionary = containers_b111.get("spawn_groups", {})
+ expect(not tick1_b111.is_empty() and String(tick1_b111.get("phase", "?")) == "start_now" and (sg1_b111.get("K", []) as Array).size() == 7, "fauna live tick flap scenario start tick computes the 7 K perch groups")
+ var tick2_b111: Dictionary = game._fauna_live_tick_v97(2.0, {})
+ var live2_b111: Array = containers_b111.get("live_list", [])
+ var live_map_b111: Dictionary = containers_b111.get("live_map", {})
+ var live_groups_b111: Array = containers_b111.get("groups", [])
+ expect(not tick2_b111.is_empty() and String(tick2_b111.get("phase", "?")) == "run" and bool(tick2_b111.get("manage_ran", false)) and int(tick2_b111.get("spawned_members", -1)) == 7 and live2_b111.size() == 7 and live_groups_b111.size() == 7 and live_map_b111.has("K") and parent_b111.get_child_count() == 7, "fauna live tick flap scenario manage spawns the 7 K crow members on the spawn tick")
+ var results2_b111: Array = tick2_b111.get("results", [])
+ expect(tick2_b111.get("applied", false) == true and tick2_b111.get("loop_ran", false) == true and tick2_b111.get("loop_failed", true) == false and results2_b111.size() == 7 and int(tick2_b111.get("applied_count", -1)) == 7, "fauna live tick flap scenario spawn tick loop applies over the rebuilt lanes with 7 results")
+ var perch2_b111 := 0
+ for r2_b111_v in results2_b111:
+  var r2_b111: Dictionary = r2_b111_v
+  if String(r2_b111.get("route", "?")) == "perch":
+   perch2_b111 += 1
+ expect(perch2_b111 == 7, "fauna live tick flap scenario every spawned crow member routes perch on the spawn tick")
+ var hop2_b111 := 0
+ var clips2_b111 := 0
+ for m2_b111_v in live2_b111:
+  var m2_b111: Dictionary = m2_b111_v
+  if is_equal_approx(float(m2_b111.get("hop", -9.0)), 2.4):
+   hop2_b111 += 1
+  var mclips_b111: Array = m2_b111.get("clips", [])
+  if mclips_b111.has("Fly") and mclips_b111.has("Flap"):
+   clips2_b111 += 1
+ expect(hop2_b111 == 7, "fauna live tick flap scenario every spawned crow hop-starts on the spawn tick")
+ expect(clips2_b111 == 7, "fauna live tick flap scenario every spawned crow member clips carry both Fly and Flap before the strip")
+ for ms_b111_v in live2_b111:
+  var ms_b111: Dictionary = ms_b111_v
+  var kept_b111: Array = []
+  for c_b111_v in (ms_b111.get("clips", []) as Array):
+   if String(c_b111_v) != "Fly":
+    kept_b111.append(c_b111_v)
+  ms_b111["clips"] = kept_b111
+ var nofly_b111 := 0
+ var flap_b111 := 0
+ for mn_b111_v in live2_b111:
+  var mn_b111: Dictionary = mn_b111_v
+  var nclips_b111: Array = mn_b111.get("clips", [])
+  if not nclips_b111.has("Fly"):
+   nofly_b111 += 1
+  if nclips_b111.has("Flap"):
+   flap_b111 += 1
+ expect(nofly_b111 == 7 and flap_b111 == 7, "fauna live tick flap scenario stripping removes Fly from every live member clips while keeping Flap")
+ var rebuild_b111: Variant = (game._fauna_live_state_v97 as Dictionary).get("lanes_rebuild_at", null)
+ expect(rebuild_b111 is Callable and (rebuild_b111 as Callable).is_valid(), "fauna live tick flap scenario supplies the post-manage lane rebuild callable in its threaded state")
+ var rebuilt_b111: Variant = (rebuild_b111 as Callable).call(live2_b111) if rebuild_b111 is Callable and (rebuild_b111 as Callable).is_valid() else {}
+ expect(rebuilt_b111 is Dictionary and (rebuilt_b111 as Dictionary).get("has_fly", null) == false and (rebuilt_b111 as Dictionary).get("has_flap", null) == true and ((rebuilt_b111 as Dictionary).get("think_members", []) as Array).size() == 7 and ((rebuilt_b111 as Dictionary).get("ground_ys", []) as Array).size() == 7 and ((rebuilt_b111 as Dictionary).get("frustum_ons", []) as Array).size() == 7, "fauna lane rebuild over the stripped crow list derives fly false and flap true with aligned lanes")
+ var copy_flyadd_b111: Dictionary = (live2_b111[0] as Dictionary).duplicate(true) if live2_b111.size() > 0 else {}
+ copy_flyadd_b111["clips"] = ["Fly", "Flap"]
+ var rb_flyadd_b111: Dictionary = game._fauna_live_lanes_rebuild_v108([copy_flyadd_b111], org_b111, [])
+ expect(not copy_flyadd_b111.is_empty() and rb_flyadd_b111.get("has_fly", null) == true and rb_flyadd_b111.get("has_flap", null) == true, "fauna lane rebuild over a Fly restored copy derives fly true proving the strip caused the false derivation")
+ var tick3_b111: Dictionary = game._fauna_live_tick_v97(0.3, {})
+ var live3_b111: Array = containers_b111.get("live_list", [])
+ var results3_b111: Array = tick3_b111.get("results", [])
+ expect(not tick3_b111.is_empty() and String(tick3_b111.get("phase", "?")) == "run" and bool(tick3_b111.get("manage_ran", true)) == false and tick3_b111.get("applied", false) == true and tick3_b111.get("loop_failed", true) == false and results3_b111.size() == 7, "fauna live tick flap scenario next tick runs and applies with 7 results and no manage")
+ var perch3_b111 := 0
+ var flap3_b111 := 0
+ for r3_b111_v in results3_b111:
+  var r3_b111: Dictionary = r3_b111_v
+  if String(r3_b111.get("route", "?")) == "perch":
+   perch3_b111 += 1
+  if String(r3_b111.get("played_clip", "?")) == "Flap":
+   flap3_b111 += 1
+ expect(perch3_b111 == 7 and flap3_b111 == 7, "fauna live tick crow hop arc with has_fly false plays Flap for every member through the perch route")
+ expect((game._fauna_live_state_v97 as Dictionary).get("has_fly", null) == false and (game._fauna_live_state_v97 as Dictionary).get("has_flap", null) == true, "fauna live tick flap scenario threaded state derives has_fly false and has_flap true from the live list")
+ var hop3_b111 := 0
+ var hy3_b111 := 0
+ var inst3_b111 := 0
+ for m3_b111_v in live3_b111:
+  var m3_b111: Dictionary = m3_b111_v
+  if is_equal_approx(float(m3_b111.get("hop", -9.0)), 2.1):
+   hop3_b111 += 1
+  if float(m3_b111.get("hy", 0.0)) > 0.0:
+   hy3_b111 += 1
+  var vis3_b111: Variant = m3_b111.get("visual", null)
+  if m3_b111.get("instantiated", false) == true and vis3_b111 is Node3D and (vis3_b111 as Node3D).get_parent() == parent_b111:
+   inst3_b111 += 1
+ expect(hop3_b111 == 7 and hy3_b111 == 7, "fauna live tick crow flap arc advances hop to 2.1 with a positive arc height on every member")
+ expect(inst3_b111 == 7 and live3_b111.size() == 7, "fauna live tick every crow visual stays instantiated under the caller parent after the flap ticks")
+ game.player.position = saved_player_pos_b111
+ game.player.velocity = saved_player_vel_b111
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b111.free()
+ expect(game.get_child_count() == children_before_b111 and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna played flap arc exercise leaves every switch off and adds no nodes under the game")
+
 
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
