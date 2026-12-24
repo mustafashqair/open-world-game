@@ -4338,6 +4338,72 @@ func _fauna_instantiate_v83(member: Dictionary, parent: Node) -> Dictionary:
  out["instantiated"] = true
  return out
 
+
+func _fauna_register_instantiated_v84(member: Dictionary, live_list: Array, group: Dictionary) -> Dictionary:
+ # Source inst() registration tail (part-002:1334: F.list.push(a);
+ # grp.mem.push(a)) for an already instantiated member (batch-83
+ # _fauna_instantiate_v83 output with instantiated=true and a
+ # parented visual): register a copy of the member in the
+ # caller-owned live list and in the caller-owned group, exactly
+ # as the source pushes the same actor into both. Two Godot group
+ # shapes are supported and never mixed: the batch-71 farm/wild
+ # shape {members: [...]} appends to members, and the batch-82
+ # perch shape {member: {...}} replaces the singular pre-instanti-
+ # ation descriptor with the registered copy. Everything is
+ # pre-validated before any append: k a non-empty string,
+ # instantiated true, visual a valid parented Node, exactly one
+ # of members/member present with the right type, and the same
+ # visual not already present in either the live list or the
+ # group (a singular slot already holding a different instantiated
+ # member also rejects). {} on any invalid shape with nothing
+ # appended; the input member dictionary is untouched. Returns
+ # the registered copy plus {registered: true, group_key}. No
+ # node is created, no keyed live map is managed, no group is
+ # killed, and there is no production caller or switch change.
+ if not member.has("k") or not (member["k"] is String) or String(member["k"]).is_empty():
+  return {}
+ if not (member.get("instantiated", false) is bool) or not bool(member.get("instantiated", false)):
+  return {}
+ var visual_v: Variant = member.get("visual", null)
+ if visual_v == null or not (visual_v is Node):
+  return {}
+ var visual := visual_v as Node
+ if not is_instance_valid(visual) or visual.get_parent() == null:
+  return {}
+ var has_members: bool = group.has("members")
+ var has_member: bool = group.has("member")
+ if has_members == has_member:
+  return {}
+ if group.has("key") and not (group["key"] is String):
+  return {}
+ for e_v in live_list:
+  if e_v is Dictionary and (e_v as Dictionary).get("visual", null) == visual:
+   return {}
+ if has_members:
+  if not (group["members"] is Array):
+   return {}
+  for m_v in (group["members"] as Array):
+   if m_v is Dictionary and (m_v as Dictionary).get("visual", null) == visual:
+    return {}
+ else:
+  if not (group["member"] is Dictionary):
+   return {}
+  var existing: Dictionary = group["member"]
+  if existing.get("visual", null) == visual:
+   return {}
+  if existing.get("instantiated", false) == true:
+   return {}
+ var out: Dictionary = member.duplicate()
+ out["registered"] = true
+ out["group_key"] = String(group.get("key", "")) if group.get("key", "") is String else ""
+ live_list.append(out)
+ if has_members:
+  var members_arr: Array = group["members"]
+  members_arr.append(out)
+ else:
+  group["member"] = out
+ return out
+
 func _add_shopkeeper(shop_name:String, packed:PackedScene, local_position:Vector3, local_yaw:float, gestures:Array, work_animation:String) -> void:
  var shop_root:=get_node_or_null(shop_name) as Node3D
  if shop_root == null or packed == null:

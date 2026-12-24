@@ -3668,5 +3668,62 @@ func run():
  expect(second_visual_b83 != null and ground_visual_b83 != null and second_visual_b83 != ground_visual_b83 and parent_b83.get_child_count() == 3, "fauna instantiation of the same member again creates a distinct second node")
  parent_b83.free()
  expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna instantiation adds no nodes under the game and leaves switches unchanged")
+ # Batch 84 (FAUNA instantiated registration): batch-83 inst()
+ # outputs registered into caller-owned live list + group
+ # (part-002:1334 F.list/grp.mem pushes). No node created here
+ # beyond the batch-83 instantiation into a temporary parent.
+ var parent_b84 := Node3D.new()
+ var inst_perch_b84: Dictionary = game._fauna_instantiate_v83(one_member_b82, parent_b84)
+ var perch_visual_b84: Node3D = inst_perch_b84.get("visual", null) as Node3D
+ var inst_ground_b84: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b84)
+ var ground_visual_b84: Node3D = inst_ground_b84.get("visual", null) as Node3D
+ var live_b84: Array = []
+ var group_b84: Dictionary = {"kind": "poultry", "key": "test84", "x": 10.0, "z": 20.0, "rad": 5.5, "members": []}
+ var reg_ground_b84: Dictionary = game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, group_b84)
+ var group_members_b84: Array = group_b84.get("members", [])
+ expect(not reg_ground_b84.is_empty() and reg_ground_b84.get("registered", false) == true and String(reg_ground_b84.get("group_key", "?")) == "test84" and live_b84.size() == 1 and group_members_b84.size() == 1 and (live_b84[0] as Dictionary).get("visual", null) == ground_visual_b84 and (group_members_b84[0] as Dictionary).get("visual", null) == ground_visual_b84 and reg_ground_b84.get("visual", null) == ground_visual_b84, "fauna registration appends an instantiated member to the caller live list and members group")
+ expect(not inst_ground_b84.has("registered") and not inst_ground_b84.has("group_key") and reg_ground_b84.has("registered") and String(reg_ground_b84.get("k", "?")) == "chicken", "fauna registration returns a registered copy and leaves the instantiated input untouched")
+ var crows_group_b84: Dictionary = {"kind": "perch", "key": "perch0", "x": 0.0, "z": 0.0, "rad": 0.3, "member": one_member_b82.duplicate()}
+ var reg_perch_b84: Dictionary = game._fauna_register_instantiated_v84(inst_perch_b84, live_b84, crows_group_b84)
+ var crows_member_b84: Dictionary = crows_group_b84.get("member", {})
+ expect(not reg_perch_b84.is_empty() and live_b84.size() == 2 and String(reg_perch_b84.get("group_key", "?")) == "perch0" and crows_member_b84.get("visual", null) == perch_visual_b84 and crows_member_b84.get("registered", false) == true, "fauna registration replaces the singular perch member descriptor with the registered copy")
+ var inst_second_b84: Dictionary = game._fauna_instantiate_v83(ground_member_b83, parent_b84)
+ var second_visual_b84: Node3D = inst_second_b84.get("visual", null) as Node3D
+ var reg_second_b84: Dictionary = game._fauna_register_instantiated_v84(inst_second_b84, live_b84, group_b84)
+ expect(not reg_second_b84.is_empty() and second_visual_b84 != null and second_visual_b84 != ground_visual_b84 and live_b84.size() == 3 and group_members_b84.size() == 2 and reg_second_b84.get("visual", null) == second_visual_b84, "fauna registration accepts a second distinct instantiation of the same descriptor")
+ expect(game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects the same visual already in live list and group with nothing appended")
+ var fresh_group_b84: Dictionary = {"kind": "poultry", "key": "fresh84", "members": []}
+ expect(game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, fresh_group_b84).is_empty() and live_b84.size() == 3 and (fresh_group_b84.get("members", [1]) as Array).is_empty(), "fauna registration rejects a visual present only in the live list and appends to neither side")
+ var fresh_live_b84: Array = []
+ expect(game._fauna_register_instantiated_v84(inst_ground_b84, fresh_live_b84, group_b84).is_empty() and fresh_live_b84.is_empty() and group_members_b84.size() == 2, "fauna registration rejects a visual present only in the group and appends to neither side")
+ expect(game._fauna_register_instantiated_v84(ground_member_b83, live_b84, group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a descriptor that was never instantiated")
+ var flag_off_b84: Dictionary = inst_ground_b84.duplicate()
+ flag_off_b84["instantiated"] = false
+ expect(game._fauna_register_instantiated_v84(flag_off_b84, live_b84, group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects an instantiated flag of false")
+ var no_visual_b84: Dictionary = inst_ground_b84.duplicate()
+ no_visual_b84.erase("visual")
+ expect(game._fauna_register_instantiated_v84(no_visual_b84, live_b84, group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a member without a visual")
+ var null_visual_b84: Dictionary = inst_ground_b84.duplicate()
+ null_visual_b84["visual"] = null
+ expect(game._fauna_register_instantiated_v84(null_visual_b84, live_b84, group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a null visual")
+ var orphan_b84 := Node3D.new()
+ var orphan_member_b84: Dictionary = inst_ground_b84.duplicate()
+ orphan_member_b84["visual"] = orphan_b84
+ var orphan_rejected_b84: bool = game._fauna_register_instantiated_v84(orphan_member_b84, live_b84, group_b84).is_empty()
+ orphan_b84.free()
+ expect(orphan_rejected_b84 and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a parentless visual")
+ var nokind_b84: Dictionary = inst_ground_b84.duplicate()
+ nokind_b84.erase("k")
+ var emptykind_b84: Dictionary = inst_ground_b84.duplicate()
+ emptykind_b84["k"] = ""
+ expect(game._fauna_register_instantiated_v84(nokind_b84, live_b84, group_b84).is_empty() and game._fauna_register_instantiated_v84(emptykind_b84, live_b84, group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a missing or empty kind")
+ var bare_group_b84: Dictionary = {"kind": "poultry", "key": "bare84"}
+ var badmembers_group_b84: Dictionary = {"kind": "poultry", "key": "bad84", "members": "nope"}
+ expect(game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, bare_group_b84).is_empty() and game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, badmembers_group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a group with neither member slot or a non-array members slot")
+ var bothof_group_b84: Dictionary = {"kind": "perch", "key": "both84", "members": [], "member": {}}
+ var badmember_group_b84: Dictionary = {"kind": "perch", "key": "bad85", "member": "nope"}
+ expect(game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, bothof_group_b84).is_empty() and game._fauna_register_instantiated_v84(inst_ground_b84, live_b84, badmember_group_b84).is_empty() and live_b84.size() == 3 and group_members_b84.size() == 2, "fauna registration rejects a group with both member slots or a non-dictionary singular slot")
+ parent_b84.free()
+ expect(game.get_child_count() == children_before_b70 and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna registration adds no nodes under the game and leaves switches unchanged")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)
