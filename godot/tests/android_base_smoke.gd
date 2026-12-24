@@ -1934,5 +1934,31 @@ func run():
  expect(game.get_child_count() == child_count_b45, "bandit play decision creates no nodes in main scene")
  game.enable_bandit_camps = false
  expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit play decision restored default-off with empty registries")
+ # Batch 46 (#2 production-wiring prep): pure
+ # banMake visual-branch mapping. Primitives
+ # only; no node created or written.
+ var child_count_b46: int = game.get_child_count()
+ game.enable_bandit_camps = false
+ expect(game._bandit_make_visual(0.25, true, 1.85).is_empty(), "bandit make visual switch off gives empty")
+ game.enable_bandit_camps = true
+ var vis_b46: Dictionary = game._bandit_make_visual(0.25, true, 1.85)
+ var cap_b46: Dictionary = vis_b46["capsule"]
+ expect(vis_b46.size() == 6 and String(vis_b46["kind"]) == "viking" and String(vis_b46["visual"]) == "prop" and is_equal_approx(float(vis_b46["scale"]), game._bandit_prop_scale(1.85, 1.85)) and is_equal_approx(float(vis_b46["scale"]), 1.0) and vis_b46["cast_shadow"] == false and is_equal_approx(float(vis_b46["pos_y"]), 0.0) and cap_b46.is_empty(), "bandit make visual viking prop branch scale from direct prop scale helper")
+ vis_b46 = game._bandit_make_visual(0.5, true, 0.925)
+ expect(String(vis_b46["kind"]) == "berserk" and String(vis_b46["visual"]) == "prop" and is_equal_approx(float(vis_b46["scale"]), 2.0), "bandit make visual boundary 0.5 picks berserk and scale halves bounds")
+ vis_b46 = game._bandit_make_visual(0.499999, true, 0.0)
+ expect(String(vis_b46["kind"]) == "viking" and is_equal_approx(float(vis_b46["scale"]), 1.85), "bandit make visual zero bounds height falls back divisor 1 like source")
+ vis_b46 = game._bandit_make_visual(0.75, false, 1.85)
+ cap_b46 = vis_b46["capsule"]
+ expect(String(vis_b46["kind"]) == "berserk" and String(vis_b46["visual"]) == "capsule" and is_equal_approx(float(vis_b46["scale"]), 1.0) and vis_b46["cast_shadow"] == false and is_equal_approx(float(vis_b46["pos_y"]), 0.95) and cap_b46.size() == 6 and is_equal_approx(float(cap_b46["radius"]), 0.28) and is_equal_approx(float(cap_b46["length"]), 0.9) and int(cap_b46["cap_segments"]) == 4 and int(cap_b46["radial_segments"]) == 8 and int(cap_b46["color"]) == 0x5a4636 and is_equal_approx(float(cap_b46["roughness"]), 0.9), "bandit make visual capsule fallback carries source capsule parameters as data only")
+ vis_b46 = game._bandit_make_visual(0.1, false, NAN)
+ expect(String(vis_b46["visual"]) == "capsule" and String(vis_b46["kind"]) == "viking", "bandit make visual capsule branch never reads bounds height")
+ expect(game._bandit_make_visual(NAN, true, 1.85).is_empty(), "bandit make visual non-finite random gives empty")
+ expect(game._bandit_make_visual(0.25, true, NAN).is_empty(), "bandit make visual prop branch non-finite bounds gives empty")
+ expect(game._bandit_make_visual(0.25, true, -1.0).is_empty(), "bandit make visual prop branch negative bounds gives empty")
+ expect(game._bandit_make_visual(INF, false, 1.85).is_empty(), "bandit make visual infinite random gives empty even in capsule branch")
+ expect(game.get_child_count() == child_count_b46, "bandit make visual creates no nodes in main scene")
+ game.enable_bandit_camps = false
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game.bandit_camp_members.is_empty(), "bandit make visual restored default-off with empty registries")
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

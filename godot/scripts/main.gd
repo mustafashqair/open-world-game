@@ -3692,7 +3692,7 @@ func _bandit_update_frames_steps(members: Array, placement: Dictionary, steps: A
 # batch 27 world/local conversion, batch 28 record placement, batch 29
 # villages/roads parsing and batch 30 test-only pre-spawn assembler and batch 31 test-only pure node-layout mapping, all behind enable_bandit_camps ({} when unavailable); spawn stays deferred;
 # treeCandidate/TREESET.ready (part-000.txt:2085-2106,2017) have no Godot
-# equivalent (trees_v25 is a city-tile local list, main.gd:5248), so tree
+# equivalent (trees_v25 is a city-tile local list, main.gd:5293), so tree
 # positions are injected and only the nearest-within-radius search is
 # ported; tent/campfire/fire meshes are EMB42-embedded baked props
 # (part-000.txt:1041,981,1001-1008) with no standalone .glb in the repo
@@ -3828,6 +3828,51 @@ func _bandit_camp_prop_layout() -> Array:
   {"key": "tent", "height": 2.1, "pos": Vector3(3.8, 0.0, -1.6), "rotY": -0.7},
   {"key": "campfire", "height": 0.7, "pos": Vector3(0.0, 0.0, 0.2), "rotY": 0.0},
   {"key": "fire", "height": 1.0, "pos": Vector3(0.0, 0.15, 0.2), "rotY": 0.0}]
+
+# Batch 46 (#2 production-wiring prep): pure
+# banMake visual-branch mapping. Source banMake
+# (part-001.txt:5030-5036) chooses kind by
+# Math.random() < 0.5 -> viking else berserk
+# (:5030), then builds the static visual: when
+# MODELS[kind] exists with prop (both kinds carry
+# prop:true, h:1.85 in source MODELS at
+# part-000.txt:981) it adds that mesh scaled to
+# 1.85/bounds-height with castShadow=false
+# (:5033); otherwise it adds a capsule fallback
+# (radius 0.28, length 0.9, cap/radial segments
+# 4/8, color 0x5a4636, roughness 0.9) at
+# position.y=0.95 (:5034). The record fields
+# (:5035-5036) are the batch-10 factory; node
+# creation, piv parenting, pushes and the
+# BAN36.init/banSkin36 calls (:5037) stay
+# deferred, and no Godot viking/berserk prop
+# meshes exist yet (EMB42 extraction deferred,
+# batch 13), so prop_present and bounds_height
+# are caller-injected like batch-13 tree
+# positions. Returns PRIMITIVES ONLY {kind,
+# visual, scale, cast_shadow, pos_y, capsule};
+# the capsule dict carries the source THREE
+# parameters verbatim as data (no Godot capsule
+# node/semantics claimed). {} when OFF, random
+# non-finite, or prop branch with non-finite or
+# negative bounds height (the capsule branch
+# never reads bounds height, as source). Random
+# is compared literally with no clamp (source
+# draws in [0,1)). No production caller: the
+# batch-30 assembler still records kind viking
+# only (its signature carries count randomness,
+# not per-member kind draws).
+func _bandit_make_visual(random_value: float, prop_present: bool, bounds_height: float) -> Dictionary:
+ if not enable_bandit_camps:
+  return {}
+ if not is_finite(random_value):
+  return {}
+ var kind: String = "viking" if random_value < 0.5 else "berserk"
+ if prop_present:
+  if not is_finite(bounds_height) or bounds_height < 0.0:
+   return {}
+  return {"kind": kind, "visual": "prop", "scale": _bandit_prop_scale(1.85, bounds_height), "cast_shadow": false, "pos_y": 0.0, "capsule": {}}
+ return {"kind": kind, "visual": "capsule", "scale": 1.0, "cast_shadow": false, "pos_y": 0.95, "capsule": {"radius": 0.28, "length": 0.9, "cap_segments": 4, "radial_segments": 8, "color": 0x5a4636, "roughness": 0.9}}
 
 # Batch 14 (#2 slice 3): bandit alert + movement-mode logic on the pure
 # batch-10/13 records, under the same default-off enable_bandit_camps
