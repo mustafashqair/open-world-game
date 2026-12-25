@@ -3500,6 +3500,100 @@ func _village_corral_v135(models_ready: bool, donkey_present: bool, placed: bool
    created135 += 1
  return {"applied": true, "branch": branch135, "gate_on": gate_on135, "placed": true, "rad": rad135, "v3b_built_count": v3b_built135, "fallback_built_count": fallback_built135, "fence_calls": fence_calls135, "obstacle_count": 1, "obstacle": obstacle135, "horse_count": horse_count135, "created_count": created135, "first_kind": first_kind135, "second_kind": second_kind135}
 
+# Source city roles count and L.stat
+# (part-001:3334-3335, right after the NPCK gate
+# at :3333 in the city build): the roles loop
+# counts each caller npc by guard branch first
+# (castleG -> palace guard, else gate -> gate
+# guard, else patrol guard), then shop ->
+# traders, farmer -> farmers, homeWork ->
+# artisans, else residents (:3334), and
+# L.stat is {houses: L.houses.length,
+# residential: hs.length, pop: tot,
+# npcs: roles, counts: cnt,
+# visibleTrisEst: tris,
+# drawCallsEst: det.children.length,
+# buildMs: +(performance.now() - tb).toFixed(1)}
+# (:3335). Actual consumption (batch 136) over
+# caller-owned npc and house record dictionaries
+# only: residential is the count of houses with
+# cap above 0 and pop tot is the sum of those
+# caps, matching hs/tot at :3321, while houses
+# counts every caller house record as in
+# L.houses.length. A Dictionary shop counts as
+# present (a JS object is truthy) and a bool
+# shop counts by its value; guard, gate,
+# castleG, farmer and homeWork must be bool
+# when present and missing fields count as
+# false as in JS. counts_value, tris,
+# draw_calls and build_ms are caller-resolved
+# snapshots of cnt, tris, det.children.length
+# and the elapsed build time; buildMs is
+# rounded to one decimal as toFixed(1) does.
+# All records are validated before any count;
+# an invalid record, a non-dictionary counts
+# snapshot, a negative tris/draw_calls value or
+# a negative/non-finite build_ms returns {}
+# with no counts. Explicitly excluded:
+# production L.npcs and L.houses reading,
+# production L.stat writing, cnt/tris/det/tb
+# accumulation in the city build, makeNPC
+# itself, the city stall loop at :3326
+# (batch 131), city guards/NPCK at
+# :3327-3333 (batch 133), and everything from
+# :3336 onward. No production caller exists
+# and no switch is consulted or lifted.
+func _city_roles_stat_v136(npcs: Array, houses: Array, counts_value, tris: int, draw_calls: int, build_ms: float) -> Dictionary:
+ if typeof(counts_value) != TYPE_DICTIONARY or tris < 0 or draw_calls < 0 or not is_finite(build_ms) or build_ms < 0.0:
+  return {}
+ for rec136 in houses:
+  if typeof(rec136) != TYPE_DICTIONARY:
+   return {}
+  if not rec136.has("cap") or typeof(rec136["cap"]) != TYPE_INT:
+   return {}
+ for recn136 in npcs:
+  if typeof(recn136) != TYPE_DICTIONARY:
+   return {}
+  if recn136.has("guard") and typeof(recn136["guard"]) != TYPE_BOOL:
+   return {}
+  if recn136.has("gate") and typeof(recn136["gate"]) != TYPE_BOOL:
+   return {}
+  if recn136.has("castleG") and typeof(recn136["castleG"]) != TYPE_BOOL:
+   return {}
+  if recn136.has("farmer") and typeof(recn136["farmer"]) != TYPE_BOOL:
+   return {}
+  if recn136.has("homeWork") and typeof(recn136["homeWork"]) != TYPE_BOOL:
+   return {}
+  if recn136.has("shop") and recn136["shop"] != null and typeof(recn136["shop"]) != TYPE_BOOL and typeof(recn136["shop"]) != TYPE_DICTIONARY:
+   return {}
+ var residential136: int = 0
+ var tot136: int = 0
+ for rech136 in houses:
+  var cap136: int = int(rech136["cap"])
+  if cap136 > 0:
+   residential136 += 1
+   tot136 += cap136
+ var roles136: Dictionary = {}
+ for rec136b in npcs:
+  var rb136: Dictionary = rec136b
+  var key136: String = "سكان"
+  if bool(rb136.get("guard", false)):
+   if bool(rb136.get("castleG", false)):
+    key136 = "حرس القصر"
+   elif bool(rb136.get("gate", false)):
+    key136 = "حرس البوابات"
+   else:
+    key136 = "حرس الدوريات"
+  elif rb136.has("shop") and rb136["shop"] != null and (typeof(rb136["shop"]) == TYPE_DICTIONARY or bool(rb136["shop"])):
+   key136 = "تجار"
+  elif bool(rb136.get("farmer", false)):
+   key136 = "فلاحون"
+  elif bool(rb136.get("homeWork", false)):
+   key136 = "حرفيون"
+  roles136[key136] = int(roles136.get(key136, 0)) + 1
+ var stat136: Dictionary = {"houses": houses.size(), "residential": residential136, "pop": tot136, "npcs": roles136, "counts": counts_value, "visibleTrisEst": tris, "drawCallsEst": draw_calls, "buildMs": round(build_ms * 10.0) / 10.0}
+ return {"applied": true, "count": npcs.size(), "houses_count": houses.size(), "residential_count": residential136, "total_cap": tot136, "roles": roles136, "role_count": roles136.size(), "stat": stat136}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

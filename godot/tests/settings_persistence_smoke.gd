@@ -1399,6 +1399,70 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._village_corral_horse_count_v120(game.preset_pop) == 2 and int(res135.get("created_count", -1)) == 2 and fence135.size() == 13 and calls135.size() == 15, "village corral restoration leaves switch OFF preset pop medium 0.7")
 	
+	# Batch 136 (#11 slice 28): source
+	# part-001:3334-3335 city roles count and
+	# L.stat. Actual-consumption helper
+	# _city_roles_stat_v136 after batch 135;
+	# caller-owned npc/house records and
+	# caller-resolved cnt/tris/draw/buildMs
+	# snapshots. Production L.npcs/L.houses
+	# reading, production L.stat writing,
+	# cnt/tris/det accumulation and makeNPC
+	# itself not migrated, no production
+	# caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "city roles stat preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var npcs136: Array = [{"guard": true, "castleG": true, "shop": {"type": "smith"}}, {"guard": true, "castleG": true}, {"guard": true, "gate": true}, {"guard": true}, {"guard": true, "gate": false, "castleG": false}, {"shop": {"type": "fruit"}, "farmer": true}, {"farmer": true, "homeWork": true}, {"homeWork": true}, {}, {"guard": false, "shop": false}]
+	var houses136: Array = [{"cap": 2}, {"cap": 0}, {"cap": 4}, {"cap": 3}, {"cap": 0}]
+	var counts136: Dictionary = {"mesh": 3, "inst": 2}
+	var res136: Dictionary = game._city_roles_stat_v136(npcs136, houses136, counts136, 12345, 67, 123.456)
+	var roles136m: Dictionary = res136.get("roles", {})
+	var stat136m: Dictionary = res136.get("stat", {})
+	var counts136m: Dictionary = stat136m.get("counts", {})
+	expect(bool(res136.get("applied", false)) and int(res136.get("count", -1)) == 10 and int(res136.get("houses_count", -1)) == 5 and int(res136.get("residential_count", -1)) == 3 and int(res136.get("total_cap", -1)) == 9 and int(res136.get("role_count", -1)) == 7 and int(roles136m.get("حرس القصر", -1)) == 2 and int(roles136m.get("حرس البوابات", -1)) == 1 and int(roles136m.get("حرس الدوريات", -1)) == 2 and int(roles136m.get("تجار", -1)) == 1 and int(roles136m.get("فلاحون", -1)) == 1 and int(roles136m.get("حرفيون", -1)) == 1 and int(roles136m.get("سكان", -1)) == 2 and int(stat136m.get("houses", -1)) == 5 and int(stat136m.get("residential", -1)) == 3 and int(stat136m.get("pop", -1)) == 9 and int(stat136m.get("visibleTrisEst", -1)) == 12345 and int(stat136m.get("drawCallsEst", -1)) == 67 and is_equal_approx(float(stat136m.get("buildMs", -1.0)), 123.5) and int(counts136m.get("mesh", -1)) == 3 and int(counts136m.get("inst", -1)) == 2 and int(stat136m.get("npcs", {}).get("سكان", -1)) == 2, "city roles stat main priorities roles counts and stat fields")
+	var res136e: Dictionary = game._city_roles_stat_v136([], [{"cap": 0}, {"cap": 0}], {}, 0, 0, 12.34)
+	expect(bool(res136e.get("applied", false)) and int(res136e.get("count", -1)) == 0 and int(res136e.get("houses_count", -1)) == 2 and int(res136e.get("residential_count", -1)) == 0 and int(res136e.get("total_cap", -1)) == 0 and int(res136e.get("role_count", -1)) == 0 and Dictionary(res136e.get("roles", {"x": 1})).is_empty() and int(res136e.get("stat", {}).get("houses", -1)) == 2 and int(res136e.get("stat", {}).get("pop", -1)) == 0 and is_equal_approx(float(res136e.get("stat", {}).get("buildMs", -1.0)), 12.3), "city roles stat empty npcs and zero caps empty roles stat")
+	var res136neg: Dictionary = game._city_roles_stat_v136([{}], [{"cap": -2}, {"cap": 5}, {"cap": 0}, {"cap": 3}], {}, 11, 4, 3.21)
+	expect(bool(res136neg.get("applied", false)) and int(res136neg.get("houses_count", -1)) == 4 and int(res136neg.get("residential_count", -1)) == 2 and int(res136neg.get("total_cap", -1)) == 8 and int(res136neg.get("stat", {}).get("pop", -1)) == 8 and int(res136neg.get("roles", {}).get("سكان", -1)) == 1, "city roles stat negative and zero caps filtered from residential and pop")
+	var res136miss: Dictionary = game._city_roles_stat_v136([{}, {"guard": false}], [{"cap": 1}], {}, 7, 2, 0.04)
+	expect(bool(res136miss.get("applied", false)) and int(res136miss.get("count", -1)) == 2 and int(res136miss.get("role_count", -1)) == 1 and int(res136miss.get("roles", {}).get("سكان", -1)) == 2 and int(res136miss.get("stat", {}).get("visibleTrisEst", -1)) == 7 and is_equal_approx(float(res136miss.get("stat", {}).get("buildMs", -9.0)), 0.0), "city roles stat missing and false fields count residents only")
+	var res136shop: Dictionary = game._city_roles_stat_v136([{"shop": {}}], [{"cap": 1}], {}, 1, 1, 1.0)
+	expect(bool(res136shop.get("applied", false)) and int(res136shop.get("role_count", -1)) == 1 and int(res136shop.get("roles", {}).get("تجار", -1)) == 1, "city roles stat empty dictionary shop counts traders")
+	var res136inv1: Dictionary = game._city_roles_stat_v136(["x"], [{"cap": 1}], {}, 1, 1, 1.0)
+	expect(res136inv1.is_empty(), "city roles stat non-dictionary npc returns empty")
+	var res136inv2: Dictionary = game._city_roles_stat_v136([{"guard": "yes"}], [{"cap": 1}], {}, 1, 1, 1.0)
+	expect(res136inv2.is_empty(), "city roles stat non-bool guard returns empty")
+	var res136inv3: Dictionary = game._city_roles_stat_v136([{"guard": true, "castleG": 1}], [{"cap": 1}], {}, 1, 1, 1.0)
+	var res136inv4: Dictionary = game._city_roles_stat_v136([{"guard": true, "gate": 1}], [{"cap": 1}], {}, 1, 1, 1.0)
+	expect(res136inv3.is_empty() and res136inv4.is_empty(), "city roles stat non-bool castleG and gate return empty")
+	var res136inv5: Dictionary = game._city_roles_stat_v136([{"farmer": "y"}], [{"cap": 1}], {}, 1, 1, 1.0)
+	var res136inv6: Dictionary = game._city_roles_stat_v136([{"homeWork": 1}], [{"cap": 1}], {}, 1, 1, 1.0)
+	expect(res136inv5.is_empty() and res136inv6.is_empty(), "city roles stat non-bool farmer and homeWork return empty")
+	var res136inv7: Dictionary = game._city_roles_stat_v136([{"shop": 5}], [{"cap": 1}], {}, 1, 1, 1.0)
+	expect(res136inv7.is_empty(), "city roles stat invalid shop type returns empty")
+	var res136inv8: Dictionary = game._city_roles_stat_v136([{}], [{"x": 1}], {}, 1, 1, 1.0)
+	var res136inv9: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1.5}], {}, 1, 1, 1.0)
+	var res136inv10: Dictionary = game._city_roles_stat_v136([{}], ["h"], {}, 1, 1, 1.0)
+	expect(res136inv8.is_empty() and res136inv9.is_empty() and res136inv10.is_empty(), "city roles stat invalid houses return empty")
+	var res136inv11: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1}], [], 1, 1, 1.0)
+	var res136inv12: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1}], null, 1, 1, 1.0)
+	expect(res136inv11.is_empty() and res136inv12.is_empty(), "city roles stat non-dictionary counts returns empty")
+	var res136inv13: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1}], {}, -1, 1, 1.0)
+	var res136inv14: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1}], {}, 1, -1, 1.0)
+	var res136inv15: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1}], {}, 1, 1, INF)
+	var res136inv16: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1}], {}, 1, 1, NAN)
+	var res136inv17: Dictionary = game._city_roles_stat_v136([{}], [{"cap": 1}], {}, 1, 1, -5.0)
+	expect(res136inv13.is_empty() and res136inv14.is_empty() and res136inv15.is_empty() and res136inv16.is_empty() and res136inv17.is_empty(), "city roles stat invalid scalars return empty")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var reson136: Dictionary = game._city_roles_stat_v136([{"guard": true, "gate": true}, {"homeWork": true}], [{"cap": 4}], {"mesh": 1}, 42, 3, 7.77)
+	expect(is_equal_approx(game.preset_pop, 0.35) and bool(reson136.get("applied", false)) and int(reson136.get("count", -1)) == 2 and int(reson136.get("stat", {}).get("pop", -1)) == 4 and int(reson136.get("roles", {}).get("حرس البوابات", -1)) == 1 and int(reson136.get("roles", {}).get("حرفيون", -1)) == 1 and is_equal_approx(float(reson136.get("stat", {}).get("buildMs", -1.0)), 7.8), "city roles stat ON applicator leaves preset pop and counts roles")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and int(res136.get("role_count", -1)) == 7 and int(res136.get("count", -1)) == 10, "city roles stat restoration leaves switch OFF preset pop medium 0.7")
+	
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
