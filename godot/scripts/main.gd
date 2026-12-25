@@ -3594,6 +3594,207 @@ func _city_roles_stat_v136(npcs: Array, houses: Array, counts_value, tris: int, 
  var stat136: Dictionary = {"houses": houses.size(), "residential": residential136, "pop": tot136, "npcs": roles136, "counts": counts_value, "visibleTrisEst": tris, "drawCallsEst": draw_calls, "buildMs": round(build_ms * 10.0) / 10.0}
  return {"applied": true, "count": npcs.size(), "houses_count": houses.size(), "residential_count": residential136, "total_cap": tot136, "roles": roles136, "role_count": roles136.size(), "stat": stat136}
 
+# Source city build log lines (part-001:3336,
+# right after L.stat at :3335): console.info
+# ('[المدينة] ' + v.name, L.stat) and
+# console.table over CITY_DEFS entries mapped to
+# {النموذج, الدور, w, d, h, الباب: doorSide@doorDist,
+# المثلثات}. Actual consumption (batch 137)
+# returns those two log payloads as data over a
+# caller CITY_DEFS-shaped dictionary: the stat
+# snapshot is kept by reference, the info line is
+# built literally, and rows preserve caller entry
+# order with w/d/h/tris copied as supplied. All
+# entries are validated before any row is built;
+# a non-dictionary stat, a non-string key, a
+# non-dictionary entry or a missing/invalid
+# role/doorSide/w/d/h/doorDist/tris field returns
+# {} with no rows. No console output is produced.
+func _city_build_log_rows_v137(city_name: String, stat_value, city_defs: Dictionary) -> Dictionary:
+ if typeof(stat_value) != TYPE_DICTIONARY:
+  return {}
+ for key137 in city_defs:
+  if typeof(key137) != TYPE_STRING:
+   return {}
+  var entry137 = city_defs[key137]
+  if typeof(entry137) != TYPE_DICTIONARY:
+   return {}
+  if not entry137.has("role") or typeof(entry137["role"]) != TYPE_STRING:
+   return {}
+  if not entry137.has("doorSide") or typeof(entry137["doorSide"]) != TYPE_STRING:
+   return {}
+  for field137 in ["w", "d", "h", "doorDist", "tris"]:
+   if not entry137.has(field137):
+    return {}
+   var fval137 = entry137[field137]
+   if typeof(fval137) != TYPE_INT and typeof(fval137) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(fval137)):
+    return {}
+ var rows137: Array = []
+ for key137b in city_defs:
+  var entry137b: Dictionary = city_defs[key137b]
+  rows137.append({"النموذج": String(key137b), "الدور": entry137b["role"], "w": entry137b["w"], "d": entry137b["d"], "h": entry137b["h"], "الباب": String(entry137b["doorSide"]) + "@" + str(entry137b["doorDist"]), "المثلثات": entry137b["tris"]})
+ return {"applied": true, "info": "[المدينة] " + city_name, "stat": stat_value, "rows": rows137, "row_count": rows137.size()}
+# Source cityTick (part-001:3338-3346, right after
+# the city build closes at :3337): night is
+# ENV.T >= 22 or ENV.T < 6, now is caller-resolved
+# seconds, d is the player-city distance; bulbs
+# visible follows U.uNight > 0.3; the entry greeting
+# fires once inside d < 165 with only the first
+# 'مدينة ' removed from the city name; each gate
+# accumulates near inside pd < 8 at night, opens
+# (until = now + 25 plus a guard toast) once near
+# passes 2.5 while until < now, resets near to 0
+# otherwise, then applies its closed transition
+# (mO/mC visibility records and circ push/remove in
+# caller solid/obst arrays); castleTick(L, dt) runs
+# last. Actual consumption (batch 137) mirrors this
+# over caller-owned city/gate/mesh dictionary
+# records and caller solid/obst arrays, with toast
+# and castle_tick as caller callables replacing the
+# source toast/castleTick. Absent near/until/closed
+# read as 0/0/false and absent circ reads as empty.
+# Everything is validated before any write or call
+# (finite caller scalars, dt >= 0, valid callables,
+# bool/dictionary/array record shapes); any invalid
+# input returns {} with no writes and no calls.
+# Explicitly excluded: production ENV/PL/performance
+#now/U.uNight reading (caller-resolved), toast and
+# castleTick themselves, production L.bulbs/gates/
+# solid/obst, THREE mesh visibility (dictionary
+# records only), and the production bounded
+# _update_city_gates_v49 path. No production caller
+# exists and no switch is consulted or lifted.
+func _city_tick_v137(city_name: String, city_x: float, city_z: float, player_x: float, player_z: float, env_t: float, now_sec: float, dt: float, u_night: float, city: Dictionary, gates: Array, solid: Array, obst: Array, toast: Callable, castle_tick: Callable) -> Dictionary:
+ if not is_finite(city_x) or not is_finite(city_z) or not is_finite(player_x) or not is_finite(player_z) or not is_finite(env_t) or not is_finite(now_sec) or not is_finite(dt) or not is_finite(u_night):
+  return {}
+ if dt < 0.0:
+  return {}
+ if not toast.is_valid() or not castle_tick.is_valid():
+  return {}
+ if city.has("greeted") and typeof(city["greeted"]) != TYPE_BOOL:
+  return {}
+ if city.has("bulbs") and city["bulbs"] != null:
+  if typeof(city["bulbs"]) != TYPE_DICTIONARY:
+   return {}
+  var bulbs0_137: Dictionary = city["bulbs"]
+  if bulbs0_137.has("visible") and typeof(bulbs0_137["visible"]) != TYPE_BOOL:
+   return {}
+ for raw137 in gates:
+  if typeof(raw137) != TYPE_DICTIONARY:
+   return {}
+  var gt0_137: Dictionary = raw137
+  if not gt0_137.has("x") or not gt0_137.has("z"):
+   return {}
+  for coord137 in ["x", "z"]:
+   var cval137 = gt0_137[coord137]
+   if typeof(cval137) != TYPE_INT and typeof(cval137) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(cval137)):
+    return {}
+  for num137 in ["near", "until"]:
+   if gt0_137.has(num137):
+    var nval137 = gt0_137[num137]
+    if typeof(nval137) != TYPE_INT and typeof(nval137) != TYPE_FLOAT:
+     return {}
+    if not is_finite(float(nval137)):
+     return {}
+  if gt0_137.has("closed") and typeof(gt0_137["closed"]) != TYPE_BOOL:
+   return {}
+  if gt0_137.has("circ") and typeof(gt0_137["circ"]) != TYPE_ARRAY:
+   return {}
+  if gt0_137.has("mO") and gt0_137["mO"] != null:
+   if typeof(gt0_137["mO"]) != TYPE_DICTIONARY:
+    return {}
+   var mo0_137: Dictionary = gt0_137["mO"]
+   if mo0_137.has("visible") and typeof(mo0_137["visible"]) != TYPE_BOOL:
+    return {}
+   if not gt0_137.has("mC") or gt0_137["mC"] == null or typeof(gt0_137["mC"]) != TYPE_DICTIONARY:
+    return {}
+   var mc0_137: Dictionary = gt0_137["mC"]
+   if mc0_137.has("visible") and typeof(mc0_137["visible"]) != TYPE_BOOL:
+    return {}
+  if gt0_137.has("mC") and gt0_137["mC"] != null:
+   if typeof(gt0_137["mC"]) != TYPE_DICTIONARY:
+    return {}
+   var mc1_137: Dictionary = gt0_137["mC"]
+   if mc1_137.has("visible") and typeof(mc1_137["visible"]) != TYPE_BOOL:
+    return {}
+ var night137: bool = env_t >= 22.0 or env_t < 6.0
+ var dist137: float = Vector2(player_x - city_x, player_z - city_z).length()
+ var bulbs_visible137: bool = u_night > 0.3
+ var bulbs_written137: bool = false
+ if city.has("bulbs") and city["bulbs"] != null:
+  var bulbs137: Dictionary = city["bulbs"]
+  bulbs137["visible"] = bulbs_visible137
+  bulbs_written137 = true
+ var greet_toast137: bool = false
+ var toast_count137: int = 0
+ var greeted137: bool = bool(city.get("greeted", false))
+ if dist137 < 165.0 and not greeted137:
+  city["greeted"] = true
+  greeted137 = true
+  greet_toast137 = true
+  var stripped137: String = city_name
+  var idx137: int = city_name.find("مدينة ")
+  if idx137 >= 0:
+   stripped137 = city_name.substr(0, idx137) + city_name.substr(idx137 + "مدينة ".length())
+  toast.call("مدينة " + stripped137)
+  toast_count137 += 1
+ var near_reset_count137: int = 0
+ var opened_count137: int = 0
+ var transition_count137: int = 0
+ var mesh_gate_count137: int = 0
+ var solid_push_count137: int = 0
+ var obst_push_count137: int = 0
+ var solid_remove_count137: int = 0
+ var obst_remove_count137: int = 0
+ for raw137b in gates:
+  var gt137: Dictionary = raw137b
+  var pd137: float = Vector2(player_x - float(gt137["x"]), player_z - float(gt137["z"])).length()
+  if night137 and pd137 < 8.0:
+   var near137: float = float(gt137.get("near", 0.0)) + dt
+   gt137["near"] = near137
+   if near137 > 2.5 and float(gt137.get("until", 0.0)) < now_sec:
+    gt137["until"] = now_sec + 25.0
+    toast.call("الحارس: تفضّل، سأفتح لك البوابة")
+    toast_count137 += 1
+    opened_count137 += 1
+  else:
+   gt137["near"] = 0.0
+   near_reset_count137 += 1
+  var closed137: bool = night137 and float(gt137.get("until", 0.0)) < now_sec
+  if closed137 != bool(gt137.get("closed", false)):
+   gt137["closed"] = closed137
+   transition_count137 += 1
+   if gt137.has("mO") and gt137["mO"] != null:
+    var mo137: Dictionary = gt137["mO"]
+    var mc137: Dictionary = gt137["mC"]
+    mo137["visible"] = not closed137
+    mc137["visible"] = closed137
+    mesh_gate_count137 += 1
+   var circ137: Array = gt137.get("circ", [])
+   for c137 in circ137:
+    var si137: int = solid.find(c137)
+    var oj137: int = obst.find(c137)
+    if closed137:
+     if si137 < 0:
+      solid.append(c137)
+      solid_push_count137 += 1
+     if oj137 < 0:
+      obst.append(c137)
+      obst_push_count137 += 1
+    else:
+     if si137 >= 0:
+      solid.remove_at(si137)
+      solid_remove_count137 += 1
+     if oj137 >= 0:
+      obst.remove_at(oj137)
+      obst_remove_count137 += 1
+ castle_tick.call(city, dt)
+ return {"applied": true, "night": night137, "dist": dist137, "bulbs_visible": bulbs_visible137, "bulbs_written": bulbs_written137, "greeted": greeted137, "greet_toast": greet_toast137, "gate_count": gates.size(), "near_reset_count": near_reset_count137, "opened_count": opened_count137, "transition_count": transition_count137, "mesh_gate_count": mesh_gate_count137, "solid_push_count": solid_push_count137, "obst_push_count": obst_push_count137, "solid_remove_count": solid_remove_count137, "obst_remove_count": obst_remove_count137, "toast_count": toast_count137, "castle_called": true}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

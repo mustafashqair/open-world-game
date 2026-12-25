@@ -1463,6 +1463,100 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and int(res136.get("role_count", -1)) == 7 and int(res136.get("count", -1)) == 10, "city roles stat restoration leaves switch OFF preset pop medium 0.7")
 	
+	# Batch 137 (#11 slice 29): source
+	# part-001:3336 city build log lines and
+	# :3338-3346 cityTick. Actual-consumption
+	# helpers _city_build_log_rows_v137 and
+	# _city_tick_v137 after batch 136; caller
+	# CITY_DEFS-shaped dict and caller-owned
+	# city/gate records with caller toast and
+	# castle tick analogues. Production console,
+	# ENV/PL/U reading, production L records,
+	# toast/castleTick themselves and the bounded
+	# _update_city_gates_v49 path not migrated,
+	# no production caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "city tick preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var stat137: Dictionary = {"houses": 5, "residential": 3, "pop": 9, "visibleTrisEst": 12345, "drawCallsEst": 67, "buildMs": 123.5}
+	var defs137: Dictionary = {"cCastle": {"role": "قلعة", "w": 84, "d": 78.4, "h": 37.6, "doorSide": "+z", "doorDist": 39.2, "cap": 0, "tris": 7050}, "cGate": {"role": "بوابة", "w": 36, "d": 6.0, "h": 13.5, "doorSide": "+z", "doorDist": 3, "cap": 0, "tris": 2064}, "cWall": {"role": "سور", "w": 10, "d": 1.6, "h": 8, "doorSide": "+z", "doorDist": 0.8, "cap": 0, "tris": 216}}
+	var res137log: Dictionary = game._city_build_log_rows_v137("مدينة الياسمين", stat137, defs137)
+	var rows137m: Array = res137log.get("rows", [])
+	expect(bool(res137log.get("applied", false)) and String(res137log.get("info", "")) == "[المدينة] مدينة الياسمين" and int(res137log.get("row_count", -1)) == 3 and rows137m.size() == 3 and String(rows137m[0].get("النموذج", "")) == "cCastle" and String(rows137m[0].get("الدور", "")) == "قلعة" and int(rows137m[0].get("w", -1)) == 84 and String(rows137m[0].get("الباب", "")) == "+z@39.2" and int(rows137m[0].get("المثلثات", -1)) == 7050 and String(rows137m[1].get("الباب", "")) == "+z@3" and int(res137log.get("stat", {}).get("visibleTrisEst", -1)) == 12345 and int(res137log.get("stat", {}).get("drawCallsEst", -1)) == 67, "city build log rows info stat castle gate doors tris")
+	var res137loge: Dictionary = game._city_build_log_rows_v137("مدينة الياسمين", {}, {})
+	expect(bool(res137loge.get("applied", false)) and int(res137loge.get("row_count", -1)) == 0 and res137loge.get("rows", []).size() == 0, "city build log rows empty defs applied zero rows")
+	var res137logbad1: Dictionary = game._city_build_log_rows_v137("x", [], defs137)
+	var res137logbad2: Dictionary = game._city_build_log_rows_v137("x", {}, {"cBad": "no"})
+	var res137logbad3: Dictionary = game._city_build_log_rows_v137("x", {}, {5: {"role": "قلعة", "w": 1, "d": 1, "h": 1, "doorSide": "+z", "doorDist": 1, "tris": 1}})
+	expect(res137logbad1.is_empty() and res137logbad2.is_empty() and res137logbad3.is_empty(), "city build log rows invalid stat entry key return empty")
+	var res137logbad4: Dictionary = game._city_build_log_rows_v137("x", {}, {"cBad": {"doorSide": "+z", "w": 1, "d": 1, "h": 1, "doorDist": 1, "tris": 1}})
+	var res137logbad5: Dictionary = game._city_build_log_rows_v137("x", {}, {"cBad": {"role": "قلعة", "w": 1, "d": 1, "h": 1, "doorSide": 3, "doorDist": 1, "tris": 1}})
+	var res137logbad6: Dictionary = game._city_build_log_rows_v137("x", {}, {"cBad": {"role": "قلعة", "w": INF, "d": 1, "h": 1, "doorSide": "+z", "doorDist": 1, "tris": 1}})
+	var res137logbad7: Dictionary = game._city_build_log_rows_v137("x", {}, {"cBad": {"role": "قلعة", "w": 1, "d": 1, "h": 1, "doorSide": "+z", "doorDist": 1, "tris": "x"}})
+	expect(res137logbad4.is_empty() and res137logbad5.is_empty() and res137logbad6.is_empty() and res137logbad7.is_empty(), "city build log rows invalid fields return empty")
+	var toasts137: Array = []
+	var castle_calls137: Array = []
+	var toast137 := func(msg137):
+		toasts137.append(String(msg137))
+	var castle137cb := func(city_in137, dt_in137):
+		castle_calls137.append(float(dt_in137))
+	var city137main: Dictionary = {"bulbs": {"visible": false}}
+	var gates137main: Array = [{"x": 3.0, "z": 4.0, "near": 2.0, "until": 90.0, "closed": false, "mO": {"visible": true}, "mC": {"visible": false}, "circ": []}, {"x": 100.0, "z": 100.0, "near": 5.0, "until": 50.0, "closed": false, "mO": {"visible": true}, "mC": {"visible": false}, "circ": ["c1", "c2"]}, {"x": 3.0, "z": 4.0, "near": 0.0, "until": 200.0, "closed": false, "circ": ["c3"]}]
+	var solid137main: Array = ["c2"]
+	var obst137main: Array = []
+	var res137tick: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 3.0, 4.0, 23.0, 100.0, 1.0, 0.5, city137main, gates137main, solid137main, obst137main, toast137, castle137cb)
+	expect(bool(res137tick.get("applied", false)) and bool(res137tick.get("night", false)) and is_equal_approx(float(res137tick.get("dist", -1.0)), 5.0) and bool(res137tick.get("bulbs_visible", false)) and bool(res137tick.get("bulbs_written", false)) and bool(city137main["bulbs"].get("visible", false)) and bool(res137tick.get("greeted", false)) and bool(res137tick.get("greet_toast", false)) and int(res137tick.get("gate_count", -1)) == 3 and int(res137tick.get("near_reset_count", -1)) == 1 and int(res137tick.get("opened_count", -1)) == 1 and int(res137tick.get("transition_count", -1)) == 1 and int(res137tick.get("mesh_gate_count", -1)) == 1 and int(res137tick.get("solid_push_count", -1)) == 1 and int(res137tick.get("obst_push_count", -1)) == 2 and int(res137tick.get("solid_remove_count", -1)) == 0 and int(res137tick.get("obst_remove_count", -1)) == 0 and int(res137tick.get("toast_count", -1)) == 2 and bool(res137tick.get("castle_called", false)) and castle_calls137.size() == 1 and is_equal_approx(float(castle_calls137[0]), 1.0) and toasts137.size() == 2 and String(toasts137[0]) == "مدينة الياسمين" and String(toasts137[1]) == "الحارس: تفضّل، سأفتح لك البوابة" and solid137main.size() == 2 and String(solid137main[0]) == "c2" and String(solid137main[1]) == "c1" and is_equal_approx(float(gates137main[0].get("near", -1.0)), 3.0) and is_equal_approx(float(gates137main[0].get("until", -1.0)), 125.0) and bool(gates137main[0].get("closed", true)) == false and is_equal_approx(float(gates137main[1].get("near", -1.0)), 0.0) and bool(gates137main[1].get("closed", false)) and bool(gates137main[1]["mO"].get("visible", true)) == false and bool(gates137main[1]["mC"].get("visible", false)) and is_equal_approx(float(gates137main[2].get("near", -1.0)), 1.0) and gates137main[2].get("circ", []).size() == 1 and String(gates137main[2]["circ"][0]) == "c3", "city tick main night bulbs greet guard open close solid obst castle")
+	var castle_before137day: int = castle_calls137.size()
+	var city137day: Dictionary = {"bulbs": {"visible": true}, "greeted": false}
+	var gates137day: Array = [{"x": 165.0, "z": 0.0, "near": 4.0, "until": 50.0, "closed": true, "mO": {"visible": false}, "mC": {"visible": true}, "circ": ["c9"]}]
+	var solid137day: Array = ["c9"]
+	var obst137day: Array = ["c9"]
+	var res137day: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 165.0, 0.0, 12.0, 100.0, 0.5, 0.3, city137day, gates137day, solid137day, obst137day, toast137, castle137cb)
+	expect(bool(res137day.get("applied", false)) and bool(res137day.get("night", true)) == false and is_equal_approx(float(res137day.get("dist", -1.0)), 165.0) and bool(res137day.get("bulbs_visible", true)) == false and bool(res137day.get("bulbs_written", false)) and bool(city137day["bulbs"].get("visible", true)) == false and bool(res137day.get("greeted", true)) == false and bool(res137day.get("greet_toast", true)) == false and int(res137day.get("near_reset_count", -1)) == 1 and int(res137day.get("opened_count", -1)) == 0 and int(res137day.get("transition_count", -1)) == 1 and int(res137day.get("mesh_gate_count", -1)) == 1 and int(res137day.get("solid_remove_count", -1)) == 1 and int(res137day.get("obst_remove_count", -1)) == 1 and solid137day.is_empty() and obst137day.is_empty() and is_equal_approx(float(gates137day[0].get("near", -1.0)), 0.0) and bool(gates137day[0].get("closed", true)) == false and bool(gates137day[0]["mO"].get("visible", false)) and bool(gates137day[0]["mC"].get("visible", true)) == false and int(res137day.get("toast_count", -1)) == 0 and castle_calls137.size() == castle_before137day + 1 and toasts137.size() == 2, "city tick day boundary dist 165 bulbs 0.3 gate opens removes castle calls")
+	var castle_before137near: int = castle_calls137.size()
+	var city137near: Dictionary = {"greeted": true}
+	var gates137near: Array = [{"x": 0.0, "z": 0.0, "near": 1.0, "until": 500.0, "closed": false, "circ": []}, {"x": 8.0, "z": 0.0, "near": 3.0, "until": 500.0, "closed": false, "circ": []}]
+	var res137near: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.5, 0.9, city137near, gates137near, [], [], toast137, castle137cb)
+	expect(bool(res137near.get("applied", false)) and bool(res137near.get("night", false)) and bool(res137near.get("bulbs_visible", false)) and bool(res137near.get("bulbs_written", true)) == false and int(res137near.get("opened_count", -1)) == 0 and int(res137near.get("near_reset_count", -1)) == 1 and int(res137near.get("transition_count", -1)) == 0 and int(res137near.get("toast_count", -1)) == 0 and bool(res137near.get("greet_toast", true)) == false and is_equal_approx(float(gates137near[0].get("near", -1.0)), 1.5) and is_equal_approx(float(gates137near[1].get("near", -1.0)), 0.0) and castle_calls137.size() == castle_before137near + 1 and toasts137.size() == 2, "city tick night near accumulation and pd exactly 8 reset no guard toast")
+	var city137greet: Dictionary = {"greeted": false}
+	var res137greet: Dictionary = game._city_tick_v137("مدينة مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 12.0, 10.0, 0.1, 0.0, city137greet, [], [], [], toast137, castle137cb)
+	expect(bool(res137greet.get("applied", false)) and bool(res137greet.get("greet_toast", false)) and int(res137greet.get("toast_count", -1)) == 1 and toasts137.size() == 3 and String(toasts137[2]) == "مدينة مدينة الياسمين", "city tick greet removes only first city prefix occurrence")
+	var city137nullb: Dictionary = {"bulbs": null, "greeted": true}
+	var res137nullb: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 6.0, 10.0, 0.1, 0.9, city137nullb, [], [], [], toast137, castle137cb)
+	expect(bool(res137nullb.get("applied", false)) and bool(res137nullb.get("night", true)) == false and bool(res137nullb.get("bulbs_visible", false)) and bool(res137nullb.get("bulbs_written", true)) == false and bool(res137nullb.get("greeted", false)) and bool(res137nullb.get("greet_toast", true)) == false and int(res137nullb.get("gate_count", -1)) == 0 and bool(res137nullb.get("castle_called", false)), "city tick null bulbs already greeted env exactly 6 day boundary")
+	var toast_before137bad: int = toasts137.size()
+	var castle_before137bad: int = castle_calls137.size()
+	var city137victim: Dictionary = {"bulbs": {"visible": false}, "greeted": false}
+	var gates137victim: Array = [{"x": 0.0, "z": 0.0, "near": 2.0, "until": 90.0, "closed": false, "circ": []}, {"z": 0.0}]
+	var solid137victim: Array = ["keep"]
+	var res137badgate: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 1.0, 0.9, city137victim, gates137victim, solid137victim, [], toast137, castle137cb)
+	expect(res137badgate.is_empty() and bool(city137victim.get("greeted", true)) == false and bool(city137victim["bulbs"].get("visible", true)) == false and solid137victim.size() == 1 and String(solid137victim[0]) == "keep" and is_equal_approx(float(gates137victim[0].get("near", -1.0)), 2.0) and toasts137.size() == toast_before137bad and castle_calls137.size() == castle_before137bad, "city tick invalid later gate returns empty and writes nothing calls nothing")
+	var res137bad1: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": true}, [{"x": 0.0, "z": 0.0, "near": "x"}], [], [], toast137, castle137cb)
+	var res137bad2: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": true}, [{"x": 0.0, "z": 0.0, "closed": 1}], [], [], toast137, castle137cb)
+	var res137bad3: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": true}, [{"x": 0.0, "z": 0.0, "circ": "x"}], [], [], toast137, castle137cb)
+	var res137bad4: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": true}, [{"x": 0.0, "z": 0.0, "mO": {"visible": true}}], [], [], toast137, castle137cb)
+	var res137bad5: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"bulbs": "x"}, [], [], [], toast137, castle137cb)
+	var res137bad6: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": "x"}, [], [], [], toast137, castle137cb)
+	expect(res137bad1.is_empty() and res137bad2.is_empty() and res137bad3.is_empty() and res137bad4.is_empty() and res137bad5.is_empty() and res137bad6.is_empty() and toasts137.size() == toast_before137bad and castle_calls137.size() == castle_before137bad, "city tick invalid gate fields bulbs greeted return empty and call nothing")
+	var res137bad7: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, INF, 0.0, {"greeted": true}, [], [], [], toast137, castle137cb)
+	var res137bad8: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, -0.5, 0.0, {"greeted": true}, [], [], [], toast137, castle137cb)
+	var res137bad9: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, INF, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": true}, [], [], [], toast137, castle137cb)
+	var res137bad10: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, INF, {"greeted": true}, [], [], [], toast137, castle137cb)
+	var res137bad11: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, NAN, 100.0, 0.1, 0.0, {"greeted": true}, [], [], [], toast137, castle137cb)
+	expect(res137bad7.is_empty() and res137bad8.is_empty() and res137bad9.is_empty() and res137bad10.is_empty() and res137bad11.is_empty() and toasts137.size() == toast_before137bad and castle_calls137.size() == castle_before137bad, "city tick invalid scalars return empty and call nothing")
+	var res137bad12: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": true}, [], [], [], Callable(), castle137cb)
+	var res137bad13: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 23.0, 100.0, 0.1, 0.0, {"greeted": true}, [], [], [], toast137, Callable())
+	expect(res137bad12.is_empty() and res137bad13.is_empty() and toasts137.size() == toast_before137bad and castle_calls137.size() == castle_before137bad, "city tick invalid callables return empty and call nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var castle_before137on: int = castle_calls137.size()
+	var reson137: Dictionary = game._city_tick_v137("مدينة الياسمين", 0.0, 0.0, 0.0, 0.0, 12.0, 10.0, 0.1, 0.0, {"greeted": true}, [], [], [], toast137, castle137cb)
+	expect(is_equal_approx(game.preset_pop, 0.35) and bool(reson137.get("applied", false)) and bool(reson137.get("castle_called", false)) and castle_calls137.size() == castle_before137on + 1, "city tick ON applicator leaves preset pop and calls castle")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and bool(res137tick.get("applied", false)) and int(res137tick.get("opened_count", -1)) == 1, "city tick restoration leaves switch OFF preset pop medium 0.7 main tick still applied")
+	
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
