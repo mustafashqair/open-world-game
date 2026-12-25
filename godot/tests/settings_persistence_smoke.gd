@@ -5937,6 +5937,143 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_160.get("branch", "")) == "plain" and is_equal_approx(float((c16_160[0] as Dictionary).get("hp", -1.0)), 80.0) and is_equal_approx(float((c16_160[2] as Dictionary).get("town", 999.0)), -15.0), "hitNPC exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 161 (#11 slice 53): source
+	# part-001:3708-3710 npcHurt over caller
+	# victim records with a caller shout
+	# counterpart. npcSay onward, production
+	# NPCS and WOLVES reads and production
+	# wiring not migrated, no production
+	# caller, no switch lifted.
+	var log161: Array = []
+	var shout161 := func(nn161, sx161, sz161):
+		log161.append(["shout", nn161.get("name", ""), sx161, sz161])
+	var mk161 := func():
+		var v161: Dictionary = {"hp": 100.0, "guard": false, "dead": false, "flash": 0.0, "hitT": 0.0, "name": "N1", "x": 10.0, "z": 20.0, "mem": {"harmed": 0.0}}
+		var s161: Dictionary = {"x": 3.0, "z": 4.0}
+		return [v161, s161]
+	var c1_161: Array = mk161.call()
+	var v1_161: Dictionary = c1_161[0]
+	log161.clear()
+	var r1_161: Dictionary = game._npc_hurt_v161(v1_161, 20.0, c1_161[1], shout161)
+	expect(bool(r1_161.get("applied", false)) == true and String(r1_161.get("branch", "")) == "plain" and bool(r1_161.get("killed", true)) == false and bool(r1_161.get("guard", true)) == false and is_equal_approx(float(r1_161.get("dmg", -1.0)), 20.0) and is_equal_approx(float(r1_161.get("hp", -1.0)), 80.0) and is_equal_approx(float(v1_161.get("hp", -1.0)), 80.0) and is_equal_approx(float(v1_161.get("flash", -1.0)), 1.0) and is_equal_approx(float(v1_161.get("hitT", -1.0)), 0.4) and is_equal_approx(float(r1_161.get("flash", -1.0)), 1.0) and is_equal_approx(float(r1_161.get("hitT", -1.0)), 0.4) and is_equal_approx(float(r1_161.get("src_x", -999.0)), 3.0) and is_equal_approx(float(r1_161.get("src_z", -999.0)), 4.0) and int(r1_161.get("shout_calls", -1)) == 1 and not v1_161.has("deadT") and is_equal_approx(float((v1_161["mem"] as Dictionary).get("harmed", -1.0)), 0.0) and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt plain civilian takes full damage sets flash and hitT and shouts at the source position last")
+	var c2_161: Array = mk161.call()
+	var v2_161: Dictionary = c2_161[0]
+	var s2_161: Dictionary = c2_161[1]
+	v2_161["guard"] = true
+	s2_161["x"] = -2.0
+	s2_161["z"] = 5.0
+	log161.clear()
+	var r2_161: Dictionary = game._npc_hurt_v161(v2_161, 20.0, s2_161, shout161)
+	expect(String(r2_161.get("branch", "")) == "guard_hit" and bool(r2_161.get("guard", false)) == true and bool(r2_161.get("killed", true)) == false and is_equal_approx(float(r2_161.get("dmg", -1.0)), 11.0) and is_equal_approx(float(v2_161.get("hp", -1.0)), 89.0) and is_equal_approx(float(v2_161.get("flash", -1.0)), 1.0) and is_equal_approx(float(v2_161.get("hitT", -1.0)), 0.4) and int(r2_161.get("shout_calls", -1)) == 1 and not v2_161.has("deadT") and log161 == [["shout", "N1", -2.0, 5.0]], "npcHurt guard takes 55 percent damage branch guard_hit and shouts at the source position")
+	var c3_161: Array = mk161.call()
+	var v3_161: Dictionary = c3_161[0]
+	v3_161["hp"] = 20.0
+	log161.clear()
+	var r3_161: Dictionary = game._npc_hurt_v161(v3_161, 20.0, c3_161[1], shout161)
+	expect(bool(r3_161.get("killed", false)) == true and is_equal_approx(float(r3_161.get("hp", 999.0)), 0.0) and is_equal_approx(float(v3_161.get("hp", 999.0)), 0.0) and bool(v3_161.get("dead", false)) == true and is_equal_approx(float(v3_161.get("deadT", -1.0)), 0.0) and is_equal_approx(float(v3_161.get("flash", -1.0)), 1.0) and int(r3_161.get("shout_calls", -1)) == 1 and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt damage landing hp exactly on zero kills sets dead and deadT zero and still shouts")
+	var c4_161: Array = mk161.call()
+	var v4_161: Dictionary = c4_161[0]
+	v4_161["guard"] = true
+	v4_161["hp"] = 11.0
+	log161.clear()
+	var r4_161: Dictionary = game._npc_hurt_v161(v4_161, 100.0, c4_161[1], shout161)
+	expect(String(r4_161.get("branch", "")) == "guard_hit" and bool(r4_161.get("killed", false)) == true and is_equal_approx(float(r4_161.get("dmg", -1.0)), 55.0) and is_equal_approx(float(v4_161.get("hp", 999.0)), -44.0) and bool(v4_161.get("dead", false)) == true and is_equal_approx(float(v4_161.get("deadT", -1.0)), 0.0) and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt lethal guard overkill applies the scaled 55 damage goes negative and sets dead before shouting")
+	var c5_161: Array = mk161.call()
+	var v5_161: Dictionary = c5_161[0]
+	v5_161["dead"] = true
+	v5_161["deadT"] = 99.0
+	v5_161["hp"] = 10.0
+	log161.clear()
+	var r5_161: Dictionary = game._npc_hurt_v161(v5_161, 20.0, c5_161[1], shout161)
+	expect(bool(r5_161.get("applied", false)) == true and String(r5_161.get("branch", "")) == "plain" and bool(r5_161.get("killed", false)) == true and is_equal_approx(float(v5_161.get("hp", 999.0)), -10.0) and bool(v5_161.get("dead", false)) == true and is_equal_approx(float(v5_161.get("deadT", -1.0)), 0.0) and is_equal_approx(float(v5_161.get("flash", -1.0)), 1.0) and int(r5_161.get("shout_calls", -1)) == 1 and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt already dead victim has no dead early return unlike hitNPC is hurt again deadT resets and shout still fires")
+	var c6_161: Array = mk161.call()
+	var v6_161: Dictionary = c6_161[0]
+	v6_161["hp"] = 21.0
+	log161.clear()
+	var r6_161: Dictionary = game._npc_hurt_v161(v6_161, 20.0, c6_161[1], shout161)
+	expect(bool(r6_161.get("killed", true)) == false and is_equal_approx(float(v6_161.get("hp", -1.0)), 1.0) and bool(v6_161.get("dead", true)) == false and not v6_161.has("deadT") and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt damage leaving hp at one does not kill and writes no deadT while still shouting")
+	var v7_161: Dictionary = {"hp": 50, "name": "NI"}
+	var s7_161: Dictionary = {"x": 1, "z": 2}
+	log161.clear()
+	var r7_161: Dictionary = game._npc_hurt_v161(v7_161, 10, s7_161, shout161)
+	expect(bool(r7_161.get("applied", false)) == true and String(r7_161.get("branch", "")) == "plain" and bool(r7_161.get("guard", true)) == false and bool(r7_161.get("killed", true)) == false and is_equal_approx(float(v7_161.get("hp", -1.0)), 40.0) and is_equal_approx(float(v7_161.get("flash", -1.0)), 1.0) and is_equal_approx(float(v7_161.get("hitT", -1.0)), 0.4) and not v7_161.has("dead") and not v7_161.has("deadT") and log161 == [["shout", "NI", 1.0, 2.0]], "npcHurt accepts integer fields and reads absent guard and dead flags as false with no mem or position required")
+	var c8_161: Array = mk161.call()
+	var v8_161: Dictionary = c8_161[0]
+	var s8_161: Dictionary = c8_161[1]
+	log161.clear()
+	var r8_161: Dictionary = game._npc_hurt_v161(v8_161, -20.0, s8_161, shout161)
+	expect(bool(r8_161.get("applied", false)) == true and bool(r8_161.get("killed", true)) == false and is_equal_approx(float(r8_161.get("dmg", 999.0)), -20.0) and is_equal_approx(float(v8_161.get("hp", -1.0)), 120.0) and is_equal_approx(float(v8_161.get("flash", -1.0)), 1.0) and not v8_161.has("deadT") and int(s8_161.size()) == 2 and is_equal_approx(float(s8_161.get("x", -999.0)), 3.0) and is_equal_approx(float(s8_161.get("z", -999.0)), 4.0) and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt negative damage raises hp above the start does not kill still sets flash and shouts and leaves the source record untouched")
+	var c9_161: Array = mk161.call()
+	var v9_161: Dictionary = c9_161[0]
+	log161.clear()
+	var b9a_161: Dictionary = game._npc_hurt_v161(v9_161, INF, c9_161[1], shout161)
+	var b9b_161: Dictionary = game._npc_hurt_v161(v9_161, "x", c9_161[1], shout161)
+	var b9c_161: Dictionary = game._npc_hurt_v161(v9_161, null, c9_161[1], shout161)
+	expect(b9a_161.is_empty() and b9b_161.is_empty() and b9c_161.is_empty() and is_equal_approx(float(v9_161.get("hp", -1.0)), 100.0) and is_equal_approx(float(v9_161.get("flash", -1.0)), 0.0) and is_equal_approx(float(v9_161.get("hitT", -1.0)), 0.0) and log161.is_empty(), "npcHurt invalid damage scalars infinite string and null return empty with sentinel hp flash and hitT unchanged and no shout")
+	var c10_161: Array = mk161.call()
+	var v10_161: Dictionary = c10_161[0]
+	log161.clear()
+	var b10a_161: Dictionary = game._npc_hurt_v161(v10_161, 10.0, null, shout161)
+	var b10b_161: Dictionary = game._npc_hurt_v161(v10_161, 10.0, "bad", shout161)
+	var b10c_161: Dictionary = game._npc_hurt_v161(v10_161, 10.0, {}, shout161)
+	var b10d_161: Dictionary = game._npc_hurt_v161(v10_161, 10.0, {"x": 1.0}, shout161)
+	var b10e_161: Dictionary = game._npc_hurt_v161(v10_161, 10.0, {"x": INF, "z": 1.0}, shout161)
+	var b10f_161: Dictionary = game._npc_hurt_v161(v10_161, 10.0, {"x": 1.0, "z": "bad"}, shout161)
+	expect(b10a_161.is_empty() and b10b_161.is_empty() and b10c_161.is_empty() and b10d_161.is_empty() and b10e_161.is_empty() and b10f_161.is_empty() and is_equal_approx(float(v10_161.get("hp", -1.0)), 100.0) and is_equal_approx(float(v10_161.get("flash", -1.0)), 0.0) and is_equal_approx(float(v10_161.get("hitT", -1.0)), 0.0) and log161.is_empty(), "npcHurt invalid source records null string missing axes infinite and string coordinates return empty with no writes or shout")
+	var c11_161: Array = mk161.call()
+	var v11_161: Dictionary = c11_161[0]
+	log161.clear()
+	var b11a_161: Dictionary = game._npc_hurt_v161(v11_161, 10.0, c11_161[1], Callable())
+	var b11b_161: Dictionary = game._npc_hurt_v161(v11_161, 10.0, c11_161[1], null)
+	var b11c_161: Dictionary = game._npc_hurt_v161(v11_161, 10.0, c11_161[1], "bad")
+	expect(b11a_161.is_empty() and b11b_161.is_empty() and b11c_161.is_empty() and is_equal_approx(float(v11_161.get("hp", -1.0)), 100.0) and is_equal_approx(float(v11_161.get("flash", -1.0)), 0.0) and log161.is_empty(), "npcHurt missing or invalid shout counterparts return empty with no writes and no shout call")
+	log161.clear()
+	var b12a_161: Dictionary = game._npc_hurt_v161("bad", 10.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b12b_161: Dictionary = game._npc_hurt_v161(null, 10.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b12c_161: Dictionary = game._npc_hurt_v161({"flash": 0.0}, 10.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b12d_161: Dictionary = game._npc_hurt_v161({"hp": "bad"}, 10.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b12e_161: Dictionary = game._npc_hurt_v161({"hp": INF}, 10.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b12f_161: Dictionary = game._npc_hurt_v161({"hp": null}, 10.0, {"x": 1.0, "z": 2.0}, shout161)
+	expect(b12a_161.is_empty() and b12b_161.is_empty() and b12c_161.is_empty() and b12d_161.is_empty() and b12e_161.is_empty() and b12f_161.is_empty() and log161.is_empty(), "npcHurt invalid victim records string null missing hp string hp infinite hp and null hp return empty with no shout")
+	var v13a_161: Dictionary = {"hp": 10.0, "guard": "bad"}
+	var v13b_161: Dictionary = {"hp": 10.0, "guard": 1}
+	var v13c_161: Dictionary = {"hp": 10.0, "dead": "bad"}
+	var v13d_161: Dictionary = {"hp": 10.0, "dead": 1}
+	log161.clear()
+	var b13a_161: Dictionary = game._npc_hurt_v161(v13a_161, 5.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b13b_161: Dictionary = game._npc_hurt_v161(v13b_161, 5.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b13c_161: Dictionary = game._npc_hurt_v161(v13c_161, 5.0, {"x": 1.0, "z": 2.0}, shout161)
+	var b13d_161: Dictionary = game._npc_hurt_v161(v13d_161, 5.0, {"x": 1.0, "z": 2.0}, shout161)
+	expect(b13a_161.is_empty() and b13b_161.is_empty() and b13c_161.is_empty() and b13d_161.is_empty() and is_equal_approx(float(v13a_161.get("hp", -1.0)), 10.0) and is_equal_approx(float(v13b_161.get("hp", -1.0)), 10.0) and is_equal_approx(float(v13c_161.get("hp", -1.0)), 10.0) and is_equal_approx(float(v13d_161.get("hp", -1.0)), 10.0) and not v13a_161.has("flash") and log161.is_empty(), "npcHurt present guard or dead flags with string or int values return empty with every victim hp unchanged and no flash or shout")
+	var clog161: Array = []
+	var probe161 := func(pn161, psx161, psz161):
+		clog161.append([float(pn161.get("hp", -999.0)), float(pn161.get("flash", -999.0)), float(pn161.get("hitT", -999.0)), psx161, psz161])
+	var c14_161: Array = mk161.call()
+	var v14_161: Dictionary = c14_161[0]
+	v14_161["guard"] = true
+	log161.clear()
+	var r14_161: Dictionary = game._npc_hurt_v161(v14_161, 20.0, c14_161[1], probe161)
+	expect(String(r14_161.get("branch", "")) == "guard_hit" and clog161 == [[89.0, 1.0, 0.4, 3.0, 4.0]] and log161.is_empty(), "npcHurt shout counterpart is called only after flash hp and hitT writes with the scaled guard hp already visible")
+	var c15_161: Array = mk161.call()
+	var v15_161: Dictionary = c15_161[0]
+	v15_161["hp"] = 5.0
+	log161.clear()
+	var r15_161: Dictionary = game._npc_hurt_v161(v15_161, 0.0, c15_161[1], shout161)
+	var ok15_161: bool = bool(r15_161.get("applied", false)) == true and bool(r15_161.get("killed", true)) == false and is_equal_approx(float(v15_161.get("hp", -1.0)), 5.0) and not v15_161.has("deadT") and is_equal_approx(float(v15_161.get("flash", -1.0)), 1.0) and log161 == [["shout", "N1", 3.0, 4.0]]
+	var v15b_161: Dictionary = {"hp": 0.0, "guard": false, "dead": false, "name": "NZ"}
+	log161.clear()
+	var r15b_161: Dictionary = game._npc_hurt_v161(v15b_161, 0.0, {"x": 7.0, "z": -1.0}, shout161)
+	expect(ok15_161 and bool(r15b_161.get("killed", false)) == true and is_equal_approx(float(v15b_161.get("hp", 999.0)), 0.0) and bool(v15b_161.get("dead", false)) == true and is_equal_approx(float(v15b_161.get("deadT", -1.0)), 0.0) and log161 == [["shout", "NZ", 7.0, -1.0]], "npcHurt zero damage leaves a living victim alive yet still flashes and shouts and kills a victim already at zero hp")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var c16_161: Array = mk161.call()
+	log161.clear()
+	var r16_161: Dictionary = game._npc_hurt_v161(c16_161[0], 20.0, c16_161[1], shout161)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_161.get("branch", "")) == "plain" and is_equal_approx(float((c16_161[0] as Dictionary).get("hp", -1.0)), 80.0) and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

@@ -8010,6 +8010,57 @@ func _hit_npc_v160(n160, dmg160, kx160, kz160, self_index160, rng160, rep160, pl
    nmem160["saw"] = true
    saw160 += 1
  return {"applied": true, "branch": branch160, "killed": killed160, "castle_return": false, "dmg": dmgf160, "kx": kxf160, "kz": kzf160, "hp": new_hp160, "x": new_x160, "z": new_z160, "harmed": harmed160, "rep_delta": rep_delta160, "faction": faction160, "checked": checked160, "skipped": skipped160, "self_skipped": self_skipped160, "dead_skipped": dead_skipped160, "guard_skipped": guard_skipped160, "alerted": alerted160, "saw": saw160, "sparks_calls": sparks_calls160, "say_calls": say_calls160, "toast_calls": toast_calls160, "close_calls": close_calls160, "witness_calls": witness_calls160, "self_index": selfi160}
+# Batch 161 (#11 slice 53): source
+# part-001:3708-3710 npcHurt over caller
+# victim records: flash, guard-scaled
+# damage, hit timer, death marking and
+# shout at the source position with a
+# caller shout counterpart. npcSay onward,
+# production NPCS and WOLVES reads and
+# production wiring not migrated, no
+# production caller, no switch lifted.
+func _npc_hurt_num_v161(value161) -> bool:
+ if typeof(value161) == TYPE_INT or typeof(value161) == TYPE_FLOAT:
+  return is_finite(float(value161))
+ return false
+func _npc_hurt_v161(n161, dmg161, src161, shout_cb161) -> Dictionary:
+ if typeof(n161) != TYPE_DICTIONARY:
+  return {}
+ if typeof(shout_cb161) != TYPE_CALLABLE or not shout_cb161.is_valid():
+  return {}
+ if not _npc_hurt_num_v161(dmg161):
+  return {}
+ if typeof(src161) != TYPE_DICTIONARY:
+  return {}
+ var srec161: Dictionary = src161
+ if not srec161.has("x") or not _npc_hurt_num_v161(srec161["x"]):
+  return {}
+ if not srec161.has("z") or not _npc_hurt_num_v161(srec161["z"]):
+  return {}
+ var nrec161: Dictionary = n161
+ if not nrec161.has("hp") or not _npc_hurt_num_v161(nrec161["hp"]):
+  return {}
+ if nrec161.has("guard") and typeof(nrec161["guard"]) != TYPE_BOOL:
+  return {}
+ if nrec161.has("dead") and typeof(nrec161["dead"]) != TYPE_BOOL:
+  return {}
+ var guard161: bool = bool(nrec161.get("guard", false))
+ var scaled161: float = float(dmg161)
+ if guard161:
+  scaled161 = float(dmg161) * 0.55
+ var new_hp161: float = float(nrec161["hp"]) - scaled161
+ var killed161: bool = 0.0 >= new_hp161
+ nrec161["flash"] = 1
+ nrec161["hp"] = new_hp161
+ nrec161["hitT"] = 0.4
+ if killed161:
+  nrec161["dead"] = true
+  nrec161["deadT"] = 0
+ shout_cb161.call(nrec161, float(srec161["x"]), float(srec161["z"]))
+ var branch161: String = "plain"
+ if guard161:
+  branch161 = "guard_hit"
+ return {"applied": true, "branch": branch161, "killed": killed161, "dmg": scaled161, "hp": new_hp161, "flash": 1, "hitT": 0.4, "guard": guard161, "src_x": float(srec161["x"]), "src_z": float(srec161["z"]), "shout_calls": 1}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
