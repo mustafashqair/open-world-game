@@ -15219,6 +15219,119 @@ func _merge_tack_mesh_assembly_plan_v203(rec203) -> Dictionary:
  for bv203 in bind203v:
   bind203.append(float(bv203))
  return {"ok": true, "branch": "mesh_assembled", "result": true, "name": "fauna-horse-merged", "tack_off": tk203, "body_position": pos203, "body_quaternion": quat203, "body_scale": sca203, "bind_matrix": bind203, "actions": ["add_to_body_parent", "bind", "remove_body", "remove_tack"]}
+func _make_horse_initial_plan_v204(rec204) -> Dictionary:
+ if typeof(rec204) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd204: Dictionary = rec204
+ var kind204: String = ""
+ var kv204 = rd204.get("kind", null)
+ if typeof(kv204) == TYPE_STRING:
+  kind204 = String(kv204)
+ var coat204: String = ""
+ var cv204 = rd204.get("coat", null)
+ if typeof(cv204) == TYPE_STRING:
+  coat204 = String(cv204)
+ var failed204: Dictionary = {"ok": true, "branch": "make_failed", "result": false, "kind": kind204, "coat": coat204, "source": "", "acts": [], "seat_index": -1, "rein_l_index": -1, "rein_r_index": -1, "tack_index": -1, "tack_visible": true, "mesh_shadow": [], "owned": false, "sale": false, "bare": false, "lite": false, "x": 0.0, "z": 0.0, "h": 0.0, "y": 0.0, "cur": null, "speed": 0.0, "real": 0.0, "mounted": false, "called": false, "idle_t": 0.0, "st": "Idle", "vis": false, "px": 0.0, "pz": 0.0, "stuck_t": 0.0, "pitch": 0.0, "sol": [], "actions": [], "initial_play": {"name": "", "fade": 0.0}}
+ if kind204.length() == 0 or coat204.length() == 0:
+  return failed204
+ var flags204: Dictionary = {"bare": false, "owned": false, "sale": false, "use_lite": false, "has_hi": false, "has_lite": false, "hq": false}
+ for fk204 in ["bare", "owned", "sale", "use_lite", "has_hi", "has_lite", "hq"]:
+  if rd204.has(fk204):
+   var fv204 = rd204.get(fk204, null)
+   if typeof(fv204) != TYPE_BOOL:
+    return failed204
+   flags204[fk204] = bool(fv204)
+ var bare204: bool = bool(flags204.get("bare", false))
+ var owned204: bool = bool(flags204.get("owned", false))
+ var sale204: bool = bool(flags204.get("sale", false))
+ var use_lite204: bool = bool(flags204.get("use_lite", false))
+ var has_hi204: bool = bool(flags204.get("has_hi", false))
+ var has_lite204: bool = bool(flags204.get("has_lite", false))
+ var hq204: bool = bool(flags204.get("hq", false))
+ var tmpl204 = rd204.get("has_template", null)
+ if typeof(tmpl204) != TYPE_BOOL or not bool(tmpl204):
+  return failed204
+ var xv204 = rd204.get("x", null)
+ var zv204 = rd204.get("z", null)
+ if not (typeof(xv204) == TYPE_INT or typeof(xv204) == TYPE_FLOAT) or not is_finite(float(xv204)):
+  return failed204
+ if not (typeof(zv204) == TYPE_INT or typeof(zv204) == TYPE_FLOAT) or not is_finite(float(zv204)):
+  return failed204
+ var hv204 = rd204.get("h", null)
+ var h204: float = 0.0
+ if hv204 != null:
+  if not (typeof(hv204) == TYPE_INT or typeof(hv204) == TYPE_FLOAT) or not is_finite(float(hv204)):
+   return failed204
+  if float(hv204) != 0.0:
+   h204 = float(hv204)
+ var rvv204 = rd204.get("random_value", null)
+ if not (typeof(rvv204) == TYPE_INT or typeof(rvv204) == TYPE_FLOAT) or not is_finite(float(rvv204)) or 0.0 > float(rvv204) or float(rvv204) > 1.0:
+  return failed204
+ var rv204: float = float(rvv204)
+ var av204 = rd204.get("animations", null)
+ if typeof(av204) != TYPE_ARRAY:
+  return failed204
+ var acts204: Array = []
+ for an204 in av204:
+  if typeof(an204) != TYPE_STRING:
+   return failed204
+  acts204.append(String(an204))
+ var nv204 = rd204.get("nodes", null)
+ if typeof(nv204) != TYPE_ARRAY:
+  return failed204
+ var seat204: int = -1
+ var rein_l204: int = -1
+ var rein_r204: int = -1
+ var tack204: int = -1
+ var mesh204: Array = []
+ for idx204 in range(nv204.size()):
+  var nd204v = nv204[idx204]
+  if typeof(nd204v) != TYPE_DICTIONARY:
+   return failed204
+  var nd204: Dictionary = nd204v
+  var nm204 = nd204.get("name", null)
+  var im204 = nd204.get("is_mesh", null)
+  var pn204 = nd204.get("parent_name", null)
+  if typeof(nm204) != TYPE_STRING or typeof(im204) != TYPE_BOOL or (pn204 != null and typeof(pn204) != TYPE_STRING):
+   return failed204
+  var nname204: String = String(nm204)
+  if nname204 == "Seat":
+   seat204 = idx204
+  elif nname204 == "ReinL":
+   rein_l204 = idx204
+  elif nname204 == "ReinR":
+   rein_r204 = idx204
+  if bool(im204):
+   var is_tack204: bool = false
+   if nname204 == "Tack":
+    is_tack204 = true
+   if typeof(pn204) == TYPE_STRING and String(pn204) == "Tack":
+    is_tack204 = true
+   if is_tack204:
+    tack204 = idx204
+   mesh204.append({"node_index": idx204, "cast_shadow": hq204, "receive_shadow": false})
+ var source204: String = ""
+ var lite204: bool = false
+ if use_lite204 and has_lite204:
+  source204 = "lite"
+  lite204 = true
+ elif has_hi204:
+  source204 = "hi"
+ elif has_lite204:
+  source204 = "lite"
+  lite204 = true
+ else:
+  return failed204
+ var x204: float = float(xv204)
+ var z204: float = float(zv204)
+ var st204: String = "Idle"
+ if bare204:
+  st204 = "Eat"
+ var tack_vis204: bool = true
+ if bare204 and tack204 >= 0:
+  tack_vis204 = false
+ var sol204: Array = [{"values": [0.0, 0.0, 0.5], "tree": 1}, {"values": [0.0, 0.0, 0.5], "tree": 1}]
+ return {"ok": true, "branch": "horse_planned", "result": true, "kind": kind204, "coat": coat204, "source": source204, "acts": acts204, "seat_index": seat204, "rein_l_index": rein_l204, "rein_r_index": rein_r204, "tack_index": tack204, "tack_visible": tack_vis204, "mesh_shadow": mesh204, "owned": owned204, "sale": sale204, "bare": bare204, "lite": lite204, "x": x204, "z": z204, "h": h204, "y": 0.0, "cur": null, "speed": 0.0, "real": 0.0, "mounted": false, "called": false, "idle_t": 2.0 + rv204 * 6.0, "st": st204, "vis": false, "px": x204, "pz": z204, "stuck_t": 0.0, "pitch": 0.0, "sol": sol204, "actions": ["add_to_scene", "push_to_list", "play_initial"], "initial_play": {"name": st204, "fade": 0.0}}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

@@ -10677,6 +10677,101 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin203.get("dmg", -1.0)), 42.0), "mesh assembly plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 204: makeHorse initial-record data plan at part-002:597-609
+	# over caller records below. No clone/mixer/traverse execution, no scene
+	# addition and no play invocation; template source, traverse indices and
+	# initial record fields are recorded as caller-owned data only, with the
+	# play call at :608 recorded as data only and :609 as the boundary.
+	var rec204: Dictionary = {"kind": "arabian", "coat": "bay", "has_template": true, "has_hi": true, "has_lite": true, "use_lite": true, "bare": false, "owned": true, "sale": false, "hq": true, "x": 10, "z": -4, "h": 1.25, "random_value": 0.5, "animations": ["Idle", "Walk", "Eat"], "nodes": [{"name": "Seat", "is_mesh": false, "parent_name": null}, {"name": "ReinL", "is_mesh": false, "parent_name": null}, {"name": "ReinR", "is_mesh": true, "parent_name": "body"}, {"name": "BodyMesh", "is_mesh": true, "parent_name": "body"}, {"name": "Tack", "is_mesh": true, "parent_name": "body"}, {"name": "Saddle", "is_mesh": true, "parent_name": "Tack"}, {"name": "Seat", "is_mesh": false, "parent_name": null}]}
+	var res204: Dictionary = game._make_horse_initial_plan_v204(rec204)
+	expect(bool(res204.get("ok", false)) and String(res204.get("branch", "")) == "horse_planned" and bool(res204.get("result", false)) and String(res204.get("kind", "")) == "arabian" and String(res204.get("coat", "")) == "bay" and String(res204.get("source", "")) == "lite" and bool(res204.get("lite", false)) and res204.get("acts", []) == ["Idle", "Walk", "Eat"] and int(res204.get("seat_index", -1)) == 6 and int(res204.get("rein_l_index", -1)) == 1 and int(res204.get("rein_r_index", -1)) == 2 and int(res204.get("tack_index", -1)) == 5 and bool(res204.get("tack_visible", false)) and res204.get("mesh_shadow", []) == [{"node_index": 2, "cast_shadow": true, "receive_shadow": false}, {"node_index": 3, "cast_shadow": true, "receive_shadow": false}, {"node_index": 4, "cast_shadow": true, "receive_shadow": false}, {"node_index": 5, "cast_shadow": true, "receive_shadow": false}] and bool(res204.get("owned", false)) and bool(res204.get("sale", true)) == false and bool(res204.get("bare", true)) == false and is_equal_approx(float(res204.get("x", 0.0)), 10.0) and is_equal_approx(float(res204.get("z", 0.0)), -4.0) and is_equal_approx(float(res204.get("h", 0.0)), 1.25) and is_equal_approx(float(res204.get("y", 9.0)), 0.0) and res204.get("cur", 1) == null and is_equal_approx(float(res204.get("idle_t", 0.0)), 5.0) and String(res204.get("st", "")) == "Idle" and bool(res204.get("vis", true)) == false and is_equal_approx(float(res204.get("px", 0.0)), 10.0) and is_equal_approx(float(res204.get("pz", 0.0)), -4.0) and res204.get("sol", []) == [{"values": [0.0, 0.0, 0.5], "tree": 1}, {"values": [0.0, 0.0, 0.5], "tree": 1}] and res204.get("actions", []) == ["add_to_scene", "push_to_list", "play_initial"] and res204.get("initial_play", {}) == {"name": "Idle", "fade": 0.0}, "makeHorse plan at part-002:597-609 records lite source acts traverse indices mesh shadows and initial record as data with play recorded only")
+	var rec204hi: Dictionary = rec204.duplicate(true)
+	rec204hi["use_lite"] = false
+	var res204hi: Dictionary = game._make_horse_initial_plan_v204(rec204hi)
+	expect(String(res204hi.get("source", "")) == "hi" and bool(res204hi.get("lite", true)) == false, "makeHorse plan at part-002:598 falls back to hi source when lite is not requested")
+	var rec204lf: Dictionary = rec204.duplicate(true)
+	rec204lf["use_lite"] = false
+	rec204lf["has_hi"] = false
+	var res204lf: Dictionary = game._make_horse_initial_plan_v204(rec204lf)
+	expect(String(res204lf.get("source", "")) == "lite" and bool(res204lf.get("lite", false)), "makeHorse plan at part-002:598 falls back to lite source when no hi exists")
+	var rec204bare: Dictionary = rec204.duplicate(true)
+	rec204bare["bare"] = true
+	var res204bare: Dictionary = game._make_horse_initial_plan_v204(rec204bare)
+	expect(String(res204bare.get("st", "")) == "Eat" and bool(res204bare.get("tack_visible", true)) == false and res204bare.get("initial_play", {}) == {"name": "Eat", "fade": 0.0}, "makeHorse plan at part-002:603-605 records bare st Eat and tack hidden as data when a tack mesh exists")
+	var rec204nt: Dictionary = rec204.duplicate(true)
+	rec204nt["bare"] = true
+	rec204nt["nodes"] = [{"name": "Seat", "is_mesh": false, "parent_name": null}, {"name": "ReinL", "is_mesh": true, "parent_name": "body"}]
+	var res204nt: Dictionary = game._make_horse_initial_plan_v204(rec204nt)
+	expect(int(res204nt.get("tack_index", 9)) == -1 and bool(res204nt.get("tack_visible", false)) and String(res204nt.get("st", "")) == "Eat", "makeHorse plan at part-002:603-605 keeps tack visible as data for a bare record with no tack mesh")
+	var rec204h0: Dictionary = rec204.duplicate(true)
+	rec204h0.erase("h")
+	rec204h0["random_value"] = 0.0
+	var res204h0: Dictionary = game._make_horse_initial_plan_v204(rec204h0)
+	var rec204hz: Dictionary = rec204.duplicate(true)
+	rec204hz["h"] = 0
+	var res204hz: Dictionary = game._make_horse_initial_plan_v204(rec204hz)
+	expect(is_equal_approx(float(res204h0.get("h", 9.0)), 0.0) and is_equal_approx(float(res204h0.get("idle_t", 0.0)), 2.0) and is_equal_approx(float(res204hz.get("h", 9.0)), 0.0), "makeHorse plan at part-002:604-605 records absent or zero h as zero and random zero as idleT two")
+	var resnr204: Dictionary = game._make_horse_initial_plan_v204(null)
+	expect(bool(resnr204.get("ok", true)) == false and String(resnr204.get("branch", "")) == "no_record", "makeHorse plan returns no_record as data for a non dictionary caller record")
+	var rec204mc: Dictionary = rec204.duplicate(true)
+	rec204mc.erase("coat")
+	var res204mc: Dictionary = game._make_horse_initial_plan_v204(rec204mc)
+	expect(bool(res204mc.get("ok", false)) and String(res204mc.get("branch", "")) == "make_failed" and bool(res204mc.get("result", true)) == false and String(res204mc.get("kind", "")) == "arabian" and String(res204mc.get("coat", "x")) == "" and String(res204mc.get("source", "x")) == "" and int(res204mc.get("seat_index", 0)) == -1 and int(res204mc.get("tack_index", 0)) == -1 and bool(res204mc.get("tack_visible", false)) and String(res204mc.get("st", "")) == "Idle" and is_equal_approx(float(res204mc.get("idle_t", 9.0)), 0.0) and res204mc.get("sol", [1]) == [] and res204mc.get("actions", [1]) == [], "makeHorse plan at part-002:598 returns make_failed zero defaults when coat is missing")
+	var rec204ntp: Dictionary = rec204.duplicate(true)
+	rec204ntp["has_template"] = false
+	var res204ntp: Dictionary = game._make_horse_initial_plan_v204(rec204ntp)
+	expect(String(res204ntp.get("branch", "")) == "make_failed" and bool(res204ntp.get("result", true)) == false and String(res204ntp.get("coat", "")) == "bay", "makeHorse plan at part-002:598 returns make_failed when no template is present")
+	var rec204ns: Dictionary = rec204.duplicate(true)
+	rec204ns["has_hi"] = false
+	rec204ns["has_lite"] = false
+	var res204ns: Dictionary = game._make_horse_initial_plan_v204(rec204ns)
+	expect(String(res204ns.get("branch", "")) == "make_failed" and String(res204ns.get("source", "x")) == "", "makeHorse plan at part-002:598 returns make_failed when no template source is selectable")
+	var rec204inf: Dictionary = rec204.duplicate(true)
+	rec204inf["x"] = INF
+	var res204inf: Dictionary = game._make_horse_initial_plan_v204(rec204inf)
+	expect(String(res204inf.get("branch", "")) == "make_failed" and bool(res204inf.get("result", true)) == false, "makeHorse plan at part-002:604 returns make_failed when x is non finite")
+	var rec204rv: Dictionary = rec204.duplicate(true)
+	rec204rv["random_value"] = 1.5
+	var res204rv: Dictionary = game._make_horse_initial_plan_v204(rec204rv)
+	var rec204rvn: Dictionary = rec204.duplicate(true)
+	rec204rvn["random_value"] = -0.5
+	var res204rvn: Dictionary = game._make_horse_initial_plan_v204(rec204rvn)
+	expect(String(res204rv.get("branch", "")) == "make_failed" and String(res204rvn.get("branch", "")) == "make_failed", "makeHorse plan at part-002:605 returns make_failed when random value is outside zero to one")
+	var rec204mn: Dictionary = rec204.duplicate(true)
+	rec204mn["nodes"] = [{"name": "Seat", "is_mesh": "yes", "parent_name": null}]
+	var res204mn: Dictionary = game._make_horse_initial_plan_v204(rec204mn)
+	expect(String(res204mn.get("branch", "")) == "make_failed" and bool(res204mn.get("result", true)) == false, "makeHorse plan at part-002:602 returns make_failed when a traverse node entry is malformed")
+	var rec204na: Dictionary = rec204.duplicate(true)
+	rec204na["animations"] = ["Idle", 3]
+	var res204na: Dictionary = game._make_horse_initial_plan_v204(rec204na)
+	expect(String(res204na.get("branch", "")) == "make_failed" and bool(res204na.get("result", true)) == false, "makeHorse plan at part-002:600 returns make_failed when an animation entry is non string")
+	var rec204nb: Dictionary = rec204.duplicate(true)
+	rec204nb["bare"] = "yes"
+	var res204nb: Dictionary = game._make_horse_initial_plan_v204(rec204nb)
+	expect(String(res204nb.get("branch", "")) == "make_failed" and bool(res204nb.get("bare", true)) == false, "makeHorse plan at part-002:604 returns make_failed when a caller flag is present and non boolean")
+	var rec204nh: Dictionary = rec204.duplicate(true)
+	rec204nh["h"] = "x"
+	var res204nh: Dictionary = game._make_horse_initial_plan_v204(rec204nh)
+	expect(String(res204nh.get("branch", "")) == "make_failed" and is_equal_approx(float(res204nh.get("h", 9.0)), 0.0), "makeHorse plan at part-002:604 returns make_failed when h is present and non numeric")
+	var rec204ek: Dictionary = rec204.duplicate(true)
+	rec204ek["kind"] = ""
+	var res204ek: Dictionary = game._make_horse_initial_plan_v204(rec204ek)
+	expect(String(res204ek.get("branch", "")) == "make_failed" and String(res204ek.get("kind", "x")) == "" and String(res204ek.get("coat", "")) == "bay", "makeHorse plan at part-002:598 returns make_failed when kind is empty")
+	var acts_mut204: Array = res204.get("acts", [])
+	acts_mut204[0] = "Changed"
+	var sol_mut204: Array = res204.get("sol", [])
+	var sol0_mut204: Dictionary = sol_mut204[0]
+	sol0_mut204["tree"] = 9
+	var resfresh204: Dictionary = game._make_horse_initial_plan_v204(rec204)
+	var recacts204: Array = rec204.get("animations", [])
+	expect(recacts204 == ["Idle", "Walk", "Eat"] and resfresh204.get("acts", []) == ["Idle", "Walk", "Eat"] and resfresh204.get("sol", []) == [{"values": [0.0, 0.0, 0.5], "tree": 1}, {"values": [0.0, 0.0, 0.5], "tree": 1}] and String(resfresh204.get("branch", "")) == "horse_planned", "makeHorse plan at part-002:597-609 leaves the caller record unmutated and returns fresh arrays each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst204: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin204: Dictionary = game._gear_equip_item_v182(finst204, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin204.get("dmg", -1.0)), 42.0), "makeHorse plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
