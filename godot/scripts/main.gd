@@ -5906,6 +5906,213 @@ func _make_npc_v148(v_value148, l_value148, r_cb148: Callable, o_value148, npcs_
  l_npcs148.append(npc148)
  return {"applied": true, "npc": npc148, "kind": kind148, "guard": guard148, "fem": fem148, "has_shop": has_shop148, "gm_via": gm_via148, "model_source": model_source148, "rig_used": rg148 != null, "job": job148, "slot": slot148, "shift": slot148 % 2, "gate": gate148, "gface": gface148, "start": [sx148, sz148], "hp0": hp0148, "bub_y": bub_y148, "name": name148}
 
+# Batch 149 (astar, source part-001:3552 onward, slice :3552-3574):
+# local 31x31 A* over caller obst array and caller ctx values with
+# caller height/road/sdist/NPCK.sd/NPCK.upCost counterparts.
+# navGoal/lineBlocked/npcWalk onward, the NAV18/V18 and NAV42 variants,
+# production LIB.height/NPCK/sdist wiring and production callers not
+# migrated, no switch lifted.
+func _astar_num_v149(value149) -> bool:
+ if typeof(value149) == TYPE_INT or typeof(value149) == TYPE_FLOAT:
+  return is_finite(float(value149))
+ return false
+func _astar_blocked_cell_v149(st149: Dictionary, i149: int, j149: int) -> Dictionary:
+ var k149: int = j149 * 31 + i149
+ var bl149: Array = st149["bl"]
+ if int(bl149[k149]) != 0:
+  return {"ok": true, "blocked": int(bl149[k149]) == 2}
+ var x149: float = float(st149["x0"]) + float(i149 - 15) * 3.0
+ var z149: float = float(st149["z0"]) + float(j149 - 15) * 3.0
+ var harr149: Array = st149["H"]
+ var hv149 = (st149["height_cb"] as Callable).call(x149, z149)
+ if not _astar_num_v149(hv149):
+  return {"ok": false}
+ harr149[k149] = float(hv149)
+ var coarr149: Array = st149["CO"]
+ var co149: float = 1.0
+ if bool(st149["has_road"]):
+  var cv149 = (st149["road_cb"] as Callable).call(x149, z149)
+  if not _astar_num_v149(cv149):
+   return {"ok": false}
+  co149 = float(cv149)
+ coarr149[k149] = co149
+ var bk149: bool = float(hv149) < 0.3
+ if not bk149 and bool(st149["has_ng"]):
+  var ndx149: float = x149 - float(st149["ng_x"])
+  var ndz149: float = z149 - float(st149["ng_z"])
+  if sqrt(ndx149 * ndx149 + ndz149 * ndz149) < float(st149["ng_r"]):
+   bk149 = true
+ if not bk149 and bool(st149["nk_on"]):
+  var sdv149 = (st149["npc_sd_cb"] as Callable).call(x149, z149)
+  if not _astar_num_v149(sdv149):
+   return {"ok": false}
+  if float(sdv149) < 0.6:
+   bk149 = true
+ if not bk149:
+  for o149 in (st149["obst"] as Array):
+   var oa149: Array = o149
+   if absf(x149 - float(oa149[0])) < float(oa149[2]) + 1.0 and absf(z149 - float(oa149[1])) < float(oa149[2]) + 1.0:
+    var sv149 = (st149["sdist_cb"] as Callable).call(o149, x149, z149)
+    if not _astar_num_v149(sv149):
+     return {"ok": false}
+    if float(sv149) < 0.9:
+     bk149 = true
+     break
+ bl149[k149] = 2 if bk149 else 1
+ return {"ok": true, "blocked": bk149}
+func _astar_v149(x0_149, z0_149, x1_149, z1_149, obst149, ng149, has_ng149: bool, road_cb149: Callable, has_road149: bool, nk_on149: bool, npc_sd_cb149: Callable, npc_up_cb149: Callable, height_cb149: Callable, sdist_cb149: Callable) -> Dictionary:
+ if not _astar_num_v149(x0_149) or not _astar_num_v149(z0_149) or not _astar_num_v149(x1_149) or not _astar_num_v149(z1_149):
+  return {}
+ if not height_cb149.is_valid():
+  return {}
+ if has_road149 and not road_cb149.is_valid():
+  return {}
+ if nk_on149 and (not npc_sd_cb149.is_valid() or not npc_up_cb149.is_valid()):
+  return {}
+ if not (obst149 is Array):
+  return {}
+ var obst_a149: Array = obst149
+ if obst_a149.size() > 0 and not sdist_cb149.is_valid():
+  return {}
+ for o149 in obst_a149:
+  if not (o149 is Array) or (o149 as Array).size() < 3:
+   return {}
+  for e149 in (o149 as Array):
+   if not _astar_num_v149(e149):
+    return {}
+ var ng_x149: float = 0.0
+ var ng_z149: float = 0.0
+ var ng_r149: float = 0.0
+ if has_ng149:
+  if not (ng149 is Array) or (ng149 as Array).size() < 3:
+   return {}
+  var ng_a149: Array = ng149
+  if not _astar_num_v149(ng_a149[0]) or not _astar_num_v149(ng_a149[1]) or not _astar_num_v149(ng_a149[2]):
+   return {}
+  ng_x149 = float(ng_a149[0])
+  ng_z149 = float(ng_a149[1])
+  ng_r149 = float(ng_a149[2])
+  if ng_r149 < 0.0:
+   return {}
+ var x0f149: float = float(x0_149)
+ var z0f149: float = float(z0_149)
+ var x1f149: float = float(x1_149)
+ var z1f149: float = float(z1_149)
+ var gi149: int = clampi(int(floor((x1f149 - x0f149) / 3.0 + 0.5)) + 15, 0, 30)
+ var gj149: int = clampi(int(floor((z1f149 - z0f149) / 3.0 + 0.5)) + 15, 0, 30)
+ var inside149: bool = absf(x1f149 - x0f149) < 43.0 and absf(z1f149 - z0f149) < 43.0
+ var harr149: Array = []
+ harr149.resize(961)
+ var coarr149: Array = []
+ coarr149.resize(961)
+ var blarr149: Array = []
+ blarr149.resize(961)
+ var garr149: Array = []
+ garr149.resize(961)
+ var parr149: Array = []
+ parr149.resize(961)
+ var closed149: Array = []
+ closed149.resize(961)
+ for q149 in range(961):
+  harr149[q149] = 0.0
+  coarr149[q149] = 0.0
+  blarr149[q149] = 0
+  garr149[q149] = 1e9
+  parr149[q149] = -1
+  closed149[q149] = 0
+ var st149: Dictionary = {"x0": x0f149, "z0": z0f149, "H": harr149, "CO": coarr149, "bl": blarr149, "obst": obst_a149, "has_ng": has_ng149, "ng_x": ng_x149, "ng_z": ng_z149, "ng_r": ng_r149, "has_road": has_road149, "road_cb": road_cb149, "nk_on": nk_on149, "npc_sd_cb": npc_sd_cb149, "height_cb": height_cb149, "sdist_cb": sdist_cb149}
+ var sb149: Dictionary = _astar_blocked_cell_v149(st149, 15, 15)
+ if not bool(sb149.get("ok", false)):
+  return {}
+ var startk149: int = 15 * 31 + 15
+ garr149[startk149] = 0.0
+ var open149: Array = [startk149]
+ while not open149.is_empty():
+  var bi149: int = 0
+  var bf149: float = 1e9
+  for q149 in range(open149.size()):
+   var kk149: int = int(open149[q149])
+   var dx149: float = float((kk149 % 31) - gi149)
+   var dz149: float = float((kk149 / 31) - gj149)
+   var ff149: float = float(garr149[kk149]) + sqrt(dx149 * dx149 + dz149 * dz149)
+   if ff149 < bf149:
+    bf149 = ff149
+    bi149 = q149
+  var k149: int = int(open149[bi149])
+  open149.remove_at(bi149)
+  if int(closed149[k149]) == 1:
+   continue
+  closed149[k149] = 1
+  var i149: int = k149 % 31
+  var j149: int = k149 / 31
+  if i149 == gi149 and j149 == gj149:
+   var p149: Array = []
+   var c149: int = k149
+   while c149 != -1:
+    p149.append([x0f149 + float((c149 % 31) - 15) * 3.0, z0f149 + float((c149 / 31) - 15) * 3.0])
+    c149 = int(parr149[c149])
+   p149.reverse()
+   p149.pop_front()
+   if p149.is_empty():
+    p149.append([x1f149, z1f149])
+   if inside149:
+    p149[p149.size() - 1] = [x1f149, z1f149]
+   var ev149: int = 0
+   for q149 in range(961):
+    if int(blarr149[q149]) != 0:
+     ev149 += 1
+   return {"applied": true, "found": true, "path": p149, "inside": inside149, "goal_i": gi149, "goal_j": gj149, "evaluated": ev149}
+  for di149 in [-1, 0, 1]:
+   for dj149 in [-1, 0, 1]:
+    if di149 == 0 and dj149 == 0:
+     continue
+    var ni149: int = i149 + di149
+    var nj149: int = j149 + dj149
+    if ni149 < 0 or nj149 < 0 or ni149 >= 31 or nj149 >= 31:
+     continue
+    var nk149: int = nj149 * 31 + ni149
+    if int(closed149[nk149]) == 1:
+     continue
+    var nb149: Dictionary = _astar_blocked_cell_v149(st149, ni149, nj149)
+    if not bool(nb149.get("ok", false)):
+     return {}
+    if bool(nb149.get("blocked", false)) and not (ni149 == gi149 and nj149 == gj149):
+     continue
+    if di149 != 0 and dj149 != 0:
+     var b1_149: Dictionary = _astar_blocked_cell_v149(st149, i149 + di149, j149)
+     if not bool(b1_149.get("ok", false)):
+      return {}
+     if bool(b1_149.get("blocked", false)):
+      continue
+     var b2_149: Dictionary = _astar_blocked_cell_v149(st149, i149, j149 + dj149)
+     if not bool(b2_149.get("ok", false)):
+      return {}
+     if bool(b2_149.get("blocked", false)):
+      continue
+    var hd149: float = absf(float(harr149[nk149]) - float(harr149[k149]))
+    if hd149 > 2.4:
+     continue
+    var upf149: float = 1.0
+    if dj149 < 0 and nk_on149:
+     var uv149 = npc_up_cb149.call(x0f149 + float(ni149 - 15) * 3.0, z0f149 + float(nj149 - 15) * 3.0)
+     if not _astar_num_v149(uv149):
+      return {}
+     upf149 = float(uv149)
+    var cof149: float = float(coarr149[nk149])
+    if cof149 == 0.0:
+     cof149 = 1.0
+    var stepf149: float = 1.414 if di149 != 0 and dj149 != 0 else 1.0
+    var ngc149: float = float(garr149[k149]) + stepf149 * cof149 * upf149 + hd149 * 0.5
+    if ngc149 < float(garr149[nk149]):
+     garr149[nk149] = ngc149
+     parr149[nk149] = k149
+     open149.append(nk149)
+ var evf149: int = 0
+ for q in range(961):
+  if int(blarr149[q]) != 0:
+   evf149 += 1
+ return {"applied": true, "found": false, "path": [], "inside": inside149, "goal_i": gi149, "goal_j": gj149, "evaluated": evf149}
+
 
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up

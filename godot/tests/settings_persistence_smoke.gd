@@ -3515,6 +3515,237 @@ func _run() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(ps_size59, true)
 	expect(game.renderer_preset_apply_enabled == false and game.lowauto_auto_enabled == false and game.quality_tier_auto_enabled == false, "batch69 switches restored OFF after renderer entered-transition section")
 
+	# Batch 149 (#11 slice 41): source
+	# part-001:3552-3574 astar over caller
+	# obst/ctx with caller height/road/sdist/
+	# NPCK.sd/upCost counterparts. navGoal
+	# onward and production wiring not migrated,
+	# no production caller, no switch lifted.
+	var h_counts149: Dictionary = {}
+	var h_ret149: Array = [1.0]
+	var h_mode149: Array = [0]
+	var height_cb149 := func(x149, z149):
+		var kk149 := Vector2(float(x149), float(z149))
+		h_counts149[kk149] = int(h_counts149.get(kk149, 0)) + 1
+		var m149: int = int(h_mode149[0])
+		if m149 == 1 and is_equal_approx(float(x149), 6.0) and is_equal_approx(float(z149), 0.0):
+			return 0.0
+		if m149 == 2 and is_equal_approx(float(x149), 9.0) and is_equal_approx(float(z149), 0.0):
+			return 0.0
+		if m149 == 3 and float(x149) >= 6.0 and float(x149) <= 12.0 and float(z149) >= -3.0 and float(z149) <= 3.0 and not (is_equal_approx(float(x149), 9.0) and is_equal_approx(float(z149), 0.0)):
+			return 0.0
+		if m149 == 4:
+			if float(x149) >= 6.0:
+				return 5.0
+			return 1.0
+		if m149 == 5 and is_equal_approx(float(x149), 3.0) and is_equal_approx(float(z149), 0.0):
+			return 0.0
+		if m149 == 6 and not (is_equal_approx(float(x149), 0.0) and (is_equal_approx(float(z149), 0.0) or is_equal_approx(float(z149), 3.0) or is_equal_approx(float(z149), 6.0) or is_equal_approx(float(z149), 9.0))):
+			return 0.0
+		if m149 == 7 and not (is_equal_approx(float(x149), 0.0) and (is_equal_approx(float(z149), 0.0) or is_equal_approx(float(z149), -3.0) or is_equal_approx(float(z149), -6.0) or is_equal_approx(float(z149), -9.0))):
+			return 0.0
+		return h_ret149[0]
+	var rc_counts149: Dictionary = {}
+	var road_ret149: Array = [1.0]
+	var road_mode149: Array = [0]
+	var road_cb149 := func(x149b, z149b):
+		var kk149b := Vector2(float(x149b), float(z149b))
+		rc_counts149[kk149b] = int(rc_counts149.get(kk149b, 0)) + 1
+		if int(road_mode149[0]) == 1 and is_equal_approx(float(x149b), 6.0) and is_equal_approx(float(z149b), 0.0):
+			return 10.0
+		return road_ret149[0]
+	var sd_counts149: Dictionary = {}
+	var sd_ret149: Array = [10.0]
+	var sd_mode149: Array = [0]
+	var sd_cb149 := func(x149c, z149c):
+		var kk149c := Vector2(float(x149c), float(z149c))
+		sd_counts149[kk149c] = int(sd_counts149.get(kk149c, 0)) + 1
+		if int(sd_mode149[0]) == 1 and is_equal_approx(float(x149c), 6.0) and is_equal_approx(float(z149c), 0.0):
+			return 0.0
+		return sd_ret149[0]
+	var up_calls149: Array = []
+	var up_ret149: Array = [1.0]
+	var up_cb149 := func(x149d, z149d):
+		up_calls149.append([float(x149d), float(z149d)])
+		return up_ret149[0]
+	var sdist_counts149: Dictionary = {}
+	var sdist_ret149: Array = [5.0]
+	var sdist_cb149 := func(o149, x149e, z149e):
+		var kk149e := Vector2(float(x149e), float(z149e))
+		sdist_counts149[kk149e] = int(sdist_counts149.get(kk149e, 0)) + 1
+		return sdist_ret149[0]
+	var path_has149 := func(pth149, px149, pz149):
+		for q149 in pth149:
+			if is_equal_approx(float(q149[0]), px149) and is_equal_approx(float(q149[1]), pz149):
+				return true
+		return false
+	var reset149 := func():
+		h_counts149.clear()
+		rc_counts149.clear()
+		sd_counts149.clear()
+		sdist_counts149.clear()
+		up_calls149.clear()
+		h_mode149[0] = 0
+		road_mode149[0] = 0
+		sd_mode149[0] = 0
+		h_ret149[0] = 1.0
+		road_ret149[0] = 1.0
+		sd_ret149[0] = 10.0
+		up_ret149[0] = 1.0
+		sdist_ret149[0] = 5.0
+	reset149.call()
+	var r1_149: Dictionary = game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p1_149: Array = r1_149.get("path", [])
+	expect(bool(r1_149.get("applied", false)) and bool(r1_149.get("found", false)) and bool(r1_149.get("inside", false)) and int(r1_149.get("goal_i", -1)) == 18 and int(r1_149.get("goal_j", -1)) == 15 and p1_149 == [[3.0, 0.0], [6.0, 0.0], [9.0, 0.0]] and rc_counts149.is_empty() and sd_counts149.is_empty() and sdist_counts149.is_empty(), "astar straight inside exact path no road nk sdist calls")
+	reset149.call()
+	var r2_149: Dictionary = game._astar_v149(0.0, 0.0, 90.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p2_149: Array = r2_149.get("path", [])
+	var l2_149: Array = p2_149[p2_149.size() - 1] if p2_149.size() > 0 else []
+	expect(bool(r2_149.get("found", false)) and not bool(r2_149.get("inside", true)) and int(r2_149.get("goal_i", -1)) == 30 and int(r2_149.get("goal_j", -1)) == 15 and l2_149 == [45.0, 0.0], "astar outside goal clamped cell45 no final replacement")
+	reset149.call()
+	var r3_149: Dictionary = game._astar_v149(0.0, 0.0, 1.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p3_149: Array = r3_149.get("path", [])
+	var htot3_149: int = 0
+	for kk3_149 in h_counts149.keys():
+		htot3_149 += int(h_counts149[kk3_149])
+	expect(bool(r3_149.get("found", false)) and p3_149 == [[1.0, 0.0]] and htot3_149 == 1 and int(r3_149.get("goal_i", -1)) == 15 and int(r3_149.get("goal_j", -1)) == 15, "astar start equals goal cell empty path pushes target one height call")
+	reset149.call()
+	h_mode149[0] = 3
+	var r4_149: Dictionary = game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	expect(bool(r4_149.get("applied", false)) and not bool(r4_149.get("found", true)) and (r4_149.get("path", []) as Array).is_empty(), "astar water ring unreachable found false empty path")
+	reset149.call()
+	h_mode149[0] = 1
+	var r5_149: Dictionary = game._astar_v149(0.0, 0.0, 12.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p5_149: Array = r5_149.get("path", [])
+	var l5_149: Array = p5_149[p5_149.size() - 1] if p5_149.size() > 0 else []
+	var hc5_149: int = int(h_counts149.get(Vector2(6.0, 0.0), 0))
+	reset149.call()
+	h_mode149[0] = 2
+	var r5b_149: Dictionary = game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p5b_149: Array = r5b_149.get("path", [])
+	var l5b_149: Array = p5b_149[p5b_149.size() - 1] if p5b_149.size() > 0 else []
+	expect(bool(r5_149.get("found", false)) and l5_149 == [12.0, 0.0] and not bool(path_has149.call(p5_149, 6.0, 0.0)) and hc5_149 >= 1 and bool(r5b_149.get("found", false)) and l5b_149 == [9.0, 0.0], "astar water cell blocks detour and blocked goal cell still entered")
+	reset149.call()
+	var r6_149: Dictionary = game._astar_v149(0.0, 0.0, 12.0, 0.0, [], [6.0, 0.0, 2.0], true, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p6_149: Array = r6_149.get("path", [])
+	var l6_149: Array = p6_149[p6_149.size() - 1] if p6_149.size() > 0 else []
+	expect(bool(r6_149.get("found", false)) and l6_149 == [12.0, 0.0] and not bool(path_has149.call(p6_149, 6.0, 0.0)) and sd_counts149.is_empty() and up_calls149.is_empty() and sdist_counts149.is_empty(), "astar ng zone blocks cell detour nk sdist never called")
+	reset149.call()
+	sd_mode149[0] = 1
+	up_ret149[0] = 4.0
+	var r7_149: Dictionary = game._astar_v149(0.0, 0.0, 12.0, 0.0, [], null, false, road_cb149, false, true, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p7_149: Array = r7_149.get("path", [])
+	var sdc7_149: int = int(sd_counts149.get(Vector2(6.0, 0.0), 0))
+	reset149.call()
+	h_mode149[0] = 7
+	up_ret149[0] = "bad"
+	var r7b_149: Dictionary = game._astar_v149(0.0, 0.0, 0.0, -9.0, [], null, false, road_cb149, false, true, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	reset149.call()
+	h_mode149[0] = 6
+	up_ret149[0] = "bad"
+	var r7c_149: Dictionary = game._astar_v149(0.0, 0.0, 0.0, 9.0, [], null, false, road_cb149, false, true, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p7c_149: Array = r7c_149.get("path", [])
+	expect(bool(r7_149.get("found", false)) and not bool(path_has149.call(p7_149, 6.0, 0.0)) and sdc7_149 >= 1 and r7b_149.is_empty() and bool(r7c_149.get("found", false)) and p7c_149 == [[0.0, 3.0], [0.0, 6.0], [0.0, 9.0]] and up_calls149.is_empty(), "astar nk sd blocks cell and upCost only on dj negative corridor steps")
+	reset149.call()
+	sdist_ret149[0] = 5.0
+	var r8_149: Dictionary = game._astar_v149(0.0, 0.0, 12.0, 0.0, [[6.0, 0.0, 2.0]], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p8_149: Array = r8_149.get("path", [])
+	var sdc8_149: int = int(sdist_counts149.get(Vector2(6.0, 0.0), 0))
+	expect(bool(r8_149.get("found", false)) and p8_149 == [[3.0, 0.0], [6.0, 0.0], [9.0, 0.0], [12.0, 0.0]] and sdc8_149 == 1, "astar obstacle sdist above threshold passes straight sdist once")
+	reset149.call()
+	sdist_ret149[0] = 0.0
+	var r9_149: Dictionary = game._astar_v149(0.0, 0.0, 12.0, 0.0, [[6.0, 0.0, 2.0]], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p9_149: Array = r9_149.get("path", [])
+	var l9_149: Array = p9_149[p9_149.size() - 1] if p9_149.size() > 0 else []
+	var sdc9_149: int = int(sdist_counts149.get(Vector2(6.0, 0.0), 0))
+	expect(bool(r9_149.get("found", false)) and l9_149 == [12.0, 0.0] and not bool(path_has149.call(p9_149, 6.0, 0.0)) and sdc9_149 == 1, "astar obstacle sdist below threshold blocks detour sdist cached once")
+	reset149.call()
+	h_mode149[0] = 5
+	var r10_149: Dictionary = game._astar_v149(0.0, 0.0, 6.0, 3.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p10_149: Array = r10_149.get("path", [])
+	expect(bool(r10_149.get("found", false)) and p10_149 == [[0.0, 3.0], [3.0, 3.0], [6.0, 3.0]], "astar diagonal corner cut prevented by blocked side cell")
+	reset149.call()
+	h_mode149[0] = 4
+	var r11_149: Dictionary = game._astar_v149(0.0, 0.0, 12.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	expect(bool(r11_149.get("applied", false)) and not bool(r11_149.get("found", true)) and (r11_149.get("path", []) as Array).is_empty(), "astar height cliff above 2.4 unreachable")
+	reset149.call()
+	road_ret149[0] = 0.0
+	var r12_149: Dictionary = game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, true, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p12_149: Array = r12_149.get("path", [])
+	var rc12_149: int = int(rc_counts149.get(Vector2(3.0, 0.0), 0))
+	reset149.call()
+	road_mode149[0] = 1
+	var r12b_149: Dictionary = game._astar_v149(0.0, 0.0, 12.0, 0.0, [], null, false, road_cb149, true, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var p12b_149: Array = r12b_149.get("path", [])
+	var l12b_149: Array = p12b_149[p12b_149.size() - 1] if p12b_149.size() > 0 else []
+	expect(bool(r12_149.get("found", false)) and p12_149 == [[3.0, 0.0], [6.0, 0.0], [9.0, 0.0]] and rc12_149 >= 1 and bool(r12b_149.get("found", false)) and l12b_149 == [12.0, 0.0] and not bool(path_has149.call(p12b_149, 6.0, 0.0)), "astar road zero falls back to one and costly road cell detoured")
+	reset149.call()
+	var bad149: Array = []
+	bad149.append(game._astar_v149(INF, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, "bad", null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [[1.0, 2.0]], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [[1.0, 2.0, "x"]], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], [1.0, 2.0], true, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], [6.0, 0.0, -1.0], true, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, Callable(), sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, true, Callable(), up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, true, sd_cb149, Callable(), height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, Callable(), true, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	bad149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [[6.0, 0.0, 2.0]], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, Callable()))
+	var bad_ok149: bool = true
+	for b149 in bad149:
+		if not (b149 is Dictionary) or not (b149 as Dictionary).is_empty():
+			bad_ok149 = false
+	expect(bad_ok149 and h_counts149.is_empty() and rc_counts149.is_empty() and sd_counts149.is_empty() and sdist_counts149.is_empty() and up_calls149.is_empty(), "astar invalid matrix all empty no counterpart calls")
+	reset149.call()
+	var bad2_149: Array = []
+	h_ret149[0] = "bad"
+	bad2_149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	reset149.call()
+	road_ret149[0] = "bad"
+	bad2_149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, true, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	reset149.call()
+	sd_ret149[0] = "bad"
+	bad2_149.append(game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, true, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	reset149.call()
+	sdist_ret149[0] = null
+	bad2_149.append(game._astar_v149(0.0, 0.0, 12.0, 0.0, [[6.0, 0.0, 2.0]], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	reset149.call()
+	up_ret149[0] = "bad"
+	bad2_149.append(game._astar_v149(0.0, 0.0, 0.0, -9.0, [], null, false, road_cb149, false, true, sd_cb149, up_cb149, height_cb149, sdist_cb149))
+	var bad2_ok149: bool = true
+	for b2_149 in bad2_149:
+		if not (b2_149 is Dictionary) or not (b2_149 as Dictionary).is_empty():
+			bad2_ok149 = false
+	expect(bad2_ok149, "astar invalid counterpart results all empty")
+	reset149.call()
+	road_ret149[0] = 2.0
+	var r15_149: Dictionary = game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, true, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	var hsum15_149: int = 0
+	var hmax15_149: int = 0
+	for kk15_149 in h_counts149.keys():
+		var cv15_149: int = int(h_counts149[kk15_149])
+		hsum15_149 += cv15_149
+		if cv15_149 > hmax15_149:
+			hmax15_149 = cv15_149
+	var rsum15_149: int = 0
+	var rmax15_149: int = 0
+	for kk15b_149 in rc_counts149.keys():
+		var cv15b_149: int = int(rc_counts149[kk15b_149])
+		rsum15_149 += cv15b_149
+		if cv15b_149 > rmax15_149:
+			rmax15_149 = cv15b_149
+	expect(bool(r15_149.get("found", false)) and hmax15_149 == 1 and rmax15_149 == 1 and hsum15_149 == rsum15_149 and hsum15_149 >= 4 and int(r15_149.get("evaluated", -1)) == hsum15_149, "astar cell height and road evaluated once cached")
+	reset149.call()
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var r16_149: Dictionary = game._astar_v149(0.0, 0.0, 9.0, 0.0, [], null, false, road_cb149, false, false, sd_cb149, up_cb149, height_cb149, sdist_cb149)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_149.get("applied", false)) and bool(r16_149.get("found", false)), "astar run restoration OFF preset_pop 0.7 exercise unchanged")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
