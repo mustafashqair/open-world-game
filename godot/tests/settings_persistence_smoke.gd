@@ -3746,6 +3746,160 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_149.get("applied", false)) and bool(r16_149.get("found", false)), "astar run restoration OFF preset_pop 0.7 exercise unchanged")
 
+	# Batch 150 (#11 slice 42): source
+	# part-001:3575-3579 _FP/navGoal over caller
+	# npc/L records with caller pushOut/keepOutZone
+	# NPCK.must/out/goalOut counterparts. lineBlocked
+	# onward and production wiring not migrated,
+	# no production caller, no switch lifted.
+	var nav_log150: Array = []
+	var nav_must_mode150: Array = [0]
+	var nav_push_bad150: Array = [false]
+	var push_cb150 := func(fp150a, rad150, solid150a, it150):
+		nav_log150.append(["push", float(rad150), (solid150a as Array).size(), int(it150), float(fp150a["x"]), float(fp150a["z"])])
+		if bool(nav_push_bad150[0]):
+			fp150a["x"] = INF
+			return true
+		fp150a["x"] = float(fp150a["x"]) + 1.0
+		fp150a["z"] = float(fp150a["z"]) + 2.0
+		return true
+	var keep_cb150 := func(fp150b, castle150a, pad150):
+		nav_log150.append(["keep", float(pad150), float((castle150a as Dictionary)["x"]), float((castle150a as Dictionary)["z"]), float(fp150b["x"]), float(fp150b["z"])])
+		fp150b["x"] = float(fp150b["x"]) + 10.0
+		return true
+	var must_cb150 := func(npc150a):
+		nav_log150.append(["must", float(npc150a.get("gRx", 0.0)), float(npc150a.get("gRz", 0.0))])
+		if int(nav_must_mode150[0]) == 2:
+			return "bad"
+		return int(nav_must_mode150[0]) == 1
+	var out_cb150 := func(fp150c, pad150b):
+		nav_log150.append(["out", float(pad150b), float(fp150c["x"]), float(fp150c["z"])])
+		fp150c["z"] = float(fp150c["z"]) + 100.0
+		return true
+	var goal_cb150 := func(fp150d):
+		nav_log150.append(["goal", float(fp150d["x"]), float(fp150d["z"])])
+		fp150d["x"] = float(fp150d["x"]) + 1000.0
+		return true
+	var reset150 := func():
+		nav_log150.clear()
+		nav_must_mode150[0] = 0
+		nav_push_bad150[0] = false
+	reset150.call()
+	var fp1_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc1_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc1_150: Dictionary = {"solid": [[0.0, 0.0, 1.0]], "castle": null}
+	var r1_150: Dictionary = game._nav_goal_v150(fp1_150, npc1_150, loc1_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	var lg1_150: Array = nav_log150.duplicate()
+	var l10_150: Array = lg1_150[0] if lg1_150.size() > 0 else []
+	var l11_150: Array = lg1_150[1] if lg1_150.size() > 1 else []
+	expect(bool(r1_150.get("applied", false)) and not bool(r1_150.get("early", true)) and is_equal_approx(float(r1_150.get("gx", 0.0)), 6.0) and is_equal_approx(float(r1_150.get("gz", 0.0)), 9.0) and is_equal_approx(float(npc1_150["gRx"]), 5.0) and is_equal_approx(float(fp1_150["x"]), 6.0) and lg1_150.size() == 2 and str(l10_150[0]) == "push" and is_equal_approx(float(l10_150[1]), 0.6) and int(l10_150[2]) == 1 and int(l10_150[3]) == 3 and is_equal_approx(float(l10_150[4]), 5.0) and str(l11_150[0]) == "must" and not bool(r1_150.get("kept_out", true)) and not bool(r1_150.get("npc_out", true)) and not bool(r1_150.get("goal_out", true)), "navGoal civilian no castle must false push then must gx gz from pushed fp")
+	reset150.call()
+	var fp2_150: Dictionary = {"x": 1.0, "z": 2.0}
+	var npc2_150: Dictionary = {"guard": false, "gRx": 5.0, "gRz": 7.0, "gx": 42.0, "gz": 43.0}
+	var loc2_150: Dictionary = {"solid": [[0.0, 0.0, 1.0]], "castle": {"x": 100.0, "z": 200.0, "R": 10.0}}
+	var r2_150: Dictionary = game._nav_goal_v150(fp2_150, npc2_150, loc2_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(bool(r2_150.get("early", false)) and is_equal_approx(float(r2_150.get("gx", 0.0)), 42.0) and is_equal_approx(float(npc2_150["gx"]), 42.0) and is_equal_approx(float(fp2_150["x"]), 1.0) and nav_log150.is_empty(), "navGoal early return same raw goal no calls fp and gx unchanged")
+	reset150.call()
+	var fp3_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc3_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc3_150: Dictionary = {"solid": [], "castle": {"x": 100.0, "z": 200.0, "R": 10.0}}
+	var r3_150: Dictionary = game._nav_goal_v150(fp3_150, npc3_150, loc3_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	var lg3_150: Array = nav_log150.duplicate()
+	var l31_150: Array = lg3_150[1] if lg3_150.size() > 1 else []
+	expect(bool(r3_150.get("applied", false)) and bool(r3_150.get("kept_out", false)) and is_equal_approx(float(r3_150.get("gx", 0.0)), 16.0) and is_equal_approx(float(r3_150.get("gz", 0.0)), 9.0) and lg3_150.size() == 3 and str(l31_150[0]) == "keep" and is_equal_approx(float(l31_150[1]), 1.5) and is_equal_approx(float(l31_150[3]), 200.0), "navGoal civilian castle keepOut pad 1.5 after push before must")
+	reset150.call()
+	nav_must_mode150[0] = 1
+	var fp4_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc4_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc4_150: Dictionary = {"solid": [], "castle": {"x": 100.0, "z": 200.0, "R": 10.0}}
+	var r4_150: Dictionary = game._nav_goal_v150(fp4_150, npc4_150, loc4_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	var lg4_150: Array = nav_log150.duplicate()
+	expect(bool(r4_150.get("applied", false)) and bool(r4_150.get("must", false)) and bool(r4_150.get("npc_out", false)) and bool(r4_150.get("goal_out", false)) and is_equal_approx(float(r4_150.get("gx", 0.0)), 1016.0) and is_equal_approx(float(r4_150.get("gz", 0.0)), 109.0) and lg4_150.size() == 5 and str((lg4_150[3] as Array)[0]) == "out" and str((lg4_150[4] as Array)[0]) == "goal", "navGoal civilian castle must true push keep must out goal in source order exact gx gz")
+	reset150.call()
+	nav_must_mode150[0] = 1
+	var fp5_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc5_150: Dictionary = {"guard": true, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc5_150: Dictionary = {"solid": [], "castle": {"x": 100.0, "z": 200.0, "R": 10.0}}
+	var r5_150: Dictionary = game._nav_goal_v150(fp5_150, npc5_150, loc5_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	var lg5_150: Array = nav_log150.duplicate()
+	expect(bool(r5_150.get("applied", false)) and not bool(r5_150.get("kept_out", true)) and bool(r5_150.get("npc_out", false)) and not bool(r5_150.get("goal_out", true)) and is_equal_approx(float(r5_150.get("gx", 0.0)), 6.0) and is_equal_approx(float(r5_150.get("gz", 0.0)), 109.0) and lg5_150.size() == 3 and str((lg5_150[1] as Array)[0]) == "must" and str((lg5_150[2] as Array)[0]) == "out", "navGoal guard castle and goalOut skipped out still applied")
+	reset150.call()
+	var fp6_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc6_150: Dictionary = {"guard": true, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc6_150: Dictionary = {"solid": [], "castle": null}
+	var r6_150: Dictionary = game._nav_goal_v150(fp6_150, npc6_150, loc6_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(bool(r6_150.get("applied", false)) and is_equal_approx(float(r6_150.get("gx", 0.0)), 6.0) and is_equal_approx(float(r6_150.get("gz", 0.0)), 9.0) and nav_log150.size() == 2 and not bool(r6_150.get("must", true)), "navGoal guard no castle must false push and must only")
+	reset150.call()
+	nav_must_mode150[0] = 1
+	var fp7_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc7_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc7_150: Dictionary = {"solid": [], "castle": null}
+	var r7_150: Dictionary = game._nav_goal_v150(fp7_150, npc7_150, loc7_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	var lg7_150: Array = nav_log150.duplicate()
+	expect(bool(r7_150.get("applied", false)) and not bool(r7_150.get("kept_out", true)) and bool(r7_150.get("goal_out", false)) and is_equal_approx(float(r7_150.get("gx", 0.0)), 1006.0) and is_equal_approx(float(r7_150.get("gz", 0.0)), 109.0) and lg7_150.size() == 4 and str((lg7_150[3] as Array)[0]) == "goal", "navGoal civilian no castle must true out then goalOut no keep")
+	reset150.call()
+	var fp8_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc8_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc8_150: Dictionary = {"solid": [], "castle": null}
+	var r8_150: Dictionary = game._nav_goal_v150(fp8_150, npc8_150, loc8_150, INF, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(r8_150.is_empty() and nav_log150.is_empty() and is_equal_approx(float(npc8_150["gx"]), -1.0) and is_equal_approx(float(npc8_150["gRx"]), -99.0) and is_equal_approx(float(fp8_150["x"]), 0.0), "navGoal invalid infinite tx empty no calls no writes")
+	reset150.call()
+	var fp9_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc9_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc9_150: Dictionary = {"solid": "bad", "castle": null}
+	var r9_150: Dictionary = game._nav_goal_v150(fp9_150, npc9_150, loc9_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(r9_150.is_empty() and nav_log150.is_empty() and is_equal_approx(float(npc9_150["gx"]), -1.0), "navGoal invalid solid not array empty no calls")
+	reset150.call()
+	var fp10_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc10_150: Dictionary = {"guard": "yes", "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc10_150: Dictionary = {"solid": [], "castle": null}
+	var r10_150: Dictionary = game._nav_goal_v150(fp10_150, npc10_150, loc10_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(r10_150.is_empty() and nav_log150.is_empty() and is_equal_approx(float(fp10_150["x"]), 0.0), "navGoal invalid guard not bool empty no calls")
+	reset150.call()
+	var fp11_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc11_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc11_150: Dictionary = {"solid": [], "castle": null}
+	var r11_150: Dictionary = game._nav_goal_v150(fp11_150, npc11_150, loc11_150, 5.0, 7.0, Callable(), keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(r11_150.is_empty() and nav_log150.is_empty() and is_equal_approx(float(npc11_150["gx"]), -1.0), "navGoal invalid push callable empty no calls no writes")
+	reset150.call()
+	var fp12_150: Dictionary = {"x": 0.0}
+	var npc12_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc12_150: Dictionary = {"solid": [], "castle": null}
+	var r12_150: Dictionary = game._nav_goal_v150(fp12_150, npc12_150, loc12_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(r12_150.is_empty() and nav_log150.is_empty() and is_equal_approx(float(npc12_150["gx"]), -1.0), "navGoal invalid fp missing z empty no calls")
+	reset150.call()
+	nav_must_mode150[0] = 2
+	var fp13_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc13_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc13_150: Dictionary = {"solid": [], "castle": null}
+	var r13_150: Dictionary = game._nav_goal_v150(fp13_150, npc13_150, loc13_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(r13_150.is_empty() and nav_log150.size() == 2 and is_equal_approx(float(npc13_150["gRx"]), 5.0) and is_equal_approx(float(fp13_150["x"]), 6.0) and is_equal_approx(float(npc13_150["gx"]), -1.0), "navGoal must non-bool counterpart empty after push gx unwritten earlier writes persist")
+	reset150.call()
+	nav_push_bad150[0] = true
+	var fp14_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc14_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc14_150: Dictionary = {"solid": [], "castle": null}
+	var r14_150: Dictionary = game._nav_goal_v150(fp14_150, npc14_150, loc14_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(r14_150.is_empty() and nav_log150.size() == 1 and is_equal_approx(float(npc14_150["gRx"]), 5.0) and is_equal_approx(float(npc14_150["gx"]), -1.0), "navGoal push corrupts fp empty after push gx unwritten")
+	reset150.call()
+	var fp15_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc15_150: Dictionary = {"guard": false}
+	var loc15_150: Dictionary = {"solid": [], "castle": null}
+	var r15_150: Dictionary = game._nav_goal_v150(fp15_150, npc15_150, loc15_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	expect(bool(r15_150.get("applied", false)) and not bool(r15_150.get("early", true)) and is_equal_approx(float(r15_150.get("gx", 0.0)), 6.0) and is_equal_approx(float(npc15_150["gRx"]), 5.0) and nav_log150.size() == 2, "navGoal fresh npc without raw goal not early sets raw and gx")
+	reset150.call()
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var fp16_150: Dictionary = {"x": 0.0, "z": 0.0}
+	var npc16_150: Dictionary = {"guard": false, "gRx": -99.0, "gRz": -99.0, "gx": -1.0, "gz": -1.0}
+	var loc16_150: Dictionary = {"solid": [[0.0, 0.0, 1.0]], "castle": null}
+	var r16_150: Dictionary = game._nav_goal_v150(fp16_150, npc16_150, loc16_150, 5.0, 7.0, push_cb150, keep_cb150, must_cb150, out_cb150, goal_cb150)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_150.get("applied", false)) and is_equal_approx(float(r16_150.get("gx", 0.0)), 6.0), "navGoal run restoration OFF preset_pop 0.7 exercise unchanged")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

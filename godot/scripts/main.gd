@@ -6114,6 +6114,103 @@ func _astar_v149(x0_149, z0_149, x1_149, z1_149, obst149, ng149, has_ng149: bool
  return {"applied": true, "found": false, "path": [], "inside": inside149, "goal_i": gi149, "goal_j": gj149, "evaluated": evf149}
 
 
+# Batch 150 (_FP/navGoal, source part-001:3575 onward, slice
+# :3575-3579): _FP holder {x,z} and navGoal valid destination over
+# caller npc/L records with caller pushOut, keepOutZone and
+# NPCK.must/out/goalOut counterparts. NPC_R is 0.35 (part-001:720),
+# so the push radius is the literal 0.6 = NPC_R + 0.25. lineBlocked
+# (:3580 onward), npcWalk, production pushOut/keepOutZone/NPCK/_FP
+# wiring and production callers not migrated, no switch lifted.
+func _nav_num_v150(value150) -> bool:
+ if typeof(value150) == TYPE_INT or typeof(value150) == TYPE_FLOAT:
+  return is_finite(float(value150))
+ return false
+func _nav_goal_v150(fp150, npc150, loc150, tx150, tz150, push_cb150: Callable, keep_cb150: Callable, must_cb150: Callable, out_cb150: Callable, goal_cb150: Callable) -> Dictionary:
+ if typeof(fp150) != TYPE_DICTIONARY:
+  return {}
+ var fp150d: Dictionary = fp150
+ if not fp150d.has("x") or not fp150d.has("z"):
+  return {}
+ if not _nav_num_v150(fp150d["x"]) or not _nav_num_v150(fp150d["z"]):
+  return {}
+ if typeof(npc150) != TYPE_DICTIONARY:
+  return {}
+ var npc150d: Dictionary = npc150
+ if typeof(loc150) != TYPE_DICTIONARY:
+  return {}
+ var loc150d: Dictionary = loc150
+ if not loc150d.has("solid") or typeof(loc150d["solid"]) != TYPE_ARRAY:
+  return {}
+ var solid150: Array = loc150d["solid"]
+ for o150 in solid150:
+  if not (o150 is Array) or not ((o150 as Array).size() >= 3):
+   return {}
+  var oa150: Array = o150
+  if not _nav_num_v150(oa150[0]) or not _nav_num_v150(oa150[1]) or not _nav_num_v150(oa150[2]):
+   return {}
+ if loc150d.has("castle"):
+  var ca150 = loc150d["castle"]
+  if ca150 != null and typeof(ca150) != TYPE_DICTIONARY:
+   return {}
+  if typeof(ca150) == TYPE_DICTIONARY:
+   var cad150: Dictionary = ca150
+   for ck150 in ["x", "z", "R"]:
+    if cad150.has(ck150) and not _nav_num_v150(cad150[ck150]):
+     return {}
+ if npc150d.has("guard") and typeof(npc150d["guard"]) != TYPE_BOOL:
+  return {}
+ for nk150 in ["gRx", "gRz", "gx", "gz"]:
+  if npc150d.has(nk150) and not _nav_num_v150(npc150d[nk150]):
+   return {}
+ if not _nav_num_v150(tx150) or not _nav_num_v150(tz150):
+  return {}
+ if not push_cb150.is_valid() or not keep_cb150.is_valid() or not must_cb150.is_valid() or not out_cb150.is_valid() or not goal_cb150.is_valid():
+  return {}
+ var txf150: float = float(tx150)
+ var tzf150: float = float(tz150)
+ var guard150: bool = bool(npc150d.get("guard", false))
+ if npc150d.has("gRx") and npc150d.has("gRz") and float(npc150d["gRx"]) == txf150 and float(npc150d["gRz"]) == tzf150:
+  var egx150: float = txf150
+  var egz150: float = tzf150
+  if npc150d.has("gx"):
+   egx150 = float(npc150d["gx"])
+  if npc150d.has("gz"):
+   egz150 = float(npc150d["gz"])
+  return {"applied": true, "early": true, "gx": egx150, "gz": egz150, "guard": guard150, "kept_out": false, "must": false, "npc_out": false, "goal_out": false, "push_radius": 0.6}
+ npc150d["gRx"] = txf150
+ npc150d["gRz"] = tzf150
+ fp150d["x"] = txf150
+ fp150d["z"] = tzf150
+ push_cb150.call(fp150d, 0.6, solid150, 3)
+ if not _nav_num_v150(fp150d["x"]) or not _nav_num_v150(fp150d["z"]):
+  return {}
+ var kept150: bool = false
+ var castle150 = loc150d.get("castle", null)
+ if not guard150 and castle150 != null:
+  keep_cb150.call(fp150d, castle150, 1.5)
+  if not _nav_num_v150(fp150d["x"]) or not _nav_num_v150(fp150d["z"]):
+   return {}
+  kept150 = true
+ var mustv150 = must_cb150.call(npc150d)
+ if typeof(mustv150) != TYPE_BOOL:
+  return {}
+ var must150: bool = bool(mustv150)
+ var out150: bool = false
+ var goal150: bool = false
+ if must150:
+  out_cb150.call(fp150d, 1.5)
+  if not _nav_num_v150(fp150d["x"]) or not _nav_num_v150(fp150d["z"]):
+   return {}
+  out150 = true
+  if not guard150:
+   goal_cb150.call(fp150d)
+   if not _nav_num_v150(fp150d["x"]) or not _nav_num_v150(fp150d["z"]):
+    return {}
+   goal150 = true
+ npc150d["gx"] = float(fp150d["x"])
+ npc150d["gz"] = float(fp150d["z"])
+ return {"applied": true, "early": false, "gx": float(fp150d["x"]), "gz": float(fp150d["z"]), "guard": guard150, "kept_out": kept150, "must": must150, "npc_out": out150, "goal_out": goal150, "push_radius": 0.6}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
