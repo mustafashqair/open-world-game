@@ -5617,6 +5617,326 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and int(r16_159.get("alerted", -1)) == 2 and int(r16_159.get("invaded", -1)) == 1, "shout exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 160 (#11 slice 52): source
+	# part-001:3693-3707 hitNPC over caller
+	# victim records with caller sparks, say,
+	# toast, closeDlg and witness counterparts.
+	# npcHurt onward, production NPCS, DLG, REP
+	# and PL reads and production wiring not
+	# migrated, no production caller, no switch
+	# lifted.
+	var log160: Array = []
+	var say160 := func(nn160, ch160):
+		log160.append(["say", nn160.get("name", ""), ch160])
+	var toast160 := func(msg160):
+		log160.append(["toast", msg160])
+	var close160 := func():
+		log160.append(["close"])
+	var wit160 := func(ll160, nn160):
+		log160.append(["wit", ll160.has("npcs"), nn160.get("name", "")])
+	var sparks160 := func(sx160, sz160):
+		log160.append(["sparks", sx160, sz160])
+	var mk160 := func():
+		var nb160: Dictionary = {"x": 13.0, "z": 29.0, "dead": false, "guard": false, "alertT": 1.0, "mem": {}}
+		var v160: Dictionary = {"x": 10.0, "z": 20.0, "hp": 100.0, "dead": false, "guard": false, "hitT": 0.0, "atkT": 0.0, "flash": 0.0, "talking": true, "name": "N1", "faction": "town", "mem": {"harmed": 2.0}}
+		var arr160: Array = [v160, nb160]
+		v160["L"] = {"npcs": arr160}
+		var rep160: Dictionary = {"town": 10.0}
+		var pl160: Dictionary = {"x": 1.0, "z": 2.0}
+		return [v160, arr160, rep160, pl160]
+	var c1_160: Array = mk160.call()
+	var v1_160: Dictionary = c1_160[0]
+	var arr1_160: Array = c1_160[1]
+	log160.clear()
+	var r1_160: Dictionary = game._hit_npc_v160(v1_160, 20.0, 3.0, -1.0, 0, "bad", c1_160[2], "bad", "bad", false, Callable(), say160, toast160, close160, wit160)
+	expect(bool(r1_160.get("applied", false)) == true and String(r1_160.get("branch", "")) == "plain" and bool(r1_160.get("killed", true)) == false and bool(r1_160.get("castle_return", true)) == false and is_equal_approx(float(r1_160.get("dmg", -1.0)), 20.0) and is_equal_approx(float(r1_160.get("hp", -1.0)), 80.0) and is_equal_approx(float(v1_160.get("x", -1.0)), 13.0) and is_equal_approx(float(v1_160.get("z", -1.0)), 19.0) and is_equal_approx(float(v1_160.get("flash", -1.0)), 1.0) and is_equal_approx(float(v1_160.get("hitT", -1.0)), 0.4) and bool(v1_160.get("talking", true)) == false and is_equal_approx(float((v1_160["mem"] as Dictionary).get("harmed", -1.0)), 3.0) and is_equal_approx(float((c1_160[2] as Dictionary).get("town", 999.0)), -15.0) and is_equal_approx(float(r1_160.get("rep_delta", 999.0)), -25.0) and String(r1_160.get("faction", "")) == "town" and is_equal_approx(float((arr1_160[1] as Dictionary).get("alertT", -1.0)), 8.0) and bool(((arr1_160[1] as Dictionary)["mem"] as Dictionary).get("saw", false)) == true and not bool(v1_160.get("angry", false)) and log160 == [["wit", true, "N1"]], "hitNPC plain civilian hit applies full damage and knockback ignoring rng player and search inputs with witness only and neighbour alert floor 8 plus saw")
+	var c2_160: Array = mk160.call()
+	var v2_160: Dictionary = c2_160[0]
+	v2_160["guard"] = true
+	log160.clear()
+	var r2_160: Dictionary = game._hit_npc_v160(v2_160, 20.0, 10.0, 10.0, 0, 0.2, c2_160[2], c2_160[3], 777, true, sparks160, say160, toast160, close160, wit160)
+	expect(String(r2_160.get("branch", "")) == "shield" and int(r2_160.get("sparks_calls", -1)) == 1 and int(r2_160.get("say_calls", -1)) == 1 and int(r2_160.get("toast_calls", -1)) == 1 and int(r2_160.get("close_calls", -1)) == 1 and int(r2_160.get("witness_calls", -1)) == 1 and is_equal_approx(float(r2_160.get("dmg", -1.0)), 3.0) and is_equal_approx(float(r2_160.get("kx", -1.0)), 1.0) and is_equal_approx(float(v2_160.get("hp", -1.0)), 97.0) and is_equal_approx(float(v2_160.get("x", -1.0)), 11.0) and is_equal_approx(float(v2_160.get("blkT", -1.0)), 0.7) and bool(v2_160.get("angry", false)) == true and is_equal_approx(float(v2_160.get("searchT", -1.0)), 777.0) and log160 == [["sparks", 10.0, 20.0], ["say", "N1", "shield"], ["toast", "صدّ الحارس ضربتك بدرعه"], ["close"], ["wit", true, "N1"]], "hitNPC guard shield branch sparks at original position then say blkT and shield toast scale damage to 15 percent and knockback to 10 percent then close dialog and witness in source order")
+	var c3_160: Array = mk160.call()
+	var v3_160: Dictionary = c3_160[0]
+	v3_160["guard"] = true
+	log160.clear()
+	var r3_160: Dictionary = game._hit_npc_v160(v3_160, 20.0, 10.0, 0.0, 0, 0.9, c3_160[2], c3_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	var c3b_160: Array = mk160.call()
+	var v3b_160: Dictionary = c3b_160[0]
+	v3b_160["guard"] = true
+	log160.clear()
+	var r3b_160: Dictionary = game._hit_npc_v160(v3b_160, 20.0, 10.0, 0.0, 0, 0.35, c3b_160[2], c3b_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(String(r3_160.get("branch", "")) == "guard_hit" and is_equal_approx(float(r3_160.get("dmg", -1.0)), 11.0) and is_equal_approx(float(r3_160.get("kx", -1.0)), 3.0) and is_equal_approx(float(v3_160.get("hp", -1.0)), 89.0) and not v3_160.has("blkT") and int(r3_160.get("say_calls", -1)) == 0 and int(r3_160.get("toast_calls", -1)) == 0 and String(r3b_160.get("branch", "")) == "guard_hit" and is_equal_approx(float(v3b_160.get("hp", -1.0)), 89.0) and not v3b_160.has("blkT"), "hitNPC guard without shield at rng 0.9 and at exactly 0.35 takes 55 percent damage and 30 percent knockback with no say blkT or toast")
+	var c4_160: Array = mk160.call()
+	var v4_160: Dictionary = c4_160[0]
+	v4_160["guard"] = true
+	v4_160["hitT"] = 0.1
+	log160.clear()
+	var r4_160: Dictionary = game._hit_npc_v160(v4_160, 20.0, 10.0, 0.0, 0, 0.2, c4_160[2], c4_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	var c4b_160: Array = mk160.call()
+	var v4b_160: Dictionary = c4b_160[0]
+	v4b_160["guard"] = true
+	v4b_160["atkT"] = 0.5
+	log160.clear()
+	var r4b_160: Dictionary = game._hit_npc_v160(v4b_160, 20.0, 10.0, 0.0, 0, 0.2, c4b_160[2], c4b_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(String(r4_160.get("branch", "")) == "guard_hit" and is_equal_approx(float(v4_160.get("hp", -1.0)), 89.0) and not v4_160.has("blkT") and String(r4b_160.get("branch", "")) == "guard_hit" and is_equal_approx(float(v4b_160.get("hp", -1.0)), 89.0) and not v4b_160.has("blkT"), "hitNPC guard shield is blocked by positive hitT and separately by positive atkT even at rng 0.2")
+	var c5_160: Array = mk160.call()
+	var v5_160: Dictionary = c5_160[0]
+	v5_160["hp"] = 10.0
+	log160.clear()
+	var r5_160: Dictionary = game._hit_npc_v160(v5_160, 20.0, 0.0, 0.0, 0, "bad", c5_160[2], c5_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(bool(r5_160.get("killed", false)) == true and is_equal_approx(float(v5_160.get("hp", 999.0)), -10.0) and bool(v5_160.get("dead", false)) == true and is_equal_approx(float(v5_160.get("deadT", -1.0)), 0.0) and is_equal_approx(float((c5_160[2] as Dictionary).get("town", 999.0)), -40.0) and is_equal_approx(float(r5_160.get("rep_delta", 999.0)), -50.0) and log160 == [["toast", "قتلتَ N1"], ["wit", true, "N1"]], "hitNPC lethal civilian hit sets dead and deadT toasts the kill name drops reputation by 50 then still calls witness")
+	var c6_160: Array = mk160.call()
+	var v6_160: Dictionary = c6_160[0]
+	v6_160["guard"] = true
+	v6_160["hp"] = 5.0
+	log160.clear()
+	var r6_160: Dictionary = game._hit_npc_v160(v6_160, 100.0, 10.0, 0.0, 0, 0.1, c6_160[2], c6_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(String(r6_160.get("branch", "")) == "shield" and bool(r6_160.get("killed", false)) == true and is_equal_approx(float(v6_160.get("hp", 999.0)), -10.0) and bool(v6_160.get("dead", false)) == true and bool(v6_160.get("angry", false)) == true and is_equal_approx(float((c6_160[2] as Dictionary).get("town", 999.0)), -40.0) and log160 == [["say", "N1", "shield"], ["toast", "صدّ الحارس ضربتك بدرعه"], ["toast", "قتلتَ N1"], ["wit", true, "N1"]], "hitNPC lethal shielded guard hit toasts shield then kill in order sets angry and drops reputation by 50")
+	var c7_160: Array = mk160.call()
+	var v7_160: Dictionary = c7_160[0]
+	var arr7_160: Array = c7_160[1]
+	v7_160["guard"] = true
+	v7_160["castleG"] = true
+	v7_160["faction"] = 123
+	v7_160["L"] = {"npcs": arr7_160, "castle": {"threatT": 2.0}}
+	log160.clear()
+	var r7_160: Dictionary = game._hit_npc_v160(v7_160, 20.0, 10.0, 0.0, 0, 0.9, c7_160[2], c7_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(bool(r7_160.get("castle_return", false)) == true and bool(r7_160.get("killed", true)) == false and String(r7_160.get("branch", "")) == "guard_hit" and is_equal_approx(float(v7_160.get("hp", -1.0)), 89.0) and is_equal_approx(float(v7_160.get("flash", -1.0)), 1.0) and is_equal_approx(float((v7_160["mem"] as Dictionary).get("harmed", -1.0)), 3.0) and is_equal_approx(float((c7_160[2] as Dictionary).get("town", 999.0)), 10.0) and is_equal_approx(float(r7_160.get("rep_delta", 999.0)), 0.0) and String(r7_160.get("faction", "x")) == "" and int(r7_160.get("witness_calls", -1)) == 0 and is_equal_approx(float((arr7_160[1] as Dictionary).get("alertT", -1.0)), 1.0) and log160.is_empty(), "hitNPC castle guard hit inside active castle threat returns after damage writes with no reputation witness or neighbour effects and never reads faction")
+	var c8_160: Array = mk160.call()
+	var v8_160: Dictionary = c8_160[0]
+	v8_160["guard"] = true
+	v8_160["castleG"] = true
+	v8_160["L"] = {"npcs": c8_160[1], "castle": {"threatT": 0.0}}
+	log160.clear()
+	var r8_160: Dictionary = game._hit_npc_v160(v8_160, 20.0, 10.0, 0.0, 0, 0.9, c8_160[2], c8_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(bool(r8_160.get("castle_return", true)) == false and is_equal_approx(float((c8_160[2] as Dictionary).get("town", 999.0)), -15.0) and int(r8_160.get("witness_calls", -1)) == 1 and bool(v8_160.get("angry", false)) == true, "hitNPC castle guard with zero castle threat proceeds to reputation guard aggro and witness")
+	var c9_160: Array = mk160.call()
+	var v9_160: Dictionary = c9_160[0]
+	v9_160["guard"] = true
+	v9_160["castleG"] = true
+	v9_160["hp"] = 5.0
+	v9_160["L"] = {"npcs": c9_160[1], "castle": {"threatT": 2.0}}
+	log160.clear()
+	var r9_160: Dictionary = game._hit_npc_v160(v9_160, 20.0, 0.0, 0.0, 0, 0.9, c9_160[2], c9_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(bool(r9_160.get("castle_return", true)) == false and bool(r9_160.get("killed", false)) == true and bool(v9_160.get("dead", false)) == true and is_equal_approx(float((c9_160[2] as Dictionary).get("town", 999.0)), -40.0) and int(r9_160.get("witness_calls", -1)) == 1, "hitNPC killing a castle guard inside the castle threat proceeds past the castle return to reputation and witness")
+	var v10_160: Dictionary = {"x": 0.0, "z": 0.0, "hp": 100.0, "dead": false, "guard": false, "name": "N10", "faction": "town", "mem": {"harmed": 0.0}}
+	var arr10_160: Array = [v10_160, {"x": 40.0, "z": 0.0, "alertT": 1.0, "mem": {}}, {"x": 28.0, "z": 0.0, "alertT": 1.0, "mem": {}}, {"x": 27.9, "z": 0.0, "alertT": 20.0, "mem": {}}, {"x": 5.0, "z": 0.0, "guard": true, "alertT": 1.0, "mem": {}}, {"x": 5.0, "z": 0.0, "dead": true, "alertT": 1.0, "mem": {}}]
+	v10_160["L"] = {"npcs": arr10_160}
+	log160.clear()
+	var r10_160: Dictionary = game._hit_npc_v160(v10_160, 10.0, 0.0, 0.0, 0, "bad", {"town": 0.0}, {"x": 1.0, "z": 2.0}, 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(int(r10_160.get("checked", -1)) == 3 and int(r10_160.get("skipped", -1)) == 3 and int(r10_160.get("self_skipped", -1)) == 1 and int(r10_160.get("dead_skipped", -1)) == 1 and int(r10_160.get("guard_skipped", -1)) == 1 and int(r10_160.get("alerted", -1)) == 2 and int(r10_160.get("saw", -1)) == 1 and is_equal_approx(float((arr10_160[1] as Dictionary).get("alertT", -1.0)), 1.0) and not bool(((arr10_160[1] as Dictionary)["mem"] as Dictionary).get("saw", false)) and is_equal_approx(float((arr10_160[2] as Dictionary).get("alertT", -1.0)), 8.0) and not bool(((arr10_160[2] as Dictionary)["mem"] as Dictionary).get("saw", false)) and is_equal_approx(float((arr10_160[3] as Dictionary).get("alertT", -1.0)), 20.0) and bool(((arr10_160[3] as Dictionary)["mem"] as Dictionary).get("saw", false)) == true and is_equal_approx(float((arr10_160[4] as Dictionary).get("alertT", -1.0)), 1.0) and is_equal_approx(float((arr10_160[5] as Dictionary).get("alertT", -1.0)), 1.0), "hitNPC neighbour loop skips self dead and guard excludes exactly 40 for alert and exactly 28 for saw keeps higher alertT and sets saw only inside 28")
+	var v11_160: Dictionary = {"x": 0.0, "z": 0.0, "hp": 100.0, "dead": false, "guard": false, "name": "N11", "faction": "town", "mem": {"harmed": 0.0}}
+	var arr11_160: Array = [v11_160, {"x": 110.0, "z": 0.0, "alertT": 1.0, "mem": {}}, {"x": 5.0, "z": 0.0, "alertT": 1.0, "mem": {}}]
+	v11_160["L"] = {"npcs": arr11_160}
+	log160.clear()
+	var r11_160: Dictionary = game._hit_npc_v160(v11_160, 10.0, 100.0, 0.0, 0, "bad", {"town": 0.0}, {"x": 1.0, "z": 2.0}, 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(is_equal_approx(float(v11_160.get("x", -1.0)), 100.0) and int(r11_160.get("alerted", -1)) == 1 and int(r11_160.get("saw", -1)) == 1 and is_equal_approx(float((arr11_160[1] as Dictionary).get("alertT", -1.0)), 8.0) and bool(((arr11_160[1] as Dictionary)["mem"] as Dictionary).get("saw", false)) == true and is_equal_approx(float((arr11_160[2] as Dictionary).get("alertT", -1.0)), 1.0) and not bool(((arr11_160[2] as Dictionary)["mem"] as Dictionary).get("saw", false)), "hitNPC neighbour distances are measured from the victim position after knockback not the original position")
+	var v12_160: Dictionary = {"x": 0, "z": 0, "hp": 50, "name": "NI", "faction": "town", "mem": {}}
+	var arr12_160: Array = [v12_160, {"x": 3, "z": 4, "mem": {}}]
+	v12_160["L"] = {"npcs": arr12_160}
+	var rep12_160: Dictionary = {}
+	log160.clear()
+	var r12_160: Dictionary = game._hit_npc_v160(v12_160, 10, 1, 2, 0, null, rep12_160, null, null, false, Callable(), say160, toast160, close160, wit160)
+	expect(bool(r12_160.get("applied", false)) == true and String(r12_160.get("branch", "")) == "plain" and is_equal_approx(float(v12_160.get("hp", -1.0)), 40.0) and is_equal_approx(float(v12_160.get("x", -1.0)), 1.0) and is_equal_approx(float(v12_160.get("z", -1.0)), 2.0) and is_equal_approx(float((v12_160["mem"] as Dictionary).get("harmed", -1.0)), 1.0) and bool(v12_160.get("talking", true)) == false and is_equal_approx(float(rep12_160.get("town", 999.0)), -25.0) and is_equal_approx(float((arr12_160[1] as Dictionary).get("alertT", -1.0)), 8.0) and bool(((arr12_160[1] as Dictionary)["mem"] as Dictionary).get("saw", false)) == true, "hitNPC accepts integer fields and absent harmed alertT and flags reading absent numerics as zero")
+	var cs_160: Array = mk160.call()
+	var vs_160: Dictionary = cs_160[0]
+	var bad160: Array = []
+	log160.clear()
+	bad160.append(game._hit_npc_v160(vs_160, INF, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, "x", 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, null, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, INF, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, "bad", 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, 1.5, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, -2, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, 99, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, null, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, "bad", Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), Callable(), toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, Callable(), close160, wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, Callable(), wit160))
+	bad160.append(game._hit_npc_v160(vs_160, 10.0, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, Callable()))
+	bad160.append(game._hit_npc_v160("bad", 10.0, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160(null, 10.0, 0.0, 0.0, 0, 0.9, cs_160[2], cs_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "mem": {}, "L": {"npcs": []}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"z": 0.0, "hp": 10.0, "mem": {}, "L": {"npcs": []}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "hp": "bad", "mem": {}, "L": {"npcs": []}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "hp": 10.0, "L": {"npcs": []}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "hp": 10.0, "mem": "bad", "L": {"npcs": []}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "hp": 10.0, "mem": {"harmed": "bad"}, "L": {"npcs": []}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "hp": 10.0, "guard": 1, "mem": {}, "L": {"npcs": []}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "hp": 10.0, "mem": {}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	bad160.append(game._hit_npc_v160({"x": 0.0, "z": 0.0, "hp": 10.0, "mem": {}, "L": {"npcs": "bad"}}, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160))
+	var bad_ok160: bool = true
+	for bv160 in bad160:
+		if typeof(bv160) != TYPE_DICTIONARY or not (bv160 as Dictionary).is_empty():
+			bad_ok160 = false
+	expect(bad_ok160 and is_equal_approx(float(vs_160.get("hp", -1.0)), 100.0) and is_equal_approx(float(vs_160.get("x", -1.0)), 10.0) and is_equal_approx(float(vs_160.get("flash", -1.0)), 0.0) and not vs_160.has("blkT") and log160.is_empty(), "hitNPC invalid damage knockback self index dialog flag required counterparts victim and location inputs return empty with no writes or calls")
+	var badb160: Array = []
+	var blog160: Array = []
+	var cb1_160: Array = mk160.call()
+	var vcb1_160: Dictionary = cb1_160[0]
+	vcb1_160["guard"] = true
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb1_160[0], 10.0, 0.0, 0.0, 0, "bad", cb1_160[2], cb1_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb2_160: Array = mk160.call()
+	var vcb2_160: Dictionary = cb2_160[0]
+	vcb2_160["guard"] = true
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb2_160[0], 10.0, 0.0, 0.0, 0, INF, cb2_160[2], cb2_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb3_160: Array = mk160.call()
+	var vcb3_160: Dictionary = cb3_160[0]
+	vcb3_160["guard"] = true
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb3_160[0], 10.0, 0.0, 0.0, 0, 1.0, cb3_160[2], cb3_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb4_160: Array = mk160.call()
+	var vcb4_160: Dictionary = cb4_160[0]
+	vcb4_160["guard"] = true
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb4_160[0], 10.0, 0.0, 0.0, 0, -0.1, cb4_160[2], cb4_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb5_160: Array = mk160.call()
+	var vcb5_160: Dictionary = cb5_160[0]
+	vcb5_160["guard"] = true
+	vcb5_160["hitT"] = "bad"
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb5_160[0], 10.0, 0.0, 0.0, 0, 0.2, cb5_160[2], cb5_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb6_160: Array = mk160.call()
+	var vcb6_160: Dictionary = cb6_160[0]
+	vcb6_160["guard"] = true
+	vcb6_160["atkT"] = INF
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb6_160[0], 10.0, 0.0, 0.0, 0, 0.2, cb6_160[2], cb6_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb7_160: Array = mk160.call()
+	var vcb7_160: Dictionary = cb7_160[0]
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb7_160[0], 10.0, 0.0, 0.0, 0, 0.9, "bad", cb7_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb8_160: Array = mk160.call()
+	var vcb8_160: Dictionary = cb8_160[0]
+	vcb8_160.erase("faction")
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb8_160[0], 10.0, 0.0, 0.0, 0, 0.9, {}, cb8_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb9_160: Array = mk160.call()
+	var vcb9_160: Dictionary = cb9_160[0]
+	vcb9_160["faction"] = 123
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb9_160[0], 10.0, 0.0, 0.0, 0, 0.9, {}, cb9_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb10_160: Array = mk160.call()
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb10_160[0], 10.0, 0.0, 0.0, 0, 0.9, {"town": "bad"}, cb10_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb11_160: Array = mk160.call()
+	var vcb11_160: Dictionary = cb11_160[0]
+	vcb11_160["guard"] = true
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb11_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb11_160[2], "bad", 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb12_160: Array = mk160.call()
+	var vcb12_160: Dictionary = cb12_160[0]
+	vcb12_160["guard"] = true
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb12_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb12_160[2], {"x": 1.0}, 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb13_160: Array = mk160.call()
+	var vcb13_160: Dictionary = cb13_160[0]
+	vcb13_160["guard"] = true
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb13_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb13_160[2], cb13_160[3], "bad", false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb14_160: Array = mk160.call()
+	var vcb14_160: Dictionary = cb14_160[0]
+	vcb14_160["hp"] = 5.0
+	vcb14_160.erase("name")
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb14_160[0], 20.0, 0.0, 0.0, 0, 0.9, cb14_160[2], cb14_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb15_160: Array = mk160.call()
+	var vcb15_160: Dictionary = cb15_160[0]
+	vcb15_160["hp"] = 5.0
+	vcb15_160["name"] = 123
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb15_160[0], 20.0, 0.0, 0.0, 0, 0.9, cb15_160[2], cb15_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb16_160: Array = mk160.call()
+	var vcb16_160: Dictionary = cb16_160[0]
+	vcb16_160["castleG"] = true
+	vcb16_160["L"] = {"npcs": cb16_160[1], "castle": "bad"}
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb16_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb16_160[2], cb16_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb17_160: Array = mk160.call()
+	var vcb17_160: Dictionary = cb17_160[0]
+	vcb17_160["castleG"] = true
+	vcb17_160["L"] = {"npcs": cb17_160[1], "castle": {"threatT": "bad"}}
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb17_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb17_160[2], cb17_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb18_160: Array = mk160.call()
+	(cb18_160[1] as Array).append("bad")
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb18_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb18_160[2], cb18_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var sentinel18_160: Dictionary = cb18_160[0]
+	var cb19_160: Array = mk160.call()
+	var vcb19_160: Dictionary = cb19_160[0]
+	(cb19_160[1] as Array).append({"x": 1.0, "z": 1.0, "guard": 1, "mem": {}})
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb19_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb19_160[2], cb19_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb20_160: Array = mk160.call()
+	var vcb20_160: Dictionary = cb20_160[0]
+	(cb20_160[1] as Array).append({"z": 0.0, "mem": {}})
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb20_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb20_160[2], cb20_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb21_160: Array = mk160.call()
+	var vcb21_160: Dictionary = cb21_160[0]
+	(cb21_160[1] as Array).append({"x": 12.0, "z": 20.0})
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb21_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb21_160[2], cb21_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var cb22_160: Array = mk160.call()
+	var vcb22_160: Dictionary = cb22_160[0]
+	(cb22_160[1] as Array).append({"x": 12.0, "z": 20.0, "mem": "bad"})
+	log160.clear()
+	badb160.append(game._hit_npc_v160(cb22_160[0], 10.0, 0.0, 0.0, 0, 0.9, cb22_160[2], cb22_160[3], 55, false, Callable(), say160, toast160, close160, wit160))
+	blog160.append(log160.size())
+	var badb_ok160: bool = true
+	for bv2_160 in badb160:
+		if typeof(bv2_160) != TYPE_DICTIONARY or not (bv2_160 as Dictionary).is_empty():
+			badb_ok160 = false
+	var blog_ok160: bool = true
+	for bl160 in blog160:
+		if int(bl160) != 0:
+			blog_ok160 = false
+	expect(badb_ok160 and blog_ok160 and is_equal_approx(float(sentinel18_160.get("hp", -1.0)), 100.0) and is_equal_approx(float(sentinel18_160.get("flash", -1.0)), 0.0), "hitNPC invalid guard rng and shield timers reputation faction player search kill name castle and neighbour records return empty with no writes or calls")
+	var cd_160: Array = mk160.call()
+	var vd_160: Dictionary = cd_160[0]
+	vd_160["dead"] = true
+	log160.clear()
+	var rd_160: Dictionary = game._hit_npc_v160(vd_160, "bad", null, INF, "bad", "bad", "bad", "bad", "bad", "bad", Callable(), Callable(), Callable(), Callable(), Callable())
+	var vd2_160: Dictionary = {"x": 0.0, "z": 0.0, "hp": 10.0, "dead": "bad", "mem": {}, "L": {"npcs": []}}
+	var rd2_160: Dictionary = game._hit_npc_v160(vd2_160, 10.0, 0.0, 0.0, -1, 0.9, {}, {}, 55, false, Callable(), say160, toast160, close160, wit160)
+	expect(String(rd_160.get("branch", "")) == "dead" and bool(rd_160.get("applied", true)) == false and int(rd_160.get("sparks_calls", -1)) == 0 and int(rd_160.get("witness_calls", -1)) == 0 and is_equal_approx(float(vd_160.get("hp", -1.0)), 100.0) and is_equal_approx(float(vd_160.get("flash", -1.0)), 0.0) and is_equal_approx(float(vd_160.get("x", -1.0)), 10.0) and not vd_160.has("blkT") and log160.is_empty() and rd2_160.is_empty(), "hitNPC already dead victim returns the dead branch before every other input with no writes or calls and a non boolean dead flag is invalid")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var c16_160: Array = mk160.call()
+	log160.clear()
+	var r16_160: Dictionary = game._hit_npc_v160(c16_160[0], 20.0, 3.0, -1.0, 0, "bad", c16_160[2], c16_160[3], 55, false, Callable(), say160, toast160, close160, wit160)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_160.get("branch", "")) == "plain" and is_equal_approx(float((c16_160[0] as Dictionary).get("hp", -1.0)), 80.0) and is_equal_approx(float((c16_160[2] as Dictionary).get("town", 999.0)), -15.0), "hitNPC exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

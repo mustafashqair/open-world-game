@@ -7762,6 +7762,254 @@ func _shout_v159(n159, tx159, tz159, self_index159) -> Dictionary:
    rec2_159["inv"] = [float(tx159), float(tz159), 20]
    invaded159 += 1
  return {"applied": true, "tx": float(tx159), "tz": float(tz159), "checked": checked159, "skipped": skipped159, "self_skipped": self_skipped159, "dead_skipped": dead_skipped159, "alerted": alerted159, "invaded": invaded159, "self_index": selfi159}
+# Batch 160 (#11 slice 52): source
+# part-001:3693-3707 hitNPC over caller
+# victim records: flash, guard shield scaling,
+# damage, knockback, kill, castle return,
+# reputation, guard aggro, witness and
+# neighbour alert/saw. npcHurt onward,
+# production NPCS, DLG, REP and PL reads
+# and production wiring not migrated,
+# no production caller, no switch lifted.
+func _hit_num_v160(value160) -> bool:
+ if typeof(value160) == TYPE_INT or typeof(value160) == TYPE_FLOAT:
+  return is_finite(float(value160))
+ return false
+func _hit_npc_v160(n160, dmg160, kx160, kz160, self_index160, rng160, rep160, player160, search_t160, dlg_is_self160, sparks_cb160, say_cb160, toast_cb160, close_cb160, witness_cb160) -> Dictionary:
+ if typeof(n160) != TYPE_DICTIONARY:
+  return {}
+ var nrec160: Dictionary = n160
+ if nrec160.has("dead") and typeof(nrec160["dead"]) != TYPE_BOOL:
+  return {}
+ if bool(nrec160.get("dead", false)):
+  return {"applied": false, "branch": "dead", "killed": false, "castle_return": false, "dmg": 0.0, "kx": 0.0, "kz": 0.0, "hp": 0.0, "x": 0.0, "z": 0.0, "harmed": 0.0, "rep_delta": 0.0, "faction": "", "checked": 0, "skipped": 0, "self_skipped": 0, "dead_skipped": 0, "guard_skipped": 0, "alerted": 0, "saw": 0, "sparks_calls": 0, "say_calls": 0, "toast_calls": 0, "close_calls": 0, "witness_calls": 0, "self_index": -1}
+ if typeof(say_cb160) != TYPE_CALLABLE or not say_cb160.is_valid():
+  return {}
+ if typeof(toast_cb160) != TYPE_CALLABLE or not toast_cb160.is_valid():
+  return {}
+ if typeof(close_cb160) != TYPE_CALLABLE or not close_cb160.is_valid():
+  return {}
+ if typeof(witness_cb160) != TYPE_CALLABLE or not witness_cb160.is_valid():
+  return {}
+ var has_sparks160: bool = typeof(sparks_cb160) == TYPE_CALLABLE and sparks_cb160.is_valid()
+ if not _hit_num_v160(dmg160):
+  return {}
+ if not _hit_num_v160(kx160):
+  return {}
+ if not _hit_num_v160(kz160):
+  return {}
+ if typeof(self_index160) != TYPE_INT:
+  return {}
+ var selfi160: int = int(self_index160)
+ if -1 > selfi160:
+  return {}
+ if typeof(dlg_is_self160) != TYPE_BOOL:
+  return {}
+ if not nrec160.has("x") or not _hit_num_v160(nrec160["x"]):
+  return {}
+ if not nrec160.has("z") or not _hit_num_v160(nrec160["z"]):
+  return {}
+ if not nrec160.has("hp") or not _hit_num_v160(nrec160["hp"]):
+  return {}
+ if nrec160.has("guard") and typeof(nrec160["guard"]) != TYPE_BOOL:
+  return {}
+ var guard160: bool = bool(nrec160.get("guard", false))
+ if nrec160.has("castleG") and typeof(nrec160["castleG"]) != TYPE_BOOL:
+  return {}
+ var castle_g160: bool = bool(nrec160.get("castleG", false))
+ if not nrec160.has("mem") or typeof(nrec160["mem"]) != TYPE_DICTIONARY:
+  return {}
+ var mem160: Dictionary = nrec160["mem"]
+ if mem160.has("harmed") and not _hit_num_v160(mem160["harmed"]):
+  return {}
+ if not nrec160.has("L") or typeof(nrec160["L"]) != TYPE_DICTIONARY:
+  return {}
+ var loc160: Dictionary = nrec160["L"]
+ if not loc160.has("npcs") or typeof(loc160["npcs"]) != TYPE_ARRAY:
+  return {}
+ var npcs160: Array = loc160["npcs"]
+ if selfi160 >= npcs160.size():
+  return {}
+ var threat160: float = 0.0
+ if castle_g160:
+  var castle160 = loc160.get("castle", null)
+  if castle160 != null:
+   if typeof(castle160) != TYPE_DICTIONARY:
+    return {}
+   var castle_rec160: Dictionary = castle160
+   if castle_rec160.has("threatT"):
+    if not _hit_num_v160(castle_rec160["threatT"]):
+     return {}
+    threat160 = float(castle_rec160["threatT"])
+ var shield160: bool = false
+ var rngf160: float = 0.0
+ if guard160:
+  if not _hit_num_v160(rng160):
+   return {}
+  rngf160 = float(rng160)
+  if 0.0 > rngf160 or rngf160 >= 1.0:
+   return {}
+  if 0.35 > rngf160:
+   var hitt160: float = 0.0
+   var atkt160: float = 0.0
+   if nrec160.has("hitT"):
+    if not _hit_num_v160(nrec160["hitT"]):
+     return {}
+    hitt160 = float(nrec160["hitT"])
+   if nrec160.has("atkT"):
+    if not _hit_num_v160(nrec160["atkT"]):
+     return {}
+    atkt160 = float(nrec160["atkT"])
+   if 0.0 >= hitt160 and 0.0 >= atkt160:
+    shield160 = true
+ var dmgf160: float = float(dmg160)
+ var kxf160: float = float(kx160)
+ var kzf160: float = float(kz160)
+ if shield160:
+  dmgf160 = dmgf160 * 0.15
+  kxf160 = kxf160 * 0.1
+  kzf160 = kzf160 * 0.1
+ elif guard160:
+  dmgf160 = dmgf160 * 0.55
+  kxf160 = kxf160 * 0.3
+  kzf160 = kzf160 * 0.3
+ var new_hp160: float = float(nrec160["hp"]) - dmgf160
+ var killed160: bool = 0.0 >= new_hp160
+ var new_x160: float = float(nrec160["x"]) + kxf160
+ var new_z160: float = float(nrec160["z"]) + kzf160
+ var castle_return160: bool = castle_g160 and threat160 > 0.0 and not killed160
+ var faction160: String = ""
+ var repd160: Dictionary = {}
+ var pl160: Dictionary = {}
+ if not castle_return160:
+  if not nrec160.has("faction") or typeof(nrec160["faction"]) != TYPE_STRING:
+   return {}
+  faction160 = String(nrec160["faction"])
+  if typeof(rep160) != TYPE_DICTIONARY:
+   return {}
+  repd160 = rep160
+  if repd160.has(faction160) and not _hit_num_v160(repd160[faction160]):
+   return {}
+  if guard160:
+   if typeof(player160) != TYPE_DICTIONARY:
+    return {}
+   pl160 = player160
+   if not pl160.has("x") or not _hit_num_v160(pl160["x"]):
+    return {}
+   if not pl160.has("z") or not _hit_num_v160(pl160["z"]):
+    return {}
+   if not _hit_num_v160(search_t160):
+    return {}
+ if killed160:
+  if not nrec160.has("name") or typeof(nrec160["name"]) != TYPE_STRING:
+   return {}
+ if not castle_return160:
+  for i160 in range(npcs160.size()):
+   if typeof(npcs160[i160]) != TYPE_DICTIONARY:
+    return {}
+   var vrec160: Dictionary = npcs160[i160]
+   if vrec160.has("dead") and typeof(vrec160["dead"]) != TYPE_BOOL:
+    return {}
+   if vrec160.has("guard") and typeof(vrec160["guard"]) != TYPE_BOOL:
+    return {}
+   if vrec160.has("x") and not _hit_num_v160(vrec160["x"]):
+    return {}
+   if vrec160.has("z") and not _hit_num_v160(vrec160["z"]):
+    return {}
+   if vrec160.has("alertT") and not _hit_num_v160(vrec160["alertT"]):
+    return {}
+   if vrec160.has("mem") and typeof(vrec160["mem"]) != TYPE_DICTIONARY:
+    return {}
+   var vskip160: bool = i160 == selfi160 or bool(vrec160.get("dead", false)) or bool(vrec160.get("guard", false))
+   if not vskip160:
+    if not vrec160.has("x") or not vrec160.has("z"):
+     return {}
+    var vdx160: float = float(vrec160["x"]) - new_x160
+    var vdz160: float = float(vrec160["z"]) - new_z160
+    var vdist160: float = sqrt(vdx160 * vdx160 + vdz160 * vdz160)
+    if 28.0 > vdist160 and not vrec160.has("mem"):
+     return {}
+ var sparks_calls160: int = 0
+ var say_calls160: int = 0
+ var toast_calls160: int = 0
+ var close_calls160: int = 0
+ var witness_calls160: int = 0
+ if has_sparks160:
+  sparks_cb160.call(float(nrec160["x"]), float(nrec160["z"]))
+  sparks_calls160 = 1
+ nrec160["flash"] = 1
+ if shield160:
+  say_cb160.call(nrec160, "shield")
+  say_calls160 = 1
+  nrec160["blkT"] = 0.7
+  toast_cb160.call("صدّ الحارس ضربتك بدرعه")
+  toast_calls160 += 1
+ nrec160["hp"] = new_hp160
+ nrec160["hitT"] = 0.4
+ nrec160["x"] = new_x160
+ nrec160["z"] = new_z160
+ var harmed160: float = float(mem160.get("harmed", 0.0)) + 1.0
+ mem160["harmed"] = harmed160
+ nrec160["talking"] = false
+ if bool(dlg_is_self160):
+  close_cb160.call()
+  close_calls160 = 1
+ if killed160:
+  nrec160["dead"] = true
+  nrec160["deadT"] = 0
+  toast_cb160.call("قتلتَ " + String(nrec160["name"]))
+  toast_calls160 += 1
+ var branch160: String = "plain"
+ if shield160:
+  branch160 = "shield"
+ elif guard160:
+  branch160 = "guard_hit"
+ if castle_return160:
+  return {"applied": true, "branch": branch160, "killed": killed160, "castle_return": true, "dmg": dmgf160, "kx": kxf160, "kz": kzf160, "hp": new_hp160, "x": new_x160, "z": new_z160, "harmed": harmed160, "rep_delta": 0.0, "faction": "", "checked": 0, "skipped": 0, "self_skipped": 0, "dead_skipped": 0, "guard_skipped": 0, "alerted": 0, "saw": 0, "sparks_calls": sparks_calls160, "say_calls": say_calls160, "toast_calls": toast_calls160, "close_calls": close_calls160, "witness_calls": witness_calls160, "self_index": selfi160}
+ var rep_delta160: float = -25.0
+ if killed160:
+  rep_delta160 = -50.0
+ repd160[faction160] = float(repd160.get(faction160, 0.0)) + rep_delta160
+ if guard160:
+  nrec160["angry"] = true
+  nrec160["lastSeen"] = [float(pl160["x"]), float(pl160["z"])]
+  nrec160["searchT"] = float(search_t160)
+ witness_cb160.call(loc160, nrec160)
+ witness_calls160 = 1
+ var checked160: int = 0
+ var skipped160: int = 0
+ var self_skipped160: int = 0
+ var dead_skipped160: int = 0
+ var guard_skipped160: int = 0
+ var alerted160: int = 0
+ var saw160: int = 0
+ for j160 in range(npcs160.size()):
+  var rec160: Dictionary = npcs160[j160]
+  if j160 == selfi160:
+   skipped160 += 1
+   self_skipped160 += 1
+   continue
+  if bool(rec160.get("dead", false)):
+   skipped160 += 1
+   dead_skipped160 += 1
+   continue
+  if bool(rec160.get("guard", false)):
+   skipped160 += 1
+   guard_skipped160 += 1
+   continue
+  checked160 += 1
+  var dx160: float = float(rec160["x"]) - new_x160
+  var dz160: float = float(rec160["z"]) - new_z160
+  var dist160: float = sqrt(dx160 * dx160 + dz160 * dz160)
+  if 40.0 > dist160:
+   var cur160: float = float(rec160.get("alertT", 0.0))
+   rec160["alertT"] = maxf(cur160, 8.0)
+   alerted160 += 1
+  if 28.0 > dist160:
+   var nmem160: Dictionary = rec160["mem"]
+   nmem160["saw"] = true
+   saw160 += 1
+ return {"applied": true, "branch": branch160, "killed": killed160, "castle_return": false, "dmg": dmgf160, "kx": kxf160, "kz": kzf160, "hp": new_hp160, "x": new_x160, "z": new_z160, "harmed": harmed160, "rep_delta": rep_delta160, "faction": faction160, "checked": checked160, "skipped": skipped160, "self_skipped": self_skipped160, "dead_skipped": dead_skipped160, "guard_skipped": guard_skipped160, "alerted": alerted160, "saw": saw160, "sparks_calls": sparks_calls160, "say_calls": say_calls160, "toast_calls": toast_calls160, "close_calls": close_calls160, "witness_calls": witness_calls160, "self_index": selfi160}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
