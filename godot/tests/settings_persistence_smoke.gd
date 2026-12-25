@@ -493,6 +493,40 @@ func _run() -> void:
 	expect(game.renderer_preset_apply_enabled == false, "renderer wq restoration leaves the applicator switch OFF")
 	expect(game.water_material_v116 == null, "renderer wq restoration leaves the production seam null")
 	expect(game.preset_wq == 2, "renderer wq restoration leaves preset wq at the medium default 2")
+	# Batch 117 (#11 slice 9): pop has no renderer-applicator line
+	# (source applySettings part-001:4388-4398 assigns pr/view/shadow/
+	# wq/fx/veg only; S.pop is read at use sites). Godot proof: preset
+	# pop values feed the fauna POP() factor _fauna_pop_v70 (source
+	# part-002:1360) at the preset boundaries, and the gated applicator
+	# neither consumes nor rewrites preset_pop. The fauna live tick's
+	# preset_pop default itself was wired in batch 115.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "renderer pop preset ultra sets preset pop 1.0")
+	expect(is_equal_approx(game._fauna_pop_v70(game.preset_pop), 1.0), "renderer pop ultra feeds fauna POP factor 1.0")
+	game._apply_preset_values("vlow")
+	expect(is_equal_approx(game.preset_pop, 0.35), "renderer pop preset vlow sets preset pop 0.35")
+	expect(is_equal_approx(game._fauna_pop_v70(game.preset_pop), 0.6), "renderer pop vlow feeds fauna POP factor 0.6")
+	game._apply_preset_values("low")
+	expect(is_equal_approx(game.preset_pop, 0.4), "renderer pop preset low sets preset pop 0.4")
+	expect(is_equal_approx(game._fauna_pop_v70(game.preset_pop), 0.6), "renderer pop low feeds fauna POP factor 0.6")
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7), "renderer pop preset medium sets preset pop 0.7")
+	expect(is_equal_approx(game._fauna_pop_v70(game.preset_pop), 1.0), "renderer pop medium feeds fauna POP factor 1.0")
+	game._apply_preset_values("high")
+	expect(is_equal_approx(game.preset_pop, 1.0), "renderer pop preset high sets preset pop 1.0")
+	expect(is_equal_approx(game._fauna_pop_v70(game.preset_pop), 1.0), "renderer pop high feeds fauna POP factor 1.0")
+	expect(is_equal_approx(game._fauna_pop_v70(0.5), 1.0), "renderer pop boundary 0.5 is not below the POP threshold")
+	expect(is_equal_approx(game._fauna_pop_v70(0.49), 0.6), "renderer pop boundary 0.49 is below the POP threshold")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "renderer pop OFF applicator leaves preset pop unchanged")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "renderer pop ON applicator leaves preset pop itself unchanged (no source pop line)")
+	expect(game.water_material_v116 == null, "renderer pop ON applicator creates no water seam")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "renderer pop restoration leaves switch OFF and preset pop at medium default 0.7")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

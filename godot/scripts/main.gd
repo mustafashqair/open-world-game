@@ -264,7 +264,7 @@ const QUALITY_PRESETS := ["vlow", "low", "medium", "high", "ultra", "custom"]
 # render nodes (_apply_preset_to_render_nodes); batch 19 adds fx rain
 # density, batch 20 adds shadow-resolution mapping, batch 21 adds
 # chunk-stream radius following view, batch 22 veg scatter density, all
-# to the same gated path; wq/pop are still NOT applied. Batch 23 adds
+# to the same gated path; wq applied batch 116; pop is applied at use sites (batch 117). Batch 23 adds
 # the gated lowAuto on-load decision (memory signal only, below).
 const QUALITY_PRESET_VALUES := {
  "vlow":{"pr":0.55,"view":3,"shadow":0,"veg":0.0,"wq":1,"fx":0.3,"pop":0.35},
@@ -1650,8 +1650,8 @@ func _apply_preset_values(preset_name: String) -> void:
 # RADIUS=3, so existing callers are unchanged until this gated call.
 # Deliberately NOT ported: camera far (source far is the constant
 # 4000 at part-000.txt:966, so no view-following far is justified),
-# pop (no proven renderer counterpart yet; the fauna live tick
-# gained its preset_pop default in batch 115). Batch 22: veg scatter density
+# pop (source applySettings 4388-4398 has no pop line; S.pop is read at
+# use sites - fauna preset_pop default batch 115, proof batch 117). Batch 22: veg scatter density
 # follows the source pump (part-001.txt:268 worker / :270 main-thread
 # pass S.veg into chunk generation; scatter part-000.txt:661 counts
 # floor(260*veg) candidates) via set_vegetation_density(preset_veg) on
