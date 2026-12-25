@@ -2764,6 +2764,13 @@ func _village_villager_count_v119(total_cap: int, s_pop: float) -> int:
 func _village_corral_horse_count_v120(s_pop: float) -> int:
  return 2 if s_pop > 0.5 else 1
 
+# Source city villager count (part-001:3321): hs filtered cap>0,
+# tot is sum of caps and nv = min(tot, max(hs.length, round(90*S.pop))).
+# Pure use-site decision only (batch 121); no Godot city builder
+# consumes it yet and no switch is consulted or lifted.
+func _city_villager_count_v121(total_cap: int, residential_count: int, s_pop: float) -> int:
+ return mini(total_cap, maxi(residential_count, int(round(90.0 * s_pop))))
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
