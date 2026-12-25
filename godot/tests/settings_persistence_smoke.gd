@@ -2083,6 +2083,132 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res141on.get("applied", false)) and String(res141on.get("branch", "")) == "shown" and adds141.size() == adds_before141on + 1 and bool(res141create.get("applied", false)) and bad141m.is_empty(), "pal mark applied on at preset_pop 0.35 then switches restored off at medium")
 
+	# Batch 142 (#11 slice 34): source
+	# part-001:3460-3467 PAL_AC/palHorn actual
+	# consumption over caller holder/context
+	# records with caller make/resume/graph/out
+	# callables. palNotice/palAlarmOn/palCalm,
+	# castleTick definition, WebAudio node
+	# creation and production audio context
+	# not migrated, no production caller,
+	# no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "pal horn preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var makes142: Array = []
+	var resumes142: Array = []
+	var graphs142: Array = []
+	var outs142: Array = []
+	var resume142cb := func(ac142r):
+		resumes142.append(String(ac142r.get("id", "")) if typeof(ac142r) == TYPE_DICTIONARY else "bad")
+	var graph142cb := func(ac142g, desc142g, out142g):
+		graphs142.append({"ac": String(ac142g.get("id", "")) if typeof(ac142g) == TYPE_DICTIONARY else "bad", "desc": desc142g, "out": out142g})
+		return {"gain": true, "filter": true, "oscillators": 3}
+	var out142cb := func(ac142o):
+		outs142.append(String(ac142o.get("id", "")) if typeof(ac142o) == TYPE_DICTIONARY else "bad")
+		return {"name": "g50out-dest", "for": String(ac142o.get("id", "")) if typeof(ac142o) == TYPE_DICTIONARY else ""}
+	var make142cb := func():
+		makes142.append("created-ac")
+		return {"id": "created-ac", "state": "running", "current_time": 0.0, "destination": {"name": "dest-created"}}
+	var make142suspcb := func():
+		makes142.append("created-susp")
+		return {"id": "created-susp", "state": "suspended", "current_time": 7.25, "destination": {"name": "dest-susp"}}
+	var make142badcb := func():
+		makes142.append("bad")
+		return 5
+	var graph142badcb := func(ac142g, desc142g, out142g):
+		graphs142.append({"ac": "bad-graph"})
+		return 5
+	var out142badcb := func(ac142o):
+		outs142.append("bad-out")
+		return 5
+	var holder142a: Dictionary = {"pal_ac": {"id": "cached-ac", "state": "suspended", "current_time": 10.0, "destination": {"name": "dest-cached"}}}
+	var res142a: Dictionary = game._pal_horn_v142(holder142a, true, make142cb, resume142cb, graph142cb, Callable())
+	var desc142a: Dictionary = res142a.get("desc", {}) if typeof(res142a.get("desc", {})) == TYPE_DICTIONARY else {}
+	var gain142a: Array = desc142a.get("gain_steps", []) if typeof(desc142a.get("gain_steps", [])) == TYPE_ARRAY else []
+	var osc142a: Array = desc142a.get("oscillators", []) if typeof(desc142a.get("oscillators", [])) == TYPE_ARRAY else []
+	var g142a0: Dictionary = gain142a[0] if gain142a.size() == 4 and typeof(gain142a[0]) == TYPE_DICTIONARY else {}
+	var g142a1: Dictionary = gain142a[1] if gain142a.size() == 4 and typeof(gain142a[1]) == TYPE_DICTIONARY else {}
+	var g142a3: Dictionary = gain142a[3] if gain142a.size() == 4 and typeof(gain142a[3]) == TYPE_DICTIONARY else {}
+	var o142a0: Dictionary = osc142a[0] if osc142a.size() == 3 and typeof(osc142a[0]) == TYPE_DICTIONARY else {}
+	var o142a2: Dictionary = osc142a[2] if osc142a.size() == 3 and typeof(osc142a[2]) == TYPE_DICTIONARY else {}
+	var graphcall142a: Dictionary = graphs142[0] if graphs142.size() >= 1 and typeof(graphs142[0]) == TYPE_DICTIONARY else {}
+	expect(bool(res142a.get("applied", false)) and String(res142a.get("branch", "")) == "cached" and bool(res142a.get("created_ac", true)) == false and bool(res142a.get("resumed", false)) and is_equal_approx(float(res142a.get("t", -1.0)), 10.0) and makes142.size() == 0 and resumes142.size() == 1 and String(resumes142[0]) == "cached-ac" and graphs142.size() == 1 and String(graphcall142a.get("ac", "")) == "cached-ac" and String(desc142a.get("filter_type", "")) == "lowpass" and is_equal_approx(float(desc142a.get("filter_frequency", -1.0)), 950.0) and gain142a.size() == 4 and is_equal_approx(float(g142a0.get("value", -1.0)), 0.0001) and is_equal_approx(float(g142a0.get("time", -1.0)), 10.0) and is_equal_approx(float(g142a1.get("value", -1.0)), 0.2) and is_equal_approx(float(g142a1.get("time", -1.0)), 10.08) and String(g142a1.get("op", "")) == "exponential_ramp" and is_equal_approx(float(g142a3.get("value", -1.0)), 0.0001) and is_equal_approx(float(g142a3.get("time", -1.0)), 11.35) and osc142a.size() == 3 and is_equal_approx(float(o142a0.get("base_freq", -1.0)), 196.0) and is_equal_approx(float(o142a0.get("freq_set_value", -1.0)), 184.24) and is_equal_approx(float(o142a0.get("freq_ramp_time", -1.0)), 10.12) and is_equal_approx(float(o142a0.get("stop_time", -1.0)), 11.4) and String(o142a0.get("type", "")) == "sawtooth" and is_equal_approx(float(o142a2.get("base_freq", -1.0)), 392.0) and is_equal_approx(float(o142a2.get("offset", -1.0)), 0.38) and is_equal_approx(float(o142a2.get("start_time", -1.0)), 10.38) and is_equal_approx(float(o142a2.get("stop_time", -1.0)), 11.4) and String(desc142a.get("filter_connect", "")) == "gain" and String(desc142a.get("gain_connect", "")) == "output" and String(res142a.get("output_kind", "")) == "destination" and String(Dictionary(res142a.get("output", {})).get("name", "")) == "dest-cached" and String(Dictionary(res142a.get("ac", {})).get("id", "")) == "cached-ac" and String(Dictionary(holder142a["pal_ac"]).get("id", "")) == "cached-ac", "pal horn cached suspended resumes destination graph desc gain envelope oscillators exact")
+	var holder142b: Dictionary = {"pal_ac": null, "g50ac": {"id": "g50-ac", "state": "running", "current_time": 3.5, "destination": {"name": "dest-g50"}}}
+	var makes_before142b: int = makes142.size()
+	var outs_before142b: int = outs142.size()
+	var res142b: Dictionary = game._pal_horn_v142(holder142b, true, make142cb, resume142cb, graph142cb, out142cb)
+	expect(String(res142b.get("branch", "")) == "g50ac" and bool(res142b.get("created_ac", true)) == false and bool(res142b.get("resumed", true)) == false and is_equal_approx(float(res142b.get("t", -1.0)), 3.5) and makes142.size() == makes_before142b and outs142.size() == outs_before142b + 1 and String(outs142[outs_before142b]) == "g50-ac" and String(res142b.get("output_kind", "")) == "g50out" and String(Dictionary(res142b.get("output", {})).get("name", "")) == "g50out-dest" and String(Dictionary(res142b.get("output", {})).get("for", "")) == "g50-ac" and String(Dictionary(holder142b.get("pal_ac", {})).get("id", "")) == "g50-ac", "pal horn g50ac fallback stored running no resume maker unused out callback")
+	var holder142c: Dictionary = {}
+	var makes_before142c: int = makes142.size()
+	var res142c: Dictionary = game._pal_horn_v142(holder142c, true, make142cb, resume142cb, graph142cb, Callable())
+	expect(String(res142c.get("branch", "")) == "created" and bool(res142c.get("created_ac", false)) and bool(res142c.get("resumed", true)) == false and makes142.size() == makes_before142c + 1 and String(Dictionary(holder142c.get("pal_ac", {})).get("id", "")) == "created-ac" and is_equal_approx(float(res142c.get("t", -1.0)), 0.0) and String(res142c.get("output_kind", "")) == "destination" and String(Dictionary(res142c.get("output", {})).get("name", "")) == "dest-created", "pal horn creates context via maker stores it destination at time zero")
+	var makes_before142c2: int = makes142.size()
+	var res142c2: Dictionary = game._pal_horn_v142(holder142c, true, make142cb, resume142cb, graph142cb, Callable())
+	expect(String(res142c2.get("branch", "")) == "cached" and bool(res142c2.get("created_ac", true)) == false and makes142.size() == makes_before142c2 and String(Dictionary(holder142c.get("pal_ac", {})).get("id", "")) == "created-ac", "pal horn second call reuses created context as cached no second maker call")
+	var holder142d: Dictionary = {}
+	var makes_before142d: int = makes142.size()
+	var resumes_before142d: int = resumes142.size()
+	var res142d: Dictionary = game._pal_horn_v142(holder142d, true, make142suspcb, resume142cb, graph142cb, Callable())
+	expect(String(res142d.get("branch", "")) == "created" and bool(res142d.get("resumed", false)) and makes142.size() == makes_before142d + 1 and resumes142.size() == resumes_before142d + 1 and String(resumes142[resumes_before142d]) == "created-susp" and is_equal_approx(float(res142d.get("t", -1.0)), 7.25) and String(Dictionary(holder142d.get("pal_ac", {})).get("id", "")) == "created-susp", "pal horn created suspended context resumes once at its current time")
+	var holder142e: Dictionary = {"pal_ac": {"id": "pal-first", "state": "running", "current_time": 1.0, "destination": {"name": "dest-pal"}}, "g50ac": {"id": "g50-second", "state": "running", "current_time": 2.0, "destination": {"name": "dest-g50b"}}}
+	var makes_before142e: int = makes142.size()
+	var res142e: Dictionary = game._pal_horn_v142(holder142e, true, make142cb, resume142cb, graph142cb, Callable())
+	expect(String(res142e.get("branch", "")) == "cached" and String(Dictionary(res142e.get("ac", {})).get("id", "")) == "pal-first" and is_equal_approx(float(res142e.get("t", -1.0)), 1.0) and makes142.size() == makes_before142e and String(Dictionary(holder142e.get("g50ac", {})).get("id", "")) == "g50-second", "pal horn cached pal_ac wins over g50ac fallback untouched")
+	var makes_before142no: int = makes142.size()
+	var resumes_before142no: int = resumes142.size()
+	var graphs_before142no: int = graphs142.size()
+	var outs_before142no: int = outs142.size()
+	var res142no1: Dictionary = game._pal_horn_v142(holder142a, false, make142cb, resume142cb, graph142cb, out142cb)
+	var holder142no2: Dictionary = {}
+	var res142no2: Dictionary = game._pal_horn_v142(holder142no2, false, make142cb, resume142cb, graph142cb, out142cb)
+	expect(bool(res142no1.get("applied", false)) and String(res142no1.get("branch", "")) == "no_ctor" and String(Dictionary(res142no1.get("ac", {})).get("id", "")) == "cached-ac" and String(res142no2.get("branch", "")) == "no_ctor" and not holder142no2.has("pal_ac") and makes142.size() == makes_before142no and resumes142.size() == resumes_before142no and graphs142.size() == graphs_before142no and outs142.size() == outs_before142no, "pal horn without audio constructor returns early no_ctor with no calls or writes even when cached")
+	var makes_before142bad: int = makes142.size()
+	var resumes_before142bad: int = resumes142.size()
+	var graphs_before142bad: int = graphs142.size()
+	var outs_before142bad: int = outs142.size()
+	var bad142a: Dictionary = game._pal_horn_v142([], true, make142cb, resume142cb, graph142cb, Callable())
+	var bad142b: Dictionary = game._pal_horn_v142({}, "yes", make142cb, resume142cb, graph142cb, Callable())
+	var bad142c: Dictionary = game._pal_horn_v142({"pal_ac": 5}, true, make142cb, resume142cb, graph142cb, Callable())
+	var bad142d: Dictionary = game._pal_horn_v142({"pal_ac": {"state": 5, "current_time": 1.0}}, true, make142cb, resume142cb, graph142cb, Callable())
+	var bad142e: Dictionary = game._pal_horn_v142({"pal_ac": {"state": "running", "current_time": -1.0}}, true, make142cb, resume142cb, graph142cb, Callable())
+	var bad142f: Dictionary = game._pal_horn_v142({"pal_ac": {"state": "running", "current_time": INF}}, true, make142cb, resume142cb, graph142cb, Callable())
+	var bad142g: Dictionary = game._pal_horn_v142({"pal_ac": {"state": "running", "current_time": 1.0, "destination": 5}}, true, make142cb, resume142cb, graph142cb, Callable())
+	expect(bad142a.is_empty() and bad142b.is_empty() and bad142c.is_empty() and bad142d.is_empty() and bad142e.is_empty() and bad142f.is_empty() and bad142g.is_empty() and makes142.size() == makes_before142bad and resumes142.size() == resumes_before142bad and graphs142.size() == graphs_before142bad and outs142.size() == outs_before142bad, "pal horn invalid holder ctor flag context state time destination inputs return empty")
+	var holder142h: Dictionary = {"pal_ac": {"id": "susp-ac", "state": "suspended", "current_time": 4.0, "destination": {"name": "dest-susp"}}}
+	var graphs_before142h: int = graphs142.size()
+	var bad142h: Dictionary = game._pal_horn_v142(holder142h, true, make142cb, Callable(), graph142cb, Callable())
+	expect(bad142h.is_empty() and graphs142.size() == graphs_before142h and String(Dictionary(holder142h["pal_ac"]).get("id", "")) == "susp-ac", "pal horn suspended context with invalid resume callable returns empty no graph call")
+	var holder142i: Dictionary = {}
+	var makes_before142i: int = makes142.size()
+	var bad142i: Dictionary = game._pal_horn_v142(holder142i, true, make142cb, resume142cb, Callable(), Callable())
+	expect(bad142i.is_empty() and makes142.size() == makes_before142i and not holder142i.has("pal_ac"), "pal horn invalid graph callable returns empty before maker call or write")
+	var holder142j: Dictionary = {}
+	var makes_before142j: int = makes142.size()
+	var graphs_before142j: int = graphs142.size()
+	var bad142j: Dictionary = game._pal_horn_v142(holder142j, true, make142badcb, resume142cb, graph142cb, Callable())
+	expect(bad142j.is_empty() and makes142.size() == makes_before142j + 1 and graphs142.size() == graphs_before142j and not holder142j.has("pal_ac"), "pal horn non-dictionary maker result returns empty caches nothing no graph call")
+	var holder142k: Dictionary = {"g50ac": {"id": "g50-graphbad", "state": "running", "current_time": 2.0, "destination": {"name": "dest-gb"}}}
+	var bad142k: Dictionary = game._pal_horn_v142(holder142k, true, make142cb, resume142cb, graph142badcb, Callable())
+	expect(bad142k.is_empty() and not holder142k.has("pal_ac") and String(Dictionary(holder142k["g50ac"]).get("id", "")) == "g50-graphbad", "pal horn non-dictionary graph result returns empty holder still without cached context")
+	var holder142l: Dictionary = {"g50ac": {"id": "g50-outbad", "state": "running", "current_time": 2.0, "destination": {"name": "dest-ob"}}}
+	var graphs_before142l: int = graphs142.size()
+	var bad142l: Dictionary = game._pal_horn_v142(holder142l, true, make142cb, resume142cb, graph142cb, out142badcb)
+	expect(bad142l.is_empty() and graphs142.size() == graphs_before142l and not holder142l.has("pal_ac"), "pal horn non-dictionary out result returns empty before graph call or holder write")
+	var holder142m: Dictionary = {}
+	var graphs_before142m: int = graphs142.size()
+	var bad142m: Dictionary = game._pal_horn_v142(holder142m, true, Callable(), resume142cb, graph142cb, Callable())
+	expect(bad142m.is_empty() and graphs142.size() == graphs_before142m and not holder142m.has("pal_ac"), "pal horn invalid maker callable on creation path returns empty no graph call or write")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var graphs_before142on: int = graphs142.size()
+	var holder142on: Dictionary = {"pal_ac": {"id": "on-ac", "state": "running", "current_time": 5.0, "destination": {"name": "dest-on"}}}
+	var res142on: Dictionary = game._pal_horn_v142(holder142on, true, make142cb, resume142cb, graph142cb, Callable())
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res142on.get("applied", false)) and String(res142on.get("branch", "")) == "cached" and graphs142.size() == graphs_before142on + 1 and bool(res142a.get("applied", false)) and bad142j.is_empty(), "pal horn applied on at preset_pop 0.35 during run restoration OFF pop 0.7 main cached still applied invalid still empty")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

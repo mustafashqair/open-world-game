@@ -4553,6 +4553,101 @@ func _pal_mark_v141(cache_value, npc_value, ch_value, t_value, make_cb: Callable
  return {"applied": true, "branch": "hidden", "created_sprite": created_sprite141m, "symbol_created": symbol_created141m, "ch": null, "pal_t": 0.0, "visible": false, "sprite": sprite141m}
 
 
+func _pal_horn_v142(holder_value, has_ac_ctor_value, make_ac_cb: Callable, resume_cb: Callable, graph_cb: Callable, out_cb: Callable) -> Dictionary:
+ if typeof(holder_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(has_ac_ctor_value) != TYPE_BOOL:
+  return {}
+ var holder142: Dictionary = holder_value
+ for hkey142 in ["pal_ac", "g50ac"]:
+  if holder142.has(hkey142) and holder142[hkey142] != null and typeof(holder142[hkey142]) != TYPE_DICTIONARY:
+   return {}
+ var pal_ac142 = holder142.get("pal_ac", null)
+ var g50ac142 = holder142.get("g50ac", null)
+ for acv142 in [pal_ac142, g50ac142]:
+  if typeof(acv142) == TYPE_DICTIONARY:
+   var acd142: Dictionary = acv142
+   if acd142.has("state") and typeof(acd142["state"]) != TYPE_STRING:
+    return {}
+   if acd142.has("current_time"):
+    var ct142 = acd142["current_time"]
+    if typeof(ct142) != TYPE_INT and typeof(ct142) != TYPE_FLOAT:
+     return {}
+    if not is_finite(float(ct142)) or not (float(ct142) >= 0.0):
+     return {}
+   if acd142.has("destination") and acd142["destination"] != null and typeof(acd142["destination"]) != TYPE_DICTIONARY:
+    return {}
+ if not bool(has_ac_ctor_value):
+  var cached142: Dictionary = {}
+  if typeof(pal_ac142) == TYPE_DICTIONARY:
+   var pal_acd142: Dictionary = pal_ac142
+   cached142 = pal_acd142.duplicate()
+  return {"applied": true, "branch": "no_ctor", "created_ac": false, "resumed": false, "t": 0.0, "desc": {}, "graph": {}, "output": {}, "output_kind": "", "ac": cached142}
+ if not graph_cb.is_valid():
+  return {}
+ var ac142: Dictionary = {}
+ var branch142: String = ""
+ var created142: bool = false
+ if typeof(pal_ac142) == TYPE_DICTIONARY:
+  ac142 = pal_ac142
+  branch142 = "cached"
+ elif typeof(g50ac142) == TYPE_DICTIONARY:
+  ac142 = g50ac142
+  branch142 = "g50ac"
+ else:
+  if not make_ac_cb.is_valid():
+   return {}
+  var made142 = make_ac_cb.call()
+  if typeof(made142) != TYPE_DICTIONARY:
+   return {}
+  ac142 = made142
+  if ac142.has("state") and typeof(ac142["state"]) != TYPE_STRING:
+   return {}
+  if ac142.has("current_time"):
+   var mct142 = ac142["current_time"]
+   if typeof(mct142) != TYPE_INT and typeof(mct142) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(mct142)) or not (float(mct142) >= 0.0):
+    return {}
+  if ac142.has("destination") and ac142["destination"] != null and typeof(ac142["destination"]) != TYPE_DICTIONARY:
+   return {}
+  branch142 = "created"
+  created142 = true
+ var state142: String = String(ac142.get("state", "running"))
+ var suspended142: bool = state142 == "suspended"
+ if suspended142 and not resume_cb.is_valid():
+  return {}
+ var resumed142: bool = false
+ if suspended142:
+  resume_cb.call(ac142)
+  resumed142 = true
+ var t142: float = float(ac142.get("current_time", 0.0))
+ var output142: Dictionary = {}
+ var output_kind142: String = "destination"
+ if out_cb.is_valid():
+  var out142 = out_cb.call(ac142)
+  if typeof(out142) != TYPE_DICTIONARY:
+   return {}
+  output142 = out142
+  output_kind142 = "g50out"
+ elif ac142.has("destination") and typeof(ac142["destination"]) == TYPE_DICTIONARY:
+  var dest142: Dictionary = ac142["destination"]
+  output142 = dest142.duplicate()
+ var osc142: Array = []
+ for spec142 in [[196.0, 0.0], [294.0, 0.0], [392.0, 0.38]]:
+  var fr142: float = float(spec142[0])
+  var t0142: float = float(spec142[1])
+  osc142.append({"base_freq": fr142, "offset": t0142, "type": "sawtooth", "freq_set_value": fr142 * 0.94, "freq_set_time": t142 + t0142, "freq_ramp_value": fr142, "freq_ramp_time": t142 + t0142 + 0.12, "start_time": t142 + t0142, "stop_time": t142 + 1.4})
+ var desc142: Dictionary = {"t": t142, "filter_type": "lowpass", "filter_frequency": 950.0, "gain_steps": [{"op": "set_value", "value": 0.0001, "time": t142}, {"op": "exponential_ramp", "value": 0.2, "time": t142 + 0.08}, {"op": "set_value", "value": 0.2, "time": t142 + 0.8}, {"op": "exponential_ramp", "value": 0.0001, "time": t142 + 1.35}], "oscillators": osc142, "oscillator_connect": "filter", "filter_connect": "gain", "gain_connect": "output", "output_kind": output_kind142}
+ var graph142 = graph_cb.call(ac142, desc142, output142)
+ if typeof(graph142) != TYPE_DICTIONARY:
+  return {}
+ var graph142d: Dictionary = graph142
+ if branch142 != "cached":
+  holder142["pal_ac"] = ac142
+ return {"applied": true, "branch": branch142, "created_ac": created142, "resumed": resumed142, "t": t142, "desc": desc142, "graph": graph142d, "output": output142, "output_kind": output_kind142, "ac": ac142.duplicate()}
+
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
