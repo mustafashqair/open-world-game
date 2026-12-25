@@ -12843,6 +12843,73 @@ func _shop_detail_html_v188(card188, sell188, food188, tables188, bag188, st188,
  html188 = html188 + hint_html188
  html188 = html188 + lt188 + "/aside" + gt188
  return html188
+# Batch 189 (slice 81): shopSellP at
+# v50g3/code/part-002.txt:169 and
+# sellItem at part-002:170-175, over
+# caller tables, bag and st records.
+# The toast text and the renderBar and
+# renderInv calls become returned data
+# flags; no DOM search, no window read
+# and no click wiring here. Excluded:
+# shopMode at :164-168 (DOM),
+# openShopDlg at :176-252 (DOM),
+# SHOP_ART at part-001:5407-5408
+# (caller owned) and losClear at
+# part-001:5200-5216. No production
+# caller and no switch is consulted or
+# lifted; the production shop UI is
+# untouched.
+func _shop_sell_price_v189(price189):
+ var p189: float = float(_shop_card_number_v186(price189))
+ var half189: float = floor(p189 * 0.5)
+ if 1.0 > half189:
+  return 1
+ if half189 == float(int(half189)):
+  return int(half189)
+ return half189
+func _shop_sell_item_v189(id189, unit189, qty189, tables189, bag189, st189) -> Dictionary:
+ var id_s189: String = String(id189) if typeof(id189) == TYPE_STRING else ""
+ var unit_n189 = _shop_card_number_v186(unit189)
+ var qty_n189 = _shop_card_number_v186(qty189)
+ var items189: Dictionary = _shop_table_v185(tables189, "items", {})
+ var item189 = items189.get(id_s189, null)
+ var has_item189: bool = _gear_truthy_v180(item189)
+ var name189: String = ""
+ if typeof(item189) == TYPE_DICTIONARY:
+  var name_raw189 = (item189 as Dictionary).get("name", "")
+  if typeof(name_raw189) == TYPE_STRING:
+   name189 = String(name_raw189)
+ var gold_n189 = 0
+ if typeof(st189) == TYPE_DICTIONARY:
+  gold_n189 = _shop_card_number_v186((st189 as Dictionary).get("gold", 0))
+ var unit_out189 = int(unit_n189) if float(unit_n189) == float(int(unit_n189)) else unit_n189
+ var gold_out189 = int(gold_n189) if float(gold_n189) == float(int(gold_n189)) else gold_n189
+ var fail189: Dictionary = {"applied": false, "branch": "sell_item", "id": id_s189, "sold": 0, "unit": unit_out189, "gold_delta": 0, "gold": gold_out189, "name": "", "toast": "", "render_bar": false, "render_inv": false}
+ if typeof(bag189) != TYPE_DICTIONARY or typeof(st189) != TYPE_DICTIONARY:
+  return fail189
+ var bag_d189: Dictionary = bag189
+ var st_d189: Dictionary = st189
+ var bag_count189 = _shop_card_number_v186(bag_d189.get(id_s189, 0))
+ var sold189 = qty_n189
+ if qty_n189 > bag_count189:
+  sold189 = bag_count189
+ if not has_item189:
+  return fail189
+ if 0.0 >= float(sold189):
+  return fail189
+ var delta189 = unit_n189 * sold189
+ var new_gold189 = gold_n189 + delta189
+ var bag_left189 = bag_count189 - sold189
+ bag_d189[id_s189] = int(bag_left189) if float(bag_left189) == float(int(bag_left189)) else bag_left189
+ st_d189["gold"] = int(new_gold189) if float(new_gold189) == float(int(new_gold189)) else new_gold189
+ var sold_out189 = int(sold189) if float(sold189) == float(int(sold189)) else sold189
+ var delta_out189 = int(delta189) if float(delta189) == float(int(delta189)) else delta189
+ var gold_new_out189 = int(new_gold189) if float(new_gold189) == float(int(new_gold189)) else new_gold189
+ var toast189: String = "بعتَ: " + name189
+ if float(sold189) > 1.0:
+  toast189 = toast189 + " ×" + _shop_js_number_v187(sold189)
+ toast189 = toast189 + " مقابل " + _shop_js_number_v187(delta189) + " ذهب"
+ return {"applied": true, "branch": "sell_item", "id": id_s189, "sold": sold_out189, "unit": unit_out189, "gold_delta": delta_out189, "gold": gold_new_out189, "name": name189, "toast": toast189, "render_bar": true, "render_inv": true}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

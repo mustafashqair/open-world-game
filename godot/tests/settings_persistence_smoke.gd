@@ -9639,6 +9639,46 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin188.get("dmg", -1.0)), 42.0), "shop detail exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 189: shopSellP plus sellItem
+	# over caller tables, bag and st
+	# records below. Toast text and the
+	# render flags are returned data only.
+	expect(game._shop_sell_price_v189(30) == 15 and game._shop_sell_price_v189(31) == 15 and game._shop_sell_price_v189(15) == 7 and game._shop_sell_price_v189(3) == 1, "shop sell price is half price floored")
+	expect(game._shop_sell_price_v189(2) == 1 and game._shop_sell_price_v189(1) == 1 and game._shop_sell_price_v189(0) == 1 and game._shop_sell_price_v189(-10) == 1 and game._shop_sell_price_v189("x") == 1, "shop sell price minimum is one for tiny zero negative and nonnumeric prices")
+	var shoptab189: Dictionary = {"items": {"bread": {"name": "خبز", "heal": 5}, "potion": {"name": "جرعة", "heal": 15}}}
+	var sellbag189a: Dictionary = {"bread": 5, "potion": 2}
+	var sellst189a: Dictionary = {"gold": 100}
+	var sell189a: Dictionary = game._shop_sell_item_v189("bread", 15, 3, shoptab189, sellbag189a, sellst189a)
+	expect(bool(sell189a.get("applied", false)) == true and String(sell189a.get("branch", "")) == "sell_item" and int(sell189a.get("sold", 0)) == 3 and int(sell189a.get("unit", 0)) == 15 and int(sell189a.get("gold_delta", 0)) == 45 and int(sell189a.get("gold", 0)) == 145 and int(sellbag189a.get("bread", 0)) == 2 and int(sellst189a.get("gold", 0)) == 145 and String(sell189a.get("name", "")) == "خبز" and String(sell189a.get("toast", "")) == "بعتَ: خبز ×3 مقابل 45 ذهب" and bool(sell189a.get("render_bar", false)) == true and bool(sell189a.get("render_inv", false)) == true, "shop sell success multi decrements bag adds gold and returns toast and render flags")
+	var sellbag189b: Dictionary = {"potion": 2}
+	var sellst189b: Dictionary = {"gold": 50}
+	var sell189b: Dictionary = game._shop_sell_item_v189("potion", 15, 1, shoptab189, sellbag189b, sellst189b)
+	expect(int(sell189b.get("sold", 0)) == 1 and int(sellbag189b.get("potion", 0)) == 1 and int(sellst189b.get("gold", 0)) == 65 and String(sell189b.get("toast", "")) == "بعتَ: جرعة مقابل 15 ذهب" and String(sell189b.get("toast", "")).find("×") == -1, "shop sell single unit carries toast without qty suffix")
+	var sellbag189c: Dictionary = {"bread": 2}
+	var sellst189c: Dictionary = {"gold": 10}
+	var sell189c: Dictionary = game._shop_sell_item_v189("bread", 10, 99, shoptab189, sellbag189c, sellst189c)
+	expect(bool(sell189c.get("applied", false)) == true and int(sell189c.get("sold", 0)) == 2 and int(sell189c.get("gold_delta", 0)) == 20 and int(sell189c.get("gold", 0)) == 30 and int(sellbag189c.get("bread", -1)) == 0 and int(sellst189c.get("gold", 0)) == 30 and String(sell189c.get("toast", "")) == "بعتَ: خبز ×2 مقابل 20 ذهب", "shop sell cap sells only bag count")
+	var sellbag189d: Dictionary = {"bread": 4}
+	var sellst189d: Dictionary = {"gold": 70}
+	var sell189d: Dictionary = game._shop_sell_item_v189("bread", 15, 0, shoptab189, sellbag189d, sellst189d)
+	var sellbag189e: Dictionary = {"bread": 4}
+	var sellst189e: Dictionary = {"gold": 70}
+	var sell189e: Dictionary = game._shop_sell_item_v189("ghost", 15, 2, shoptab189, sellbag189e, sellst189e)
+	expect(bool(sell189d.get("applied", true)) == false and int(sell189d.get("sold", -1)) == 0 and int(sell189d.get("gold_delta", -1)) == 0 and String(sell189d.get("toast", "x")) == "" and bool(sell189d.get("render_bar", true)) == false and bool(sell189d.get("render_inv", true)) == false and int(sellbag189d.get("bread", 0)) == 4 and int(sellst189d.get("gold", 0)) == 70 and bool(sell189e.get("applied", true)) == false and int(sell189e.get("sold", -1)) == 0 and String(sell189e.get("toast", "x")) == "" and bool(sell189e.get("render_bar", true)) == false and bool(sell189e.get("render_inv", true)) == false and int(sellbag189e.get("bread", 0)) == 4 and int(sellst189e.get("gold", 0)) == 70, "shop sell qty zero and unknown item mutate nothing with empty toast and render flags false")
+	var sellbag189f: Dictionary = {"bread": 0}
+	var sellst189f: Dictionary = {"gold": 5}
+	var sell189f: Dictionary = game._shop_sell_item_v189("bread", 15, 1, shoptab189, sellbag189f, sellst189f)
+	expect(bool(sell189f.get("applied", true)) == false and int(sell189f.get("sold", -1)) == 0 and int(sellbag189f.get("bread", -1)) == 0 and int(sellst189f.get("gold", 0)) == 5 and String(sell189f.get("toast", "x")) == "", "shop sell empty bag mutates nothing")
+	var sell189g: Dictionary = game._shop_sell_item_v189("bread", 15, 1, shoptab189, null, {"gold": 5})
+	var sell189h: Dictionary = game._shop_sell_item_v189("bread", 15, 1, shoptab189, {"bread": 3}, "x")
+	expect(bool(sell189g.get("applied", true)) == false and int(sell189g.get("sold", -1)) == 0 and String(sell189g.get("toast", "x")) == "" and bool(sell189g.get("render_bar", true)) == false and bool(sell189h.get("applied", true)) == false and int(sell189h.get("sold", -1)) == 0 and String(sell189h.get("toast", "x")) == "" and bool(sell189h.get("render_inv", true)) == false, "shop sell nondict bag or st fails closed with empty toast")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst189: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin189: Dictionary = game._gear_equip_item_v182(finst189, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin189.get("dmg", -1.0)), 42.0), "shop sell exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
