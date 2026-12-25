@@ -594,6 +594,42 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "village villager restoration leaves switch OFF and preset pop at medium default 0.7")
+	# Batch 120 (#11 pop use site): village corral horses. After
+	# a placed corral/fallback fence the source always makes one
+	# horse and a second only when S.pop > 0.5 (source
+	# part-001:1410-1411 and :1423-1424, next pop use site named in
+	# the batch-119 tail, in source order after the villager count
+	# at :1398). Pure decision helper _village_corral_horse_count_v120
+	# beside _village_villager_count_v119 returns the placed-corral
+	# horse total (1 or 2); no Godot village corral builder consumes
+	# it yet and no switch is consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "village corral preset ultra sets preset pop 1.0")
+	expect(game._village_corral_horse_count_v120(game.preset_pop) == 2, "village corral ultra pop 1.0 gives 2 horses")
+	game._apply_preset_values("vlow")
+	expect(is_equal_approx(game.preset_pop, 0.35), "village corral preset vlow sets preset pop 0.35")
+	expect(game._village_corral_horse_count_v120(game.preset_pop) == 1, "village corral vlow pop 0.35 gives 1 horse")
+	game._apply_preset_values("low")
+	expect(is_equal_approx(game.preset_pop, 0.4), "village corral preset low sets preset pop 0.4")
+	expect(game._village_corral_horse_count_v120(game.preset_pop) == 1, "village corral low pop 0.4 gives 1 horse")
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7), "village corral preset medium sets preset pop 0.7")
+	expect(game._village_corral_horse_count_v120(game.preset_pop) == 2, "village corral medium pop 0.7 gives 2 horses")
+	game._apply_preset_values("high")
+	expect(is_equal_approx(game.preset_pop, 1.0), "village corral preset high sets preset pop 1.0")
+	expect(game._village_corral_horse_count_v120(game.preset_pop) == 2, "village corral high pop 1.0 gives 2 horses")
+	expect(game._village_corral_horse_count_v120(0.5) == 1, "village corral boundary 0.5 adds no second horse")
+	expect(game._village_corral_horse_count_v120(0.51) == 2, "village corral boundary 0.51 adds the second horse")
+	expect(game._village_corral_horse_count_v120(0.0) == 1, "village corral zero pop still gives the always-placed first horse")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "village corral OFF applicator leaves preset pop unchanged")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._village_corral_horse_count_v120(game.preset_pop) == 1, "village corral ON applicator leaves preset pop and count unchanged for pop 0.35")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "village corral restoration leaves switch OFF and preset pop at medium default 0.7")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

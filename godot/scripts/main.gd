@@ -2755,6 +2755,15 @@ func _village_stall_count_v118(s_pop: float) -> int:
 func _village_villager_count_v119(total_cap: int, s_pop: float) -> int:
  return mini(total_cap, maxi(6, int(round(float(total_cap) * s_pop * 0.45))))
 
+# Source village corral horses (part-001:1410-1411 and :1423-1424):
+# after a placed corral/fallback fence, one horse is always made and
+# a second follows only when S.pop > 0.5. Pure use-site decision
+# only (batch 120); the random horse/horseW kind draws, placement
+# search and fence building are not migrated here, no Godot village
+# corral builder consumes it yet and no switch is consulted/lifted.
+func _village_corral_horse_count_v120(s_pop: float) -> int:
+ return 2 if s_pop > 0.5 else 1
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
