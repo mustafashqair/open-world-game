@@ -3418,6 +3418,88 @@ func _village_keepers_guards_stat_v134(houses: Array, stalls: Array, s_pop: floa
  var stat134: Dictionary = {"houses": houses.size(), "pop": total134, "villagers": nv134, "guards": ng134, "traders": n_st134}
  return {"applied": true, "count": houses.size(), "stalls_count": stalls.size(), "n_st": n_st134, "total_cap": total134, "nv": nv134, "ng": ng134, "guards_count": ng134, "keeper_created_count": keeper_created134, "guard_created_count": guard_created134, "created_count": keeper_created134 + guard_created134, "stat": stat134}
 
+# Source village corral (part-001:1405-1424, right after
+# L.stat at :1404): the MODELS.ready && MODELS.donkey gate
+# (:1406), the placement outcome ok/px/pz with RAD 6
+# (:1407-1408), and the caller-run V3B.corral outcome
+# decide between the v3b fence (:1409-1411) and the
+# fallback fence (:1412-1424); in both branches the tail
+# appends [px, pz, RAD*0.85] to the caller obstacles
+# (:1409/:1421), always makes the first horse at
+# px+2.2/pz+1.0 (:1410/:1423) and a second at
+# px-2.0/pz-2.0 only when S.pop > 0.5 (:1411/:1424).
+# Actual consumption (batch 135) over caller-owned
+# inputs only: gate/placed/px/pz are caller-resolved,
+# horse_count comes from _village_corral_horse_count_v120
+# (batch 120), and the source r() below-half kind draws
+# arrive as the caller booleans first_below_half and
+# second_below_half (first horse is horse when below
+# half else horseW; second horse is swapped). The
+# caller fence analogues are called in source order with
+# (px, pz, RAD): build_v3b_corral first, and
+# build_fallback_fence only when its return is not a
+# Dictionary; a Dictionary return counts as built. The
+# obstacle is appended after the fence step and before
+# the horses, matching :1409-1411/:1420-1424 order, and
+# make_animal(kind, x, z, true) is the caller analogue
+# of makeAnimal(kind, x, z, L, true) with production L
+# omitted; Dictionary returns count as created. When
+# the gate is off or placement failed, no fence or
+# animal callable is consulted and the result is
+# applied with branch none and zero counts. All needed
+# callables are validated before any call or append; an
+# invalid needed callable or a non-finite s_pop/px/pz
+# returns {} with no calls. Explicitly excluded: the
+# placement search itself (pol/LIB.height/fits at
+# :1408), MODELS readiness computation (:1406 inputs
+# are caller-resolved), V3B.corral fence construction
+# and the fallback posts/rails geometry (:1413-1420;
+# only the caller fence analogues above are called),
+# makeAnimal itself, production L.obst writing, and
+# everything from :1425 onward (KIOSK/VWORK/VIL4/
+# V3B.finish and the village log line). No production
+# caller exists and no switch is consulted or lifted.
+func _village_corral_v135(models_ready: bool, donkey_present: bool, placed: bool, px: float, pz: float, s_pop: float, first_below_half: bool, second_below_half: bool, obstacles: Array, make_animal: Callable, build_v3b_corral: Callable, build_fallback_fence: Callable) -> Dictionary:
+ if not is_finite(s_pop) or not is_finite(px) or not is_finite(pz):
+  return {}
+ var gate_on135: bool = models_ready and donkey_present
+ var effective135: bool = gate_on135 and placed
+ if effective135:
+  if not make_animal.is_valid() or not build_v3b_corral.is_valid() or not build_fallback_fence.is_valid():
+   return {}
+ var rad135: float = 6.0
+ if not effective135:
+  return {"applied": true, "branch": "none", "gate_on": gate_on135, "placed": false, "rad": rad135, "v3b_built_count": 0, "fallback_built_count": 0, "fence_calls": 0, "obstacle_count": 0, "obstacle": [], "horse_count": 0, "created_count": 0, "first_kind": "", "second_kind": ""}
+ var fence_calls135: int = 0
+ var v3b_built135: int = 0
+ var fallback_built135: int = 0
+ var branch135: String = "fallback"
+ var v3b_res135 = build_v3b_corral.call(px, pz, rad135)
+ fence_calls135 += 1
+ if typeof(v3b_res135) == TYPE_DICTIONARY:
+  v3b_built135 = 1
+  branch135 = "v3b"
+ else:
+  var fb_res135 = build_fallback_fence.call(px, pz, rad135)
+  fence_calls135 += 1
+  if typeof(fb_res135) == TYPE_DICTIONARY:
+   fallback_built135 = 1
+ var obstacle135: Array = [px, pz, rad135 * 0.85]
+ obstacles.append(obstacle135)
+ var horse_count135: int = _village_corral_horse_count_v120(s_pop)
+ var first_kind135: String = "horse" if first_below_half else "horseW"
+ var created135: int = 0
+ var made1_135 = make_animal.call(first_kind135, px + 2.2, pz + 1.0, true)
+ if typeof(made1_135) == TYPE_DICTIONARY:
+  created135 += 1
+ var second_kind135: String = ""
+ if horse_count135 == 2:
+  second_kind135 = "horseW" if second_below_half else "horse"
+  var made2_135 = make_animal.call(second_kind135, px - 2.0, pz - 2.0, true)
+  if typeof(made2_135) == TYPE_DICTIONARY:
+   created135 += 1
+ return {"applied": true, "branch": branch135, "gate_on": gate_on135, "placed": true, "rad": rad135, "v3b_built_count": v3b_built135, "fallback_built_count": fallback_built135, "fence_calls": fence_calls135, "obstacle_count": 1, "obstacle": obstacle135, "horse_count": horse_count135, "created_count": created135, "first_kind": first_kind135, "second_kind": second_kind135}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

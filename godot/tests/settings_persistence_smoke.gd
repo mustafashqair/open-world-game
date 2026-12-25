@@ -1322,6 +1322,82 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._city_open_shop_count_v122(game.preset_pop) == 11 and int(res134.get("created_count", -1)) == 5 and game._npcf_next_v126(41) == 42, "village keepers guards restoration leaves switch OFF preset pop medium 0.7")
+	# Batch 135 (#11 village corral slice): source
+	# part-001:1405-1424 corral gate, placement
+	# outcome, v3b/fallback fence branches and the
+	# obstacle/horse tail. Actual-consumption helper
+	# _village_corral_v135 after batch 134; caller-
+	# resolved gate/placement/px/pz and caller fence
+	# and animal analogues, caller obstacles appended
+	# in helper. Placement search, MODELS readiness
+	# computation, fence geometry, makeAnimal itself
+	# and production L.obst not migrated, no
+	# production caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._village_corral_horse_count_v120(game.preset_pop) == 2, "village corral preset ultra pop 1.0 horse count 2")
+	var calls135: Array = []
+	var fence135: Array = []
+	var mk135 := func(kind135, x135, z135, flag135):
+		calls135.append([String(kind135), float(x135), float(z135), bool(flag135)])
+		return {"kind": String(kind135), "x": float(x135), "z": float(z135)}
+	var mknull135 := func(kind135n, x135n, z135n, flag135n):
+		calls135.append([String(kind135n), float(x135n), float(z135n), bool(flag135n)])
+		return null
+	var v3bok135 := func(px135, pz135, rad135):
+		fence135.append(["v3b", float(px135), float(pz135), float(rad135)])
+		return {"built": true}
+	var v3bfail135 := func(px135f, pz135f, rad135f):
+		fence135.append(["v3b", float(px135f), float(pz135f), float(rad135f)])
+		return null
+	var fb135 := func(px135b, pz135b, rad135b):
+		fence135.append(["fallback", float(px135b), float(pz135b), float(rad135b)])
+		return {"built": true}
+	var fbnull135 := func(px135n2, pz135n2, rad135n2):
+		fence135.append(["fallback", float(px135n2), float(pz135n2), float(rad135n2)])
+		return null
+	var obs135: Array = []
+	var res135: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, game.preset_pop, true, true, obs135, mk135, v3bok135, fb135)
+	expect(bool(res135.get("applied", false)) and String(res135.get("branch", "")) == "v3b" and bool(res135.get("placed", false)) and bool(res135.get("gate_on", false)) and is_equal_approx(float(res135.get("rad", -1.0)), 6.0) and int(res135.get("v3b_built_count", -1)) == 1 and int(res135.get("fallback_built_count", -1)) == 0 and int(res135.get("fence_calls", -1)) == 1 and int(res135.get("obstacle_count", -1)) == 1 and int(res135.get("horse_count", -1)) == 2 and int(res135.get("created_count", -1)) == 2 and String(res135.get("first_kind", "")) == "horse" and String(res135.get("second_kind", "")) == "horseW" and obs135.size() == 1 and is_equal_approx(float(obs135[0][0]), 10.0) and is_equal_approx(float(obs135[0][1]), 20.0) and is_equal_approx(float(obs135[0][2]), 5.1) and fence135.size() == 1 and String(fence135[0][0]) == "v3b" and is_equal_approx(float(fence135[0][3]), 6.0) and calls135.size() == 2 and String(calls135[0][0]) == "horse" and is_equal_approx(float(calls135[0][1]), 12.2) and is_equal_approx(float(calls135[0][2]), 21.0) and bool(calls135[0][3]) and String(calls135[1][0]) == "horseW" and is_equal_approx(float(calls135[1][1]), 8.0) and is_equal_approx(float(calls135[1][2]), 18.0), "village corral main v3b branch obstacle horses kinds positions calls")
+	var res135b: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 0.7, false, false, obs135, mk135, v3bfail135, fb135)
+	expect(String(res135b.get("branch", "")) == "fallback" and int(res135b.get("v3b_built_count", -1)) == 0 and int(res135b.get("fallback_built_count", -1)) == 1 and int(res135b.get("fence_calls", -1)) == 2 and int(res135b.get("horse_count", -1)) == 2 and int(res135b.get("created_count", -1)) == 2 and String(res135b.get("first_kind", "")) == "horseW" and String(res135b.get("second_kind", "")) == "horse" and obs135.size() == 2 and fence135.size() == 3 and String(fence135[1][0]) == "v3b" and String(fence135[2][0]) == "fallback" and calls135.size() == 4 and String(calls135[2][0]) == "horseW" and is_equal_approx(float(calls135[2][1]), 12.2) and String(calls135[3][0]) == "horse" and is_equal_approx(float(calls135[3][2]), 18.0), "village corral fallback branch fence order horses kinds calls 4")
+	var res135c: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 0.5, true, true, obs135, mk135, v3bok135, fb135)
+	expect(int(res135c.get("horse_count", -1)) == 1 and int(res135c.get("created_count", -1)) == 1 and String(res135c.get("first_kind", "")) == "horse" and String(res135c.get("second_kind", "")) == "" and int(res135c.get("fence_calls", -1)) == 1 and obs135.size() == 3 and fence135.size() == 4 and calls135.size() == 5 and String(calls135[4][0]) == "horse", "village corral pop 0.5 boundary one horse calls 5")
+	var res135d51: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 0.51, false, true, obs135, mk135, v3bok135, fb135)
+	expect(int(res135d51.get("horse_count", -1)) == 2 and int(res135d51.get("created_count", -1)) == 2 and String(res135d51.get("first_kind", "")) == "horseW" and String(res135d51.get("second_kind", "")) == "horseW" and obs135.size() == 4 and fence135.size() == 5 and calls135.size() == 7 and String(calls135[5][0]) == "horseW" and String(calls135[6][0]) == "horseW" and is_equal_approx(float(calls135[6][1]), 8.0), "village corral pop 0.51 two horses swapped kinds calls 7")
+	var res135z: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 0.0, false, false, obs135, mk135, v3bok135, fb135)
+	expect(int(res135z.get("horse_count", -1)) == 1 and int(res135z.get("created_count", -1)) == 1 and String(res135z.get("first_kind", "")) == "horseW" and String(res135z.get("second_kind", "")) == "" and obs135.size() == 5 and fence135.size() == 6 and calls135.size() == 8, "village corral zero pop first horse only calls 8")
+	var res135neg: Dictionary = game._village_corral_v135(true, true, true, -3.0, -4.0, 0.35, true, false, obs135, mk135, v3bok135, fb135)
+	expect(String(res135neg.get("branch", "")) == "v3b" and int(res135neg.get("horse_count", -1)) == 1 and int(res135neg.get("created_count", -1)) == 1 and obs135.size() == 6 and is_equal_approx(float(obs135[5][0]), -3.0) and is_equal_approx(float(obs135[5][1]), -4.0) and is_equal_approx(float(obs135[5][2]), 5.1) and fence135.size() == 7 and calls135.size() == 9 and String(calls135[8][0]) == "horse" and is_equal_approx(float(calls135[8][1]), -0.8) and is_equal_approx(float(calls135[8][2]), -3.0), "village corral negative center obstacle and horse positions calls 9")
+	var res135g1: Dictionary = game._village_corral_v135(false, true, true, 10.0, 20.0, 1.0, true, true, obs135, mk135, v3bok135, fb135)
+	var res135g2: Dictionary = game._village_corral_v135(true, false, true, 10.0, 20.0, 1.0, true, true, obs135, mk135, v3bok135, fb135)
+	var res135g3: Dictionary = game._village_corral_v135(true, true, false, 10.0, 20.0, 1.0, true, true, obs135, mk135, v3bok135, fb135)
+	expect(bool(res135g1.get("applied", false)) and String(res135g1.get("branch", "")) == "none" and bool(res135g1.get("gate_on", true)) == false and bool(res135g2.get("gate_on", true)) == false and String(res135g2.get("branch", "")) == "none" and bool(res135g3.get("gate_on", false)) and String(res135g3.get("branch", "")) == "none" and bool(res135g1.get("placed", true)) == false and int(res135g1.get("horse_count", -1)) == 0 and int(res135g2.get("created_count", -1)) == 0 and int(res135g3.get("obstacle_count", -1)) == 0 and fence135.size() == 7 and calls135.size() == 9 and obs135.size() == 6, "village corral gated off and not placed none branches call nothing")
+	var res135n: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 1.0, true, false, obs135, mknull135, v3bok135, fb135)
+	expect(int(res135n.get("horse_count", -1)) == 2 and int(res135n.get("created_count", -1)) == 0 and String(res135n.get("first_kind", "")) == "horse" and String(res135n.get("second_kind", "")) == "horse" and int(res135n.get("fence_calls", -1)) == 1 and obs135.size() == 7 and fence135.size() == 8 and calls135.size() == 11, "village corral null maker horse count 2 creates 0 calls 11")
+	var res135fn: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 0.35, true, true, obs135, mk135, v3bfail135, fbnull135)
+	expect(String(res135fn.get("branch", "")) == "fallback" and int(res135fn.get("v3b_built_count", -1)) == 0 and int(res135fn.get("fallback_built_count", -1)) == 0 and int(res135fn.get("fence_calls", -1)) == 2 and int(res135fn.get("horse_count", -1)) == 1 and int(res135fn.get("created_count", -1)) == 1 and obs135.size() == 8 and fence135.size() == 10 and calls135.size() == 12 and String(calls135[11][0]) == "horse", "village corral fallback null builder built 0 tail still runs calls 12")
+	var res135inv1: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 1.0, true, true, obs135, Callable(), v3bok135, fb135)
+	var res135inv2: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 1.0, true, true, obs135, mk135, Callable(), fb135)
+	var res135inv3: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, 1.0, true, true, obs135, mk135, v3bfail135, Callable())
+	expect(res135inv1.is_empty() and res135inv2.is_empty() and res135inv3.is_empty() and fence135.size() == 10 and calls135.size() == 12 and obs135.size() == 8, "village corral invalid callables return empty and call nothing")
+	var res135inf1: Dictionary = game._village_corral_v135(true, true, true, INF, 20.0, 1.0, true, true, obs135, mk135, v3bok135, fb135)
+	var res135inf2: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, INF, true, true, obs135, mk135, v3bok135, fb135)
+	var res135inf3: Dictionary = game._village_corral_v135(true, true, true, 10.0, NAN, 1.0, true, true, obs135, mk135, v3bok135, fb135)
+	expect(res135inf1.is_empty() and res135inf2.is_empty() and res135inf3.is_empty() and fence135.size() == 10 and calls135.size() == 12 and obs135.size() == 8, "village corral non-finite coordinates and pop return empty and call nothing")
+	var obs135b: Array = [[-99.0, -99.0, 1.0]]
+	var res135h: Dictionary = game._village_corral_v135(true, true, true, 1.0, 2.0, 0.35, true, true, obs135b, mk135, v3bok135, fb135)
+	expect(int(res135h.get("horse_count", -1)) == 1 and int(res135h.get("created_count", -1)) == 1 and int(res135h.get("obstacle_count", -1)) == 1 and obs135b.size() == 2 and is_equal_approx(float(obs135b[0][0]), -99.0) and is_equal_approx(float(obs135b[1][0]), 1.0) and is_equal_approx(float(obs135b[1][1]), 2.0) and is_equal_approx(float(obs135b[1][2]), 5.1) and fence135.size() == 11 and calls135.size() == 13, "village corral preexisting obstacle preserved and appended calls 13")
+	var res135i: Dictionary = game._village_corral_v135(true, true, true, 1.0, 2.0, 0.35, false, true, obs135b, mk135, v3bok135, fb135)
+	expect(String(res135i.get("first_kind", "")) == "horseW" and int(res135i.get("created_count", -1)) == 1 and obs135b.size() == 3 and is_equal_approx(float(obs135b[2][0]), 1.0) and is_equal_approx(float(obs135b[2][2]), 5.1) and fence135.size() == 12 and calls135.size() == 14 and String(calls135[13][0]) == "horseW" and is_equal_approx(float(calls135[13][1]), 3.2) and is_equal_approx(float(calls135[13][2]), 3.0), "village corral repeated call appends second obstacle calls 14")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var reson135: Dictionary = game._village_corral_v135(true, true, true, 10.0, 20.0, game.preset_pop, true, true, obs135, mk135, v3bok135, fb135)
+	expect(is_equal_approx(game.preset_pop, 0.35) and int(reson135.get("horse_count", -1)) == 1 and int(reson135.get("created_count", -1)) == 1 and String(reson135.get("branch", "")) == "v3b" and obs135.size() == 9 and fence135.size() == 13 and calls135.size() == 15, "village corral ON applicator leaves preset pop and creates 1 calls 15")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._village_corral_horse_count_v120(game.preset_pop) == 2 and int(res135.get("created_count", -1)) == 2 and fence135.size() == 13 and calls135.size() == 15, "village corral restoration leaves switch OFF preset pop medium 0.7")
 	
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
