@@ -2208,6 +2208,147 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res142on.get("applied", false)) and String(res142on.get("branch", "")) == "cached" and graphs142.size() == graphs_before142on + 1 and bool(res142a.get("applied", false)) and bad142j.is_empty(), "pal horn applied on at preset_pop 0.35 during run restoration OFF pop 0.7 main cached still applied invalid still empty")
+	# Batch 143 (#11 slice 35): source
+	# part-001:3468-3474 palNotice actual
+	# consumption over caller holder/element
+	# records with caller get/make/add/clear/
+	# schedule callables. palAlarmOn/palCalm,
+	# castleTick definition, DOM element/timer
+	# creation and production notice element
+	# not migrated, no production caller,
+	# no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "pal notice preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var gets143: Array = []
+	var makes143: Array = []
+	var adds143: Array = []
+	var clears143: Array = []
+	var schedules143: Array = []
+	var registry143: Array = []
+	var get143cb := func(id143):
+		gets143.append(String(id143))
+		return registry143[0] if registry143.size() > 0 else null
+	var get143nullcb := func(id143n):
+		return null
+	var make143cb := func(desc143):
+		makes143.append(desc143.duplicate())
+		return {"id": String(desc143.get("id", "")), "dir": String(desc143.get("dir", "")), "css_text": String(desc143.get("css_text", "")), "opacity": 0.0, "text": ""}
+	var add143cb := func(el143a):
+		adds143.append(el143a.duplicate() if typeof(el143a) == TYPE_DICTIONARY else el143a)
+		registry143.append(el143a)
+	var clear143cb := func(prev143):
+		clears143.append(prev143)
+	var schedule143cb := func(el143s, delay143):
+		schedules143.append({"id": String(el143s.get("id", "")) if typeof(el143s) == TYPE_DICTIONARY else "bad", "delay": delay143})
+		return {"timer": schedules143.size()}
+	var schedule143intcb := func(el143si, delay143i):
+		schedules143.append({"id": "int-timer", "delay": delay143i})
+		return 77
+	var schedule143strcb := func(el143ss, delay143s):
+		schedules143.append({"id": "str-timer", "delay": delay143s})
+		return "timer-str"
+	var schedule143badcb := func(el143sb, delay143b):
+		schedules143.append({"bad": true})
+		return []
+	var make143badcb := func(desc143b):
+		return 5
+	var wrongmade143: Dictionary = {"id": "other-el", "opacity": 0.0}
+	var make143wrongcb := func(desc143w):
+		return wrongmade143
+	var holder143: Dictionary = {}
+	var res143a: Dictionary = game._pal_notice_v143(holder143, "انكشفت! الحراس جايين", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	var el143a: Dictionary = holder143.get("pal_el", {}) if typeof(holder143.get("pal_el", {})) == TYPE_DICTIONARY else {}
+	var desc143a: Dictionary = res143a.get("desc", {}) if typeof(res143a.get("desc", {})) == TYPE_DICTIONARY else {}
+	var css143a: String = String(desc143a.get("css_text", ""))
+	var timer143a: Dictionary = holder143.get("notice_t", {}) if typeof(holder143.get("notice_t", {})) == TYPE_DICTIONARY else {}
+	var sched143a: Dictionary = schedules143[0] if schedules143.size() > 0 and typeof(schedules143[0]) == TYPE_DICTIONARY else {}
+	expect(bool(res143a.get("applied", false)) and String(res143a.get("branch", "")) == "created" and bool(res143a.get("created_el", false)) and gets143.size() == 1 and String(gets143[0]) == "palAlarm" and makes143.size() == 1 and adds143.size() == 1 and clears143.size() == 1 and clears143[0] == null and schedules143.size() == 1 and int(sched143a.get("delay", -1)) == 3200 and String(sched143a.get("id", "")) == "palAlarm" and String(desc143a.get("id", "")) == "palAlarm" and String(desc143a.get("dir", "")) == "rtl" and css143a.contains("position:fixed") and css143a.contains("left:50%") and css143a.contains("top:15%") and css143a.contains("translateX(-50%)") and css143a.contains("z-index:60") and css143a.contains("border:2px solid #c9483a") and css143a.contains("color:#ffe0d8") and css143a.contains("clamp(17px,4.6vw,25px)") and css143a.contains("opacity:0") and css143a.contains("white-space:nowrap") and String(el143a.get("id", "")) == "palAlarm" and String(el143a.get("dir", "")) == "rtl" and String(el143a.get("text", "")) == "انكشفت! الحراس جايين" and is_equal_approx(float(el143a.get("opacity", -1.0)), 1.0) and int(timer143a.get("timer", -1)) == 1 and int(Dictionary(res143a.get("timer", {})).get("timer", -1)) == 1 and int(res143a.get("delay_ms", -1)) == 3200 and res143a.get("prev_timer", "x") == null, "pal notice creates rtl element exact css sets arabic text opacity one and 3200 timer")
+	var clears_before143b: int = clears143.size()
+	var res143b: Dictionary = game._pal_notice_v143(holder143, "تنبيه ثان", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	var el143b: Dictionary = holder143.get("pal_el", {}) if typeof(holder143.get("pal_el", {})) == TYPE_DICTIONARY else {}
+	var prev143b: Dictionary = clears143[clears_before143b] if clears143.size() > clears_before143b and typeof(clears143[clears_before143b]) == TYPE_DICTIONARY else {}
+	var timer143b: Dictionary = holder143.get("notice_t", {}) if typeof(holder143.get("notice_t", {})) == TYPE_DICTIONARY else {}
+	expect(String(res143b.get("branch", "")) == "existing" and bool(res143b.get("created_el", true)) == false and makes143.size() == 1 and adds143.size() == 1 and gets143.size() == 2 and clears143.size() == clears_before143b + 1 and int(prev143b.get("timer", -1)) == 1 and schedules143.size() == 2 and String(el143b.get("text", "")) == "تنبيه ثان" and is_equal_approx(float(el143b.get("opacity", -1.0)), 1.0) and int(timer143b.get("timer", -1)) == 2 and int(Dictionary(res143b.get("prev_timer", {})).get("timer", -1)) == 1, "pal notice reuses existing element replaces text clears previous timer and reschedules")
+	var res143c: Dictionary = game._pal_notice_v143(holder143, "", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	var el143c: Dictionary = holder143.get("pal_el", {}) if typeof(holder143.get("pal_el", {})) == TYPE_DICTIONARY else {}
+	expect(bool(res143c.get("applied", false)) and String(res143c.get("branch", "")) == "existing" and String(el143c.get("text", "x")) == "" and is_equal_approx(float(el143c.get("opacity", -1.0)), 1.0) and schedules143.size() == 3, "pal notice empty string text still shows and reschedules like source")
+	var holder143fresh: Dictionary = {}
+	var clears_before143fresh: int = clears143.size()
+	var res143fresh: Dictionary = game._pal_notice_v143(holder143fresh, "جديد", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	expect(String(res143fresh.get("branch", "")) == "existing" and makes143.size() == 1 and adds143.size() == 1 and clears143.size() == clears_before143fresh + 1 and clears143[clears_before143fresh] == null and String(Dictionary(holder143fresh.get("pal_el", {})).get("text", "")) == "جديد" and holder143fresh.has("notice_t"), "pal notice fresh holder finds element by lookup clears null previous and registers holder slot")
+	var gets_before143bad: int = gets143.size()
+	var makes_before143bad: int = makes143.size()
+	var adds_before143bad: int = adds143.size()
+	var clears_before143bad: int = clears143.size()
+	var schedules_before143bad: int = schedules143.size()
+	var bad143a: Dictionary = game._pal_notice_v143([], "نص", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	var bad143b: Dictionary = game._pal_notice_v143(holder143, 5, get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	var bad143c: Dictionary = game._pal_notice_v143(holder143, null, get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	var bad143d: Dictionary = game._pal_notice_v143(holder143, "نص", Callable(), make143cb, add143cb, clear143cb, schedule143cb)
+	var bad143e: Dictionary = game._pal_notice_v143(holder143, "نص", get143cb, Callable(), add143cb, clear143cb, schedule143cb)
+	var bad143f: Dictionary = game._pal_notice_v143(holder143, "نص", get143cb, make143cb, Callable(), clear143cb, schedule143cb)
+	var bad143g: Dictionary = game._pal_notice_v143(holder143, "نص", get143cb, make143cb, add143cb, Callable(), schedule143cb)
+	var bad143h: Dictionary = game._pal_notice_v143(holder143, "نص", get143cb, make143cb, add143cb, clear143cb, Callable())
+	var bad143i: Dictionary = game._pal_notice_v143({"notice_t": -1}, "نص", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	var bad143j: Dictionary = game._pal_notice_v143({"notice_t": 1.5}, "نص", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	expect(bad143a.is_empty() and bad143b.is_empty() and bad143c.is_empty() and bad143d.is_empty() and bad143e.is_empty() and bad143f.is_empty() and bad143g.is_empty() and bad143h.is_empty() and bad143i.is_empty() and bad143j.is_empty() and gets143.size() == gets_before143bad and makes143.size() == makes_before143bad and adds143.size() == adds_before143bad and clears143.size() == clears_before143bad and schedules143.size() == schedules_before143bad, "pal notice invalid holder text timer and callable inputs return empty with no calls")
+	var get143badcb := func(id143b):
+		return 5
+	var text_before143badget: String = String(Dictionary(holder143.get("pal_el", {})).get("text", ""))
+	var bad143k: Dictionary = game._pal_notice_v143(holder143, "لن يطبق", get143badcb, make143cb, add143cb, clear143cb, schedule143cb)
+	expect(bad143k.is_empty() and String(Dictionary(holder143.get("pal_el", {})).get("text", "")) == text_before143badget and makes143.size() == makes_before143bad and adds143.size() == adds_before143bad and clears143.size() == clears_before143bad and schedules143.size() == schedules_before143bad, "pal notice non-dictionary lookup result returns empty with element untouched and no calls")
+	var wrongel143: Dictionary = {"id": "other-el", "text": "old", "opacity": 0.0}
+	var opel143: Dictionary = {"id": "palAlarm", "text": "old", "opacity": 2.0}
+	var str_opel143: Dictionary = {"id": "palAlarm", "text": "old", "opacity": "high"}
+	var get143wrongcb := func(id143w):
+		return wrongel143
+	var get143opcb := func(id143o):
+		return opel143
+	var get143stropcb := func(id143so):
+		return str_opel143
+	var holder143bad1: Dictionary = {}
+	var holder143bad2: Dictionary = {}
+	var holder143bad3: Dictionary = {}
+	var bad143l: Dictionary = game._pal_notice_v143(holder143bad1, "نص", get143wrongcb, make143cb, add143cb, clear143cb, schedule143cb)
+	var bad143m: Dictionary = game._pal_notice_v143(holder143bad2, "نص", get143opcb, make143cb, add143cb, clear143cb, schedule143cb)
+	var bad143n: Dictionary = game._pal_notice_v143(holder143bad3, "نص", get143stropcb, make143cb, add143cb, clear143cb, schedule143cb)
+	expect(bad143l.is_empty() and bad143m.is_empty() and bad143n.is_empty() and not holder143bad1.has("pal_el") and not holder143bad2.has("pal_el") and not holder143bad3.has("pal_el") and String(wrongel143.get("text", "")) == "old" and String(opel143.get("text", "")) == "old" and is_equal_approx(float(opel143.get("opacity", -1.0)), 2.0) and String(str_opel143.get("text", "")) == "old" and makes143.size() == makes_before143bad and adds143.size() == adds_before143bad and clears143.size() == clears_before143bad and schedules143.size() == schedules_before143bad, "pal notice wrong id and invalid opacity existing elements return empty untouched")
+	var holder143badmake: Dictionary = {}
+	var bad143o: Dictionary = game._pal_notice_v143(holder143badmake, "نص", get143nullcb, make143badcb, add143cb, clear143cb, schedule143cb)
+	expect(bad143o.is_empty() and not holder143badmake.has("pal_el") and not holder143badmake.has("notice_t") and adds143.size() == adds_before143bad and clears143.size() == clears_before143bad and schedules143.size() == schedules_before143bad, "pal notice non-dictionary maker result returns empty and registers nothing")
+	var holder143wrongmake: Dictionary = {}
+	var bad143p: Dictionary = game._pal_notice_v143(holder143wrongmake, "نص", get143nullcb, make143wrongcb, add143cb, clear143cb, schedule143cb)
+	expect(bad143p.is_empty() and not holder143wrongmake.has("pal_el") and not wrongmade143.has("text") and adds143.size() == adds_before143bad and clears143.size() == clears_before143bad and schedules143.size() == schedules_before143bad, "pal notice maker element with wrong id returns empty before add and untouched")
+	var text_before143badsched: String = String(Dictionary(holder143.get("pal_el", {})).get("text", ""))
+	var timer_before143badsched = holder143.get("notice_t", null)
+	var clears_before143badsched: int = clears143.size()
+	var schedules_before143badsched: int = schedules143.size()
+	var bad143q: Dictionary = game._pal_notice_v143(holder143, "لن يطبق", get143cb, make143cb, add143cb, clear143cb, schedule143badcb)
+	expect(bad143q.is_empty() and String(Dictionary(holder143.get("pal_el", {})).get("text", "")) == text_before143badsched and holder143.get("notice_t", null) == timer_before143badsched and clears143.size() == clears_before143badsched + 1 and schedules143.size() == schedules_before143badsched + 1 and makes143.size() == makes_before143bad and adds143.size() == adds_before143bad, "pal notice invalid schedule result returns empty after clear with text and stored timer untouched")
+	var holder143int: Dictionary = {}
+	var res143int: Dictionary = game._pal_notice_v143(holder143int, "مؤقت رقمي", get143nullcb, make143cb, add143cb, clear143cb, schedule143intcb)
+	expect(bool(res143int.get("applied", false)) and String(res143int.get("branch", "")) == "created" and int(holder143int.get("notice_t", -1)) == 77 and int(res143int.get("timer", -1)) == 77 and String(Dictionary(holder143int.get("pal_el", {})).get("text", "")) == "مؤقت رقمي", "pal notice integer timer counterpart result stored as holder timer")
+	var holder143str: Dictionary = {}
+	var res143str: Dictionary = game._pal_notice_v143(holder143str, "مؤقت نصي", get143nullcb, make143cb, add143cb, clear143cb, schedule143strcb)
+	expect(bool(res143str.get("applied", false)) and String(res143str.get("branch", "")) == "created" and String(holder143str.get("notice_t", "")) == "timer-str" and String(res143str.get("timer", "")) == "timer-str" and String(Dictionary(holder143str.get("pal_el", {})).get("text", "")) == "مؤقت نصي", "pal notice string timer counterpart result stored as holder timer")
+	var holder143prevstr: Dictionary = {"notice_t": "old-str"}
+	var clears_before143prevstr: int = clears143.size()
+	var res143prevstr: Dictionary = game._pal_notice_v143(holder143prevstr, "بعد مؤقت نصي", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	expect(bool(res143prevstr.get("applied", false)) and clears143.size() == clears_before143prevstr + 1 and String(clears143[clears_before143prevstr]) == "old-str" and String(res143prevstr.get("prev_timer", "")) == "old-str" and holder143prevstr.has("notice_t") and typeof(holder143prevstr.get("notice_t", null)) == TYPE_DICTIONARY, "pal notice string previous timer cleared once then replaced by scheduled timer")
+	var stale143: Dictionary = {"id": "palAlarm", "text": "stale", "opacity": 0.0}
+	var holder143stale: Dictionary = {"pal_el": stale143}
+	var res143stale: Dictionary = game._pal_notice_v143(holder143stale, "يحل محل الحامل القديم", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	expect(bool(res143stale.get("applied", false)) and String(res143stale.get("branch", "")) == "existing" and String(stale143.get("text", "")) == "stale" and String(Dictionary(holder143stale.get("pal_el", {})).get("text", "")) == "يحل محل الحامل القديم" and String(Dictionary(holder143stale.get("pal_el", {})).get("id", "")) == "palAlarm", "pal notice lookup element wins over stale holder slot and stale record untouched")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var schedules_before143on: int = schedules143.size()
+	var holder143on: Dictionary = {}
+	var res143on: Dictionary = game._pal_notice_v143(holder143on, "على الهواء", get143cb, make143cb, add143cb, clear143cb, schedule143cb)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res143on.get("applied", false)) and String(res143on.get("branch", "")) == "existing" and schedules143.size() == schedules_before143on + 1 and bool(res143a.get("applied", false)) and bad143q.is_empty(), "pal notice applied on at preset_pop 0.35 then switches restored off at medium")
 
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals

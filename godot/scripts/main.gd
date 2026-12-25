@@ -4648,6 +4648,86 @@ func _pal_horn_v142(holder_value, has_ac_ctor_value, make_ac_cb: Callable, resum
  return {"applied": true, "branch": branch142, "created_ac": created142, "resumed": resumed142, "t": t142, "desc": desc142, "graph": graph142d, "output": output142, "output_kind": output_kind142, "ac": ac142.duplicate()}
 
 
+func _pal_notice_v143(holder_value, txt_value, get_cb: Callable, make_cb: Callable, add_cb: Callable, clear_cb: Callable, schedule_cb: Callable) -> Dictionary:
+ if typeof(holder_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(txt_value) != TYPE_STRING:
+  return {}
+ if not get_cb.is_valid() or not make_cb.is_valid() or not add_cb.is_valid() or not clear_cb.is_valid() or not schedule_cb.is_valid():
+  return {}
+ var holder143: Dictionary = holder_value
+ var prev_t143 = holder143.get("notice_t", null)
+ if prev_t143 != null:
+  if typeof(prev_t143) == TYPE_INT:
+   if 0 > int(prev_t143):
+    return {}
+  elif typeof(prev_t143) == TYPE_STRING or typeof(prev_t143) == TYPE_DICTIONARY:
+   pass
+  else:
+   return {}
+ var txt143: String = String(txt_value)
+ var css143: String = "position:fixed;left:50%;top:15%;transform:translateX(-50%);z-index:60;pointer-events:none;padding:10px 24px;border-radius:12px;background:linear-gradient(#41464e,#24282e);border:2px solid #c9483a;box-shadow:0 0 0 3px rgba(0,0,0,.35),0 8px 26px rgba(201,72,58,.45);color:#ffe0d8;font-weight:800;font-size:clamp(17px,4.6vw,25px);line-height:1.3;text-shadow:0 2px 3px #000;opacity:0;transition:opacity .25s;white-space:nowrap"
+ var got143 = get_cb.call("palAlarm")
+ var created143: bool = false
+ var el143: Dictionary = {}
+ var desc143: Dictionary = {}
+ if got143 == null:
+  desc143 = {"id": "palAlarm", "dir": "rtl", "css_text": css143, "opacity": 0.0, "delay_ms": 3200}
+  var made143 = make_cb.call(desc143)
+  if typeof(made143) != TYPE_DICTIONARY:
+   return {}
+  el143 = made143
+  if el143.has("id") and (typeof(el143["id"]) != TYPE_STRING or String(el143["id"]) != "palAlarm"):
+   return {}
+  if el143.has("dir") and typeof(el143["dir"]) != TYPE_STRING:
+   return {}
+  if el143.has("css_text") and typeof(el143["css_text"]) != TYPE_STRING:
+   return {}
+  if el143.has("text") and typeof(el143["text"]) != TYPE_STRING:
+   return {}
+  if el143.has("opacity"):
+   var op143 = el143["opacity"]
+   if typeof(op143) != TYPE_INT and typeof(op143) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(op143)) or 0.0 > float(op143) or float(op143) > 1.0:
+    return {}
+  created143 = true
+  add_cb.call(el143)
+ else:
+  if typeof(got143) != TYPE_DICTIONARY:
+   return {}
+  el143 = got143
+  if el143.has("id") and (typeof(el143["id"]) != TYPE_STRING or String(el143["id"]) != "palAlarm"):
+   return {}
+  if el143.has("dir") and typeof(el143["dir"]) != TYPE_STRING:
+   return {}
+  if el143.has("css_text") and typeof(el143["css_text"]) != TYPE_STRING:
+   return {}
+  if el143.has("text") and typeof(el143["text"]) != TYPE_STRING:
+   return {}
+  if el143.has("opacity"):
+   var op143e = el143["opacity"]
+   if typeof(op143e) != TYPE_INT and typeof(op143e) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(op143e)) or 0.0 > float(op143e) or float(op143e) > 1.0:
+    return {}
+ clear_cb.call(prev_t143)
+ var timer143 = schedule_cb.call(el143, 3200)
+ if typeof(timer143) == TYPE_INT:
+  if 0 > int(timer143):
+   return {}
+ elif typeof(timer143) == TYPE_STRING or typeof(timer143) == TYPE_DICTIONARY:
+  pass
+ else:
+  return {}
+ el143["text"] = txt143
+ el143["opacity"] = 1.0
+ holder143["pal_el"] = el143
+ var timer_out143 = timer143.duplicate() if typeof(timer143) == TYPE_DICTIONARY else timer143
+ holder143["notice_t"] = timer_out143
+ return {"applied": true, "branch": "created" if created143 else "existing", "created_el": created143, "txt": txt143, "opacity": 1.0, "delay_ms": 3200, "desc": desc143, "timer": timer_out143, "prev_timer": prev_t143, "el": el143.duplicate()}
+
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
