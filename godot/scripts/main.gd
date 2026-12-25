@@ -9473,6 +9473,118 @@ func _update_npc_heard_v171(n171, dt171, hostile171, say_cb171) -> Dictionary:
   branch171 = "heard"
  return {"applied": true, "branch": branch171, "guard": guard171, "hostile": hostile171b, "alert_t": alert_out171, "has_heard": has_heard171, "heard_x": hx171 if has_heard171 else null, "heard_z": hz171 if has_heard171 else null, "heard": heard_copy171, "face": face_out171, "st": nrec171.get("st", null), "sleeping": bool(nrec171.get("sleeping", false)), "say_calls": say_calls171, "face_to_calls": face_to_calls171}
 
+func _update_npc_last_seen_num_v172(value172) -> bool:
+ if typeof(value172) == TYPE_INT or typeof(value172) == TYPE_FLOAT:
+  return is_finite(float(value172))
+ return false
+func _update_npc_last_seen_v172(n172, dt172, say_cb172, walk_cb172, rng_cb172) -> Dictionary:
+ if typeof(n172) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt172) != TYPE_INT and typeof(dt172) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_last_seen_num_v172(dt172):
+  return {}
+ var dtf172: float = float(dt172)
+ if 0.0 > dtf172:
+  return {}
+ if typeof(say_cb172) != TYPE_CALLABLE or not say_cb172.is_valid():
+  return {}
+ if typeof(walk_cb172) != TYPE_CALLABLE or not walk_cb172.is_valid():
+  return {}
+ if typeof(rng_cb172) != TYPE_CALLABLE or not rng_cb172.is_valid():
+  return {}
+ var nrec172: Dictionary = n172
+ for bok172 in ["guard", "angry", "searchDone"]:
+  if nrec172.has(bok172) and typeof(nrec172[bok172]) != TYPE_BOOL:
+   return {}
+ for nok172 in ["searchT", "pa", "face"]:
+  if nrec172.has(nok172) and not _update_npc_last_seen_num_v172(nrec172[nok172]):
+   return {}
+ if nrec172.has("st") and nrec172["st"] != null and typeof(nrec172["st"]) != TYPE_STRING:
+  return {}
+ var guard172: bool = bool(nrec172.get("guard", false))
+ var angry172: bool = bool(nrec172.get("angry", false))
+ var search_out172: float = float(nrec172.get("searchT", 0.0))
+ var pa_out172: float = float(nrec172.get("pa", 0.0))
+ var face_out172: float = float(nrec172.get("face", 0.0))
+ var has_last_seen172: bool = false
+ var lx172: float = 0.0
+ var lz172: float = 0.0
+ var last_copy172 = null
+ if nrec172.has("lastSeen") and nrec172["lastSeen"] != null:
+  if typeof(nrec172["lastSeen"]) != TYPE_ARRAY:
+   return {}
+  var ls_arr172: Array = nrec172["lastSeen"]
+  if 2 > ls_arr172.size():
+   return {}
+  if not _update_npc_last_seen_num_v172(ls_arr172[0]) or not _update_npc_last_seen_num_v172(ls_arr172[1]):
+   return {}
+  has_last_seen172 = true
+  lx172 = float(ls_arr172[0])
+  lz172 = float(ls_arr172[1])
+  last_copy172 = ls_arr172.duplicate()
+ var gate172: bool = guard172 and has_last_seen172 and search_out172 > 0.0 and angry172
+ var branch172: String = "none"
+ var arrived172: bool = false
+ var timed_out172: bool = false
+ var say_calls172: int = 0
+ var walk_calls172: int = 0
+ var rng_calls172: int = 0
+ if gate172:
+  search_out172 = search_out172 - dtf172
+  nrec172["searchT"] = search_out172
+  nrec172["st"] = "wander"
+  say_cb172.call(nrec172, "eye")
+  say_calls172 = 1
+  var walk_ret172 = walk_cb172.call(nrec172, lx172, lz172, 5.2, dtf172)
+  walk_calls172 = 1
+  if typeof(walk_ret172) != TYPE_BOOL:
+   return {}
+  arrived172 = bool(walk_ret172)
+  if arrived172:
+   pa_out172 = pa_out172 + dtf172 * 2.4
+   nrec172["pa"] = pa_out172
+   face_out172 = face_out172 + sin(pa_out172) * dtf172 * 3.2
+   nrec172["face"] = face_out172
+   var rng1_172 = rng_cb172.call()
+   rng_calls172 = 1
+   if not _update_npc_last_seen_num_v172(rng1_172):
+    return {}
+   var rng1f172: float = float(rng1_172)
+   if 0.0 > rng1f172 or rng1f172 >= 1.0:
+    return {}
+   if dtf172 * 0.45 > rng1f172:
+    var rng2_172 = rng_cb172.call()
+    rng_calls172 = 2
+    if not _update_npc_last_seen_num_v172(rng2_172):
+     return {}
+    var rng2f172: float = float(rng2_172)
+    if 0.0 > rng2f172 or rng2f172 >= 1.0:
+     return {}
+    var newx172: float = lx172 + (rng2f172 - 0.5) * 16.0
+    var rng3_172 = rng_cb172.call()
+    rng_calls172 = 3
+    if not _update_npc_last_seen_num_v172(rng3_172):
+     return {}
+    var rng3f172: float = float(rng3_172)
+    if 0.0 > rng3f172 or rng3f172 >= 1.0:
+     return {}
+    var newz172: float = lz172 + (rng3f172 - 0.5) * 16.0
+    nrec172["lastSeen"] = [newx172, newz172]
+    last_copy172 = [newx172, newz172]
+   branch172 = "search_arrived"
+  else:
+   branch172 = "search_walk"
+  if not (search_out172 > 0.0):
+   nrec172["lastSeen"] = null
+   nrec172["searchDone"] = true
+   timed_out172 = true
+   last_copy172 = null
+ var last_seen_out172 = null
+ if nrec172.has("lastSeen") and nrec172["lastSeen"] != null:
+  last_seen_out172 = (nrec172["lastSeen"] as Array).duplicate()
+ return {"applied": true, "branch": branch172, "guard": guard172, "angry": angry172, "has_last_seen": has_last_seen172, "last_x": lx172 if has_last_seen172 else null, "last_z": lz172 if has_last_seen172 else null, "last_seen": last_seen_out172, "search_t": search_out172, "search_done": bool(nrec172.get("searchDone", false)), "timed_out": timed_out172, "arrived": arrived172, "pa": pa_out172, "face": face_out172, "st": nrec172.get("st", null), "walk_x": lx172 if gate172 else 0.0, "walk_z": lz172 if gate172 else 0.0, "walk_speed": 5.2 if gate172 else 0.0, "say_calls": say_calls172, "walk_calls": walk_calls172, "rng_calls": rng_calls172}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

@@ -7586,6 +7586,186 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_171.get("branch", "")) == "heard" and v16_171.get("heard", "missing") == null and is_equal_approx(float(r16_171.get("face", 99.0)), -1.2566370614359172) and log171 == [["say", "alert"]], "updateNPC heard guard exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 172 (#11 slice 64): source
+	# part-001:3795-3799 lastSeen search branch
+	# of updateNPC over caller records
+	# with caller say/walk/rng counterparts.
+	# Civilian flee branch from :3800, later
+	# branches, production reads and
+	# wiring not migrated, no caller.
+	var log172: Array = []
+	var say172 := func(n172l, ch172l):
+		log172.append(["say", ch172l])
+	var walk172_true := func(n172l, tx172l, tz172l, sp172l, dt172l):
+		log172.append(["walk", tx172l, tz172l, sp172l, dt172l])
+		return true
+	var walk172_false := func(n172l, tx172l, tz172l, sp172l, dt172l):
+		log172.append(["walk", tx172l, tz172l, sp172l, dt172l])
+		return false
+	var walk172_bad := func(n172l, tx172l, tz172l, sp172l, dt172l):
+		log172.append(["walk", tx172l, tz172l, sp172l, dt172l])
+		return "bad"
+	var rng_vals172: Array = [0.99]
+	var rng_idx172: Array = [0]
+	var rng172 := func():
+		log172.append(["rng"])
+		var idx172l: int = int(rng_idx172[0])
+		rng_idx172[0] = idx172l + 1
+		return rng_vals172[idx172l % rng_vals172.size()]
+	var mk172 := func():
+		var v172: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": true, "angry": true, "st": null, "searchT": 3.0, "searchDone": false, "pa": 0.9707963267948966, "lastSeen": [10.0, -4.0]}
+		return v172
+	var v1_172: Dictionary = mk172.call()
+	rng_vals172.clear()
+	rng_vals172.append(0.99)
+	rng_idx172[0] = 0
+	log172.clear()
+	var r1_172: Dictionary = game._update_npc_last_seen_v172(v1_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r1_172.get("branch", "")) == "search_arrived" and bool(r1_172.get("arrived", false)) == true and bool(r1_172.get("timed_out", true)) == false and bool(r1_172.get("search_done", true)) == false and bool(r1_172.get("guard", false)) == true and bool(r1_172.get("angry", false)) == true and bool(r1_172.get("has_last_seen", false)) == true and is_equal_approx(float(r1_172.get("last_x", 99.0)), 10.0) and is_equal_approx(float(r1_172.get("last_z", 99.0)), -4.0) and r1_172.get("last_seen", null) == [10.0, -4.0] and is_equal_approx(float(r1_172.get("search_t", -1.0)), 2.75) and is_equal_approx(float(r1_172.get("pa", -1.0)), 1.5707963267948966) and is_equal_approx(float(r1_172.get("face", -1.0)), 0.8) and String(r1_172.get("st", "")) == "wander" and is_equal_approx(float(r1_172.get("walk_speed", -1.0)), 5.2) and int(r1_172.get("say_calls", -1)) == 1 and int(r1_172.get("walk_calls", -1)) == 1 and int(r1_172.get("rng_calls", -1)) == 1 and v1_172.get("lastSeen", null) == [10.0, -4.0] and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25], ["rng"]], "updateNPC lastSeen angry guard arriving at the last seen point turns pa and face says eye and keeps the point when the pattern draw fails")
+	var v2_172: Dictionary = mk172.call()
+	rng_vals172.clear()
+	rng_vals172.append(0.0)
+	rng_vals172.append(0.75)
+	rng_vals172.append(0.25)
+	rng_idx172[0] = 0
+	log172.clear()
+	var r2_172: Dictionary = game._update_npc_last_seen_v172(v2_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r2_172.get("branch", "")) == "search_arrived" and r2_172.get("last_seen", null) == [14.0, -8.0] and v2_172.get("lastSeen", null) == [14.0, -8.0] and is_equal_approx(float(r2_172.get("search_t", -1.0)), 2.75) and int(r2_172.get("rng_calls", -1)) == 3 and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25], ["rng"], ["rng"], ["rng"]], "updateNPC lastSeen arriving guard with a successful pattern draw moves the search point by the exact x then z offsets")
+	var v3_172: Dictionary = mk172.call()
+	v3_172["searchT"] = 0.1
+	rng_vals172.clear()
+	rng_vals172.append(0.0)
+	rng_vals172.append(0.75)
+	rng_vals172.append(0.25)
+	rng_idx172[0] = 0
+	log172.clear()
+	var r3_172: Dictionary = game._update_npc_last_seen_v172(v3_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r3_172.get("branch", "")) == "search_arrived" and bool(r3_172.get("timed_out", false)) == true and bool(r3_172.get("search_done", false)) == true and r3_172.get("last_seen", "missing") == null and v3_172.get("lastSeen", "missing") == null and bool(v3_172.get("searchDone", false)) == true and is_equal_approx(float(r3_172.get("search_t", 99.0)), -0.15) and int(r3_172.get("rng_calls", -1)) == 3 and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25], ["rng"], ["rng"], ["rng"]], "updateNPC lastSeen arriving guard whose timer expires in the same call clears the moved point and marks the search done")
+	var v4_172: Dictionary = mk172.call()
+	v4_172["searchT"] = 0.1
+	rng_idx172[0] = 0
+	log172.clear()
+	var r4_172: Dictionary = game._update_npc_last_seen_v172(v4_172, 0.25, say172, walk172_false, rng172)
+	expect(String(r4_172.get("branch", "")) == "search_walk" and bool(r4_172.get("arrived", true)) == false and bool(r4_172.get("timed_out", false)) == true and bool(r4_172.get("search_done", false)) == true and r4_172.get("last_seen", "missing") == null and v4_172.get("lastSeen", "missing") == null and is_equal_approx(float(r4_172.get("pa", -1.0)), 0.9707963267948966) and is_equal_approx(float(r4_172.get("face", -1.0)), 0.0) and int(r4_172.get("rng_calls", -1)) == 0 and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25]], "updateNPC lastSeen still walking guard whose timer expires clears the point with no pattern draw and no turn")
+	var v5_172: Dictionary = mk172.call()
+	log172.clear()
+	var r5_172: Dictionary = game._update_npc_last_seen_v172(v5_172, 0.25, say172, walk172_false, rng172)
+	expect(String(r5_172.get("branch", "")) == "search_walk" and bool(r5_172.get("timed_out", true)) == false and r5_172.get("last_seen", null) == [10.0, -4.0] and v5_172.get("lastSeen", null) == [10.0, -4.0] and bool(v5_172.get("searchDone", true)) == false and is_equal_approx(float(r5_172.get("search_t", -1.0)), 2.75) and int(r5_172.get("say_calls", -1)) == 1 and int(r5_172.get("walk_calls", -1)) == 1 and int(r5_172.get("rng_calls", -1)) == 0 and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25]], "updateNPC lastSeen still walking guard keeps the point and timer decremented with eye at speed 5.2")
+	var v6_172: Dictionary = mk172.call()
+	v6_172["guard"] = false
+	v6_172["lastSeen"] = [3, 7, 99]
+	log172.clear()
+	var r6_172: Dictionary = game._update_npc_last_seen_v172(v6_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r6_172.get("branch", "")) == "none" and bool(r6_172.get("guard", true)) == false and v6_172.get("lastSeen", null) == [3, 7, 99] and r6_172.get("last_seen", null) == [3, 7, 99] and v6_172.get("st", "missing") == null and is_equal_approx(float(r6_172.get("search_t", -1.0)), 3.0) and is_equal_approx(float(r6_172.get("walk_speed", -1.0)), 0.0) and int(r6_172.get("rng_calls", -1)) == 0 and log172.is_empty(), "updateNPC lastSeen non-guard takes no branch and preserves a three element integer point exactly")
+	var v7_172: Dictionary = mk172.call()
+	v7_172["angry"] = false
+	log172.clear()
+	var r7_172: Dictionary = game._update_npc_last_seen_v172(v7_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r7_172.get("branch", "")) == "none" and bool(r7_172.get("angry", true)) == false and v7_172.get("lastSeen", null) == [10.0, -4.0] and v7_172.get("st", "missing") == null and is_equal_approx(float(r7_172.get("search_t", -1.0)), 3.0) and log172.is_empty(), "updateNPC lastSeen calm guard takes no branch and writes nothing")
+	var v8_172: Dictionary = mk172.call()
+	v8_172["searchT"] = 0.0
+	log172.clear()
+	var r8a_172: Dictionary = game._update_npc_last_seen_v172(v8_172, 0.25, say172, walk172_true, rng172)
+	var v8b_172: Dictionary = mk172.call()
+	v8b_172["searchT"] = -2.0
+	var r8b_172: Dictionary = game._update_npc_last_seen_v172(v8b_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r8a_172.get("branch", "")) == "none" and String(r8b_172.get("branch", "")) == "none" and is_equal_approx(float(r8a_172.get("search_t", -1.0)), 0.0) and is_equal_approx(float(r8b_172.get("search_t", 99.0)), -2.0) and v8_172.get("st", "missing") == null and v8b_172.get("st", "missing") == null and log172.is_empty(), "updateNPC lastSeen guard with zero or negative search timer takes no branch")
+	var v9_172: Dictionary = mk172.call()
+	v9_172["lastSeen"] = null
+	log172.clear()
+	var r9_172: Dictionary = game._update_npc_last_seen_v172(v9_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r9_172.get("branch", "")) == "none" and bool(r9_172.get("has_last_seen", true)) == false and r9_172.get("last_x", "missing") == null and r9_172.get("last_z", "missing") == null and r9_172.get("last_seen", "missing") == null and v9_172.get("st", "missing") == null and log172.is_empty(), "updateNPC lastSeen guard with null point takes no branch")
+	var v10_172: Dictionary = mk172.call()
+	v10_172.erase("guard")
+	v10_172.erase("angry")
+	v10_172.erase("searchT")
+	v10_172.erase("searchDone")
+	v10_172.erase("pa")
+	v10_172.erase("face")
+	v10_172.erase("st")
+	v10_172.erase("lastSeen")
+	log172.clear()
+	var r10_172: Dictionary = game._update_npc_last_seen_v172(v10_172, 0.25, say172, walk172_true, rng172)
+	expect(String(r10_172.get("branch", "")) == "none" and bool(r10_172.get("guard", true)) == false and bool(r10_172.get("angry", true)) == false and bool(r10_172.get("has_last_seen", true)) == false and bool(r10_172.get("search_done", true)) == false and is_equal_approx(float(r10_172.get("search_t", -1.0)), 0.0) and is_equal_approx(float(r10_172.get("pa", -1.0)), 0.0) and is_equal_approx(float(r10_172.get("face", -1.0)), 0.0) and log172.is_empty(), "updateNPC lastSeen absent guard angry timers pa face st and point read false and zero and take no branch")
+	var v11_172: Dictionary = mk172.call()
+	log172.clear()
+	var r11a_172: Dictionary = game._update_npc_last_seen_v172(v11_172, 0.25, say172, walk172_bad, rng172)
+	expect(r11a_172.is_empty() and String(v11_172.get("st", "")) == "wander" and is_equal_approx(float(v11_172.get("searchT", -1.0)), 2.75) and v11_172.get("lastSeen", null) == [10.0, -4.0] and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25]], "updateNPC lastSeen non-boolean walk return returns empty at the call after timer wander and eye writes")
+	var sbad172: Dictionary = mk172.call()
+	log172.clear()
+	var bad1_172: Dictionary = game._update_npc_last_seen_v172(sbad172, -0.25, say172, walk172_true, rng172)
+	var bad2_172: Dictionary = game._update_npc_last_seen_v172(sbad172, 0.25, Callable(), walk172_true, rng172)
+	var bad3_172: Dictionary = game._update_npc_last_seen_v172(sbad172, 0.25, say172, Callable(), rng172)
+	var bad4_172: Dictionary = game._update_npc_last_seen_v172(sbad172, 0.25, say172, walk172_true, Callable())
+	var n5_172: Dictionary = mk172.call()
+	n5_172["guard"] = "bad"
+	var bad5_172: Dictionary = game._update_npc_last_seen_v172(n5_172, 0.25, say172, walk172_true, rng172)
+	var n6_172: Dictionary = mk172.call()
+	n6_172["angry"] = 1
+	var bad6_172: Dictionary = game._update_npc_last_seen_v172(n6_172, 0.25, say172, walk172_true, rng172)
+	var n7_172: Dictionary = mk172.call()
+	n7_172["searchT"] = "bad"
+	var bad7_172: Dictionary = game._update_npc_last_seen_v172(n7_172, 0.25, say172, walk172_true, rng172)
+	var n8_172: Dictionary = mk172.call()
+	n8_172["pa"] = "bad"
+	var bad8_172: Dictionary = game._update_npc_last_seen_v172(n8_172, 0.25, say172, walk172_true, rng172)
+	var n9_172: Dictionary = mk172.call()
+	n9_172["face"] = "bad"
+	var bad9_172: Dictionary = game._update_npc_last_seen_v172(n9_172, 0.25, say172, walk172_true, rng172)
+	var n10_172: Dictionary = mk172.call()
+	n10_172["searchDone"] = "bad"
+	var bad10_172: Dictionary = game._update_npc_last_seen_v172(n10_172, 0.25, say172, walk172_true, rng172)
+	var n11_172: Dictionary = mk172.call()
+	n11_172["st"] = 5
+	var bad11_172: Dictionary = game._update_npc_last_seen_v172(n11_172, 0.25, say172, walk172_true, rng172)
+	var n12_172: Dictionary = mk172.call()
+	n12_172["lastSeen"] = "bad"
+	var bad12_172: Dictionary = game._update_npc_last_seen_v172(n12_172, 0.25, say172, walk172_true, rng172)
+	var n13_172: Dictionary = mk172.call()
+	n13_172["lastSeen"] = [10.0]
+	var bad13_172: Dictionary = game._update_npc_last_seen_v172(n13_172, 0.25, say172, walk172_true, rng172)
+	var n14_172: Dictionary = mk172.call()
+	n14_172["lastSeen"] = ["bad", 2.0]
+	var bad14_172: Dictionary = game._update_npc_last_seen_v172(n14_172, 0.25, say172, walk172_true, rng172)
+	expect(bad1_172.is_empty() and bad2_172.is_empty() and bad3_172.is_empty() and bad4_172.is_empty() and bad5_172.is_empty() and bad6_172.is_empty() and bad7_172.is_empty() and bad8_172.is_empty() and bad9_172.is_empty() and bad10_172.is_empty() and bad11_172.is_empty() and bad12_172.is_empty() and bad13_172.is_empty() and bad14_172.is_empty() and sbad172.get("st", "missing") == null and sbad172.get("lastSeen", null) == [10.0, -4.0] and is_equal_approx(float(sbad172.get("searchT", -1.0)), 3.0) and log172.is_empty(), "updateNPC lastSeen invalid dt say walk rng guard angry searchT pa face searchDone st and point return empty with no writes or calls")
+	var v13_172: Dictionary = mk172.call()
+	rng_vals172.clear()
+	rng_vals172.append("bad")
+	rng_idx172[0] = 0
+	log172.clear()
+	var r13_172: Dictionary = game._update_npc_last_seen_v172(v13_172, 0.25, say172, walk172_true, rng172)
+	expect(r13_172.is_empty() and is_equal_approx(float(v13_172.get("pa", -1.0)), 1.5707963267948966) and is_equal_approx(float(v13_172.get("face", -1.0)), 0.8) and v13_172.get("lastSeen", null) == [10.0, -4.0] and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25], ["rng"]], "updateNPC lastSeen invalid pattern draw returns empty at the call after the pa and face writes")
+	var v14_172: Dictionary = mk172.call()
+	rng_vals172.clear()
+	rng_vals172.append(0.0)
+	rng_vals172.append(0.75)
+	rng_vals172.append("bad")
+	rng_idx172[0] = 0
+	log172.clear()
+	var r14_172: Dictionary = game._update_npc_last_seen_v172(v14_172, 0.25, say172, walk172_true, rng172)
+	expect(r14_172.is_empty() and is_equal_approx(float(v14_172.get("pa", -1.0)), 1.5707963267948966) and is_equal_approx(float(v14_172.get("face", -1.0)), 0.8) and v14_172.get("lastSeen", null) == [10.0, -4.0] and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25], ["rng"], ["rng"], ["rng"]], "updateNPC lastSeen invalid second offset draw returns empty at the call before the point assignment")
+	var v15_172: Dictionary = mk172.call()
+	v15_172.erase("pa")
+	v15_172.erase("face")
+	rng_vals172.clear()
+	rng_vals172.append(0.0)
+	rng_idx172[0] = 0
+	log172.clear()
+	var r15_172: Dictionary = game._update_npc_last_seen_v172(v15_172, 0.0, say172, walk172_true, rng172)
+	expect(String(r15_172.get("branch", "")) == "search_arrived" and is_equal_approx(float(r15_172.get("search_t", -1.0)), 3.0) and is_equal_approx(float(r15_172.get("pa", -1.0)), 0.0) and is_equal_approx(float(r15_172.get("face", -1.0)), 0.0) and is_equal_approx(float(v15_172.get("pa", -1.0)), 0.0) and is_equal_approx(float(v15_172.get("face", -1.0)), 0.0) and r15_172.get("last_seen", null) == [10.0, -4.0] and int(r15_172.get("rng_calls", -1)) == 1 and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.0], ["rng"]], "updateNPC lastSeen guard with zero dt and absent pa and face still walks says eye draws once and writes zero pa and face")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_172: Dictionary = mk172.call()
+	rng_vals172.clear()
+	rng_vals172.append(0.99)
+	rng_idx172[0] = 0
+	log172.clear()
+	var r16_172: Dictionary = game._update_npc_last_seen_v172(v16_172, 0.25, say172, walk172_true, rng172)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_172.get("branch", "")) == "search_arrived" and v16_172.get("lastSeen", null) == [10.0, -4.0] and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25], ["rng"]], "updateNPC lastSeen guard exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
