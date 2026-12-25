@@ -4878,6 +4878,98 @@ func _pal_alarm_on_v144(l_value, c_value, sp_value, player_value, mark_cb: Calla
    marked144 += 1
  return {"applied": true, "branch": "first" if first144 else "repeat", "first": first144, "alarm": alarm_new144, "alarms": alarms144, "said": c144.get("said", null), "ox": ox144, "oz": oz144, "alarm_r": 38.0, "sp_marked": sp_marked144, "horn": horn144, "notice": notice144, "responder_count": responder144, "marked_count": marked144, "resp_size": resp144.size()}
 
+func _pal_calm_v145(l_value, c_value) -> Dictionary:
+ if typeof(l_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(c_value) != TYPE_DICTIONARY:
+  return {}
+ var l145: Dictionary = l_value
+ var c145: Dictionary = c_value
+ if not l145.has("npcs") or typeof(l145["npcs"]) != TYPE_ARRAY:
+  return {}
+ if not c145.has("resp") or typeof(c145["resp"]) != TYPE_ARRAY:
+  return {}
+ var npcs145: Array = l145["npcs"]
+ var resp145: Array = c145["resp"]
+ for ri145 in range(resp145.size()):
+  if typeof(resp145[ri145]) != TYPE_DICTIONARY:
+   return {}
+  var r145: Dictionary = resp145[ri145]
+  if r145.has("alertT"):
+   var rat145 = r145["alertT"]
+   if typeof(rat145) != TYPE_INT and typeof(rat145) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(rat145)):
+    return {}
+  if r145.has("palR") and typeof(r145["palR"]) != TYPE_BOOL:
+   return {}
+  if r145.has("st") and typeof(r145["st"]) != TYPE_STRING:
+   return {}
+ if c145.has("alarm"):
+  var cav145 = c145["alarm"]
+  if typeof(cav145) != TYPE_INT and typeof(cav145) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(cav145)):
+   return {}
+ if c145.has("lost"):
+  var cl145 = c145["lost"]
+  if typeof(cl145) != TYPE_INT and typeof(cl145) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(cl145)):
+   return {}
+ if c145.has("threatT"):
+  var ct145 = c145["threatT"]
+  if typeof(ct145) != TYPE_INT and typeof(ct145) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(ct145)):
+   return {}
+ for ni145 in range(npcs145.size()):
+  if typeof(npcs145[ni145]) != TYPE_DICTIONARY:
+   return {}
+  var n145: Dictionary = npcs145[ni145]
+  if n145.has("guard") and typeof(n145["guard"]) != TYPE_BOOL:
+   return {}
+  if n145.has("castleG") and typeof(n145["castleG"]) != TYPE_BOOL:
+   return {}
+  if n145.has("gsusp"):
+   var gs145 = n145["gsusp"]
+   if typeof(gs145) != TYPE_INT and typeof(gs145) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(gs145)):
+    return {}
+  if n145.has("alertT"):
+   var at145 = n145["alertT"]
+   if typeof(at145) != TYPE_INT and typeof(at145) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(at145)):
+    return {}
+ var calmed145: int = 0
+ for ri2_145 in range(resp145.size()):
+  var r2_145: Dictionary = resp145[ri2_145]
+  r2_145["path"] = null
+  r2_145["st"] = "idle"
+  r2_145["palR"] = false
+  r2_145["alertT"] = 0
+  calmed145 += 1
+ resp145.clear()
+ c145["alarm"] = 0
+ c145["lost"] = 0
+ c145["threatT"] = 0
+ var guards145: int = 0
+ var castles145: int = 0
+ for ni2_145 in range(npcs145.size()):
+  var n2_145: Dictionary = npcs145[ni2_145]
+  if not bool(n2_145.get("guard", false)):
+   continue
+  n2_145["gsusp"] = 0
+  guards145 += 1
+  if bool(n2_145.get("castleG", false)):
+   n2_145["angry"] = false
+   n2_145["lastSeen"] = null
+   n2_145["searchT"] = 0
+   castles145 += 1
+ return {"applied": true, "calmed_count": calmed145, "resp_size": resp145.size(), "alarm": 0, "lost": 0, "threatT": 0, "guard_count": guards145, "castle_count": castles145}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

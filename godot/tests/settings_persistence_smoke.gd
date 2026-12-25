@@ -2471,6 +2471,79 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res144on.get("applied", false)) and int(c144on.get("alarms", -1)) == 1 and int(c144on.get("said", -1)) == 2, "pal alarm run restoration OFF preset_pop 0.7 repeat exercise unchanged")
+	# Batch 145 (#11 slice 37): source
+	# part-001:3485-3488 palCalm actual
+	# consumption over caller L/C records.
+	# castleTick definition, production
+	# L/C and production palCalm caller not
+	# migrated, no production caller, no
+	# switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "pal calm preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var r1_145: Dictionary = {"id": "r1", "path": "old", "st": "chase", "palR": true, "alertT": 9.0, "guard": true, "castleG": false, "gsusp": 5.0, "angry": true, "lastSeen": "keep-r1", "searchT": 2.0}
+	var castle145: Dictionary = {"id": "castle", "path": "old", "st": "chase", "palR": true, "alertT": 8.0, "guard": true, "castleG": true, "gsusp": 5.0, "angry": true, "lastSeen": "seen", "searchT": 7.0}
+	var respOnly145: Dictionary = {"id": "responly", "path": "p", "st": "run", "palR": true, "alertT": 4.0}
+	var near145: Dictionary = {"id": "near", "guard": true, "castleG": false, "gsusp": 4.0, "angry": true, "lastSeen": "keep", "searchT": 3.0}
+	var guard2_145: Dictionary = {"id": "guard2", "guard": true, "castleG": false, "gsusp": 3.0, "path": "stay", "alertT": 2.0, "st": "patrol", "palR": false, "angry": true}
+	var civ145: Dictionary = {"id": "civ", "guard": false, "castleG": true, "gsusp": 8.0, "angry": true, "alertT": 5.0, "path": "old2", "st": "walk", "lastSeen": "keep2", "searchT": 9.0}
+	var c145a: Dictionary = {"alarm": 3.5, "lost": 12, "threatT": 4, "alarms": 2, "said": 3, "resp": [r1_145, castle145, respOnly145]}
+	var l145a: Dictionary = {"npcs": [r1_145, castle145, near145, guard2_145, civ145]}
+	var res145a: Dictionary = game._pal_calm_v145(l145a, c145a)
+	var resp145a: Array = c145a.get("resp", []) if typeof(c145a.get("resp", [])) == TYPE_ARRAY else []
+	expect(bool(res145a.get("applied", false)) and int(res145a.get("calmed_count", -1)) == 3 and int(res145a.get("resp_size", -1)) == 0 and resp145a.size() == 0 and int(res145a.get("alarm", -1)) == 0 and int(res145a.get("lost", -1)) == 0 and int(res145a.get("threatT", -1)) == 0 and int(c145a.get("alarm", -1)) == 0 and int(c145a.get("lost", -1)) == 0 and int(c145a.get("threatT", -1)) == 0 and int(c145a.get("alarms", -1)) == 2 and int(c145a.get("said", -1)) == 3 and int(res145a.get("guard_count", -1)) == 4 and int(res145a.get("castle_count", -1)) == 1, "pal calm clears resp and zeroes alarm lost threatT keeping alarms and said")
+	expect(r1_145.get("path", "x") == null and String(r1_145.get("st", "")) == "idle" and bool(r1_145.get("palR", true)) == false and is_equal_approx(float(r1_145.get("alertT", -1.0)), 0.0) and castle145.get("path", "x") == null and String(castle145.get("st", "")) == "idle" and bool(castle145.get("palR", true)) == false and is_equal_approx(float(castle145.get("alertT", -1.0)), 0.0), "pal calm responders get path null st idle palR false alertT zero")
+	expect(is_equal_approx(float(castle145.get("gsusp", -1.0)), 0.0) and bool(castle145.get("angry", true)) == false and castle145.has("lastSeen") and castle145.get("lastSeen", "x") == null and is_equal_approx(float(castle145.get("searchT", -1.0)), 0.0), "pal calm castle guard also angry false lastSeen null searchT zero")
+	expect(is_equal_approx(float(near145.get("gsusp", -1.0)), 0.0) and bool(near145.get("angry", false)) and String(near145.get("lastSeen", "")) == "keep" and is_equal_approx(float(near145.get("searchT", -1.0)), 3.0) and is_equal_approx(float(guard2_145.get("gsusp", -1.0)), 0.0) and String(guard2_145.get("path", "")) == "stay" and is_equal_approx(float(guard2_145.get("alertT", -1.0)), 2.0) and String(guard2_145.get("st", "")) == "patrol", "pal calm noncastle and nonresponder guards only gsusp zeroed")
+	expect(is_equal_approx(float(civ145.get("gsusp", -1.0)), 8.0) and bool(civ145.get("angry", false)) and is_equal_approx(float(civ145.get("alertT", -1.0)), 5.0) and String(civ145.get("path", "")) == "old2" and String(civ145.get("st", "")) == "walk" and String(civ145.get("lastSeen", "")) == "keep2" and is_equal_approx(float(civ145.get("searchT", -1.0)), 9.0), "pal calm nonguard record stays untouched even with castleG true")
+	expect(respOnly145.get("path", "x") == null and String(respOnly145.get("st", "")) == "idle" and bool(respOnly145.get("palR", true)) == false and is_equal_approx(float(respOnly145.get("alertT", -1.0)), 0.0), "pal calm resp record outside npcs still calmed")
+	var c145empty: Dictionary = {"alarm": 5.0, "lost": 7, "threatT": 4, "resp": []}
+	var res145empty: Dictionary = game._pal_calm_v145({"npcs": []}, c145empty)
+	expect(bool(res145empty.get("applied", false)) and int(res145empty.get("calmed_count", -1)) == 0 and int(res145empty.get("guard_count", -1)) == 0 and int(res145empty.get("castle_count", -1)) == 0 and int(c145empty.get("alarm", -1)) == 0 and int(c145empty.get("lost", -1)) == 0 and int(c145empty.get("threatT", -1)) == 0, "pal calm empty resp and npcs still zeroes alarm fields")
+	var res145repeat: Dictionary = game._pal_calm_v145(l145a, c145a)
+	expect(bool(res145repeat.get("applied", false)) and int(res145repeat.get("calmed_count", -1)) == 0 and int(res145repeat.get("resp_size", -1)) == 0 and int(c145a.get("alarm", -1)) == 0 and String(r1_145.get("st", "")) == "idle" and bool(castle145.get("angry", true)) == false and is_equal_approx(float(castle145.get("searchT", -1.0)), 0.0) and int(res145repeat.get("guard_count", -1)) == 4 and int(res145repeat.get("castle_count", -1)) == 1, "pal calm second call on cleared resp calms none and keeps guard resets")
+	var minResp145: Dictionary = {}
+	var minGuard145: Dictionary = {"guard": true, "castleG": true}
+	var c145min: Dictionary = {"resp": [minResp145]}
+	var res145min: Dictionary = game._pal_calm_v145({"npcs": [minGuard145]}, c145min)
+	expect(bool(res145min.get("applied", false)) and int(res145min.get("calmed_count", -1)) == 1 and minResp145.get("path", "x") == null and String(minResp145.get("st", "")) == "idle" and bool(minResp145.get("palR", true)) == false and is_equal_approx(float(minResp145.get("alertT", -1.0)), 0.0) and int(c145min.get("alarm", -1)) == 0 and int(c145min.get("lost", -1)) == 0 and int(c145min.get("threatT", -1)) == 0 and is_equal_approx(float(minGuard145.get("gsusp", -1.0)), 0.0) and bool(minGuard145.get("angry", true)) == false and minGuard145.get("lastSeen", "x") == null and is_equal_approx(float(minGuard145.get("searchT", -1.0)), 0.0), "pal calm minimal resp and castle guard records use source defaults")
+	var sentResp145: Dictionary = {"path": "old", "st": "chase", "palR": true, "alertT": 9.0}
+	var sentNpc145: Dictionary = {"guard": true, "castleG": true, "gsusp": 6.0, "path": "old", "alertT": 9.0, "st": "chase", "angry": true, "searchT": 5.0, "lastSeen": "seen"}
+	var sentC145: Dictionary = {"alarm": 3.0, "lost": 5, "threatT": 6, "resp": [sentResp145]}
+	var sentL145: Dictionary = {"npcs": [sentNpc145]}
+	var bad145a: Dictionary = game._pal_calm_v145([], sentC145)
+	var bad145b: Dictionary = game._pal_calm_v145(sentL145, [])
+	var bad145c: Dictionary = game._pal_calm_v145({}, sentC145)
+	var bad145d: Dictionary = game._pal_calm_v145(sentL145, {})
+	var bad145e: Dictionary = game._pal_calm_v145(sentL145, {"resp": {}})
+	var bad145f: Dictionary = game._pal_calm_v145(sentL145, {"resp": [5]})
+	var bad145g: Dictionary = game._pal_calm_v145({"npcs": [5]}, sentC145)
+	var bad145h: Dictionary = game._pal_calm_v145({"npcs": 5}, sentC145)
+	expect(bad145a.is_empty() and bad145b.is_empty() and bad145c.is_empty() and bad145d.is_empty() and bad145e.is_empty() and bad145f.is_empty() and bad145g.is_empty() and bad145h.is_empty(), "pal calm invalid top level L C resp and npc shapes return empty")
+	var bad145i: Dictionary = game._pal_calm_v145({"npcs": [{"guard": "yes"}]}, sentC145)
+	var bad145j: Dictionary = game._pal_calm_v145({"npcs": [{"guard": true, "castleG": "yes"}]}, sentC145)
+	var bad145k: Dictionary = game._pal_calm_v145({"npcs": [{"guard": true, "gsusp": "x"}]}, sentC145)
+	expect(bad145i.is_empty() and bad145j.is_empty() and bad145k.is_empty(), "pal calm invalid npc guard castleG and gsusp fields return empty")
+	var bad145l: Dictionary = game._pal_calm_v145(sentL145, {"alarm": "x", "resp": []})
+	var bad145m: Dictionary = game._pal_calm_v145(sentL145, {"lost": "x", "resp": []})
+	var bad145n: Dictionary = game._pal_calm_v145(sentL145, {"threatT": INF, "resp": []})
+	var bad145o: Dictionary = game._pal_calm_v145({"npcs": []}, {"resp": [{"alertT": "soon"}]})
+	var bad145p: Dictionary = game._pal_calm_v145({"npcs": []}, {"resp": [{"palR": "yes"}]})
+	var bad145q: Dictionary = game._pal_calm_v145({"npcs": [{"guard": true, "alertT": "soon"}]}, {"resp": []})
+	expect(bad145l.is_empty() and bad145m.is_empty() and bad145n.is_empty() and bad145o.is_empty() and bad145p.is_empty() and bad145q.is_empty(), "pal calm invalid alarm lost threatT resp alertT palR and npc alertT fields return empty")
+	var sentResp145arr: Array = sentC145.get("resp", []) if typeof(sentC145.get("resp", [])) == TYPE_ARRAY else []
+	expect(is_equal_approx(float(sentC145.get("alarm", -1.0)), 3.0) and int(sentC145.get("lost", -1)) == 5 and int(sentC145.get("threatT", -1)) == 6 and sentResp145arr.size() == 1 and String(sentResp145.get("path", "")) == "old" and String(sentResp145.get("st", "")) == "chase" and bool(sentResp145.get("palR", false)) and is_equal_approx(float(sentResp145.get("alertT", -1.0)), 9.0) and is_equal_approx(float(sentNpc145.get("gsusp", -1.0)), 6.0) and bool(sentNpc145.get("angry", false)) and is_equal_approx(float(sentNpc145.get("searchT", -1.0)), 5.0), "pal calm invalid calls leave sentinel C resp and npc records untouched")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var onResp145: Dictionary = {"path": "old", "st": "chase", "palR": true, "alertT": 3.0}
+	var onGuard145: Dictionary = {"guard": true, "castleG": true, "gsusp": 2.0, "angry": true, "lastSeen": "seen", "searchT": 4.0}
+	var c145on: Dictionary = {"alarm": 2.0, "lost": 3, "threatT": 4, "resp": [onResp145]}
+	var res145on: Dictionary = game._pal_calm_v145({"npcs": [onGuard145]}, c145on)
+	expect(is_equal_approx(game.preset_pop, 0.35) and game.renderer_preset_apply_enabled == true and bool(res145on.get("applied", false)) and int(res145on.get("calmed_count", -1)) == 1 and int(res145on.get("castle_count", -1)) == 1 and int(c145on.get("alarm", -1)) == 0 and String(onResp145.get("st", "")) == "idle" and bool(onGuard145.get("angry", true)) == false and bool(res145a.get("applied", false)) and bad145a.is_empty(), "pal calm applied on at preset_pop 0.35 during run")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res145on.get("applied", false)) and int(c145on.get("alarm", -1)) == 0 and is_equal_approx(float(onGuard145.get("searchT", -1.0)), 0.0), "pal calm run restoration OFF preset_pop 0.7 calm exercise unchanged")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
