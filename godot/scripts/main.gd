@@ -2807,6 +2807,23 @@ func _near_skel_selection_v124(near_count: int, maxa: int) -> Array:
   out.append(i < maxa)
  return out
 
+# Source near-scan G2V stamp pass (part-001:4332, right
+# after the skel loop): const g2n = G2V('npc'); if (g2n)
+# for (i = 0; i < near.length and i < 6; i++)
+# near[i][1].__g2f = NPCF. Pure selection decision only
+# (batch 125); the caller supplies the sorted near count
+# and g2n = G2V('npc') (definition part-000:15: G2ON and
+# preset 'vlow' and the g2npc query unset). Evaluating
+# G2V itself, actual __g2f writes, NPCF, the near
+# collection/sort and skel writes are not migrated here,
+# no Godot near-scan consumes it yet and no switch is
+# consulted or lifted.
+func _near_g2v_selection_v125(near_count: int, g2n: bool) -> Array:
+ var out: Array = []
+ for i in range(near_count):
+  out.append(g2n and i < 6)
+ return out
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

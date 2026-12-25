@@ -772,6 +772,40 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._near_skel_selection_v124(20, 14).size() == 20, "near skel restoration leaves switch OFF preset pop medium 0.7")
+	# Batch 125 (#11 near-scan G2V slice): the G2V stamp pass
+	# right after the skel loop on source part-001:4332:
+	# const g2n = G2V('npc'); if (g2n) for (i = 0; i < near.length
+	# and i < 6; i++) near[i][1].__g2f = NPCF. Pure decision
+	# helper _near_g2v_selection_v125 beside
+	# _near_skel_selection_v124; caller supplies sorted near
+	# count and g2n; evaluating G2V (part-000:15), actual
+	# __g2f writes, NPCF, collection/sort and skel writes are
+	# not migrated here, no Godot near-scan consumes it yet,
+	# no switch consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "near g2v preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "near g2v budget ultra pop 1.0 without npc4 gives 14")
+	expect(game._near_g2v_selection_v125(20, true).size() == 20, "near g2v selection for 20 near entries has 20 flags")
+	expect(game._near_g2v_selection_v125(20, true)[0] == true, "near g2v first nearest entry stamped when g2n true")
+	expect(game._near_g2v_selection_v125(20, true)[5] == true and game._near_g2v_selection_v125(20, true)[6] == false, "near g2v boundary index 5 stamped and 6 not at cap 6")
+	expect(game._near_g2v_selection_v125(20, true)[19] == false, "near g2v last entry not stamped at cap 6")
+	expect(game._near_g2v_selection_v125(3, true).size() == 3 and game._near_g2v_selection_v125(3, true)[2] == true, "near g2v all 3 entries stamped when near count below cap 6")
+	expect(game._near_g2v_selection_v125(0, true).size() == 0, "near g2v empty near list gives empty selection")
+	expect(game._near_g2v_selection_v125(6, true)[5] == true, "near g2v exact-count list last entry stamped at cap 6")
+	expect(game._near_g2v_selection_v125(7, true)[6] == false, "near g2v one-over list index 6 not stamped at cap 6")
+	expect(game._near_g2v_selection_v125(20, false)[0] == false, "near g2v gate off stamps no first entry")
+	expect(game._near_g2v_selection_v125(20, false)[5] == false, "near g2v gate off stamps no sixth entry")
+	expect(game._near_g2v_selection_v125(20, false).size() == 20, "near g2v gate off selection still has 20 flags")
+	expect(game._near_skel_selection_v124(20, 14)[13] == true, "near g2v skel chain budget 14 still selects index 13")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._near_g2v_selection_v125(20, true)[5] == true and game._near_g2v_selection_v125(20, true)[6] == false, "near g2v ON applicator leaves preset pop and selection unchanged")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._near_g2v_selection_v125(20, true).size() == 20 and game._near_g2v_selection_v125(20, true)[5] == true, "near g2v restoration leaves switch OFF preset pop medium 0.7")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
