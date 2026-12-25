@@ -12910,6 +12910,149 @@ func _shop_sell_item_v189(id189, unit189, qty189, tables189, bag189, st189) -> D
   toast189 = toast189 + " ×" + _shop_js_number_v187(sold189)
  toast189 = toast189 + " مقابل " + _shop_js_number_v187(delta189) + " ذهب"
  return {"applied": true, "branch": "sell_item", "id": id_s189, "sold": sold_out189, "unit": unit_out189, "gold_delta": delta_out189, "gold": gold_new_out189, "name": name189, "toast": toast189, "render_bar": true, "render_inv": true}
+# Batch 190 (slice 82): SOLH initial
+# record at v50g3/code/part-002.txt:255,
+# seat constants at :292 and the patrols
+# flag at :324, grouped with solhFree at
+# :298-306 as one caller-record slice.
+# solhFree checks three points on the
+# horse axis (offsets -1.15, 0, 1.15):
+# a non-solh caller solid inside its
+# margin calls the caller sdist and
+# rejects below 0.75, a gathered tree
+# solid rejects below 0.75 with no solh
+# skip, a gate within 2.2 rejects, an
+# existing caller horse within 2.0
+# rejects, and the forward/back height
+# pair must differ by less than 0.7.
+# Caller solid records keep the source
+# array shape (center x/z at 0/1, extent
+# at 2); the source solh flag rides at
+# index 3 as a bool, number or string.
+# Excluded: the close listeners at
+# :247-252 (DOM), loadSoldierHorse at
+# :256-260, solhTemplate at :261-268,
+# solhMake at :269-279, solhRider at
+# :280-291, solhClear at :293-297,
+# solhBuild at :307-323,
+# updateSoldierHorses at :325-344,
+# SHOP_ART caller owned and losClear at
+# part-001:5200-5216. No loader, scene
+# traversal, mixer, clone, bone, pivot
+# or window read, no production caller
+# and no switch consulted or lifted.
+func _soldier_horse_num_v190(value190) -> bool:
+ if typeof(value190) == TYPE_INT or typeof(value190) == TYPE_FLOAT:
+  return is_finite(float(value190))
+ return false
+func _soldier_horse_solh_flag_v190(rec190: Array) -> bool:
+ if 4 > rec190.size():
+  return false
+ var fv190 = rec190[3]
+ if typeof(fv190) == TYPE_BOOL:
+  return bool(fv190)
+ if typeof(fv190) == TYPE_INT or typeof(fv190) == TYPE_FLOAT:
+  return float(fv190) != 0.0
+ if typeof(fv190) == TYPE_STRING:
+  return not String(fv190).is_empty()
+ return false
+func _soldier_horse_initial_v190() -> Dictionary:
+ return {"M": null, "failed": false, "list": [], "L": null, "nearT": 0, "stats": null, "seat_y": 1.42, "seat_z": -0.05, "spread": 0.32, "patrols": true}
+func _soldier_horse_free_v190(loc190, x190, z190, yaw190, horses190, gather_cb190: Callable, sdist_cb190: Callable, height_cb190: Callable) -> Dictionary:
+ if typeof(loc190) != TYPE_DICTIONARY:
+  return {}
+ var loc190d: Dictionary = loc190
+ if not loc190d.has("solid") or typeof(loc190d["solid"]) != TYPE_ARRAY:
+  return {}
+ var solid190: Array = loc190d["solid"]
+ for o190 in solid190:
+  if not (o190 is Array) or 3 > (o190 as Array).size():
+   return {}
+  var oa190: Array = o190
+  if not _soldier_horse_num_v190(oa190[0]) or not _soldier_horse_num_v190(oa190[1]) or not _soldier_horse_num_v190(oa190[2]):
+   return {}
+ var gate190: Array = []
+ if loc190d.has("gatePos"):
+  if typeof(loc190d["gatePos"]) != TYPE_ARRAY:
+   return {}
+  gate190 = loc190d["gatePos"]
+ for g190 in gate190:
+  if not (g190 is Array) or 2 > (g190 as Array).size():
+   return {}
+  var ga190: Array = g190
+  if not _soldier_horse_num_v190(ga190[0]) or not _soldier_horse_num_v190(ga190[1]):
+   return {}
+ if not _soldier_horse_num_v190(x190) or not _soldier_horse_num_v190(z190) or not _soldier_horse_num_v190(yaw190):
+  return {}
+ if typeof(horses190) != TYPE_ARRAY:
+  return {}
+ var horses190a: Array = horses190
+ for h190 in horses190a:
+  if typeof(h190) != TYPE_DICTIONARY:
+   return {}
+  var hd190: Dictionary = h190
+  if not hd190.has("x") or not hd190.has("z") or not _soldier_horse_num_v190(hd190["x"]) or not _soldier_horse_num_v190(hd190["z"]):
+   return {}
+ if not gather_cb190.is_valid() or not sdist_cb190.is_valid() or not height_cb190.is_valid():
+  return {}
+ var xf190: float = float(x190)
+ var zf190: float = float(z190)
+ var yawf190: float = float(yaw190)
+ var out190: Array = []
+ gather_cb190.call(xf190, zf190, 4.0, out190)
+ for t190 in out190:
+  if not (t190 is Array) or 3 > (t190 as Array).size():
+   return {}
+  var ta190: Array = t190
+  if not _soldier_horse_num_v190(ta190[0]) or not _soldier_horse_num_v190(ta190[1]) or not _soldier_horse_num_v190(ta190[2]):
+   return {}
+ var fx190: float = sin(yawf190)
+ var fz190: float = cos(yawf190)
+ var calls190: int = 0
+ for k190 in [-1.15, 0.0, 1.15]:
+  var px190: float = xf190 + fx190 * float(k190)
+  var pz190: float = zf190 + fz190 * float(k190)
+  for o190b in solid190:
+   var ob190: Array = o190b
+   if _soldier_horse_solh_flag_v190(ob190):
+    continue
+   var e190: float = float(ob190[2]) + 1.2
+   if absf(px190 - float(ob190[0])) > e190 or absf(pz190 - float(ob190[1])) > e190:
+    continue
+   var sv190 = sdist_cb190.call(ob190, px190, pz190)
+   calls190 += 1
+   if not _soldier_horse_num_v190(sv190):
+    return {}
+   if 0.75 > float(sv190):
+    return {"applied": true, "free": false, "branch": "solh_free", "sdist_calls": calls190}
+  for t190b in out190:
+   var tb190: Array = t190b
+   var tv190 = sdist_cb190.call(tb190, px190, pz190)
+   calls190 += 1
+   if not _soldier_horse_num_v190(tv190):
+    return {}
+   if 0.75 > float(tv190):
+    return {"applied": true, "free": false, "branch": "solh_free", "sdist_calls": calls190}
+ for g190b in gate190:
+  var gb190: Array = g190b
+  var gdx190: float = float(gb190[0]) - xf190
+  var gdz190: float = float(gb190[1]) - zf190
+  if 2.2 > sqrt(gdx190 * gdx190 + gdz190 * gdz190):
+   return {"applied": true, "free": false, "branch": "solh_free", "sdist_calls": calls190}
+ for h190b in horses190a:
+  var hb190: Dictionary = h190b
+  var hdx190: float = float(hb190["x"]) - xf190
+  var hdz190: float = float(hb190["z"]) - zf190
+  if 2.0 > sqrt(hdx190 * hdx190 + hdz190 * hdz190):
+   return {"applied": true, "free": false, "branch": "solh_free", "sdist_calls": calls190}
+ var hf190 = height_cb190.call(xf190 + fx190 * 1.1, zf190 + fz190 * 1.1)
+ if not _soldier_horse_num_v190(hf190):
+  return {}
+ var hb190v = height_cb190.call(xf190 - fx190 * 1.1, zf190 - fz190 * 1.1)
+ if not _soldier_horse_num_v190(hb190v):
+  return {}
+ var hdiff190: float = absf(float(hf190) - float(hb190v))
+ return {"applied": true, "free": 0.7 > hdiff190, "branch": "solh_free", "sdist_calls": calls190}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

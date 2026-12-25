@@ -9679,6 +9679,64 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin189.get("dmg", -1.0)), 42.0), "shop sell exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 190: SOLH initial plus seat
+	# constants and patrols flag with
+	# solhFree over caller records below.
+	# Gather, sdist and height are caller
+	# callbacks; no production caller.
+	var solhinit190: Dictionary = game._soldier_horse_initial_v190()
+	expect(solhinit190.get("M", "x") == null and bool(solhinit190.get("failed", true)) == false and typeof(solhinit190.get("list", null)) == TYPE_ARRAY and (solhinit190.get("list") as Array).size() == 0 and solhinit190.get("L", "x") == null and int(solhinit190.get("nearT", -1)) == 0 and solhinit190.get("stats", "x") == null and is_equal_approx(float(solhinit190.get("seat_y", -1.0)), 1.42) and is_equal_approx(float(solhinit190.get("seat_z", 0.0)), -0.05) and is_equal_approx(float(solhinit190.get("spread", -1.0)), 0.32) and bool(solhinit190.get("patrols", false)) == true, "soldier horse initial record seat constants and patrols flag match source data")
+	var sdistfar190l := func(o190l, px190l, pz190l):
+		return 99.0 + 0.0 * float(px190l) + 0.0 * float(pz190l) + (0.0 if o190l == null else 0.0)
+	var sdistnear190l := func(o190l, px190l, pz190l):
+		return 0.1 + 0.0 * float(px190l) + 0.0 * float(pz190l) + (0.0 if o190l == null else 0.0)
+	var gatherempty190l := func(x190l, z190l, r190l, out190l):
+		var t190l: float = float(x190l) * 0.0 + float(z190l) * 0.0 + float(r190l) * 0.0 + float(out190l.size()) * 0.0
+		return t190l
+	var gathertree190l := func(x190l, z190l, r190l, out190l):
+		out190l.append([x190l, z190l, 1.0])
+		var u190l: float = float(r190l) * 0.0
+		return u190l
+	var heightflat190l := func(hx190l, hz190l):
+		return 0.0 + 0.0 * float(hx190l) + 0.0 * float(hz190l)
+	var height070190l := func(hx190l, hz190l):
+		if hz190l > 0.0:
+			return 0.7 + 0.0 * float(hx190l)
+		return 0.0 + 0.0 * float(hx190l)
+	var height069190l := func(hx190l, hz190l):
+		if hz190l > 0.0:
+			return 0.69 + 0.0 * float(hx190l)
+		return 0.0 + 0.0 * float(hx190l)
+	var solhempty190: Dictionary = {"solid": [], "gatePos": []}
+	var solhfree190a: Dictionary = game._soldier_horse_free_v190(solhempty190, 0.0, 0.0, 0.0, [], gatherempty190l, sdistfar190l, heightflat190l)
+	expect(bool(solhfree190a.get("applied", false)) == true and bool(solhfree190a.get("free", false)) == true and String(solhfree190a.get("branch", "")) == "solh_free" and int(solhfree190a.get("sdist_calls", -1)) == 0, "soldier horse free on empty caller world at flat heights")
+	var solhsolid190: Dictionary = {"solid": [[0.0, 0.0, 1.0]], "gatePos": []}
+	var solhfree190b: Dictionary = game._soldier_horse_free_v190(solhsolid190, 0.0, 0.0, 0.0, [], gatherempty190l, sdistnear190l, heightflat190l)
+	expect(bool(solhfree190b.get("applied", false)) == true and bool(solhfree190b.get("free", true)) == false and int(solhfree190b.get("sdist_calls", -1)) == 1, "soldier horse free rejects nearby non-solh solid under sdist margin")
+	var solhfree190c: Dictionary = game._soldier_horse_free_v190(solhempty190, 0.0, 0.0, 0.0, [], gathertree190l, sdistnear190l, heightflat190l)
+	expect(bool(solhfree190c.get("applied", false)) == true and bool(solhfree190c.get("free", true)) == false and int(solhfree190c.get("sdist_calls", -1)) == 1, "soldier horse free rejects gathered tree solid under sdist margin")
+	var solhgate190: Dictionary = {"solid": [], "gatePos": [[1.0, 0.0]]}
+	var solhfree190d: Dictionary = game._soldier_horse_free_v190(solhgate190, 0.0, 0.0, 0.0, [], gatherempty190l, sdistfar190l, heightflat190l)
+	expect(bool(solhfree190d.get("applied", false)) == true and bool(solhfree190d.get("free", true)) == false, "soldier horse free rejects gate within 2.2")
+	var solhfree190e: Dictionary = game._soldier_horse_free_v190(solhempty190, 0.0, 0.0, 0.0, [{"x": 1.0, "z": 0.0}], gatherempty190l, sdistfar190l, heightflat190l)
+	expect(bool(solhfree190e.get("applied", false)) == true and bool(solhfree190e.get("free", true)) == false, "soldier horse free rejects existing horse within 2.0")
+	var solhfree190f: Dictionary = game._soldier_horse_free_v190(solhempty190, 0.0, 0.0, 0.0, [], gatherempty190l, sdistfar190l, height070190l)
+	expect(bool(solhfree190f.get("applied", false)) == true and bool(solhfree190f.get("free", true)) == false, "soldier horse free rejects height difference of 0.7")
+	var solhfree190g: Dictionary = game._soldier_horse_free_v190(solhempty190, 0.0, 0.0, 0.0, [], gatherempty190l, sdistfar190l, height069190l)
+	expect(bool(solhfree190g.get("applied", false)) == true and bool(solhfree190g.get("free", false)) == true, "soldier horse free passes height difference just under 0.7")
+	var solhsolhw190: Dictionary = {"solid": [[0.0, 0.0, 1.0, 1]], "gatePos": []}
+	var solhfree190h: Dictionary = game._soldier_horse_free_v190(solhsolhw190, 0.0, 0.0, 0.0, [], gatherempty190l, sdistnear190l, heightflat190l)
+	expect(bool(solhfree190h.get("applied", false)) == true and bool(solhfree190h.get("free", false)) == true and int(solhfree190h.get("sdist_calls", -1)) == 0, "soldier horse free skips solh flagged solids as in source")
+	var solhfree190i: Dictionary = game._soldier_horse_free_v190(null, 0.0, 0.0, 0.0, [], gatherempty190l, sdistfar190l, heightflat190l)
+	var solhfree190j: Dictionary = game._soldier_horse_free_v190(solhempty190, 0.0, 0.0, 0.0, [{"x": "a", "z": 0.0}], gatherempty190l, sdistfar190l, heightflat190l)
+	expect(solhfree190i.is_empty() and solhfree190j.is_empty(), "soldier horse free invalid caller records fail closed empty")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst190: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin190: Dictionary = game._gear_equip_item_v182(finst190, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin190.get("dmg", -1.0)), 42.0), "soldier horse free exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
