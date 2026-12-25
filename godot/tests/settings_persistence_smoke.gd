@@ -10604,6 +10604,79 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin202.get("dmg", -1.0)), 42.0), "fill plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 203: mergeTack merged mesh assembly/bind data plan at part-002:594-595
+	# over caller records below. No THREE/SkinnedMesh construction, no scene
+	# graph mutation and no production caller; presence and transform values
+	# are recorded as caller-owned data only.
+	var bind203t: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+	var rec203: Dictionary = {"tack_off": 7, "body_position": [1, 2.5, -3], "body_quaternion": [0, 0, 0, 1], "body_scale": [1, 1, 1], "bind_matrix": bind203t, "has_geo": true, "has_mat": true, "has_skeleton": true, "has_body_parent": true, "has_tack_parent": true}
+	var res203: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203)
+	expect(bool(res203.get("ok", false)) and String(res203.get("branch", "")) == "mesh_assembled" and bool(res203.get("result", false)) and String(res203.get("name", "")) == "fauna-horse-merged" and int(res203.get("tack_off", -1)) == 7 and res203.get("body_position", []) == [1.0, 2.5, -3.0] and res203.get("body_quaternion", []) == [0.0, 0.0, 0.0, 1.0] and res203.get("body_scale", []) == [1.0, 1.0, 1.0] and res203.get("bind_matrix", []) == bind203t and res203.get("actions", []) == ["add_to_body_parent", "bind", "remove_body", "remove_tack"], "mesh assembly at part-002:594-595 records the merged name tackOff copied transform and bind arrays as data and the bind actions in source order")
+	var rec203f: Dictionary = rec203.duplicate(true)
+	rec203f["tack_off"] = 3.9
+	var res203f: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203f)
+	expect(String(res203f.get("branch", "")) == "mesh_assembled" and int(res203f.get("tack_off", -1)) == 3, "mesh assembly at part-002:594 records a numeric tackOff as int truncated from the caller float value")
+	var rec203miss: Dictionary = rec203.duplicate(true)
+	rec203miss.erase("tack_off")
+	var res203miss: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203miss)
+	expect(bool(res203miss.get("ok", false)) and String(res203miss.get("branch", "")) == "assembly_failed" and bool(res203miss.get("result", true)) == false and String(res203miss.get("name", "")) == "fauna-horse-merged" and int(res203miss.get("tack_off", -1)) == 0 and res203miss.get("body_position", [1]) == [] and res203miss.get("bind_matrix", [1]) == [] and res203miss.get("actions", [1]) == [], "mesh assembly at part-002:594 returns assembly_failed as data with zero tackOff and empty copied arrays when tackOff is missing")
+	var rec203nn: Dictionary = rec203.duplicate(true)
+	rec203nn["tack_off"] = "x"
+	var res203nn: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203nn)
+	expect(String(res203nn.get("branch", "")) == "assembly_failed" and int(res203nn.get("tack_off", -1)) == 0 and bool(res203nn.get("result", true)) == false, "mesh assembly at part-002:594 returns assembly_failed with zero tackOff when tackOff is non numeric")
+	var rec203neg: Dictionary = rec203.duplicate(true)
+	rec203neg["tack_off"] = -2
+	var res203neg: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203neg)
+	expect(String(res203neg.get("branch", "")) == "assembly_failed" and int(res203neg.get("tack_off", 0)) == -2 and bool(res203neg.get("result", true)) == false, "mesh assembly at part-002:594 returns assembly_failed keeping the numeric negative tackOff as int when tackOff is negative")
+	var rec203wp: Dictionary = rec203.duplicate(true)
+	rec203wp["body_position"] = [1, 2]
+	var res203wp: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203wp)
+	expect(String(res203wp.get("branch", "")) == "assembly_failed" and res203wp.get("body_position", [1]) == [] and res203wp.get("actions", [1]) == [], "mesh assembly at part-002:594 returns assembly_failed with empty copied arrays when body position has the wrong length")
+	var rec203nq: Dictionary = rec203.duplicate(true)
+	rec203nq["body_quaternion"] = [0, 0, "x", 1]
+	var res203nq: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203nq)
+	expect(String(res203nq.get("branch", "")) == "assembly_failed" and bool(res203nq.get("result", true)) == false, "mesh assembly at part-002:594 returns assembly_failed when a quaternion entry is non numeric")
+	var rec203ns: Dictionary = rec203.duplicate(true)
+	rec203ns["body_scale"] = "xyz"
+	var res203ns: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203ns)
+	expect(String(res203ns.get("branch", "")) == "assembly_failed" and res203ns.get("body_scale", [1]) == [], "mesh assembly at part-002:594 returns assembly_failed when body scale is not an array")
+	var rec203wb: Dictionary = rec203.duplicate(true)
+	rec203wb["bind_matrix"] = [1.0, 2.0, 3.0]
+	var res203wb: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203wb)
+	expect(String(res203wb.get("branch", "")) == "assembly_failed" and res203wb.get("bind_matrix", [1]) == [], "mesh assembly bind at part-002:595 returns assembly_failed when the bind matrix does not have sixteen numbers")
+	var rec203ng: Dictionary = rec203.duplicate(true)
+	rec203ng["has_geo"] = false
+	var res203ng: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203ng)
+	expect(String(res203ng.get("branch", "")) == "assembly_failed" and bool(res203ng.get("result", true)) == false, "mesh assembly at part-002:594 returns assembly_failed when caller geometry presence is not boolean true")
+	var rec203nm: Dictionary = rec203.duplicate(true)
+	rec203nm["has_mat"] = "yes"
+	var res203nm: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203nm)
+	expect(String(res203nm.get("branch", "")) == "assembly_failed" and bool(res203nm.get("result", true)) == false, "mesh assembly at part-002:594 returns assembly_failed when caller material presence is a non boolean value")
+	var rec203nsk: Dictionary = rec203.duplicate(true)
+	rec203nsk.erase("has_skeleton")
+	var res203nsk: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203nsk)
+	expect(String(res203nsk.get("branch", "")) == "assembly_failed" and bool(res203nsk.get("result", true)) == false, "mesh assembly bind at part-002:595 returns assembly_failed when caller skeleton presence is missing")
+	var rec203np: Dictionary = rec203.duplicate(true)
+	rec203np["has_body_parent"] = false
+	var rec203nt: Dictionary = rec203.duplicate(true)
+	rec203nt["has_tack_parent"] = 1
+	var res203np: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203np)
+	var res203nt: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203nt)
+	expect(String(res203np.get("branch", "")) == "assembly_failed" and String(res203nt.get("branch", "")) == "assembly_failed", "mesh assembly actions at part-002:595 return assembly_failed when either caller parent presence is not boolean true")
+	var resnr203: Dictionary = game._merge_tack_mesh_assembly_plan_v203(null)
+	expect(bool(resnr203.get("ok", true)) == false and String(resnr203.get("branch", "")) == "no_record", "mesh assembly plan returns no_record as data for a non dictionary caller record")
+	var rpos203: Array = res203.get("body_position", [])
+	rpos203[0] = 999.0
+	var resfresh203: Dictionary = game._merge_tack_mesh_assembly_plan_v203(rec203)
+	var recpos203: Array = rec203.get("body_position", [])
+	expect(float(recpos203[0]) == 1.0 and resfresh203.get("body_position", []) == [1.0, 2.5, -3.0] and String(resfresh203.get("branch", "")) == "mesh_assembled", "mesh assembly plan at part-002:594-595 leaves the caller record unmutated and returns fresh copied arrays each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst203: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin203: Dictionary = game._gear_equip_item_v182(finst203, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin203.get("dmg", -1.0)), 42.0), "mesh assembly plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

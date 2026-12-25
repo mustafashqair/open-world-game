@@ -15181,6 +15181,44 @@ func _merge_tack_fill_light_plan_v202(rec202) -> Dictionary:
  var inc202: String = "#include " + char(60) + "lights_fragment_end>"
  var done202: String = _mt200_replace_first_v200(fs202, inc202, inc202 + "\n reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.30;")
  return {"ok": true, "branch": "fill_light_applied", "fragment_shader": done202, "has_bay24": bay202, "bay24_applied": bay202, "cache_key": cache202}
+func _merge_tack_mesh_assembly_plan_v203(rec203) -> Dictionary:
+ if typeof(rec203) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd203: Dictionary = rec203
+ var tkv203 = rd203.get("tack_off", null)
+ var tkok203: bool = false
+ var tk203: int = 0
+ if typeof(tkv203) == TYPE_INT or typeof(tkv203) == TYPE_FLOAT:
+  if is_finite(float(tkv203)):
+   tkok203 = true
+   tk203 = int(float(tkv203))
+ var failed203: Dictionary = {"ok": true, "branch": "assembly_failed", "result": false, "name": "fauna-horse-merged", "tack_off": tk203, "body_position": [], "body_quaternion": [], "body_scale": [], "bind_matrix": [], "actions": []}
+ if not tkok203 or 0 > tk203:
+  return failed203
+ var pos203v = rd203.get("body_position", null)
+ var quat203v = rd203.get("body_quaternion", null)
+ var sca203v = rd203.get("body_scale", null)
+ var bind203v = rd203.get("bind_matrix", null)
+ if not _mt198_nums_ok_v198(pos203v, 3) or not _mt198_nums_ok_v198(quat203v, 4) or not _mt198_nums_ok_v198(sca203v, 3) or not _mt198_nums_ok_v198(bind203v, 16):
+  return failed203
+ var flags203: Array = ["has_geo", "has_mat", "has_skeleton", "has_body_parent", "has_tack_parent"]
+ for fk203 in flags203:
+  var fv203 = rd203.get(String(fk203), null)
+  if typeof(fv203) != TYPE_BOOL or not bool(fv203):
+   return failed203
+ var pos203: Array = []
+ for pv203 in pos203v:
+  pos203.append(float(pv203))
+ var quat203: Array = []
+ for qv203 in quat203v:
+  quat203.append(float(qv203))
+ var sca203: Array = []
+ for sv203 in sca203v:
+  sca203.append(float(sv203))
+ var bind203: Array = []
+ for bv203 in bind203v:
+  bind203.append(float(bv203))
+ return {"ok": true, "branch": "mesh_assembled", "result": true, "name": "fauna-horse-merged", "tack_off": tk203, "body_position": pos203, "body_quaternion": quat203, "body_scale": sca203, "bind_matrix": bind203, "actions": ["add_to_body_parent", "bind", "remove_body", "remove_tack"]}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
