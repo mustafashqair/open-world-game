@@ -9964,6 +9964,154 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin193.get("dmg", -1.0)), 42.0), "nature pieces exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 194: v19 nature loader configuration and tick plans over
+	# caller records below. No production caller, no import, no loader,
+	# no createNature call, no camera or player read and no window read.
+	var cfg194a: Dictionary = {"seed": 12345.9, "sea": 2.5, "hw": 1000.0, "hh": 800.0}
+	var city194a: Dictionary = {"x": 10.0, "z": 20.0, "wallR": 150.0, "zoneR": 520.0}
+	var roads194a: Array = [[0.0, 0.0, 1.0, 1.0]]
+	var vill194a: Array = [{"x": 0.0, "z": 0.0, "city": false}, {"x": 9.0, "z": 9.0, "city": true}]
+	var height194 := func(hx194l, hz194l):
+		var hdummy194: float = 0.0 * float(hx194l) + 0.0 * float(hz194l)
+		return 0.0 + hdummy194
+	var region194 := func(rx194l, rz194l):
+		var rdummy194: float = 0.0 * float(rx194l) + 0.0 * float(rz194l)
+		return "" + str(int(rdummy194))
+	var water194 := func(wx194l, wz194l):
+		var wdummy194: float = 0.0 * float(wx194l) + 0.0 * float(wz194l)
+		return 0.0 + wdummy194
+	var mountain194 := func(mx194l, mz194l):
+		var mdummy194: float = 0.0 * float(mx194l) + 0.0 * float(mz194l)
+		return 0.0 + mdummy194
+	var origin194 := func():
+		return {"x": 0.0, "z": 0.0}
+	var foot194 := func(fx194l, fz194l):
+		var fdummy194: float = 0.0 * float(fx194l) + 0.0 * float(fz194l)
+		return false and fdummy194 == 0.0
+	var anx194 := func(ax194l, az194l, am194l):
+		var adummy194: float = 0.0 * float(ax194l) + 0.0 * float(az194l) + 0.0 * float(am194l)
+		return false and adummy194 == 0.0
+	var gate194 := func(gv194l):
+		var gdummy194: float = 0.0
+		if typeof(gv194l) == TYPE_DICTIONARY:
+			var gvd194: Dictionary = gv194l
+			gdummy194 = float(gvd194.get("x", 0.0))
+		return 0.75 + gdummy194 * 0.0
+	var courts194 := func(cl194l):
+		var cdummy194: float = 0.0
+		if typeof(cl194l) == TYPE_DICTIONARY:
+			cdummy194 = 1.0
+		return [{"x": 1.0 + cdummy194 * 0.0, "z": 2.0, "r": 3.0}]
+	var ns194a: Dictionary = game._nature_initial_v193(1000.0)
+	var plan194a: Dictionary = game._nature_start_plan_v194(ns194a, {"solid": []}, courts194, "high", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable())
+	var world194raw = plan194a.get("world", {})
+	var world194a: Dictionary = world194raw if typeof(world194raw) == TYPE_DICTIONARY else {}
+	var pvill194raw = world194a.get("villages", [])
+	var pvill194a: Array = pvill194raw if typeof(pvill194raw) == TYPE_ARRAY else []
+	var pvill1940: Dictionary = pvill194a[0] if pvill194a.size() > 0 else {}
+	var pcity194raw = world194a.get("city", {})
+	var pcity194a: Dictionary = pcity194raw if typeof(pcity194raw) == TYPE_DICTIONARY else {}
+	var pgates194raw = pcity194a.get("gates", [])
+	var pgates194a: Array = pgates194raw if typeof(pgates194raw) == TYPE_ARRAY else []
+	var pbounds194raw = world194a.get("bounds", {})
+	var pbounds194a: Dictionary = pbounds194raw if typeof(pbounds194raw) == TYPE_DICTIONARY else {}
+	var pcourts194raw = world194a.get("courtyards", [])
+	var pcourts194a: Array = pcourts194raw if typeof(pcourts194raw) == TYPE_ARRAY else []
+	var nscourt194raw = ns194a.get("court", [])
+	var nscourt194a: Array = nscourt194raw if typeof(nscourt194raw) == TYPE_ARRAY else []
+	expect(bool(plan194a.get("applied", false)) == true and String(plan194a.get("state", "")) == "planned" and String(plan194a.get("tier", "")) == "high" and int(plan194a.get("seed_int", -1)) == 12345 and String(plan194a.get("base_url", "")) == "./nature/" and bool(ns194a.get("starting", false)) == true and int(plan194a.get("court_count", -1)) == 1 and int(plan194a.get("courts_appended", -1)) == 1 and bool(plan194a.get("courts_failed", true)) == false and String(plan194a.get("warn_courts", "x")) == "" and bool(plan194a.get("import_excluded", false)) == true and bool(plan194a.get("loader_excluded", false)) == true and bool(plan194a.get("create_nature_excluded", false)) == true, "nature start plan high tier seed truncation and courts append over caller records")
+	expect(world194a.get("roads", null) == roads194a and is_equal_approx(float(world194a.get("road_half_width", -1.0)), 4.5) and pvill194a.size() == 1 and is_equal_approx(float(pvill1940.get("x", -999.0)), 0.0) and is_equal_approx(float(pvill1940.get("z", -999.0)), 0.0) and int(pvill1940.get("r", -1)) == 64 and is_equal_approx(float(pvill1940.get("gate_angle", -999.0)), 0.75), "nature start plan world roads width and non-city village mapping with caller gate angle")
+	expect(is_equal_approx(float(pcity194a.get("x", -999.0)), 10.0) and is_equal_approx(float(pcity194a.get("z", -999.0)), 20.0) and is_equal_approx(float(pcity194a.get("wallR", -999.0)), 150.0) and is_equal_approx(float(pcity194a.get("zoneR", -999.0)), 520.0) and int(pcity194a.get("cypressR", -1)) == 520 and pgates194a.size() == 4 and is_equal_approx(float(pgates194a[0]) if pgates194a.size() > 0 else -999.0, 0.0) and is_equal_approx(float(pgates194a[1]) if pgates194a.size() > 1 else -999.0, -90.0 * PI / 180.0) and is_equal_approx(float(pgates194a[3]) if pgates194a.size() > 3 else -999.0, -270.0 * PI / 180.0) and is_equal_approx(float(pbounds194a.get("minX", -999.0)), -900.0) and is_equal_approx(float(pbounds194a.get("maxX", -999.0)), 900.0) and is_equal_approx(float(pbounds194a.get("minZ", -999.0)), -700.0) and is_equal_approx(float(pbounds194a.get("maxZ", -999.0)), 700.0) and is_equal_approx(float(world194a.get("water_y", -999.0)), 2.5) and String(world194a.get("blocked_mode", "")) == "blocked" and String(world194a.get("grass_blocked_mode", "")) == "foot_or_anx_3_when_pal3d" and bool(world194a.get("region_cb_ready", false)) == true and bool(world194a.get("water_cb_ready", false)) == true and bool(world194a.get("mountain_cb_ready", false)) == true and bool(world194a.get("height_cb_ready", false)) == true and bool(world194a.get("origin_cb_ready", false)) == true and pcourts194a.size() == 1 and nscourt194a.size() == 1, "nature start plan city gates bounds water and blocked modes mirror source configuration")
+	var plan194low: Dictionary = game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "low", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable())
+	expect(String(plan194low.get("tier", "")) == "low" and int(plan194low.get("courts_appended", -1)) == 0, "nature start plan low tier and no courts work without a live record")
+	expect(String(game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).get("tier", "")) == "mobile" and String(game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), null, cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).get("tier", "")) == "mobile" and String(game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "ultra", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).get("tier", "")) == "mobile", "nature start plan tier falls back to mobile for empty null and unknown quality")
+	var plan194pal: Dictionary = game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "mobile", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, true, anx194)
+	var plan194palworldraw = plan194pal.get("world", {})
+	var plan194palworld: Dictionary = plan194palworldraw if typeof(plan194palworldraw) == TYPE_DICTIONARY else {}
+	expect(String(plan194palworld.get("blocked_mode", "")) == "blocked_or_anx_4", "nature start plan pal3d blocked mode composes anx margin four")
+	var nspalbad194: Dictionary = game._nature_initial_v193(0.0)
+	expect(game._nature_start_plan_v194(nspalbad194, false, Callable(), "mobile", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, true, Callable()).is_empty() and bool(nspalbad194.get("starting", true)) == false, "nature start plan pal3d without anx callback fails closed empty with no starting mutation")
+	var nsguard194a: Dictionary = game._nature_initial_v193(0.0)
+	nsguard194a["starting"] = true
+	expect(String(game._nature_start_plan_v194(nsguard194a, {"solid": []}, courts194, "high", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).get("state", "")) == "guarded" and (nsguard194a.get("court", []) as Array).size() == 0, "nature start plan guarded while starting with no courts append")
+	var nsguard194b: Dictionary = game._nature_initial_v193(0.0)
+	nsguard194b["nat"] = {"ready": true}
+	expect(String(game._nature_start_plan_v194(nsguard194b, {"solid": []}, courts194, "high", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).get("state", "")) == "guarded", "nature start plan guarded while nature present")
+	var nsguard194c: Dictionary = game._nature_initial_v193(0.0)
+	nsguard194c["failed"] = true
+	expect(String(game._nature_start_plan_v194(nsguard194c, {"solid": []}, courts194, "high", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).get("state", "")) == "guarded", "nature start plan guarded while failed")
+	var courtserr194 := func(cl194e):
+		var cedummy194: float = 0.0
+		if typeof(cl194e) == TYPE_DICTIONARY:
+			cedummy194 = 1.0
+		return {"error": "boom"}
+	var nscerr194: Dictionary = game._nature_initial_v193(0.0)
+	var plancerr194: Dictionary = game._nature_start_plan_v194(nscerr194, {"solid": []}, courtserr194, "mobile", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable())
+	expect(bool(plancerr194.get("applied", false)) == true and bool(plancerr194.get("courts_failed", false)) == true and String(plancerr194.get("warn_courts", "")) == "[v19] courts boom" and (nscerr194.get("court", []) as Array).size() == 0 and bool(nscerr194.get("starting", false)) == true, "nature start plan courts error warns as data appends nothing and still plans")
+	var badcfg194: Dictionary = {"seed": "bad", "sea": 2.5, "hw": 1000.0, "hh": 800.0}
+	var badcity194: Dictionary = {"x": 10.0, "z": 20.0, "wallR": 150.0}
+	var badvill194: Array = [{"x": "bad", "z": 0.0, "city": false}]
+	var nsinv194: Dictionary = game._nature_initial_v193(0.0)
+	expect(game._nature_start_plan_v194(nsinv194, false, Callable(), "high", badcfg194, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).is_empty() and game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "high", cfg194a, roads194a, vill194a, gate194, badcity194, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).is_empty() and game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "high", cfg194a, null, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).is_empty() and game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "high", cfg194a, roads194a, badvill194, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).is_empty() and game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "high", cfg194a, roads194a, vill194a, Callable(), city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).is_empty() and game._nature_start_plan_v194(game._nature_initial_v193(0.0), false, Callable(), "high", cfg194a, roads194a, vill194a, gate194, city194a, Callable(), region194, water194, mountain194, origin194, foot194, false, Callable()).is_empty() and bool(nsinv194.get("starting", true)) == false, "nature start plan invalid cfg city roads village gate and height inputs fail closed empty with no mutation")
+	var solids194 := func(sx194l, sz194l, sext194l, sout194l):
+		var sdummy194: float = 0.0 * float(sx194l) + 0.0 * float(sz194l) + 0.0 * float(sext194l)
+		sout194l.append({"x": 1.0 + sdummy194})
+		sout194l.append({"tree": 0})
+		sout194l.append({"tree": ""})
+		return null
+	var out194a: Array = [{"tree": 5}]
+	var plan194solids: Dictionary = game._nature_solids_v194({"nat": {"ready": true}}, 1.0, 2.0, 3.0, out194a, solids194)
+	expect(bool(plan194solids.get("applied", false)) == true and int(plan194solids.get("appended", -1)) == 3 and int(plan194solids.get("marked", -1)) == 3 and int(plan194solids.get("kept_tree", -1)) == 0 and int((out194a[0] as Dictionary).get("tree", -1)) == 5 and int((out194a[1] as Dictionary).get("tree", -1)) == 1 and int((out194a[2] as Dictionary).get("tree", -1)) == 1 and int((out194a[3] as Dictionary).get("tree", -1)) == 1, "nature solids marks only newly appended entries lacking a tree flag")
+	var out194nonat: Array = [{"x": 1.0}]
+	var plannonat194: Dictionary = game._nature_solids_v194(game._nature_initial_v193(0.0), 1.0, 2.0, 3.0, out194nonat, solids194)
+	expect(bool(plannonat194.get("applied", true)) == false and String(plannonat194.get("state", "")) == "no_nat" and out194nonat.size() == 1, "nature solids without nature returns no_nat and calls nothing")
+	expect(game._nature_solids_v194({"nat": {"ready": true}}, 1.0, 2.0, 3.0, out194nonat, Callable()).is_empty() and out194nonat.size() == 1, "nature solids invalid callback fails closed empty with no marking")
+	var solidsbad194 := func(bx194l, bz194l, bext194l, bout194l):
+		var bdummy194: float = 0.0 * float(bx194l) + 0.0 * float(bz194l) + 0.0 * float(bext194l)
+		bout194l.append("bad" + str(int(bdummy194)))
+		return null
+	var out194bad: Array = [{"x": 1.0}]
+	expect(game._nature_solids_v194({"nat": {"ready": true}}, 1.0, 2.0, 3.0, out194bad, solidsbad194).is_empty() and out194bad.size() == 1, "nature solids non-dict appended entry fails closed and truncates the append")
+	var startok194 := func():
+		return null
+	var starterr194 := func():
+		return {"error": "nope"}
+	var updateok194 := func(ux194l, uz194l, udt194l):
+		var udummy194: float = 0.0 * float(ux194l) + 0.0 * float(uz194l) + 0.0 * float(udt194l)
+		return null
+	var updateerr194 := func(ux194e, uz194e, udt194e):
+		var uedummy194: float = 0.0 * float(ux194e) + 0.0 * float(uz194e) + 0.0 * float(udt194e)
+		return {"error": "upd"}
+	var ticklive194: Dictionary = game._nature_tick_plan_v194(game._nature_initial_v193(0.0), true, 0.0, startok194, updateok194, 1.0, 2.0, 0.016)
+	expect(bool(ticklive194.get("applied", false)) == true and String(ticklive194.get("state", "")) == "start_requested" and bool(ticklive194.get("started", false)) == true, "nature tick requests start when live without nature")
+	var tickedge194a: Dictionary = game._nature_tick_plan_v194(game._nature_initial_v193(0.0), false, 15000.0, startok194, updateok194, 1.0, 2.0, 0.016)
+	var tickedge194b: Dictionary = game._nature_tick_plan_v194(game._nature_initial_v193(0.0), false, 15001.0, startok194, updateok194, 1.0, 2.0, 0.016)
+	expect(String(tickedge194a.get("state", "")) == "waiting" and String(tickedge194a.get("reason", "")) == "not_ready" and String(tickedge194b.get("state", "")) == "start_requested", "nature tick elapsed gate is strict over 15000 without a live record")
+	var nsstart194: Dictionary = game._nature_initial_v193(0.0)
+	nsstart194["starting"] = true
+	var nsfailt194: Dictionary = game._nature_initial_v193(0.0)
+	nsfailt194["failed"] = true
+	expect(String(game._nature_tick_plan_v194(nsstart194, true, 99999.0, Callable(), updateok194, 1.0, 2.0, 0.016).get("reason", "")) == "starting" and String(game._nature_tick_plan_v194(nsfailt194, true, 99999.0, Callable(), updateok194, 1.0, 2.0, 0.016).get("reason", "")) == "failed", "nature tick waiting reasons starting and failed need no start callback")
+	var nsserr194: Dictionary = game._nature_initial_v193(0.0)
+	var tickserr194: Dictionary = game._nature_tick_plan_v194(nsserr194, true, 0.0, starterr194, updateok194, 1.0, 2.0, 0.016)
+	expect(bool(tickserr194.get("applied", true)) == false and String(tickserr194.get("state", "")) == "start_failed" and bool(nsserr194.get("failed", false)) == true and String(nsserr194.get("err", "")) == "nope" and String(tickserr194.get("warn", "")) == "[v19] nature load failed: nope", "nature tick start error sets failed and err on the caller record")
+	var nsupd194: Dictionary = {"nat": {"ready": true}, "err": null}
+	var tickupd194: Dictionary = game._nature_tick_plan_v194(nsupd194, false, 0.0, startok194, updateok194, 1.0, 2.0, 0.016)
+	expect(bool(tickupd194.get("applied", false)) == true and String(tickupd194.get("state", "")) == "updated" and bool(tickupd194.get("updated", false)) == true and tickupd194.get("warn", "x") == null, "nature tick updates with caller player position and dt when nature present")
+	var nsupderr194: Dictionary = {"nat": {"ready": true}, "err": null}
+	var tickupderr194: Dictionary = game._nature_tick_plan_v194(nsupderr194, false, 0.0, startok194, updateerr194, 1.0, 2.0, 0.016)
+	expect(bool(tickupderr194.get("applied", true)) == false and String(tickupderr194.get("state", "")) == "update_failed" and bool(tickupderr194.get("err_recorded", false)) == true and String(nsupderr194.get("err", "")) == "upd" and String(tickupderr194.get("warn", "")) == "[v19] nature upd", "nature tick update error records err and warns once when err was empty")
+	var nsupderr194b: Dictionary = {"nat": {"ready": true}, "err": "old"}
+	var tickupderr194b: Dictionary = game._nature_tick_plan_v194(nsupderr194b, false, 0.0, startok194, updateerr194, 1.0, 2.0, 0.016)
+	expect(bool(tickupderr194b.get("err_recorded", true)) == false and String(nsupderr194b.get("err", "")) == "old" and String(tickupderr194b.get("warn", "x")) == "", "nature tick update error keeps existing err and stays silent")
+	expect(game._nature_start_plan_v194(null, false, Callable(), "high", cfg194a, roads194a, vill194a, gate194, city194a, height194, region194, water194, mountain194, origin194, foot194, false, Callable()).is_empty() and game._nature_solids_v194(null, 1.0, 2.0, 3.0, out194a, solids194).is_empty() and game._nature_tick_plan_v194(null, true, 0.0, startok194, updateok194, 1.0, 2.0, 0.016).is_empty() and game._nature_tick_plan_v194({"nat": {"ready": true}, "err": null}, false, 0.0, startok194, Callable(), 1.0, 2.0, 0.016).is_empty() and game._nature_tick_plan_v194({"nat": {"ready": true}, "err": null}, false, 0.0, startok194, updateok194, "bad", 2.0, 0.016).is_empty(), "nature loader plans invalid caller records fail closed empty")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst194: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin194: Dictionary = game._gear_equip_item_v182(finst194, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin194.get("dmg", -1.0)), 42.0), "nature loader plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

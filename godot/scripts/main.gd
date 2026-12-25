@@ -13625,6 +13625,189 @@ func _nature_find_courts_v193(L193, city193, hill193, sdist_cb193: Callable) -> 
    if out193.size() >= 14:
     break
  return out193
+# Batch 194 (slice 86): v19 nature loader configuration and tick plans at
+# part-002:425-454 over caller records: startNature configuration plan,
+# natSolids marking and natTick decisions. No import, loader, createNature
+# call, console output, camera or player read, clock read or window
+# assembly happens here: the caller supplies the NS record from batch 193,
+# the live record, the findCourts callback, the quality value, the CFG
+# seed/sea/half-size fields, the roads array, the villages array and its
+# gateAngle callback, the city record, the height/region/water/mountain/
+# origin/foot callbacks, the PAL3D flag and the ANX50 callback, the
+# solidsNear callback and out array, and the start/update callbacks with
+# success or error returns as data. Invalid caller shapes fail closed
+# with an empty dict before any caller record is mutated. The courts
+# inner failure mirrors the source inner try: it warns as returned data,
+# appends nothing and the plan still proceeds. The tick update failure
+# mirrors the source catch: the error is recorded only when the caller
+# err value is still empty, and start failure mirrors the startNature
+# outer catch by setting failed and err on the caller record.
+func _nature_error_text_v194(value194) -> String:
+ if typeof(value194) == TYPE_STRING:
+  return String(value194)
+ if typeof(value194) == TYPE_DICTIONARY:
+  var msg194 = (value194 as Dictionary).get("message", null)
+  if typeof(msg194) == TYPE_STRING:
+   return String(msg194)
+  if _mount_truthy_v191(msg194):
+   return str(msg194)
+  return str(value194)
+ return str(value194)
+func _nature_start_plan_v194(ns194, live194, courts_cb194: Callable, quality194, cfg194, roads194, villages194, gate_cb194: Callable, city194, height_cb194: Callable, region_cb194: Callable, water_cb194: Callable, mountain_cb194: Callable, origin_cb194: Callable, foot_cb194: Callable, pal3d194, anx_cb194: Callable) -> Dictionary:
+ if typeof(ns194) != TYPE_DICTIONARY:
+  return {}
+ var nsd194: Dictionary = ns194
+ var starting194: bool = _mount_truthy_v191(nsd194.get("starting", false))
+ var nat194 = nsd194.get("nat", null)
+ var nat_present194: bool = _mount_truthy_v191(nat194)
+ var failed194: bool = _mount_truthy_v191(nsd194.get("failed", false))
+ if starting194 or nat_present194 or failed194:
+  return {"applied": false, "branch": "start_nature", "state": "guarded", "starting": starting194, "nat_present": nat_present194, "failed": failed194, "courts_appended": 0, "courts_failed": false, "warn_courts": "", "import_excluded": true, "loader_excluded": true, "create_nature_excluded": true}
+ if nsd194.has("court") and typeof(nsd194["court"]) != TYPE_ARRAY:
+  return {}
+ if typeof(cfg194) != TYPE_DICTIONARY:
+  return {}
+ var cfgd194: Dictionary = cfg194
+ if not _nature_num_v193(cfgd194.get("seed", "bad")) or not _nature_num_v193(cfgd194.get("sea", "bad")) or not _nature_num_v193(cfgd194.get("hw", "bad")) or not _nature_num_v193(cfgd194.get("hh", "bad")):
+  return {}
+ if typeof(city194) != TYPE_DICTIONARY:
+  return {}
+ var cityd194: Dictionary = city194
+ if not _nature_num_v193(cityd194.get("x", "bad")) or not _nature_num_v193(cityd194.get("z", "bad")) or not _nature_num_v193(cityd194.get("wallR", "bad")) or not _nature_num_v193(cityd194.get("zoneR", "bad")):
+  return {}
+ if typeof(roads194) != TYPE_ARRAY:
+  return {}
+ if typeof(villages194) != TYPE_ARRAY:
+  return {}
+ if not height_cb194.is_valid() or not region_cb194.is_valid() or not water_cb194.is_valid() or not mountain_cb194.is_valid() or not origin_cb194.is_valid() or not foot_cb194.is_valid():
+  return {}
+ var pal3d194b: bool = _mount_truthy_v191(pal3d194)
+ if pal3d194b and not anx_cb194.is_valid():
+  return {}
+ var villages194a: Array = villages194
+ var mapped_villages194: Array = []
+ for vent194 in villages194a:
+  if typeof(vent194) != TYPE_DICTIONARY:
+   return {}
+  var ventd194: Dictionary = vent194
+  if _mount_truthy_v191(ventd194.get("city", false)):
+   continue
+  if not _nature_num_v193(ventd194.get("x", "bad")) or not _nature_num_v193(ventd194.get("z", "bad")):
+   return {}
+  if not gate_cb194.is_valid():
+   return {}
+  var ga194 = gate_cb194.call(vent194)
+  if ga194 != null and not _nature_num_v193(ga194):
+   return {}
+  mapped_villages194.append({"x": ventd194["x"], "z": ventd194["z"], "r": 64, "gate_angle": ga194})
+ var tier194: String = "mobile"
+ if typeof(quality194) == TYPE_STRING and not String(quality194).is_empty():
+  if String(quality194) == "high":
+   tier194 = "high"
+  elif String(quality194) == "low":
+   tier194 = "low"
+ var d2r194: float = _nature_d2r_v193()
+ var gates194: Array = [0.0, -90.0 * d2r194, -180.0 * d2r194, -270.0 * d2r194]
+ var city_plan194: Dictionary = {"x": cityd194["x"], "z": cityd194["z"], "wallR": cityd194["wallR"], "zoneR": cityd194["zoneR"], "cypressR": 520, "gates": gates194}
+ var bounds194: Dictionary = {"minX": -float(cfgd194["hw"]) + 100.0, "maxX": float(cfgd194["hw"]) - 100.0, "minZ": -float(cfgd194["hh"]) + 100.0, "maxZ": float(cfgd194["hh"]) - 100.0}
+ var blocked_mode194: String = "blocked_or_anx_4" if pal3d194b else "blocked"
+ nsd194["starting"] = true
+ if not nsd194.has("court"):
+  nsd194["court"] = []
+ var court194: Array = nsd194["court"]
+ var live194b: bool = _mount_truthy_v191(live194)
+ var appended194: int = 0
+ var courts_failed194: bool = false
+ var warn_courts194: String = ""
+ if live194b:
+  if not courts_cb194.is_valid():
+   courts_failed194 = true
+   warn_courts194 = "[v19] courts invalid courts callback"
+  else:
+   var cres194 = courts_cb194.call(live194)
+   if typeof(cres194) == TYPE_ARRAY:
+    var cres194a: Array = cres194
+    for cent194 in cres194a:
+     court194.append(cent194)
+     appended194 += 1
+   elif typeof(cres194) == TYPE_DICTIONARY and _mount_truthy_v191((cres194 as Dictionary).get("error", false)):
+    courts_failed194 = true
+    warn_courts194 = "[v19] courts " + _nature_error_text_v194((cres194 as Dictionary).get("error", null))
+   else:
+    courts_failed194 = true
+    warn_courts194 = "[v19] courts invalid courts result"
+ var world194: Dictionary = {"roads": roads194, "road_half_width": 4.5, "villages": mapped_villages194, "city": city_plan194, "courtyards": court194, "region_cb_ready": region_cb194.is_valid(), "water_cb_ready": water_cb194.is_valid(), "mountain_cb_ready": mountain_cb194.is_valid(), "height_cb_ready": height_cb194.is_valid(), "origin_cb_ready": origin_cb194.is_valid(), "water_y": float(cfgd194["sea"]), "blocked_mode": blocked_mode194, "grass_blocked_mode": "foot_or_anx_3_when_pal3d", "bounds": bounds194}
+ return {"applied": true, "branch": "start_nature", "state": "planned", "tier": tier194, "seed_int": int(float(cfgd194["seed"])), "base_url": "./nature/", "world": world194, "court_count": court194.size(), "courts_appended": appended194, "courts_failed": courts_failed194, "warn_courts": warn_courts194, "starting": true, "import_excluded": true, "loader_excluded": true, "create_nature_excluded": true}
+func _nature_solids_v194(ns194, x194, z194, ext194, out194, solids_cb194: Callable) -> Dictionary:
+ if typeof(ns194) != TYPE_DICTIONARY:
+  return {}
+ var nsd194s: Dictionary = ns194
+ if not _mount_truthy_v191(nsd194s.get("nat", null)):
+  return {"applied": false, "branch": "nat_solids", "state": "no_nat", "appended": 0, "marked": 0}
+ if not _nature_num_v193(x194) or not _nature_num_v193(z194) or not _nature_num_v193(ext194):
+  return {}
+ if typeof(out194) != TYPE_ARRAY:
+  return {}
+ if not solids_cb194.is_valid():
+  return {}
+ var out194a: Array = out194
+ var n0194: int = out194a.size()
+ solids_cb194.call(float(x194), float(z194), float(ext194), out194a)
+ if n0194 > out194a.size():
+  return {}
+ var marked194: int = 0
+ for i194 in range(n0194, out194a.size()):
+  if typeof(out194a[i194]) != TYPE_DICTIONARY:
+   out194a.resize(n0194)
+   return {}
+  var entryd194: Dictionary = out194a[i194]
+  if not _mount_truthy_v191(entryd194.get("tree", false)):
+   entryd194["tree"] = 1
+   marked194 += 1
+ var appended194s: int = out194a.size() - n0194
+ return {"applied": true, "branch": "nat_solids", "state": "marked", "appended": appended194s, "marked": marked194, "kept_tree": appended194s - marked194, "n0": n0194}
+func _nature_tick_plan_v194(ns194, live194, elapsed194, start_cb194: Callable, update_cb194: Callable, player_x194, player_z194, dt194) -> Dictionary:
+ if typeof(ns194) != TYPE_DICTIONARY:
+  return {}
+ var nsd194t: Dictionary = ns194
+ var live194t: bool = _mount_truthy_v191(live194)
+ if not _mount_truthy_v191(nsd194t.get("nat", null)):
+  var starting194t: bool = _mount_truthy_v191(nsd194t.get("starting", false))
+  var failed194t: bool = _mount_truthy_v191(nsd194t.get("failed", false))
+  var timed_ready194: bool = false
+  if not live194t:
+   if not _nature_num_v193(elapsed194):
+    return {}
+   timed_ready194 = float(elapsed194) > 15000.0
+  var should_start194: bool = not starting194t and not failed194t and (live194t or timed_ready194)
+  if not should_start194:
+   var reason194: String = "not_ready"
+   if starting194t:
+    reason194 = "starting"
+   elif failed194t:
+    reason194 = "failed"
+   return {"applied": false, "branch": "nat_tick", "state": "waiting", "started": false, "reason": reason194}
+  if not start_cb194.is_valid():
+   return {}
+  var sres194 = start_cb194.call()
+  if typeof(sres194) == TYPE_DICTIONARY and _mount_truthy_v191((sres194 as Dictionary).get("error", false)):
+   var serr194: String = _nature_error_text_v194((sres194 as Dictionary).get("error", null))
+   nsd194t["failed"] = true
+   nsd194t["err"] = serr194
+   return {"applied": false, "branch": "nat_tick", "state": "start_failed", "started": false, "warn": "[v19] nature load failed: " + serr194, "err": serr194}
+  return {"applied": true, "branch": "nat_tick", "state": "start_requested", "started": true, "warn": null, "err": nsd194t.get("err", null)}
+ if not _nature_num_v193(player_x194) or not _nature_num_v193(player_z194) or not _nature_num_v193(dt194):
+  return {}
+ if not update_cb194.is_valid():
+  return {}
+ var ures194 = update_cb194.call(float(player_x194), float(player_z194), float(dt194))
+ if typeof(ures194) == TYPE_DICTIONARY and _mount_truthy_v191((ures194 as Dictionary).get("error", false)):
+  if _mount_truthy_v191(nsd194t.get("err", null)):
+   return {"applied": false, "branch": "nat_tick", "state": "update_failed", "updated": false, "err_recorded": false, "warn": "", "err": nsd194t.get("err", null)}
+  var uerr194: String = _nature_error_text_v194((ures194 as Dictionary).get("error", null))
+  nsd194t["err"] = uerr194
+  return {"applied": false, "branch": "nat_tick", "state": "update_failed", "updated": false, "err_recorded": true, "warn": "[v19] nature " + uerr194, "err": uerr194}
+ return {"applied": true, "branch": "nat_tick", "state": "updated", "updated": true, "warn": null, "err": nsd194t.get("err", null)}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
