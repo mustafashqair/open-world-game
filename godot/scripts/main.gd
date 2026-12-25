@@ -8502,6 +8502,271 @@ func _update_npc_v164(n164, dt164, pl164, height_cb164, say_cb164, respawn_cb164
  st164 = "idle"
  nrec164["path"] = null
  return {"applied": true, "branch": "far", "d": d164, "dx": dx164, "dz": dz164, "y": y164, "face": face164, "dead_t": deadt0_164, "visible": false, "sleeping": sleeping164, "st": st164, "still_t": still164, "still_reset": still_reset164, "cool": cool164, "alert_t": alert164, "atk_t": atk164, "hit_t": hit164, "inv_cleared": inv_cleared164, "rest": rest164, "goal_x": glx164, "goal_z": glz164, "goal_kind": glkind164, "gd": gd164, "step": step164, "far_branch": far_branch164, "mv": false, "spd": 0.0, "say_calls": say_calls164, "respawn_calls": respawn_calls164, "anim_calls": anim_calls164, "goal_calls": goal_calls164, "push_calls": push_calls164, "keepout_calls": keepout_calls164, "farmove_calls": farmove_calls164, "unstick_calls": unstick_calls164, "must_calls": must_calls164, "final_calls": final_calls164}
+# Batch 165 (#11 slice 57): source
+# part-001:3744-3762 updateNPC perception
+# prologue over caller records: facing
+# vector and sight distance, los refresh
+# or decay at its source point, sees cone
+# test, angry lastSeen and search reset,
+# hostile derivation, guard suspect sharing
+# or suspect search, civilian greet,
+# nearest living wolf, gossip exchange at
+# chat end, guard heard investigation.
+# The faceTo closure at :3756 is defined
+# in source but never called inside this
+# slice, so no facing API is invented;
+# branch chain from :3763 onward and
+# production wiring not migrated, no
+# production caller, no switch lifted.
+func _update_npc_perception_num_v165(value165) -> bool:
+ if typeof(value165) == TYPE_INT or typeof(value165) == TYPE_FLOAT:
+  return is_finite(float(value165))
+ return false
+func _update_npc_perception_v165(n165, dt165, pl165, player_dead165, u_night165, rep_village165, wolves165, los_cb165) -> Dictionary:
+ if typeof(n165) != TYPE_DICTIONARY:
+  return {}
+ if typeof(pl165) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt165) != TYPE_INT and typeof(dt165) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_perception_num_v165(dt165):
+  return {}
+ var dt165f: float = float(dt165)
+ if 0.0 > dt165f:
+  return {}
+ if typeof(player_dead165) != TYPE_BOOL:
+  return {}
+ if not _update_npc_perception_num_v165(u_night165):
+  return {}
+ if not _update_npc_perception_num_v165(rep_village165):
+  return {}
+ if typeof(wolves165) != TYPE_ARRAY:
+  return {}
+ if typeof(los_cb165) != TYPE_CALLABLE or not los_cb165.is_valid():
+  return {}
+ var nrec165: Dictionary = n165
+ var plrec165: Dictionary = pl165
+ for xzk165 in ["x", "z", "face"]:
+  if not nrec165.has(xzk165) or not _update_npc_perception_num_v165(nrec165[xzk165]):
+   return {}
+ for pxk165 in ["x", "z"]:
+  if not plrec165.has(pxk165) or not _update_npc_perception_num_v165(plrec165[pxk165]):
+   return {}
+ if not nrec165.has("L") or typeof(nrec165["L"]) != TYPE_DICTIONARY:
+  return {}
+ var lrec165: Dictionary = nrec165["L"]
+ if not nrec165.has("mem") or typeof(nrec165["mem"]) != TYPE_DICTIONARY:
+  return {}
+ var mem165: Dictionary = nrec165["mem"]
+ if mem165.has("harmed") and not _update_npc_perception_num_v165(mem165["harmed"]):
+  return {}
+ if mem165.has("helped") and not _update_npc_perception_num_v165(mem165["helped"]):
+  return {}
+ if mem165.has("saw") and typeof(mem165["saw"]) != TYPE_BOOL:
+  return {}
+ for tuk165 in ["alertT", "searchT", "greetT", "greet"]:
+  if nrec165.has(tuk165) and not _update_npc_perception_num_v165(nrec165[tuk165]):
+   return {}
+ for bok165 in ["angry", "guard", "sleeping", "searchDone"]:
+  if nrec165.has(bok165) and typeof(nrec165[bok165]) != TYPE_BOOL:
+   return {}
+ if nrec165.has("losT") and nrec165["losT"] != null and not _update_npc_perception_num_v165(nrec165["losT"]):
+  return {}
+ if nrec165.has("losOK") and nrec165["losOK"] != null and typeof(nrec165["losOK"]) != TYPE_BOOL:
+  return {}
+ if lrec165.has("sus") and lrec165["sus"] != null:
+  if typeof(lrec165["sus"]) != TYPE_ARRAY:
+   return {}
+  var sus0_165: Array = lrec165["sus"]
+  if 3 > sus0_165.size():
+   return {}
+  if not _update_npc_perception_num_v165(sus0_165[0]) or not _update_npc_perception_num_v165(sus0_165[1]) or not _update_npc_perception_num_v165(sus0_165[2]):
+   return {}
+ if nrec165.has("lastSeen") and nrec165["lastSeen"] != null:
+  if typeof(nrec165["lastSeen"]) != TYPE_ARRAY:
+   return {}
+  var ls0_165: Array = nrec165["lastSeen"]
+  if 2 > ls0_165.size():
+   return {}
+  if not _update_npc_perception_num_v165(ls0_165[0]) or not _update_npc_perception_num_v165(ls0_165[1]):
+   return {}
+ if nrec165.has("heard") and nrec165["heard"] != null:
+  if typeof(nrec165["heard"]) != TYPE_ARRAY:
+   return {}
+  var hd0_165: Array = nrec165["heard"]
+  if 2 > hd0_165.size():
+   return {}
+  if not _update_npc_perception_num_v165(hd0_165[0]) or not _update_npc_perception_num_v165(hd0_165[1]):
+   return {}
+ if nrec165.has("inv") and nrec165["inv"] != null:
+  if typeof(nrec165["inv"]) != TYPE_ARRAY:
+   return {}
+  var inv0_165: Array = nrec165["inv"]
+  if 3 > inv0_165.size():
+   return {}
+  if not _update_npc_perception_num_v165(inv0_165[0]) or not _update_npc_perception_num_v165(inv0_165[1]) or not _update_npc_perception_num_v165(inv0_165[2]):
+   return {}
+ if nrec165.has("chat") and nrec165["chat"] != null:
+  if typeof(nrec165["chat"]) != TYPE_DICTIONARY:
+   return {}
+  var chat0_165: Dictionary = nrec165["chat"]
+  if not chat0_165.has("t") or not _update_npc_perception_num_v165(chat0_165["t"]):
+   return {}
+  if chat0_165.has("w") and chat0_165["w"] != null:
+   if typeof(chat0_165["w"]) != TYPE_DICTIONARY:
+    return {}
+   var w0_165: Dictionary = chat0_165["w"]
+   if w0_165.has("mem") and w0_165["mem"] != null:
+    if typeof(w0_165["mem"]) != TYPE_DICTIONARY:
+     return {}
+    var wm0_165: Dictionary = w0_165["mem"]
+    if wm0_165.has("saw") and typeof(wm0_165["saw"]) != TYPE_BOOL:
+     return {}
+    if wm0_165.has("helped") and not _update_npc_perception_num_v165(wm0_165["helped"]):
+     return {}
+ var wolvesarr165: Array = wolves165
+ var wi165: int = 0
+ while wolvesarr165.size() > wi165:
+  var wrec165 = wolvesarr165[wi165]
+  if typeof(wrec165) != TYPE_DICTIONARY:
+   return {}
+  var wdrec165: Dictionary = wrec165
+  if wdrec165.has("dead") and typeof(wdrec165["dead"]) != TYPE_BOOL:
+   return {}
+  if wdrec165.has("x") and not _update_npc_perception_num_v165(wdrec165["x"]):
+   return {}
+  if wdrec165.has("z") and not _update_npc_perception_num_v165(wdrec165["z"]):
+   return {}
+  var wdead165: bool = bool(wdrec165.get("dead", false))
+  if not wdead165:
+   if not wdrec165.has("x") or not wdrec165.has("z"):
+    return {}
+  wi165 = wi165 + 1
+ var x0_165: float = float(nrec165["x"])
+ var z0_165: float = float(nrec165["z"])
+ var face165: float = float(nrec165["face"])
+ var plx165: float = float(plrec165["x"])
+ var plz165: float = float(plrec165["z"])
+ var dx165: float = plx165 - x0_165
+ var dz165: float = plz165 - z0_165
+ var d165: float = sqrt(dx165 * dx165 + dz165 * dz165)
+ var angry165: bool = bool(nrec165.get("angry", false))
+ var guard165: bool = bool(nrec165.get("guard", false))
+ var sleeping165: bool = bool(nrec165.get("sleeping", false))
+ var alert_t165: float = float(nrec165.get("alertT", 0.0))
+ var fx165: float = -sin(face165)
+ var fz165: float = -cos(face165)
+ var sight_base165: float = 34.0 if guard165 else 26.0
+ var sight_d165: float = sight_base165 * (1.35 if alert_t165 > 0.0 else 1.0) * (0.7 if float(u_night165) > 0.5 else 1.0)
+ var los_t_valid165: bool = nrec165.has("losT") and nrec165["losT"] != null
+ var los_t0_165: float = float(nrec165["losT"]) if los_t_valid165 else 0.0
+ var los_ok_stored165: bool = bool(nrec165["losOK"]) if nrec165.has("losOK") and nrec165["losOK"] != null else false
+ var los_t_out165: float = los_t0_165
+ var los_ok_local165: bool = false
+ var los_refreshed165: bool = false
+ var los_calls165: int = 0
+ if 45.0 > d165 and not bool(player_dead165):
+  if not los_t_valid165 or 0.0 >= los_t0_165:
+   los_t_out165 = 0.25
+   nrec165["losT"] = 0.25
+   var los_res165 = los_cb165.call(nrec165, lrec165)
+   los_calls165 = 1
+   if typeof(los_res165) != TYPE_BOOL:
+    return {}
+   los_ok_stored165 = bool(los_res165)
+   nrec165["losOK"] = los_ok_stored165
+   los_refreshed165 = true
+  else:
+   los_t_out165 = los_t0_165 - dt165f
+   nrec165["losT"] = los_t_out165
+  los_ok_local165 = los_ok_stored165
+ var denom165: float = d165 if d165 != 0.0 else 1.0
+ var dot165: float = (dx165 * fx165 + dz165 * fz165) / denom165
+ var sees165: bool = (not bool(player_dead165)) and los_ok_local165 and ((5.0 > d165) or ((sight_d165 > d165) and dot165 > 0.17))
+ var search_t_out165: float = float(nrec165.get("searchT", 0.0))
+ var search_done_out165: bool = bool(nrec165.get("searchDone", false))
+ var last_seen_set165: bool = false
+ if sees165 and angry165:
+  nrec165["lastSeen"] = [plx165, plz165]
+  nrec165["searchT"] = 60.0
+  nrec165["searchDone"] = false
+  search_t_out165 = 60.0
+  search_done_out165 = false
+  last_seen_set165 = true
+ var harmed165: float = float(mem165.get("harmed", 0.0))
+ var saw165: bool = bool(mem165.get("saw", false))
+ var hostile165: bool = angry165 if guard165 else ((-40.0 > float(rep_village165)) or harmed165 > 0.0 or saw165)
+ var sus_set165: bool = false
+ var sus_from165: bool = false
+ if guard165 and hostile165 and sees165:
+  lrec165["sus"] = [plx165, plz165, 12.0]
+  sus_set165 = true
+ elif guard165 and hostile165 and not sees165 and lrec165.has("sus") and lrec165["sus"] != null and float((lrec165["sus"] as Array)[2]) > 0.0 and nrec165.get("lastSeen", null) == null and not search_done_out165:
+  var sus_cur165: Array = lrec165["sus"]
+  nrec165["lastSeen"] = [float(sus_cur165[0]), float(sus_cur165[1])]
+  nrec165["searchT"] = 60.0
+  search_t_out165 = 60.0
+  last_seen_set165 = true
+  sus_from165 = true
+ var greet_t_out165: float = float(nrec165.get("greetT", 0.0))
+ var greet_out165: float = float(nrec165.get("greet", 0.0))
+ var greet_set165: bool = false
+ if not guard165 and not hostile165 and float(mem165.get("helped", 0.0)) > 0.0 and sees165 and 8.0 > d165 and 0.0 >= greet_t_out165 and 0.0 >= greet_out165 and not sleeping165:
+  nrec165["greetT"] = 40.0
+  nrec165["greet"] = 3.0
+  greet_t_out165 = 40.0
+  greet_out165 = 3.0
+  greet_set165 = true
+ var wolf_found165: bool = false
+ var wolf_index165: int = -1
+ var wolf_x165: float = 0.0
+ var wolf_z165: float = 0.0
+ var wolf_d165: float = 1000000000.0
+ var wj165: int = 0
+ while wolvesarr165.size() > wj165:
+  var wrec2_165: Dictionary = wolvesarr165[wj165]
+  if not bool(wrec2_165.get("dead", false)):
+   var wx165: float = float(wrec2_165["x"])
+   var wz165: float = float(wrec2_165["z"])
+   var q165: float = sqrt((wx165 - x0_165) * (wx165 - x0_165) + (wz165 - z0_165) * (wz165 - z0_165))
+   if wolf_d165 > q165:
+    wolf_d165 = q165
+    wolf_found165 = true
+    wolf_index165 = wj165
+    wolf_x165 = wx165
+    wolf_z165 = wz165
+  wj165 = wj165 + 1
+ var gossip_done165: bool = false
+ if nrec165.has("chat") and nrec165["chat"] != null and typeof(nrec165["chat"]) == TYPE_DICTIONARY:
+  var chat165: Dictionary = nrec165["chat"]
+  if 0.0 >= float(chat165["t"]):
+   var m165 = chat165.get("w", null)
+   if typeof(m165) == TYPE_DICTIONARY:
+    var mrec165: Dictionary = m165
+    if mrec165.has("mem") and typeof(mrec165["mem"]) == TYPE_DICTIONARY:
+     var mmem165: Dictionary = mrec165["mem"]
+     if bool(mmem165.get("saw", false)):
+      mem165["saw"] = true
+     if bool(mem165.get("saw", false)):
+      mmem165["saw"] = true
+     if float(mmem165.get("helped", 0.0)) > 0.0:
+      mem165["helped"] = maxf(float(mem165.get("helped", 0.0)), 1.0)
+     if float(mem165.get("helped", 0.0)) > 0.0:
+      mmem165["helped"] = maxf(float(mmem165.get("helped", 0.0)), 1.0)
+     mrec165["mem"] = mmem165
+     chat165["w"] = mrec165
+   nrec165["chat"] = null
+   nrec165["chatCd"] = 30.0
+   nrec165["poi"] = null
+   nrec165["atP"] = false
+   gossip_done165 = true
+ var heard_inv_set165: bool = false
+ if guard165 and nrec165.has("heard") and nrec165["heard"] != null and not (nrec165.has("inv") and nrec165["inv"] != null) and not hostile165:
+  var heard165: Array = nrec165["heard"]
+  nrec165["inv"] = [float(heard165[0]), float(heard165[1]), 10.0]
+  nrec165["heard"] = null
+  heard_inv_set165 = true
+ return {"applied": true, "branch": "perception", "fx": fx165, "fz": fz165, "sight_d": sight_d165, "d": d165, "dx": dx165, "dz": dz165, "los_ok": los_ok_local165, "sees": sees165, "hostile": hostile165, "los_t": los_t_out165, "los_ok_stored": los_ok_stored165, "los_refreshed": los_refreshed165, "los_calls": los_calls165, "wolf_found": wolf_found165, "wolf_index": wolf_index165, "wolf_x": wolf_x165, "wolf_z": wolf_z165, "wolf_d": wolf_d165, "sus_set": sus_set165, "sus_from": sus_from165, "last_seen_set": last_seen_set165, "greet_set": greet_set165, "gossip_done": gossip_done165, "heard_inv_set": heard_inv_set165, "alert_t": alert_t165, "angry": angry165, "guard": guard165, "search_t": search_t_out165, "search_done": search_done_out165, "last_seen": nrec165.get("lastSeen", null), "sus_out": lrec165.get("sus", null), "greet_t": greet_t_out165, "greet": greet_out165}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

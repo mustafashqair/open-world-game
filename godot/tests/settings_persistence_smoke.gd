@@ -6555,6 +6555,187 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_164.get("branch", "")) == "near" and int(r16_164.get("goal_calls", -1)) == 1 and log164.size() == 2, "updateNPC exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 165 (#11 slice 57): source
+	# part-001:3744-3762 updateNPC perception
+	# prologue over caller records with
+	# caller los counterpart. Branch chain
+	# from :3763 onward, faceTo defined but
+	# uncalled in slice, production reads
+	# and wiring not migrated, no caller.
+	var log165: Array = []
+	var los_true165 := func(n165l, l165l):
+		log165.append(["los"])
+		return true
+	var los_false165 := func(n165l2, l165l2):
+		log165.append(["los"])
+		return false
+	var los_bad165 := func(n165l3, l165l3):
+		log165.append(["los"])
+		return "bad"
+	var mk165 := func():
+		var v165: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": false, "angry": false, "sleeping": false, "alertT": 0.0, "searchT": 0.0, "searchDone": false, "greetT": 0.0, "greet": 0.0, "losOK": false, "lastSeen": null, "heard": null, "inv": null, "chat": null, "mem": {"harmed": 0.0, "helped": 0.0, "saw": false}, "L": {"sus": null}}
+		return v165
+	var pl165: Dictionary = {"x": 0.0, "z": -3.0}
+	var pl_far165: Dictionary = {"x": 0.0, "z": -100.0}
+	var pl_side165: Dictionary = {"x": 10.0, "z": 0.0}
+	var v1_165: Dictionary = mk165.call()
+	v1_165["guard"] = true
+	v1_165["angry"] = true
+	v1_165["alertT"] = 2.0
+	log165.clear()
+	var r1_165: Dictionary = game._update_npc_perception_v165(v1_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	expect(bool(r1_165.get("applied", false)) == true and String(r1_165.get("branch", "")) == "perception" and is_equal_approx(float(r1_165.get("sight_d", -1.0)), 45.9) and is_equal_approx(float(r1_165.get("fx", 99.0)), 0.0) and is_equal_approx(float(r1_165.get("fz", 99.0)), -1.0) and bool(r1_165.get("los_refreshed", false)) == true and int(r1_165.get("los_calls", -1)) == 1 and is_equal_approx(float(r1_165.get("los_t", -1.0)), 0.25) and bool(r1_165.get("los_ok_stored", false)) == true and bool(r1_165.get("los_ok", false)) == true and bool(r1_165.get("sees", false)) == true and bool(r1_165.get("hostile", false)) == true and bool(r1_165.get("last_seen_set", false)) == true and is_equal_approx(float(v1_165.get("searchT", -1.0)), 60.0) and bool(v1_165.get("searchDone", true)) == false and (v1_165.get("lastSeen", null) as Array) == [0.0, -3.0] and bool(r1_165.get("sus_set", false)) == true and ((v1_165["L"] as Dictionary).get("sus", null) as Array) == [0.0, -3.0, 12.0] and log165 == [["los"]], "updateNPC perception guard angry refreshes los at source point sees sets lastSeen searchT and shared sus")
+	var v2_165: Dictionary = mk165.call()
+	v2_165["losT"] = 0.2
+	v2_165["losOK"] = true
+	log165.clear()
+	var r2_165: Dictionary = game._update_npc_perception_v165(v2_165, 0.05, pl165, false, 0.0, 0.0, [], los_true165)
+	expect(bool(r2_165.get("los_refreshed", true)) == false and int(r2_165.get("los_calls", -1)) == 0 and is_equal_approx(float(r2_165.get("los_t", -1.0)), 0.15) and is_equal_approx(float(v2_165.get("losT", -1.0)), 0.15) and bool(r2_165.get("los_ok", false)) == true and bool(r2_165.get("sees", false)) == true and bool(r2_165.get("hostile", true)) == false and v2_165.get("lastSeen", "missing") == null and log165.is_empty(), "updateNPC perception positive losT decays without a call and stored losOK drives sees")
+	var v3_165: Dictionary = mk165.call()
+	v3_165["guard"] = true
+	v3_165["angry"] = true
+	v3_165["losT"] = 0.2
+	v3_165["losOK"] = true
+	log165.clear()
+	var r3_165: Dictionary = game._update_npc_perception_v165(v3_165, 0.1, pl165, true, 0.0, 0.0, [], los_true165)
+	expect(int(r3_165.get("los_calls", -1)) == 0 and is_equal_approx(float(r3_165.get("los_t", -1.0)), 0.2) and is_equal_approx(float(v3_165.get("losT", -1.0)), 0.2) and bool(r3_165.get("sees", true)) == false and bool(r3_165.get("last_seen_set", true)) == false and bool(r3_165.get("sus_set", true)) == false and is_equal_approx(float(v3_165.get("searchT", -1.0)), 0.0) and log165.is_empty(), "updateNPC perception dead player blocks los and sees and leaves losT untouched")
+	var v4_165: Dictionary = mk165.call()
+	v4_165["losT"] = 0.2
+	v4_165["losOK"] = true
+	(v4_165["mem"] as Dictionary)["helped"] = 2.0
+	log165.clear()
+	var r4_165: Dictionary = game._update_npc_perception_v165(v4_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	expect(bool(r4_165.get("sees", false)) == true and bool(r4_165.get("hostile", true)) == false and bool(r4_165.get("greet_set", false)) == true and is_equal_approx(float(v4_165.get("greetT", -1.0)), 40.0) and is_equal_approx(float(v4_165.get("greet", -1.0)), 3.0), "updateNPC perception helped civilian who sees the player within eight greets")
+	var v5_165: Dictionary = mk165.call()
+	v5_165["losT"] = 0.2
+	v5_165["losOK"] = true
+	(v5_165["mem"] as Dictionary)["helped"] = 2.0
+	log165.clear()
+	var r5a_165: Dictionary = game._update_npc_perception_v165(v5_165, 0.1, pl165, false, 0.0, -50.0, [], los_true165)
+	var v5b_165: Dictionary = mk165.call()
+	v5b_165["losT"] = 0.2
+	v5b_165["losOK"] = true
+	(v5b_165["mem"] as Dictionary)["helped"] = 2.0
+	(v5b_165["mem"] as Dictionary)["harmed"] = 1.0
+	var r5b_165: Dictionary = game._update_npc_perception_v165(v5b_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	expect(bool(r5a_165.get("hostile", false)) == true and bool(r5a_165.get("greet_set", true)) == false and is_equal_approx(float(v5_165.get("greetT", -1.0)), 0.0) and bool(r5b_165.get("hostile", false)) == true and bool(r5b_165.get("greet_set", true)) == false and is_equal_approx(float(v5b_165.get("greet", -1.0)), 0.0), "updateNPC perception village reputation or harmed civilian is hostile and does not greet")
+	var v6_165: Dictionary = mk165.call()
+	v6_165["guard"] = true
+	v6_165["angry"] = true
+	v6_165["losT"] = 0.2
+	v6_165["losOK"] = false
+	(v6_165["L"] as Dictionary)["sus"] = [5.0, 6.0, 3.0]
+	log165.clear()
+	var r6_165: Dictionary = game._update_npc_perception_v165(v6_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	expect(bool(r6_165.get("sees", true)) == false and bool(r6_165.get("hostile", false)) == true and bool(r6_165.get("sus_from", false)) == true and bool(r6_165.get("sus_set", true)) == false and (v6_165.get("lastSeen", null) as Array) == [5.0, 6.0] and is_equal_approx(float(v6_165.get("searchT", -1.0)), 60.0), "updateNPC perception hostile guard who does not see copies shared sus into lastSeen and searchT")
+	var v7_165: Dictionary = mk165.call()
+	v7_165["guard"] = true
+	v7_165["angry"] = true
+	v7_165["losT"] = 0.2
+	v7_165["losOK"] = false
+	v7_165["lastSeen"] = [9.0, 9.0]
+	(v7_165["L"] as Dictionary)["sus"] = [5.0, 6.0, 3.0]
+	log165.clear()
+	var r7_165: Dictionary = game._update_npc_perception_v165(v7_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	expect(bool(r7_165.get("sus_from", true)) == false and (v7_165.get("lastSeen", null) as Array) == [9.0, 9.0] and is_equal_approx(float(v7_165.get("searchT", -1.0)), 0.0), "updateNPC perception shared sus copy is blocked when lastSeen is already present")
+	var v8_165: Dictionary = mk165.call()
+	v8_165["losT"] = 0.0
+	v8_165["losOK"] = false
+	log165.clear()
+	var r8_165: Dictionary = game._update_npc_perception_v165(v8_165, 0.1, pl165, false, 1.0, 0.0, [], los_true165)
+	expect(bool(r8_165.get("los_refreshed", false)) == true and int(r8_165.get("los_calls", -1)) == 1 and is_equal_approx(float(r8_165.get("los_t", -1.0)), 0.25) and is_equal_approx(float(r8_165.get("sight_d", -1.0)), 18.2) and bool(r8_165.get("sees", false)) == true and log165 == [["los"]], "updateNPC perception losT at exactly zero refreshes and night shortens civilian sight distance")
+	var v9_165: Dictionary = mk165.call()
+	v9_165["losT"] = 0.2
+	v9_165["losOK"] = true
+	log165.clear()
+	var r9_165: Dictionary = game._update_npc_perception_v165(v9_165, 0.1, pl_far165, false, 0.0, 0.0, [], los_true165)
+	var v9b_165: Dictionary = mk165.call()
+	v9b_165["losT"] = 0.2
+	v9b_165["losOK"] = true
+	var r9b_165: Dictionary = game._update_npc_perception_v165(v9b_165, 0.1, pl_side165, false, 0.0, 0.0, [], los_true165)
+	expect(int(r9_165.get("los_calls", -1)) == 0 and is_equal_approx(float(r9_165.get("los_t", -1.0)), 0.2) and bool(r9_165.get("sees", true)) == false and bool(r9b_165.get("los_ok", false)) == true and bool(r9b_165.get("sees", true)) == false and is_equal_approx(float(r9b_165.get("d", -1.0)), 10.0) and log165.is_empty(), "updateNPC perception beyond forty-five skips los and a side player outside the cone is not seen despite los")
+	var v10_165: Dictionary = mk165.call()
+	log165.clear()
+	var wolves165: Array = [{"x": 0.0, "z": -2.0, "dead": true}, {"x": 3.0, "z": -4.0, "dead": false}, {"x": 0.0, "z": -10.0}]
+	var r10_165: Dictionary = game._update_npc_perception_v165(v10_165, 0.1, pl165, true, 0.0, 0.0, wolves165, los_true165)
+	var v10b_165: Dictionary = mk165.call()
+	var r10b_165: Dictionary = game._update_npc_perception_v165(v10b_165, 0.1, pl165, true, 0.0, 0.0, [{"x": 0.0, "z": -2.0, "dead": true}], los_true165)
+	expect(bool(r10_165.get("wolf_found", false)) == true and int(r10_165.get("wolf_index", -1)) == 1 and is_equal_approx(float(r10_165.get("wolf_x", -1.0)), 3.0) and is_equal_approx(float(r10_165.get("wolf_z", -1.0)), -4.0) and is_equal_approx(float(r10_165.get("wolf_d", -1.0)), 5.0) and bool(r10b_165.get("wolf_found", true)) == false and int(r10b_165.get("wolf_index", -9)) == -1 and is_equal_approx(float(r10b_165.get("wolf_d", -1.0)), 1000000000.0), "updateNPC perception nearest living wolf wins over a nearer dead wolf and none living returns no wolf")
+	var v11_165: Dictionary = mk165.call()
+	var partner11_165: Dictionary = {"mem": {"saw": true, "helped": 0.0}}
+	v11_165["chat"] = {"t": 0.0, "w": partner11_165}
+	v11_165["poi"] = [1.0, 2.0]
+	v11_165["atP"] = true
+	v11_165["chatCd"] = 5.0
+	log165.clear()
+	var r11_165: Dictionary = game._update_npc_perception_v165(v11_165, 0.1, pl165, true, 0.0, 0.0, [], los_true165)
+	expect(bool(r11_165.get("gossip_done", false)) == true and bool((v11_165["mem"] as Dictionary).get("saw", false)) == true and bool((partner11_165["mem"] as Dictionary).get("saw", false)) == true and v11_165.get("chat", "missing") == null and is_equal_approx(float(v11_165.get("chatCd", -1.0)), 30.0) and v11_165.get("poi", "missing") == null and bool(v11_165.get("atP", true)) == false, "updateNPC perception ended chat exchanges saw both ways then clears chat chatCd poi and atP")
+	var v12_165: Dictionary = mk165.call()
+	var partner12_165: Dictionary = {"mem": {"saw": false, "helped": 3.0}}
+	v12_165["chat"] = {"t": -1.0, "w": partner12_165}
+	log165.clear()
+	var r12_165: Dictionary = game._update_npc_perception_v165(v12_165, 0.1, pl165, true, 0.0, 0.0, [], los_true165)
+	var v12b_165: Dictionary = mk165.call()
+	var partner12b_165: Dictionary = {"x": 1.0}
+	v12b_165["chat"] = {"t": 0.0, "w": partner12b_165}
+	var r12b_165: Dictionary = game._update_npc_perception_v165(v12b_165, 0.1, pl165, true, 0.0, 0.0, [], los_true165)
+	expect(bool(r12_165.get("gossip_done", false)) == true and is_equal_approx(float((v12_165["mem"] as Dictionary).get("helped", -1.0)), 1.0) and is_equal_approx(float((partner12_165["mem"] as Dictionary).get("helped", -1.0)), 3.0) and bool(r12b_165.get("gossip_done", false)) == true and v12b_165.get("chat", "missing") == null and not partner12b_165.has("mem"), "updateNPC perception ended chat propagates helped and a partner without mem still clears chat fields")
+	var v13_165: Dictionary = mk165.call()
+	v13_165["guard"] = true
+	v13_165["heard"] = [7.0, 8.0]
+	log165.clear()
+	var r13_165: Dictionary = game._update_npc_perception_v165(v13_165, 0.1, pl165, true, 0.0, 0.0, [], los_true165)
+	expect(bool(r13_165.get("heard_inv_set", false)) == true and (v13_165.get("inv", null) as Array) == [7.0, 8.0, 10.0] and v13_165.get("heard", "missing") == null, "updateNPC perception calm guard converts heard noise into an investigation target")
+	var v14_165: Dictionary = mk165.call()
+	v14_165["guard"] = true
+	v14_165["heard"] = [7.0, 8.0]
+	v14_165["inv"] = [1.0, 2.0, 3.0]
+	log165.clear()
+	var r14a_165: Dictionary = game._update_npc_perception_v165(v14_165, 0.1, pl165, true, 0.0, 0.0, [], los_true165)
+	var v14b_165: Dictionary = mk165.call()
+	v14b_165["guard"] = true
+	v14b_165["angry"] = true
+	v14b_165["heard"] = [7.0, 8.0]
+	var r14b_165: Dictionary = game._update_npc_perception_v165(v14b_165, 0.1, pl165, true, 0.0, 0.0, [], los_true165)
+	expect(bool(r14a_165.get("heard_inv_set", true)) == false and (v14_165.get("inv", null) as Array) == [1.0, 2.0, 3.0] and (v14_165.get("heard", null) as Array) == [7.0, 8.0] and bool(r14b_165.get("heard_inv_set", true)) == false and v14b_165.get("inv", "missing") == null and (v14b_165.get("heard", null) as Array) == [7.0, 8.0], "updateNPC perception heard conversion is blocked by a present inv or by a hostile guard")
+	var s1_165: Dictionary = mk165.call()
+	s1_165["losT"] = 0.2
+	s1_165["losOK"] = true
+	log165.clear()
+	var bad1_165: Dictionary = game._update_npc_perception_v165(s1_165, -0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	var bad2_165: Dictionary = game._update_npc_perception_v165(s1_165, 0.1, pl165, false, "bad", 0.0, [], los_true165)
+	var bad3_165: Dictionary = game._update_npc_perception_v165(s1_165, 0.1, pl165, "bad", 0.0, 0.0, [], los_true165)
+	var s4_165: Dictionary = mk165.call()
+	s4_165.erase("mem")
+	var bad4_165: Dictionary = game._update_npc_perception_v165(s4_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	var bad5_165: Dictionary = game._update_npc_perception_v165(s1_165, 0.1, pl165, false, 0.0, 0.0, [{"x": 1.0}], los_true165)
+	var s6_165: Dictionary = mk165.call()
+	s6_165["chat"] = {"t": 0.0, "w": 5}
+	var bad6_165: Dictionary = game._update_npc_perception_v165(s6_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	var s7_165: Dictionary = mk165.call()
+	(s7_165["L"] as Dictionary)["sus"] = [1.0, 2.0]
+	var bad7_165: Dictionary = game._update_npc_perception_v165(s7_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	var s8_165: Dictionary = mk165.call()
+	s8_165["heard"] = [1.0]
+	var bad8_165: Dictionary = game._update_npc_perception_v165(s8_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	var s9_165: Dictionary = mk165.call()
+	var bad9_165: Dictionary = game._update_npc_perception_v165(s9_165, 0.1, pl165, true, 0.0, 0.0, [], Callable())
+	var nb165: Dictionary = mk165.call()
+	nb165["losOK"] = false
+	var rbad165: Dictionary = game._update_npc_perception_v165(nb165, 0.1, pl165, false, 0.0, 0.0, [], los_bad165)
+	expect(bad1_165.is_empty() and bad2_165.is_empty() and bad3_165.is_empty() and bad4_165.is_empty() and bad5_165.is_empty() and bad6_165.is_empty() and bad7_165.is_empty() and bad8_165.is_empty() and bad9_165.is_empty() and is_equal_approx(float(s1_165.get("losT", -1.0)), 0.2) and bool(s1_165.get("losOK", false)) == true and bool((s1_165["mem"] as Dictionary).get("saw", true)) == false and s1_165.get("lastSeen", "missing") == null and rbad165.is_empty() and is_equal_approx(float(nb165.get("losT", -1.0)), 0.25) and bool(nb165.get("losOK", true)) == false, "updateNPC perception invalid dt night playerDead mem wolf chat sus heard and los inputs return empty before writes except losT at the los call point")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_165: Dictionary = mk165.call()
+	v16_165["losT"] = 0.2
+	v16_165["losOK"] = true
+	log165.clear()
+	var r16_165: Dictionary = game._update_npc_perception_v165(v16_165, 0.1, pl165, false, 0.0, 0.0, [], los_true165)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_165.get("branch", "")) == "perception" and bool(r16_165.get("sees", false)) == true and log165.is_empty(), "updateNPC perception exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
