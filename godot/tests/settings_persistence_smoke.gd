@@ -8950,6 +8950,79 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and bool(r13_178.get("applied", false)) == true, "guardsCrowd exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 179 (#11 slice 71): source
+	# part-001:5238-5282 gear constants
+	# and initial ST gear fields over
+	# caller records: ICONS additions,
+	# GI path builder, the seven gear
+	# tables, GEAR_SLOT, GEAR_DEF,
+	# GEAR_NAME, GEAR_ICON, GEAR_START,
+	# GEAR_OLD and the ST assign. The
+	# literal reading runs to :5282
+	# because GEAR_SLOT spans all seven
+	# tables after SHIELDS. losClear,
+	# gearSave32, gearSanitize, recalcDmg
+	# and gearRed are following slices.
+	# Production EQUIPMENT and shop UI
+	# are not touched, no caller.
+	var c179: Dictionary = game._gear_constants_v179()
+	var weapons179: Dictionary = c179.get("weapons", {})
+	var ranged179: Dictionary = c179.get("ranged", {})
+	var quivers179: Dictionary = c179.get("quivers", {})
+	var shields179: Dictionary = c179.get("shields", {})
+	var helms179: Dictionary = c179.get("helms", {})
+	var bodys179: Dictionary = c179.get("bodys", {})
+	var sets179: Dictionary = c179.get("sets", {})
+	var counts179: Dictionary = c179.get("counts", {})
+	expect(bool(c179.get("applied", false)) == true and String(c179.get("branch", "")) == "gear_constants" and int(c179.get("total", -1)) == 37 and int(counts179.get("weapons", -1)) == 7 and int(counts179.get("ranged", -1)) == 4 and int(counts179.get("quivers", -1)) == 2 and int(counts179.get("shields", -1)) == 7 and int(counts179.get("helms", -1)) == 7 and int(counts179.get("bodys", -1)) == 5 and int(counts179.get("sets", -1)) == 5 and weapons179.size() == 7 and ranged179.size() == 4 and quivers179.size() == 2 and shields179.size() == 7 and helms179.size() == 7 and bodys179.size() == 5 and sets179.size() == 5, "gear constants applied with 37 pieces across the seven source tables")
+	expect(String((weapons179.get("swLight", {}) as Dictionary).get("name", "")) == "سيف خفيف" and int((weapons179.get("swLight", {}) as Dictionary).get("dmg", -1)) == 26 and int((weapons179.get("swLight", {}) as Dictionary).get("r", -1)) == 1 and String((weapons179.get("swLight", {}) as Dictionary).get("f", "")) == "sword-light" and int((weapons179.get("swTwo", {}) as Dictionary).get("dmg", -1)) == 50 and bool((weapons179.get("swTwo", {}) as Dictionary).get("two", false)) == true and int((weapons179.get("swKnight", {}) as Dictionary).get("dmg", -1)) == 42 and String((weapons179.get("swCurved", {}) as Dictionary).get("f", "")) == "sword-curved", "gear constants weapons carry the source names damage tiers icon stems and the two handed flag")
+	expect(int((ranged179.get("bowMedium", {}) as Dictionary).get("dmg", -1)) == 24 and is_equal_approx(float((ranged179.get("bowMedium", {}) as Dictionary).get("cd", -1.0)), 0.45) and String((ranged179.get("xbow", {}) as Dictionary).get("ammo", "")) == "bolt" and int((ranged179.get("xbow", {}) as Dictionary).get("dmg", -1)) == 42 and int((quivers179.get("quArrows", {}) as Dictionary).get("bonus", -1)) == 6 and String((quivers179.get("quArrows", {}) as Dictionary).get("ammo", "")) == "arrow" and int((quivers179.get("quBolts", {}) as Dictionary).get("bonus", -1)) == 8, "gear constants ranged and quivers carry damage cooldown ammo and bonus")
+	expect(is_equal_approx(float((shields179.get("shRound", {}) as Dictionary).get("red", -1.0)), 0.12) and is_equal_approx(float((shields179.get("shLegend", {}) as Dictionary).get("red", -1.0)), 0.36) and String((shields179.get("shHeater", {}) as Dictionary).get("f", "")) == "shield-heater-lion" and is_equal_approx(float((shields179.get("shTower", {}) as Dictionary).get("red", -1.0)), 0.31), "gear constants shields carry the source reduction values and icon stems")
+	expect(is_equal_approx(float((helms179.get("hmRoyal", {}) as Dictionary).get("red", -1.0)), 0.17) and String((helms179.get("hmRoyal", {}) as Dictionary).get("d", "")) == "armour" and is_equal_approx(float((bodys179.get("bdHeavy", {}) as Dictionary).get("red", -1.0)), 0.23) and String((bodys179.get("bdLight", {}) as Dictionary).get("f", "")) == "armour-light" and is_equal_approx(float((sets179.get("stRoyal", {}) as Dictionary).get("red", -1.0)), 0.40) and String((sets179.get("stDesert", {}) as Dictionary).get("f", "")) == "set-desert", "gear constants helms bodys and sets carry red values armour directory and icon stems")
+	var slots179: Dictionary = c179.get("slots", {})
+	expect(slots179.size() == 37 and String(slots179.get("swLight", "")) == "w" and String(slots179.get("bowMedium", "")) == "r" and String(slots179.get("quArrows", "")) == "q" and String(slots179.get("shRound", "")) == "s" and String(slots179.get("hmLight", "")) == "h" and String(slots179.get("bdLight", "")) == "b" and String(slots179.get("stRoyal", "")) == "set", "gear constants slots map every piece to its source slot letter")
+	var names179: Dictionary = c179.get("names", {})
+	var names_ok179: bool = names179.size() == 37
+	for nk179 in names179:
+		if String(names179[nk179]) != String(game._gear_def_v179(nk179).get("name", "")):
+			names_ok179 = false
+	expect(names_ok179 and String(names179.get("swTwo", "")) == "سيف مزدوج اليد" and String(names179.get("stRoyal", "")) == "طقم ملكي" and String(names179.get("hmHood", "")) == "خوذة بغطاء قماش", "gear constants names cover all 37 pieces with the source names")
+	var old179: Dictionary = c179.get("old", {})
+	expect(old179.size() == 16 and String(old179.get("sword", "")) == "swLight" and String(old179.get("katana", "")) == "swCurved" and String(old179.get("longspear", "")) == "swKnight" and String(old179.get("shGold", "")) == "shLegend" and String(old179.get("bdGold", "")) == "bdRoyal" and String(old179.get("helmet", "")) == "hmMedium" and String(c179.get("start", "")) == "swLight", "gear constants old id mapping and start weapon match the source")
+	var icons179: Dictionary = c179.get("icons", {})
+	var meat179: String = String(icons179.get("meat", ""))
+	var water179: String = String(icons179.get("water", ""))
+	var stew179: String = String(icons179.get("stew", ""))
+	expect(icons179.size() == 3 and meat179.length() == 119 and water179.length() == 75 and stew179.length() == 93 and meat179.contains("M14.5 4.5a3.6") and water179.contains("M12 3.5s-5.5") and stew179.contains("M4 11h16") and stew179.contains("M8 7c0") and meat179.ends_with("/>") and stew179.ends_with("/>"), "gear constants icons additions keep the source paths at the source lengths")
+	expect(game._gear_path_v179("sword-light", null) == "./weapons/icons/sword-light.webp" and game._gear_path_v179("helmet-royal", "armour") == "./armour/icons/helmet-royal.webp" and game._gear_path_v179("bow-medium", "") == "./weapons/icons/bow-medium.webp" and game._gear_path_v179("", null) == "" and game._gear_path_v179(5, null) == "" and game._gear_path_v179("sword-light", 5) == "", "gear path builder mirrors GI with weapons default and invalid inputs empty")
+	var def_ok179: Dictionary = game._gear_def_v179("shLegend")
+	expect(int(def_ok179.get("r", -1)) == 5 and is_equal_approx(float(def_ok179.get("red", -1.0)), 0.36) and game._gear_def_v179("nope").is_empty() and game._gear_def_v179("").is_empty() and game._gear_def_v179(null).is_empty() and game._gear_def_v179(5).is_empty() and game._gear_def_v179(["swLight"]).is_empty(), "gear def lookup returns the source entry and empty for missing or invalid ids")
+	expect(game._gear_icon_v179("swLight") == "./weapons/icons/sword-light.webp" and game._gear_icon_v179("bdLight") == "./armour/icons/armour-light.webp" and game._gear_icon_v179("stRoyal") == "./armour/icons/set-royal.webp" and game._gear_icon_v179("nope") == "" and game._gear_icon_v179(null) == "", "gear icon lookup builds the GI path from the def with armour directory kept")
+	var init179: Dictionary = game._gear_initial_state_v179()
+	var owned179: Dictionary = init179.get("owned", {})
+	var owned_ok179: bool = owned179.size() == 37
+	for ok179 in owned179:
+		if true == bool(owned179[ok179]):
+			owned_ok179 = false
+	expect(int(init179.get("blades", -1)) == 0 and String(init179.get("weapon", "")) == "swLight" and init179.get("ranged", "missing") == null and init179.get("quiver", "missing") == null and init179.get("shieldT", "missing") == null and init179.get("bodyT", "missing") == null and init179.get("helmT", "missing") == null and init179.get("setT", "missing") == null and owned_ok179, "gear initial state mirrors the ST assign with no piece owned and null slots")
+	var st179: Dictionary = {"weapon": "swKnight", "blades": 9, "owned": {"swLight": true}, "keep": "yes"}
+	var applied179: Dictionary = game._gear_apply_initial_v179(st179)
+	var badst1_179: Dictionary = game._gear_apply_initial_v179(null)
+	var badst2_179: Dictionary = game._gear_apply_initial_v179([])
+	var badst3_179: Dictionary = game._gear_apply_initial_v179("x")
+	expect(bool(applied179.get("applied", false)) == true and int(applied179.get("owned_count", -1)) == 37 and String(st179.get("weapon", "")) == "swLight" and int(st179.get("blades", -1)) == 0 and String(st179.get("keep", "")) == "yes" and (st179.get("owned", {}) as Dictionary).size() == 37 and bool((st179.get("owned", {}) as Dictionary).get("swLight", true)) == false and badst1_179.is_empty() and badst2_179.is_empty() and badst3_179.is_empty(), "gear apply initial assigns the source fields on the caller record and returns empty for invalid records")
+	var fresh179: Dictionary = game._gear_constants_v179()
+	(fresh179.get("weapons", {}) as Dictionary)["swLight"] = {"name": "x"}
+	var fresh2_179: Dictionary = game._gear_constants_v179()
+	expect(String(((fresh2_179.get("weapons", {}) as Dictionary).get("swLight", {}) as Dictionary).get("name", "")) == "سيف خفيف", "gear constants return fresh tables on every call")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var rfin179: Dictionary = game._gear_constants_v179()
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and bool(rfin179.get("applied", false)) == true, "gear constants exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

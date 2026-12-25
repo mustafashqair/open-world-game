@@ -10959,6 +10959,99 @@ func _guards_crowd_v178(villages178, player_x178, player_z178) -> Dictionary:
     total_spreads178 = total_spreads178 + 1
  return {"applied": true, "branch": "guards_crowd", "villages_total": vlist178.size(), "villages_live": live_count178, "villages_skipped": vlist178.size() - live_count178, "active": total_active178, "calmed": total_calmed178, "spreads": total_spreads178, "search_t": 60.0, "player_x": px178, "player_z": pz178}
 
+# Batch 179 (#11 slice 71): source
+# part-001:5238-5282 shops and gear
+# constants through GEAR_OLD plus the
+# initial ST gear fields, read literally
+# after guardsCrowd (:5218-5236, batch
+# 178) and before gearSave32 (:5285).
+# The literal reading showed HELMS,
+# BODYS, SETS, GEAR_SLOT, GEAR_DEF,
+# GEAR_NAME, GEAR_ICON, GEAR_START and
+# GEAR_OLD between SHIELDS (:5260) and
+# gearSave32, and GEAR_SLOT at :5275
+# spans all seven tables, so the slice
+# runs to the ST assign at :5282 rather
+# than stopping at :5260. losClear
+# (:5200-5216) stays excluded.
+# Production EQUIPMENT data
+# (main.gd:344-363), shop UI, icon
+# rendering into ICONS and storage are
+# not migrated; no production caller and
+# no switch is consulted or lifted.
+# gearSave32 (:5285, localStorage and
+# GOLD20), its load try (:5286),
+# gearSanitize (:5287-5298), recalcDmg
+# (:5299-5300), gearArm (:5301), gearRed
+# (:5302) and gearCur, gearOn and
+# arrowDmgOf (:5303-5305) onward are the
+# following slices in source order.
+func _gear_tables_v179() -> Dictionary:
+ return {"weapons": {"swLight": {"name": "سيف خفيف", "dmg": 26, "r": 1, "f": "sword-light"}, "swCombat": {"name": "سيف قتالي", "dmg": 29, "r": 1, "f": "sword-combat"}, "swCurved": {"name": "سيف منحني", "dmg": 32, "r": 2, "f": "sword-curved"}, "swLong": {"name": "سيف طويل", "dmg": 35, "r": 2, "f": "sword-long"}, "swBroad": {"name": "سيف عريض", "dmg": 38, "r": 3, "f": "sword-broad"}, "swKnight": {"name": "سيف فارس", "dmg": 42, "r": 4, "f": "sword-knight"}, "swTwo": {"name": "سيف مزدوج اليد", "dmg": 50, "r": 5, "f": "sword-two-handed", "two": true}}, "ranged": {"bowMedium": {"name": "قوس متوسط", "dmg": 24, "cd": 0.45, "ammo": "arrow", "r": 1, "f": "bow-medium"}, "bowLong": {"name": "قوس طويل", "dmg": 30, "cd": 0.55, "ammo": "arrow", "r": 2, "f": "bow-long"}, "xbowLight": {"name": "نبال خفيف", "dmg": 34, "cd": 0.75, "ammo": "bolt", "r": 3, "f": "crossbow-light"}, "xbow": {"name": "قوس نبل", "dmg": 42, "cd": 0.95, "ammo": "bolt", "r": 4, "f": "crossbow"}}, "quivers": {"quArrows": {"name": "سهام", "bonus": 6, "ammo": "arrow", "r": 1, "f": "quiver-arrows"}, "quBolts": {"name": "سهام النبال", "bonus": 8, "ammo": "bolt", "r": 2, "f": "quiver-bolts"}}, "shields": {"shRound": {"name": "درع دائري", "red": 0.12, "r": 1, "f": "shield-round"}, "shWooden": {"name": "درع خشبي", "red": 0.15, "r": 1, "f": "shield-wooden"}, "shOval": {"name": "درع بيضاوي", "red": 0.19, "r": 2, "f": "shield-oval"}, "shMetal": {"name": "درع معدني", "red": 0.23, "r": 2, "f": "shield-metal"}, "shHeater": {"name": "درع كبير", "red": 0.27, "r": 3, "f": "shield-heater-lion"}, "shTower": {"name": "درع مستطيل", "red": 0.31, "r": 4, "f": "shield-tower"}, "shLegend": {"name": "درع أسطوري", "red": 0.36, "r": 5, "f": "shield-legendary"}}, "helms": {"hmLight": {"name": "خوذة خفيفة", "red": 0.05, "r": 1, "f": "helmet-light", "d": "armour"}, "hmHood": {"name": "خوذة بغطاء قماش", "red": 0.06, "r": 1, "f": "helmet-hood", "d": "armour"}, "hmMedium": {"name": "خوذة متوسطة", "red": 0.08, "r": 2, "f": "helmet-medium", "d": "armour"}, "hmFace": {"name": "خوذة بغطاء وجه", "red": 0.10, "r": 2, "f": "helmet-facecover", "d": "armour"}, "hmHeavy": {"name": "خوذة ثقيلة", "red": 0.12, "r": 3, "f": "helmet-heavy", "d": "armour"}, "hmKnight": {"name": "خوذة فارس", "red": 0.14, "r": 4, "f": "helmet-knight", "d": "armour"}, "hmRoyal": {"name": "خوذة ملكية", "red": 0.17, "r": 5, "f": "helmet-royal", "d": "armour"}}, "bodys": {"bdLight": {"name": "درع خفيف", "red": 0.10, "r": 1, "f": "armour-light", "d": "armour"}, "bdHidden": {"name": "درع مخفي", "red": 0.12, "r": 2, "f": "armour-hidden", "d": "armour"}, "bdMedium": {"name": "درع متوسط", "red": 0.16, "r": 2, "f": "armour-medium", "d": "armour"}, "bdHeavy": {"name": "درع ثقيل", "red": 0.23, "r": 4, "f": "armour-heavy", "d": "armour"}, "bdRoyal": {"name": "درع ملكي", "red": 0.27, "r": 5, "f": "armour-royal", "d": "armour"}}, "sets": {"stLight": {"name": "طقم خفيف", "red": 0.16, "r": 2, "f": "set-light", "d": "armour"}, "stDesert": {"name": "طقم صحراوي", "red": 0.22, "r": 3, "f": "set-desert", "d": "armour"}, "stMedium": {"name": "طقم متوسط", "red": 0.26, "r": 3, "f": "set-medium", "d": "armour"}, "stHeavy": {"name": "طقم ثقيل", "red": 0.34, "r": 4, "f": "set-heavy", "d": "armour"}, "stRoyal": {"name": "طقم ملكي", "red": 0.40, "r": 5, "f": "set-royal", "d": "armour"}}}
+func _gear_slots_v179() -> Dictionary:
+ var tables179: Dictionary = _gear_tables_v179()
+ var slots179: Dictionary = {}
+ var pairs179: Array = [["weapons", "w"], ["ranged", "r"], ["quivers", "q"], ["shields", "s"], ["helms", "h"], ["bodys", "b"], ["sets", "set"]]
+ var pi179: int = 0
+ while pairs179.size() > pi179:
+  var pair179: Array = pairs179[pi179]
+  pi179 = pi179 + 1
+  var tbl179: Dictionary = tables179[String(pair179[0])]
+  var slot179: String = String(pair179[1])
+  for k179 in tbl179:
+   slots179[String(k179)] = slot179
+ return slots179
+func _gear_def_v179(id_value179) -> Dictionary:
+ if typeof(id_value179) != TYPE_STRING or String(id_value179).is_empty():
+  return {}
+ var id179: String = String(id_value179)
+ var tables179: Dictionary = _gear_tables_v179()
+ for tkey179 in ["weapons", "ranged", "quivers", "shields", "helms", "bodys", "sets"]:
+  var tbl179: Dictionary = tables179[tkey179]
+  if tbl179.has(id179):
+   return (tbl179[id179] as Dictionary).duplicate(true)
+ return {}
+func _gear_path_v179(f_value179, d_value179) -> String:
+ if typeof(f_value179) != TYPE_STRING or String(f_value179).is_empty():
+  return ""
+ if d_value179 != null and typeof(d_value179) != TYPE_STRING:
+  return ""
+ var dir179: String = "weapons"
+ if typeof(d_value179) == TYPE_STRING and not String(d_value179).is_empty():
+  dir179 = String(d_value179)
+ return "./" + dir179 + "/icons/" + String(f_value179) + ".webp"
+func _gear_icon_v179(id_value179) -> String:
+ var def179: Dictionary = _gear_def_v179(id_value179)
+ if def179.is_empty():
+  return ""
+ return _gear_path_v179(def179.get("f", ""), def179.get("d", null))
+func _gear_icons_v179() -> Dictionary:
+ return {"meat": "<path d=\"M14.5 4.5a3.6 3.6 0 0 1 4.4 4.4c-.7 2.4-3.5 4.6-6.3 5.5L10 13.5M9.5 14.5l-4.6 4.6a2 2 0 0 0 2.8 2.8l4.6-4.6\"/>", "water": "<path d=\"M12 3.5s-5.5 6.2-5.5 10a5.5 5.5 0 0 0 11 0c0-3.8-5.5-10-5.5-10z\"/>", "stew": "<path d=\"M4 11h16a8 8 0 0 1-16 0z\"/><path d=\"M8 7c0-1.2 1-1.6 1-2.6M12 7c0-1.2 1-1.6 1-2.6\"/>"}
+func _gear_old_v179() -> Dictionary:
+ return {"sword": "swLight", "sword2": "swCombat", "dagger": "swLight", "cutlass": "swCurved", "katana": "swCurved", "longsword": "swLong", "axe": "swBroad", "spear": "swLong", "longspear": "swKnight", "shIron": "shRound", "shStrong": "shMetal", "shGold": "shLegend", "bdLeather": "bdLight", "bdMetal": "bdMedium", "bdGold": "bdRoyal", "helmet": "hmMedium"}
+func _gear_constants_v179() -> Dictionary:
+ var tables179: Dictionary = _gear_tables_v179()
+ var slots179: Dictionary = _gear_slots_v179()
+ var names179: Dictionary = {}
+ for k179 in slots179:
+  names179[String(k179)] = String(_gear_def_v179(k179).get("name", ""))
+ return {"applied": true, "branch": "gear_constants", "icons": _gear_icons_v179(), "weapons": tables179["weapons"], "ranged": tables179["ranged"], "quivers": tables179["quivers"], "shields": tables179["shields"], "helms": tables179["helms"], "bodys": tables179["bodys"], "sets": tables179["sets"], "slots": slots179, "names": names179, "start": "swLight", "old": _gear_old_v179(), "counts": {"weapons": 7, "ranged": 4, "quivers": 2, "shields": 7, "helms": 7, "bodys": 5, "sets": 5}, "total": 37}
+func _gear_initial_state_v179() -> Dictionary:
+ var owned179: Dictionary = {}
+ for k179 in _gear_slots_v179():
+  owned179[String(k179)] = false
+ return {"blades": 0, "weapon": "swLight", "ranged": null, "quiver": null, "shieldT": null, "bodyT": null, "helmT": null, "setT": null, "owned": owned179}
+func _gear_apply_initial_v179(st_value179) -> Dictionary:
+ if typeof(st_value179) != TYPE_DICTIONARY:
+  return {}
+ var st179: Dictionary = st_value179
+ var init179: Dictionary = _gear_initial_state_v179()
+ for k179 in init179:
+  if k179 == "owned":
+   st179[k179] = (init179[k179] as Dictionary).duplicate(true)
+  else:
+   st179[k179] = init179[k179]
+ return {"applied": true, "branch": "gear_initial", "weapon": "swLight", "blades": 0, "owned_count": 37}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
