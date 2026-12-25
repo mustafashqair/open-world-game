@@ -13053,6 +13053,103 @@ func _soldier_horse_free_v190(loc190, x190, z190, yaw190, horses190, gather_cb19
   return {}
  var hdiff190: float = absf(float(hf190) - float(hb190v))
  return {"applied": true, "free": 0.7 > hdiff190, "branch": "solh_free", "sdist_calls": calls190}
+# Batch 191: MOUNT_DEF at part-002:347 and
+# the MNT initial record at :348, grouped
+# with the pure record part of mountMake at
+# :349-358 and findStable at :359-363 as one
+# stable caller-record slice (slice 83).
+# mountMake returns null early for the horse,
+# horseW and donkey kinds; otherwise owned
+# and disp are JS truthy booleans, x/z are the
+# caller values, y comes from one caller
+# height call, face is 0, mounted false, cur
+# null (the source never sets cur here), and
+# mixer/acts/g stay null unless the caller
+# supplies a wrap dict with those keys copied
+# as data only. findStable returns the first
+# caller npc whose shop type is pottery as a
+# keeper pair at indices 0/1, else null.
+# Excluded: window.__horse at :345, the
+# skinned instance creation, fallback box mesh,
+# scene add and production MNT list push in
+# mountMake, buyMount at :364-373,
+# mountToggle at :374-385, dismount at
+# :386-390 and the v19 nature IIFE from :392.
+# No window, toast, render, MODELS, PL or LIB
+# production read or write, no production
+# caller and no switch consulted or lifted.
+func _mount_num_v191(value191) -> bool:
+ if typeof(value191) == TYPE_INT or typeof(value191) == TYPE_FLOAT:
+  return is_finite(float(value191))
+ return false
+func _mount_truthy_v191(value191) -> bool:
+ if typeof(value191) == TYPE_BOOL:
+  return bool(value191)
+ if typeof(value191) == TYPE_INT or typeof(value191) == TYPE_FLOAT:
+  return float(value191) != 0.0
+ if typeof(value191) == TYPE_STRING:
+  return not String(value191).is_empty()
+ if typeof(value191) == TYPE_ARRAY or typeof(value191) == TYPE_DICTIONARY:
+  return true
+ return false
+func _mount_defs_v191() -> Dictionary:
+ return {"hbay": {"name": "الحصان الكميت", "walk": 5.0, "run": 10.5}, "hgrey": {"name": "الحصان الأشهب", "walk": 5.2, "run": 11.5}, "hblack": {"name": "الحصان الأدهم", "walk": 5.4, "run": 12.5}}
+func _mount_initial_v191() -> Dictionary:
+ return {"on": null, "list": [], "seat": 1.15, "dispDone": false, "hintT": 0, "noRide": true}
+func _mount_make_pure_v191(kind191, x191, z191, owned191, disp191, height_cb191: Callable, wrap191 = null):
+ if typeof(kind191) != TYPE_STRING:
+  return {}
+ var kind191s: String = String(kind191)
+ if kind191s == "horse" or kind191s == "horseW" or kind191s == "donkey":
+  return null
+ if kind191s.is_empty():
+  return {}
+ if not _mount_num_v191(x191) or not _mount_num_v191(z191):
+  return {}
+ if wrap191 != null and typeof(wrap191) != TYPE_DICTIONARY:
+  return {}
+ if not height_cb191.is_valid():
+  return {}
+ var hv191 = height_cb191.call(float(x191), float(z191))
+ if not _mount_num_v191(hv191):
+  return {}
+ var wrap191d: Dictionary = {}
+ if typeof(wrap191) == TYPE_DICTIONARY:
+  wrap191d = wrap191
+ var g191 = wrap191d.get("g", null)
+ var mixer191 = wrap191d.get("mixer", null)
+ var acts191 = wrap191d.get("acts", null)
+ return {"kind": kind191s, "owned": _mount_truthy_v191(owned191), "disp": _mount_truthy_v191(disp191), "x": x191, "z": z191, "y": hv191, "face": 0, "mounted": false, "cur": null, "mixer": mixer191, "acts": acts191, "g": g191, "vis": false}
+func _mount_find_stable_v191(live191):
+ if typeof(live191) != TYPE_DICTIONARY:
+  return null
+ var live191d: Dictionary = live191
+ if not live191d.has("npcs") or typeof(live191d["npcs"]) != TYPE_ARRAY:
+  return null
+ var npcs191: Array = live191d["npcs"]
+ for n191 in npcs191:
+  if typeof(n191) != TYPE_DICTIONARY:
+   return null
+  var nd191: Dictionary = n191
+  if not nd191.has("shop"):
+   continue
+  var shop191 = nd191["shop"]
+  if shop191 == null:
+   continue
+  if typeof(shop191) != TYPE_DICTIONARY:
+   return null
+  var shop191d: Dictionary = shop191
+  if not shop191d.has("type") or String(shop191d["type"]) != "pottery":
+   continue
+  if not shop191d.has("keeper") or typeof(shop191d["keeper"]) != TYPE_ARRAY:
+   return null
+  var keeper191: Array = shop191d["keeper"]
+  if 2 > keeper191.size():
+   return null
+  if not _mount_num_v191(keeper191[0]) or not _mount_num_v191(keeper191[1]):
+   return null
+  return [keeper191[0], keeper191[1]]
+ return null
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

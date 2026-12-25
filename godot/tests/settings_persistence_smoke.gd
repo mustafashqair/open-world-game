@@ -9737,6 +9737,45 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin190.get("dmg", -1.0)), 42.0), "soldier horse free exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 191: MOUNT_DEF plus MNT initial
+	# grouped with mountMake pure record
+	# and findStable over caller records
+	# below. Height is a caller callback;
+	# no production caller.
+	var mountdefs191: Dictionary = game._mount_defs_v191()
+	var mntinit191: Dictionary = game._mount_initial_v191()
+	expect(mountdefs191.has("hbay") and mountdefs191.has("hgrey") and mountdefs191.has("hblack") and String((mountdefs191["hbay"] as Dictionary).get("name", "")) == "الحصان الكميت" and is_equal_approx(float((mountdefs191["hbay"] as Dictionary).get("walk", -1.0)), 5.0) and is_equal_approx(float((mountdefs191["hbay"] as Dictionary).get("run", -1.0)), 10.5) and String((mountdefs191["hgrey"] as Dictionary).get("name", "")) == "الحصان الأشهب" and is_equal_approx(float((mountdefs191["hgrey"] as Dictionary).get("walk", -1.0)), 5.2) and is_equal_approx(float((mountdefs191["hgrey"] as Dictionary).get("run", -1.0)), 11.5) and String((mountdefs191["hblack"] as Dictionary).get("name", "")) == "الحصان الأدهم" and is_equal_approx(float((mountdefs191["hblack"] as Dictionary).get("walk", -1.0)), 5.4) and is_equal_approx(float((mountdefs191["hblack"] as Dictionary).get("run", -1.0)), 12.5) and mntinit191.get("on", "x") == null and typeof(mntinit191.get("list", null)) == TYPE_ARRAY and (mntinit191.get("list") as Array).size() == 0 and is_equal_approx(float(mntinit191.get("seat", -1.0)), 1.15) and bool(mntinit191.get("dispDone", true)) == false and int(mntinit191.get("hintT", -1)) == 0 and bool(mntinit191.get("noRide", false)) == true, "mount defs and MNT initial record match source data")
+	var height191l := func(hx191l, hz191l):
+		return 2.5 + 0.0 * float(hx191l) + 0.0 * float(hz191l)
+	var maked191a = game._mount_make_pure_v191("horse", 1.0, 2.0, true, false, height191l)
+	var maked191b = game._mount_make_pure_v191("horseW", 1.0, 2.0, true, false, height191l)
+	var maked191c = game._mount_make_pure_v191("donkey", 1.0, 2.0, true, false, height191l)
+	expect(maked191a == null and maked191b == null and maked191c == null, "mount make pure early null for horse horseW and donkey kinds")
+	var mrec191: Dictionary = game._mount_make_pure_v191("hbay", 3.0, 4.0, 1, 0, height191l)
+	expect(String(mrec191.get("kind", "")) == "hbay" and bool(mrec191.get("owned", false)) == true and bool(mrec191.get("disp", true)) == false and is_equal_approx(float(mrec191.get("x", -1.0)), 3.0) and is_equal_approx(float(mrec191.get("z", -1.0)), 4.0) and is_equal_approx(float(mrec191.get("y", -1.0)), 2.5) and int(mrec191.get("face", -1)) == 0 and bool(mrec191.get("mounted", true)) == false and mrec191.get("cur", "x") == null and mrec191.get("mixer", "x") == null and mrec191.get("acts", "x") == null and mrec191.get("g", "x") == null and bool(mrec191.get("vis", true)) == false, "mount make pure record truthy flags caller height and null fields")
+	var mrec191w: Dictionary = game._mount_make_pure_v191("hgrey", 5.0, 6.0, true, true, height191l, {"g": "G191", "mixer": "MX191", "acts": "AC191"})
+	expect(String(mrec191w.get("g", "")) == "G191" and String(mrec191w.get("mixer", "")) == "MX191" and String(mrec191w.get("acts", "")) == "AC191" and mrec191w.get("cur", "x") == null, "mount make pure copies caller supplied wrap values as data only")
+	var heightbad191l := func(hx191l, hz191l):
+		return "bad191" + str(0.0 * float(hx191l) + 0.0 * float(hz191l))
+	var mbad191a: Dictionary = game._mount_make_pure_v191("hbay", "x", 2.0, true, false, height191l)
+	var mbad191b: Dictionary = game._mount_make_pure_v191("hbay", 1.0, 2.0, true, false, heightbad191l)
+	var mbad191c: Dictionary = game._mount_make_pure_v191("hbay", 1.0, 2.0, true, false, Callable())
+	var mbad191d: Dictionary = game._mount_make_pure_v191("hbay", 1.0, 2.0, true, false, height191l, "wrap191")
+	expect(mbad191a.is_empty() and mbad191b.is_empty() and mbad191c.is_empty() and mbad191d.is_empty(), "mount make pure invalid caller inputs fail closed empty")
+	var stable191: Dictionary = {"npcs": [{"shop": {"type": "smith", "keeper": [0.0, 0.0]}}, {"name": "n191"}, {"shop": {"type": "pottery", "keeper": [7.0, 8.0]}}]}
+	var stable191r = game._mount_find_stable_v191(stable191)
+	expect(typeof(stable191r) == TYPE_ARRAY and (stable191r as Array).size() == 2 and is_equal_approx(float((stable191r as Array)[0]), 7.0) and is_equal_approx(float((stable191r as Array)[1]), 8.0), "mount find stable returns first pottery keeper pair")
+	var stable191none: Dictionary = {"npcs": [{"shop": {"type": "smith", "keeper": [0.0, 0.0]}}]}
+	expect(game._mount_find_stable_v191(stable191none) == null, "mount find stable null when no pottery shop")
+	var stable191badk: Dictionary = {"npcs": [{"shop": {"type": "pottery", "keeper": ["x", 8.0]}}]}
+	expect(game._mount_find_stable_v191(null) == null and game._mount_find_stable_v191({}) == null and game._mount_find_stable_v191(stable191badk) == null, "mount find stable null for missing invalid live record or keeper")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst191: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin191: Dictionary = game._gear_equip_item_v182(finst191, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin191.get("dmg", -1.0)), 42.0), "mount stable exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
