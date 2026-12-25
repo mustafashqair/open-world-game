@@ -3998,6 +3998,255 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_151.get("applied", false)) and not bool(r16_151.get("blocked", true)), "lineBlocked run restoration OFF preset_pop 0.7 exercise unchanged")
 
+	# Batch 152 (#11 slice 44): source
+	# part-001:3586-3607 npcWalk over caller
+	# npc and location records with caller
+	# counterparts. pickPOI onward and production
+	# wiring not migrated, no production caller,
+	# no switch lifted.
+	var walk_log152: Array = []
+	var must_seq152: Array = []
+	var exit_ret152: Array = [null]
+	var line_ret152: Array = [false]
+	var nav42_ret152: Array = [null]
+	var astar_ret152: Array = [null]
+	var astar_obst_cap152: Array = [null]
+	var astar_ctx_cap152: Array = [null]
+	var height_ret152: Array = [1.0]
+	var sdist_ret152: Array = [5.0]
+	var sdist_sdnx152: Array = [0.0]
+	var sdist_sdnz152: Array = [0.0]
+	var alerp_mode152: Array = ["ok"]
+	var gather_add152: Array = []
+	var nav_gx152: Array = [0.0]
+	var nav_gz152: Array = [0.0]
+	var push_dx152: Array = [0.0]
+	var walk_gather_cb152 := func(gx152a, gz152a, grad152a, tree152a):
+		walk_log152.append("gather")
+		for ge152 in gather_add152:
+			tree152a.append(ge152)
+	var walk_nav_cb152 := func(nv152a, ntx152a, ntz152a):
+		walk_log152.append("nav")
+		nv152a["gx"] = float(nav_gx152[0])
+		nv152a["gz"] = float(nav_gz152[0])
+	var walk_must_cb152 := func(nm152a):
+		walk_log152.append("must")
+		if must_seq152.size() > 0:
+			return must_seq152.pop_front()
+		return false
+	var walk_exit_cb152 := func(ne152a):
+		walk_log152.append("exit")
+		return exit_ret152[0]
+	var walk_line_cb152 := func(ll152a, lx152a, lz152a, ltx152a, ltz152a):
+		walk_log152.append("line")
+		return line_ret152[0]
+	var walk_nav42_cb152 := func(av152a, ax152a, az152a, atx152a, atz152a):
+		walk_log152.append("nav42")
+		return nav42_ret152[0]
+	var walk_astar_cb152 := func(sx152a, sz152a, stx152a, stz152a, sob152a, sctx152a):
+		walk_log152.append("astar")
+		astar_obst_cap152[0] = sob152a
+		astar_ctx_cap152[0] = sctx152a
+		return astar_ret152[0]
+	var walk_height_cb152 := func(hx152a, hz152a):
+		walk_log152.append("height")
+		return height_ret152[0]
+	var walk_sdist_cb152 := func(oa152a, ax152a, az152a, sdn152a):
+		walk_log152.append("sdist")
+		sdn152a["x"] = float(sdist_sdnx152[0])
+		sdn152a["z"] = float(sdist_sdnz152[0])
+		return sdist_ret152[0]
+	var walk_push_cb152 := func(np152a, rad152a, sol152a, it152a):
+		walk_log152.append("push")
+		if float(push_dx152[0]) != 0.0:
+			np152a["x"] = float(np152a["x"]) + float(push_dx152[0])
+	var walk_push2_cb152 := func(np2_152a, rad2_152a, sol2_152a, tree2_152a, it2_152a):
+		walk_log152.append("push2")
+		if float(push_dx152[0]) != 0.0:
+			np2_152a["x"] = float(np2_152a["x"]) + float(push_dx152[0])
+	var walk_keepzone_cb152 := func(kz152a, kcastle152a, krad152a):
+		walk_log152.append("keepzone")
+	var walk_unstick_cb152 := func(un152a, uloc152a):
+		walk_log152.append("unstick")
+	var walk_keep_cb152 := func(kp152a):
+		walk_log152.append("keep")
+	var walk_alerp_cb152 := func(aa152a, ab152a, at152a):
+		walk_log152.append("alerp")
+		if String(alerp_mode152[0]) == "bad":
+			return "bad"
+		return float(aa152a) + (float(ab152a) - float(aa152a)) * float(at152a)
+	var walk_reset152 := func():
+		walk_log152.clear()
+		must_seq152.clear()
+		exit_ret152[0] = null
+		line_ret152[0] = false
+		nav42_ret152[0] = null
+		astar_ret152[0] = null
+		astar_obst_cap152[0] = null
+		astar_ctx_cap152[0] = null
+		height_ret152[0] = 1.0
+		sdist_ret152[0] = 5.0
+		sdist_sdnx152[0] = 0.0
+		sdist_sdnz152[0] = 0.0
+		alerp_mode152[0] = "ok"
+		gather_add152.clear()
+		nav_gx152[0] = 0.0
+		nav_gz152[0] = 0.0
+		push_dx152[0] = 0.0
+	walk_reset152.call()
+	must_seq152.append(true)
+	exit_ret152[0] = [5.0, 0.0]
+	nav_gx152[0] = 0.0
+	nav_gz152[0] = 0.0
+	var n1_152: Dictionary = {"x": 4.0, "z": 0.0, "guard": false, "path": null, "pg": null, "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r1_152: Dictionary = game._npc_walk_v152(n1_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(bool(r1_152.get("applied", false)) and bool(r1_152.get("arrived", false)) and String(r1_152.get("branch", "")) == "arrived" and is_equal_approx(float(r1_152.get("tx", 0.0)), 5.0) and is_equal_approx(float(r1_152.get("dd", 0.0)), 1.0) and walk_log152 == ["gather", "nav", "must", "exit"], "npcWalk arrived via exitGoal override dd below 1.3 log gather nav must exit")
+	walk_reset152.call()
+	nav_gx152[0] = 3.0
+	var n2_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[3.0, 0.0]], "pg": [3.0, 0.0], "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r2_152: Dictionary = game._npc_walk_v152(n2_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 3.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(bool(r2_152.get("applied", false)) and String(r2_152.get("branch", "")) == "walk" and String(r2_152.get("path_source", "")) == "existing" and not bool(r2_152.get("path_recomputed", true)) and bool(r2_152.get("stepped", false)) and not bool(r2_152.get("hit", true)) and bool(r2_152.get("height_ok", false)) and is_equal_approx(float(n2_152["x"]), 1.0) and is_equal_approx(float(n2_152["face"]), atan2(-1.0, 0.0)) and bool(n2_152["mv"]) and walk_log152 == ["gather", "nav", "must", "height", "push", "must", "alerp"], "npcWalk existing path direct step x1 face atan2 mv set push log exact")
+	walk_reset152.call()
+	nav_gx152[0] = 5.0
+	var n3_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[1.0, 0.0], [5.0, 0.0]], "pg": [5.0, 0.0], "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r3_152: Dictionary = game._npc_walk_v152(n3_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 5.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(bool(r3_152.get("pi_advanced", false)) and int(r3_152.get("pi_after", -1)) == 1 and int(n3_152["pi"]) == 1 and not bool(r3_152.get("path_cleared", true)) and is_equal_approx(float(n3_152["x"]), 1.0), "npcWalk pi advance below pd 1.2 movement still toward first point")
+	walk_reset152.call()
+	nav_gx152[0] = 2.0
+	var n4_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[1.0, 0.0]], "pg": [2.0, 0.0], "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r4_152: Dictionary = game._npc_walk_v152(n4_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 2.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(bool(r4_152.get("path_cleared", false)) and n4_152["path"] == null and int(n4_152["pi"]) == 0 and is_equal_approx(float(n4_152["x"]), 1.0), "npcWalk last point path cleared below pd 1.2 movement still occurs pi stays")
+	walk_reset152.call()
+	nav_gx152[0] = 2.0
+	var n5_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[9.0, 9.0]], "pg": [9.0, 9.0], "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r5_152: Dictionary = game._npc_walk_v152(n5_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 2.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(bool(r5_152.get("line_called", false)) and not bool(r5_152.get("blocked", true)) and not bool(r5_152.get("nav42_tried", true)) and not bool(r5_152.get("astar_tried", true)) and String(r5_152.get("path_source", "")) == "direct" and n5_152["path"] == [[2.0, 0.0]] and walk_log152.has("line") and not walk_log152.has("astar") and not walk_log152.has("nav42"), "npcWalk pg stale recompute line false direct fallback no astar")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	nav42_ret152[0] = [[5.0, 0.0], [10.0, 0.0]]
+	var n6_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": null, "pg": null, "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r6_152: Dictionary = game._npc_walk_v152(n6_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, false, true, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(String(r6_152.get("path_source", "")) == "nav42" and not bool(r6_152.get("line_called", true)) and bool(r6_152.get("nav42_tried", false)) and not bool(r6_152.get("astar_tried", true)) and bool(r6_152.get("computed_path", false)) and n6_152["path"] == [[5.0, 0.0], [10.0, 0.0]], "npcWalk dd above 6 NAV42 path line skipped astar skipped")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	gather_add152.append([2.0, 0.0, 1.0])
+	must_seq152.append(false)
+	must_seq152.append(false)
+	astar_ret152[0] = [[4.0, 0.0], [10.0, 0.0]]
+	var n7_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": null, "pg": null, "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r7_152: Dictionary = game._npc_walk_v152(n7_152, {"solid": [], "obst": [[0.0, 0.0, 1.0], [100.0, 0.0, 1.0]], "castle": {"x": 20.0, "z": 0.0, "R": 5.0}, "big": true, "nav18": false}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, false, true, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	var ctx7_152: Dictionary = astar_ctx_cap152[0]
+	expect(String(r7_152.get("path_source", "")) == "astar" and astar_obst_cap152[0] == [[0.0, 0.0, 1.0], [2.0, 0.0, 1.0]] and ctx7_152.get("ng", null) == [20.0, 0.0, 6.0] and not bool(ctx7_152.get("nk", true)) and ctx7_152.get("road", "bad") == null and walk_log152.has("nav42") and walk_log152.has("astar"), "npcWalk NAV42 null astar big filter ctx ng nk road exact")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	astar_ret152[0] = null
+	var n8_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": null, "pg": null, "pi": 0, "face": 0.0, "sd": 1.0, "poi": {"x": 1.0}, "st": "wander", "mv": false, "atP": true, "spd": 0.0}
+	var r8_152: Dictionary = game._npc_walk_v152(n8_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(String(r8_152.get("branch", "")) == "unreachable_clear" and bool(r8_152.get("poi_cleared", false)) and n8_152["poi"] == null and not bool(n8_152["atP"]) and n8_152["path"] == null and int(n8_152["pi"]) == 0 and not walk_log152.has("height") and not walk_log152.has("push") and not walk_log152.has("alerp"), "npcWalk unreachable astar null poi clear no movement calls pg pi unchanged")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	var n9_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": true, "path": null, "pg": null, "pi": 0, "face": 0.0, "sd": 1.0, "poi": {"x": 1.0}, "st": "wander", "mv": false, "atP": true, "spd": 0.0}
+	var r9_152: Dictionary = game._npc_walk_v152(n9_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(String(r9_152.get("path_source", "")) == "direct" and n9_152["poi"] == {"x": 1.0} and n9_152["path"] == [[10.0, 0.0]] and is_equal_approx(float(n9_152["x"]), 1.0), "npcWalk guard astar null direct fallback poi kept movement proceeds")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	var n10_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": null, "pg": null, "pi": 0, "face": 0.0, "sd": 1.0, "poi": {"x": 1.0}, "st": "flee", "mv": false, "atP": true, "spd": 0.0}
+	var r10_152: Dictionary = game._npc_walk_v152(n10_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(String(r10_152.get("path_source", "")) == "direct" and n10_152["poi"] == {"x": 1.0} and n10_152["path"] == [[10.0, 0.0]] and String(r10_152.get("branch", "")) == "walk", "npcWalk flee astar null direct fallback poi kept")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	sdist_ret152[0] = 0.4
+	sdist_sdnx152[0] = -1.0
+	sdist_sdnz152[0] = 0.0
+	var n11_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[10.0, 0.0]], "pg": [10.0, 0.0], "pi": 0, "face": 0.0, "sd": 2.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r11_152: Dictionary = game._npc_walk_v152(n11_152, {"solid": [[1.1, 0.0, 1.0]], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(bool(r11_152.get("hit", false)) and int(r11_152.get("sdist_calls", -1)) == 1 and is_equal_approx(float(n11_152["x"]), -0.1 / sqrt(3.25)) and is_equal_approx(float(n11_152["z"]), -1.8 / sqrt(3.25)), "npcWalk front deflect sd branch below ql 0.25 exact normalized step")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	must_seq152.append(true)
+	must_seq152.append(true)
+	gather_add152.append([1.1, 5.0, 1.0])
+	sdist_ret152[0] = 0.4
+	sdist_sdnx152[0] = 1.0
+	sdist_sdnz152[0] = 0.0
+	var n12_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[10.0, 0.0]], "pg": [10.0, 0.0], "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r12_152: Dictionary = game._npc_walk_v152(n12_152, {"solid": [[1.1, 0.0, 1.0]], "obst": [], "castle": {"x": 20.0, "z": 0.0, "R": 5.0}, "big": false, "nav18": true}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, true, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(bool(r12_152.get("hit", false)) and int(r12_152.get("sdist_calls", -1)) == 1 and is_equal_approx(float(r12_152.get("ux", 0.0)), 1.0) and walk_log152.has("push2") and not walk_log152.has("push") and walk_log152.has("keepzone") and walk_log152.has("unstick") and walk_log152.has("keep"), "npcWalk ws5 lanes push2 keepzone unstick keep dot nonnegative no deflect")
+	walk_reset152.call()
+	nav_gx152[0] = 3.0
+	height_ret152[0] = 0.2
+	push_dx152[0] = 0.5
+	var n13_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[3.0, 0.0]], "pg": [3.0, 0.0], "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r13_152: Dictionary = game._npc_walk_v152(n13_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 3.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(not bool(r13_152.get("height_ok", true)) and is_equal_approx(float(n13_152["x"]), 0.5) and bool(n13_152["mv"]) and is_equal_approx(float(n13_152["spd"]), 2.0), "npcWalk height exactly 0.2 gate fails push still mutates mv spd set")
+	walk_reset152.call()
+	nav_gx152[0] = 10.0
+	sdist_ret152[0] = "bad"
+	var n14a_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[10.0, 0.0]], "pg": [10.0, 0.0], "pi": 0, "face": 0.3, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r14a_152: Dictionary = game._npc_walk_v152(n14a_152, {"solid": [[1.1, 0.0, 1.0]], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 10.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	walk_reset152.call()
+	nav_gx152[0] = 3.0
+	alerp_mode152[0] = "bad"
+	var n14b_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[3.0, 0.0]], "pg": [3.0, 0.0], "pi": 0, "face": 0.3, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r14b_152: Dictionary = game._npc_walk_v152(n14b_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 3.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	expect(r14a_152.is_empty() and is_equal_approx(float(n14a_152["x"]), 0.0) and is_equal_approx(float(n14a_152["face"]), 0.3) and r14b_152.is_empty() and is_equal_approx(float(n14b_152["x"]), 1.0) and is_equal_approx(float(n14b_152["face"]), 0.3) and not bool(n14b_152["mv"]), "npcWalk invalid sdist and invalid alerp mid results empty earlier writes persist")
+	walk_reset152.call()
+	var base_n152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": null, "pg": null, "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var base_l152: Dictionary = {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}
+	var base_s152: Dictionary = {"x": 0.0, "z": 0.0}
+	var bad152: Array = []
+	bad152.append(game._npc_walk_v152("bad", base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, "bad", base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, "bad", 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, {"z": 0.0}, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, {"obst": []}, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, {"solid": "bad", "obst": []}, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, {"solid": [[1.0, 2.0]], "obst": []}, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, {"solid": ["bad"], "obst": []}, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, {"solid": [], "obst": [[1.0, "bad", 1.0]]}, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, {"solid": [], "obst": [], "castle": {"x": 0.0, "z": 0.0}}, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, {"solid": [], "obst": [], "castle": "bad"}, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, INF, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, -1.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, INF, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, 1, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, "yes", walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152({"x": 0.0, "z": 0.0, "path": [[1.0, 0.0]], "pg": ["bad", 0.0], "pi": 0}, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152({"x": 0.0, "z": 0.0, "path": [[1.0, 0.0]], "pg": [1.0, 0.0], "pi": 0.5}, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152({"x": 0.0, "z": 0.0, "path": [[1.0, 0.0]], "pg": [1.0, 0.0], "pi": -1}, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152({"x": 0.0, "z": 0.0, "path": [["bad", 0.0]], "pg": [1.0, 0.0], "pi": 0}, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, Callable(), walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, Callable(), walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, Callable(), walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, Callable(), walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, Callable(), walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, Callable(), walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, Callable(), walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, Callable(), walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, Callable(), walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, Callable(), walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, Callable(), walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, Callable(), walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, Callable(), walk_keep_cb152, walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, Callable(), walk_alerp_cb152))
+	bad152.append(game._npc_walk_v152(base_n152, base_l152, base_s152, 0.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, Callable()))
+	var bad_ok152: bool = true
+	for b152 in bad152:
+		if not (b152 is Dictionary) or not (b152 as Dictionary).is_empty():
+			bad_ok152 = false
+	expect(bad_ok152 and walk_log152.is_empty(), "npcWalk invalid matrix all empty no counterpart calls")
+	walk_reset152.call()
+	nav_gx152[0] = 3.0
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var n16_152: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "path": [[3.0, 0.0]], "pg": [3.0, 0.0], "pi": 0, "face": 0.0, "sd": 1.0, "poi": null, "st": "wander", "mv": false, "atP": false, "spd": 0.0}
+	var r16_152: Dictionary = game._npc_walk_v152(n16_152, {"solid": [], "obst": [], "castle": null, "big": false, "nav18": false}, {"x": 0.0, "z": 0.0}, 3.0, 0.0, 2.0, 0.5, false, false, walk_gather_cb152, walk_nav_cb152, walk_must_cb152, walk_exit_cb152, walk_line_cb152, walk_nav42_cb152, walk_astar_cb152, walk_height_cb152, walk_sdist_cb152, walk_push_cb152, walk_push2_cb152, walk_keepzone_cb152, walk_unstick_cb152, walk_keep_cb152, walk_alerp_cb152)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_152.get("applied", false)) and String(r16_152.get("branch", "")) == "walk", "npcWalk run restoration OFF preset_pop 0.7 exercise unchanged")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

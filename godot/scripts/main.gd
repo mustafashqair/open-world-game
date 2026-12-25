@@ -6266,6 +6266,444 @@ func _line_blocked_v151(loc151, x0_151, z0_151, x1_151, z1_151, sdist_cb151: Cal
      return {"applied": true, "blocked": true, "steps": k151, "samples": samples151, "sdist_calls": calls151, "length": len151}
  return {"applied": true, "blocked": false, "steps": k151, "samples": samples151, "sdist_calls": calls151, "length": len151}
 
+# Batch 152 (npcWalk, source part-001:3586 onward, slice
+# :3586-3607): NPC walking step over caller npc and
+# location records with caller counterparts. Source order:
+# gatherTreeSolids into a fresh tree array, navGoal sets
+# gx and gz, first NPCK must and optional exitGoal
+# override, arrived when dd is below 1.3, path recompute
+# when path is absent or empty or pg is absent or stale
+# by more than 3, lineBlocked short-circuit at dd above
+# 6 evaluated as line call only at or below 6, big-filter
+# obst base, NAV42 then astar with ng and nk and road
+# context, unreachable poi clear only inside the astar
+# branch, direct fallback assignment, point selection,
+# pi advance or path clear below pd 1.2 with movement
+# still using the original direction, front sdist lanes
+# with box precheck and strict bd 0.65, deflect with the
+# sd side branch below ql 0.25, height gate above 0.2,
+# pushOut or pushOut2 then keepOutZone then unstick
+# then third must and keep, then aLerp face and mv and
+# spd. pickPOI from :3608 onward, production
+# gatherTreeSolids, navGoal, NPCK, lineBlocked, NAV42,
+# V18 astar and unstick, astar, sdist and SDN, pushOut
+# and pushOut2, keepOutZone, LIB height and aLerp
+# wiring and production callers not migrated, no switch
+# lifted. Internal delegation is deliberately not used:
+# batches 149, 150 and 151 helpers stay unwired here
+# and caller counterparts stand for their production
+# functions, mirroring batch 146.
+func _walk_num_v152(value152) -> bool:
+ if typeof(value152) == TYPE_INT or typeof(value152) == TYPE_FLOAT:
+  return is_finite(float(value152))
+ return false
+func _walk_obst_ok_v152(value152) -> bool:
+ if not (value152 is Array):
+  return false
+ var arr152: Array = value152
+ if arr152.size() < 3:
+  return false
+ for e152 in arr152:
+  if not _walk_num_v152(e152):
+   return false
+ return true
+func _walk_path_ok_v152(value152) -> bool:
+ if not (value152 is Array):
+  return false
+ var arr152: Array = value152
+ for p152 in arr152:
+  if not (p152 is Array):
+   return false
+  var pa152: Array = p152
+  if pa152.size() < 2:
+   return false
+  for e152b in pa152:
+   if not _walk_num_v152(e152b):
+    return false
+ return true
+func _npc_walk_v152(npc152, loc152, sdn152, tx152, tz152, sp152, dt152, ws5_152, has_nav42_ok152, gather_cb152: Callable, nav_cb152: Callable, must_cb152: Callable, exit_cb152: Callable, line_cb152: Callable, nav42_cb152: Callable, astar_cb152: Callable, height_cb152: Callable, sdist_cb152: Callable, push_cb152: Callable, push2_cb152: Callable, keepzone_cb152: Callable, unstick_cb152: Callable, keep_cb152: Callable, alerp_cb152: Callable) -> Dictionary:
+ if typeof(npc152) != TYPE_DICTIONARY or typeof(loc152) != TYPE_DICTIONARY or typeof(sdn152) != TYPE_DICTIONARY:
+  return {}
+ var npc152d: Dictionary = npc152
+ var loc152d: Dictionary = loc152
+ var sdn152d: Dictionary = sdn152
+ if not sdn152d.has("x") or not sdn152d.has("z") or not _walk_num_v152(sdn152d["x"]) or not _walk_num_v152(sdn152d["z"]):
+  return {}
+ if not loc152d.has("solid") or typeof(loc152d["solid"]) != TYPE_ARRAY:
+  return {}
+ if not loc152d.has("obst") or typeof(loc152d["obst"]) != TYPE_ARRAY:
+  return {}
+ var solid152: Array = loc152d["solid"]
+ var obst152: Array = loc152d["obst"]
+ for o152 in solid152:
+  if not _walk_obst_ok_v152(o152):
+   return {}
+ for o152b in obst152:
+  if not _walk_obst_ok_v152(o152b):
+   return {}
+ if loc152d.has("castle"):
+  var ca152 = loc152d["castle"]
+  if ca152 != null and typeof(ca152) != TYPE_DICTIONARY:
+   return {}
+  if typeof(ca152) == TYPE_DICTIONARY:
+   var cad152: Dictionary = ca152
+   for ck152 in ["x", "z", "R"]:
+    if not cad152.has(ck152) or not _walk_num_v152(cad152[ck152]):
+     return {}
+ if loc152d.has("big") and typeof(loc152d["big"]) != TYPE_BOOL:
+  return {}
+ if loc152d.has("nav18") and typeof(loc152d["nav18"]) != TYPE_BOOL:
+  return {}
+ if loc152d.has("roadF"):
+  var rf152 = loc152d["roadF"]
+  if rf152 != null:
+   if typeof(rf152) != TYPE_CALLABLE:
+    return {}
+   var rfc152: Callable = rf152
+   if not rfc152.is_valid():
+    return {}
+ if not npc152d.has("x") or not npc152d.has("z") or not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+  return {}
+ if npc152d.has("guard") and typeof(npc152d["guard"]) != TYPE_BOOL:
+  return {}
+ if npc152d.has("poi") and npc152d["poi"] != null and typeof(npc152d["poi"]) != TYPE_DICTIONARY:
+  return {}
+ if npc152d.has("st") and typeof(npc152d["st"]) != TYPE_STRING:
+  return {}
+ if npc152d.has("sd") and not _walk_num_v152(npc152d["sd"]):
+  return {}
+ if npc152d.has("face") and not _walk_num_v152(npc152d["face"]):
+  return {}
+ for nk152 in ["gx", "gz", "gRx", "gRz"]:
+  if npc152d.has(nk152) and not _walk_num_v152(npc152d[nk152]):
+   return {}
+ if npc152d.has("path") and npc152d["path"] != null:
+  if typeof(npc152d["path"]) != TYPE_ARRAY or not _walk_path_ok_v152(npc152d["path"]):
+   return {}
+ if npc152d.has("pg") and npc152d["pg"] != null:
+  if typeof(npc152d["pg"]) != TYPE_ARRAY:
+   return {}
+  var pg152: Array = npc152d["pg"]
+  if pg152.size() < 2:
+   return {}
+  for pe152 in pg152:
+   if not _walk_num_v152(pe152):
+    return {}
+ if npc152d.has("pi"):
+  if typeof(npc152d["pi"]) != TYPE_INT or int(npc152d["pi"]) < 0:
+   return {}
+ if npc152d.has("mv") and typeof(npc152d["mv"]) != TYPE_BOOL:
+  return {}
+ if npc152d.has("atP") and typeof(npc152d["atP"]) != TYPE_BOOL:
+  return {}
+ if npc152d.has("spd") and not _walk_num_v152(npc152d["spd"]):
+  return {}
+ if not _walk_num_v152(tx152) or not _walk_num_v152(tz152) or not _walk_num_v152(sp152) or not _walk_num_v152(dt152):
+  return {}
+ if float(sp152) < 0.0 or float(dt152) < 0.0:
+  return {}
+ if typeof(ws5_152) != TYPE_BOOL or typeof(has_nav42_ok152) != TYPE_BOOL:
+  return {}
+ if not gather_cb152.is_valid() or not nav_cb152.is_valid() or not must_cb152.is_valid() or not exit_cb152.is_valid() or not line_cb152.is_valid() or not nav42_cb152.is_valid() or not astar_cb152.is_valid() or not height_cb152.is_valid() or not sdist_cb152.is_valid() or not push_cb152.is_valid() or not push2_cb152.is_valid() or not keepzone_cb152.is_valid() or not unstick_cb152.is_valid() or not keep_cb152.is_valid() or not alerp_cb152.is_valid():
+  return {}
+ var guard152: bool = bool(npc152d.get("guard", false))
+ var big152: bool = bool(loc152d.get("big", false))
+ var nav18_152: bool = bool(loc152d.get("nav18", false))
+ var ws5_152b: bool = bool(ws5_152)
+ var nav42_ok152: bool = bool(has_nav42_ok152)
+ var spf152: float = float(sp152)
+ var dtf152: float = float(dt152)
+ var castle152 = loc152d.get("castle", null)
+ var tree_ob152: Array = []
+ gather_cb152.call(float(npc152d["x"]), float(npc152d["z"]), 50.0, tree_ob152)
+ for te152 in tree_ob152:
+  if not _walk_obst_ok_v152(te152):
+   return {}
+ nav_cb152.call(npc152d, float(tx152), float(tz152))
+ if not npc152d.has("gx") or not npc152d.has("gz") or not _walk_num_v152(npc152d["gx"]) or not _walk_num_v152(npc152d["gz"]):
+  return {}
+ if not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+  return {}
+ var tx_after152: float = float(npc152d["gx"])
+ var tz_after152: float = float(npc152d["gz"])
+ var must1_152 = must_cb152.call(npc152d)
+ if typeof(must1_152) != TYPE_BOOL:
+  return {}
+ var nk_taken152: bool = false
+ if bool(must1_152):
+  var exit152 = exit_cb152.call(npc152d)
+  if exit152 != null:
+   if typeof(exit152) != TYPE_ARRAY:
+    return {}
+   var exit_arr152: Array = exit152
+   if exit_arr152.size() < 2:
+    return {}
+   for ee152 in exit_arr152:
+    if not _walk_num_v152(ee152):
+     return {}
+   tx_after152 = float(exit_arr152[0])
+   tz_after152 = float(exit_arr152[1])
+   nk_taken152 = true
+ if not npc152d.has("x") or not npc152d.has("z") or not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+  return {}
+ var x_cur152: float = float(npc152d["x"])
+ var z_cur152: float = float(npc152d["z"])
+ var dxd152: float = tx_after152 - x_cur152
+ var dzd152: float = tz_after152 - z_cur152
+ var dd152: float = sqrt(dxd152 * dxd152 + dzd152 * dzd152)
+ if dd152 < 1.3:
+  return {"applied": true, "arrived": true, "branch": "arrived", "tx": tx_after152, "tz": tz_after152, "dd": dd152, "path_recomputed": false, "path_source": "existing", "line_called": false, "blocked": null, "nav42_tried": false, "astar_tried": false, "computed_path": false, "stepped": false, "mv_set": false}
+ var need152: bool = false
+ var path_in152 = npc152d.get("path", null)
+ if path_in152 == null:
+  need152 = true
+ elif (path_in152 as Array).size() == 0:
+  need152 = true
+ else:
+  var pg_in152 = npc152d.get("pg", null)
+  if not npc152d.has("pg") or pg_in152 == null:
+   need152 = true
+  else:
+   var pg_arr152: Array = pg_in152
+   var pg_dx152: float = float(pg_arr152[0]) - tx_after152
+   var pg_dz152: float = float(pg_arr152[1]) - tz_after152
+   if sqrt(pg_dx152 * pg_dx152 + pg_dz152 * pg_dz152) > 3.0:
+    need152 = true
+ var recomputed152: bool = false
+ var line_called152: bool = false
+ var blocked152 = null
+ var nav42_tried152: bool = false
+ var astar_tried152: bool = false
+ var computed152: bool = false
+ var source152: String = "existing"
+ if need152:
+  recomputed152 = true
+  source152 = "direct"
+  var p152 = null
+  var in_branch152: bool = false
+  if dd152 > 6.0:
+   in_branch152 = true
+  else:
+   line_called152 = true
+   var line_v152 = line_cb152.call(loc152d, x_cur152, z_cur152, tx_after152, tz_after152)
+   if typeof(line_v152) != TYPE_BOOL:
+    return {}
+   blocked152 = bool(line_v152)
+   if bool(line_v152):
+    in_branch152 = true
+  if in_branch152:
+   var ob_base152: Array = []
+   if big152:
+    for o152c in obst152:
+     var oa152: Array = o152c
+     if absf(float(oa152[0]) - x_cur152) < float(oa152[2]) + 50.0 and absf(float(oa152[1]) - z_cur152) < float(oa152[2]) + 50.0:
+      ob_base152.append(oa152)
+   else:
+    ob_base152 = obst152
+   var astar_obst152: Array = []
+   astar_obst152.append_array(ob_base152)
+   astar_obst152.append_array(tree_ob152)
+   var ng152 = null
+   if not guard152 and castle152 != null:
+    var cad152b: Dictionary = castle152
+    ng152 = [float(cad152b["x"]), float(cad152b["z"]), float(cad152b["R"]) + 1.0]
+   var nk152: bool = false
+   if not nk_taken152:
+    var must2_152 = must_cb152.call(npc152d)
+    if typeof(must2_152) != TYPE_BOOL:
+     return {}
+    nk152 = bool(must2_152)
+   var road152 = loc152d.get("roadF", null)
+   var ctx152: Dictionary = {"ng": ng152, "nk": nk152, "road": road152, "L": loc152d}
+   var p_cand152 = null
+   if nav42_ok152:
+    nav42_tried152 = true
+    var nav42_v152 = nav42_cb152.call(loc152d, x_cur152, z_cur152, tx_after152, tz_after152)
+    if nav42_v152 != null:
+     if typeof(nav42_v152) != TYPE_ARRAY or (nav42_v152 as Array).size() == 0 or not _walk_path_ok_v152(nav42_v152):
+      return {}
+     p_cand152 = nav42_v152
+   if p_cand152 == null:
+    astar_tried152 = true
+    var astar_v152 = astar_cb152.call(x_cur152, z_cur152, tx_after152, tz_after152, astar_obst152, ctx152)
+    if astar_v152 != null:
+     if typeof(astar_v152) != TYPE_ARRAY or (astar_v152 as Array).size() == 0 or not _walk_path_ok_v152(astar_v152):
+      return {}
+     p_cand152 = astar_v152
+     source152 = "astar"
+    if p_cand152 != null and nav42_ok152 and astar_tried152 and source152 != "astar":
+     source152 = "nav42"
+   else:
+    source152 = "nav42"
+   if p_cand152 != null:
+    computed152 = true
+    if source152 == "direct":
+     source152 = "nav42"
+    p152 = p_cand152
+   else:
+    var poi152 = npc152d.get("poi", null)
+    var st152: String = ""
+    if npc152d.has("st"):
+     st152 = String(npc152d["st"])
+    if not guard152 and poi152 != null and st152 != "flee":
+     npc152d["poi"] = null
+     npc152d["atP"] = false
+     npc152d["path"] = null
+     return {"applied": true, "arrived": false, "branch": "unreachable_clear", "poi_cleared": true, "tx": tx_after152, "tz": tz_after152, "dd": dd152, "path_recomputed": true, "path_source": source152, "line_called": line_called152, "blocked": blocked152, "nav42_tried": nav42_tried152, "astar_tried": astar_tried152, "computed_path": false, "stepped": false, "mv_set": false}
+  if p152 == null:
+   npc152d["path"] = [[tx_after152, tz_after152]]
+  else:
+   npc152d["path"] = p152
+  npc152d["pg"] = [tx_after152, tz_after152]
+  npc152d["pi"] = 0
+ if not npc152d.has("x") or not npc152d.has("z") or not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+  return {}
+ x_cur152 = float(npc152d["x"])
+ z_cur152 = float(npc152d["z"])
+ var path_now152 = npc152d.get("path", null)
+ if path_now152 == null or typeof(path_now152) != TYPE_ARRAY or (path_now152 as Array).size() == 0:
+  return {}
+ var path_arr152: Array = path_now152
+ var path_size152: int = path_arr152.size()
+ var pi_now152: int = 0
+ if npc152d.has("pi"):
+  if typeof(npc152d["pi"]) != TYPE_INT:
+   return {}
+  pi_now152 = int(npc152d["pi"])
+ var idx152: int = mini(pi_now152, path_size152 - 1)
+ var pt152 = path_arr152[idx152]
+ if not (pt152 is Array) or (pt152 as Array).size() < 2:
+  return {}
+ var pt_arr152: Array = pt152
+ if not _walk_num_v152(pt_arr152[0]) or not _walk_num_v152(pt_arr152[1]):
+  return {}
+ var px152: float = float(pt_arr152[0]) - x_cur152
+ var pz152: float = float(pt_arr152[1]) - z_cur152
+ var pd152: float = sqrt(px152 * px152 + pz152 * pz152)
+ var pi_adv152: bool = false
+ var path_clear152: bool = false
+ if pd152 < 1.2:
+  if pi_now152 < path_size152 - 1:
+   npc152d["pi"] = pi_now152 + 1
+   pi_adv152 = true
+  else:
+   npc152d["path"] = null
+   path_clear152 = true
+ var stepped152: bool = false
+ var hit152: bool = false
+ var sdist_calls152: int = 0
+ var height_ok152 = null
+ var ux_final152 = null
+ var uz_final152 = null
+ if pd152 > 0.05:
+  stepped152 = true
+  var ux152: float = px152 / pd152
+  var uz152: float = pz152 / pd152
+  var ax152: float = x_cur152 + ux152 * 1.1
+  var az152: float = z_cur152 + uz152 * 1.1
+  var bd152: float = 0.65
+  var bx152: float = 0.0
+  var bz152: float = 0.0
+  hit152 = false
+  var walk_solid152: Array = []
+  var lanes152: Array = []
+  if ws5_152b:
+   lanes152.append(solid152)
+   lanes152.append(tree_ob152)
+  else:
+   walk_solid152.append_array(solid152)
+   walk_solid152.append_array(tree_ob152)
+   lanes152.append(walk_solid152)
+  for lane152 in lanes152:
+   var lane_arr152: Array = lane152
+   for o152d in lane_arr152:
+    var oa152b: Array = o152d
+    if absf(ax152 - float(oa152b[0])) > float(oa152b[2]) + 1.0 or absf(az152 - float(oa152b[1])) > float(oa152b[2]) + 1.0:
+     continue
+    var sdist_v152 = sdist_cb152.call(oa152b, ax152, az152, sdn152d)
+    sdist_calls152 += 1
+    if not _walk_num_v152(sdist_v152):
+     return {}
+    var df152: float = float(sdist_v152)
+    if df152 < bd152:
+     if not sdn152d.has("x") or not sdn152d.has("z") or not _walk_num_v152(sdn152d["x"]) or not _walk_num_v152(sdn152d["z"]):
+      return {}
+     bd152 = df152
+     bx152 = float(sdn152d["x"])
+     bz152 = float(sdn152d["z"])
+     hit152 = true
+  if hit152:
+   var dot152: float = ux152 * bx152 + uz152 * bz152
+   if dot152 < 0.0:
+    var qx152: float = ux152 - bx152 * dot152
+    var qz152: float = uz152 - bz152 * dot152
+    var ql152: float = sqrt(qx152 * qx152 + qz152 * qz152)
+    if ql152 < 0.25:
+     if not npc152d.has("sd") or not _walk_num_v152(npc152d["sd"]):
+      return {}
+     var sdf152: float = float(npc152d["sd"])
+     qx152 = -bz152 * sdf152
+     qz152 = bx152 * sdf152
+     ql152 = 1.0
+    ux152 = qx152 / ql152 * 0.9 + bx152 * 0.1
+    uz152 = qz152 / ql152 * 0.9 + bz152 * 0.1
+    var ul152: float = sqrt(ux152 * ux152 + uz152 * uz152)
+    var ul_eff152: float = ul152 if ul152 != 0.0 else 1.0
+    ux152 = ux152 / ul_eff152
+    uz152 = uz152 / ul_eff152
+  var nx152: float = x_cur152 + ux152 * spf152 * dtf152
+  var nz152: float = z_cur152 + uz152 * spf152 * dtf152
+  var height_v152 = height_cb152.call(nx152, nz152)
+  if not _walk_num_v152(height_v152):
+   return {}
+  height_ok152 = float(height_v152) > 0.2
+  if bool(height_ok152):
+   npc152d["x"] = nx152
+   npc152d["z"] = nz152
+  if ws5_152b:
+   push2_cb152.call(npc152d, 0.35, solid152, tree_ob152, 2)
+  else:
+   push_cb152.call(npc152d, 0.35, walk_solid152, 2)
+  if not npc152d.has("x") or not npc152d.has("z") or not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+   return {}
+  if not guard152 and castle152 != null:
+   keepzone_cb152.call(npc152d, castle152, 0.5)
+   if not npc152d.has("x") or not npc152d.has("z") or not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+    return {}
+  if nav18_152:
+   unstick_cb152.call(npc152d, loc152d)
+   if not npc152d.has("x") or not npc152d.has("z") or not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+    return {}
+   if npc152d.has("path") and npc152d["path"] != null:
+    if typeof(npc152d["path"]) != TYPE_ARRAY or not _walk_path_ok_v152(npc152d["path"]):
+     return {}
+  var must3_152 = must_cb152.call(npc152d)
+  if typeof(must3_152) != TYPE_BOOL:
+   return {}
+  if bool(must3_152):
+   keep_cb152.call(npc152d)
+   if not npc152d.has("x") or not npc152d.has("z") or not _walk_num_v152(npc152d["x"]) or not _walk_num_v152(npc152d["z"]):
+    return {}
+  var face_cur152: float = 0.0
+  if npc152d.has("face"):
+   if not _walk_num_v152(npc152d["face"]):
+    return {}
+   face_cur152 = float(npc152d["face"])
+  var target152: float = atan2(-ux152, -uz152)
+  var alpha152: float = minf(1.0, dtf152 * 8.0)
+  var alerp_v152 = alerp_cb152.call(face_cur152, target152, alpha152)
+  if not _walk_num_v152(alerp_v152):
+   return {}
+  npc152d["face"] = float(alerp_v152)
+  npc152d["mv"] = true
+  npc152d["spd"] = spf152
+  ux_final152 = ux152
+  uz_final152 = uz152
+ var pi_after152: int = pi_now152
+ if npc152d.has("pi") and typeof(npc152d["pi"]) == TYPE_INT:
+  pi_after152 = int(npc152d["pi"])
+ return {"applied": true, "arrived": false, "branch": "walk", "tx": tx_after152, "tz": tz_after152, "dd": dd152, "path_recomputed": recomputed152, "path_source": source152, "line_called": line_called152, "blocked": blocked152, "nav42_tried": nav42_tried152, "astar_tried": astar_tried152, "computed_path": computed152, "pi_after": pi_after152, "path_size": path_size152, "pd": pd152, "pi_advanced": pi_adv152, "path_cleared": path_clear152, "stepped": stepped152, "hit": hit152, "sdist_calls": sdist_calls152, "height_ok": height_ok152, "mv_set": stepped152, "ux": ux_final152, "uz": uz_final152}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
