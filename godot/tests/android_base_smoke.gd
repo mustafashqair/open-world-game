@@ -6882,6 +6882,70 @@ func run():
  parent_b113.free()
  expect(game.get_child_count() == children_before_b113 and game._source_chunk_detail_v84 == saved_detail_b113 and game._fauna_live_containers_v97.is_empty() and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna batch-113 old-key exercise restores player detail and containers leaving every switch off with no nodes added")
 
+ # Batch 114 (FAUNA camp adapter): _fauna_camp_at_v98 now
+ # consults the retained bandit_camps list ungated (the
+ # enable_bandit_camps switch stays OFF and is not consulted),
+ # with source margins deer 120 / wolf 150 passed by
+ # _wild_plan_v70 through _fauna_call_camp_v114 to the
+ # production adapter only; legacy 2-arg camp callables keep
+ # the batch-70 contract. Empty retained list gives exactly
+ # the batch-98 false result.
+ var children_before_b114: int = game.get_child_count()
+ var prod_camp_b114: Callable = Callable(game, "_fauna_camp_at_v98")
+ var legacy_false_b114 := func(x: float, z: float) -> bool: return false
+ var legacy_true_b114 := func(x: float, z: float) -> bool: return true
+ var legacy_bad_b114 := func(x: float, z: float): return "bad"
+ expect(game.enable_bandit_camps == false and game.bandit_camps.is_empty() and game._fauna_camp_at_v98(1000.0, 2000.0) == false and game._fauna_camp_at_v98(1119.0, 2000.0, 150.0) == false and game._fauna_call_camp_v114(prod_camp_b114, 1000.0, 2000.0, 150.0) == false, "fauna batch-114 camp adapter with an empty retained list and the bandit switch off gives exactly the empty-list false result")
+ var deer_x_b114: float = float(deer_pos_b70.get("x", 0.0))
+ var deer_z_b114: float = float(deer_pos_b70.get("z", 0.0))
+ game.bandit_camps.append(game._make_bandit_camp_record(deer_x_b114 + 130.0, deer_z_b114, Vector2(deer_x_b114 + 140.0, deer_z_b114)))
+ var deer_wp_b114: Dictionary = game._wild_plan_v70(int(deer_cell_b70[0]), int(deer_cell_b70[1]), Vector2.ZERO, Vector2.ZERO, 600.0, 210.0, 5000.0, 5000.0, dry_t_b70, coast_big_b70, road_big_b70, vil_big_b70, region_nat_b70, prod_camp_b114)
+ var deer_found_b114 := false
+ for deer_ent_b114 in deer_wp_b114.get("plans", []):
+  if String(deer_ent_b114.get("type", "")) == "deer" and is_equal_approx(float(deer_ent_b114.get("x", -9.0)), deer_x_b114) and is_equal_approx(float(deer_ent_b114.get("z", -9.0)), deer_z_b114):
+   deer_found_b114 = true
+ expect(not deer_pos_b70.is_empty() and deer_found_b114, "fauna batch-114 wildPlan deer candidate 130 m from a retained camp still passes through the production camp callable with the source deer margin 120")
+ var wolf_pos_b114: Dictionary = {}
+ var wolf_cell_b114: Array = []
+ for ci_b114 in range(-4, 5):
+  for cj_b114 in range(-4, 5):
+   var wpw_b114: Dictionary = game._wild_plan_v70(ci_b114, cj_b114, Vector2.ZERO, Vector2.ZERO, 600.0, 210.0, 5000.0, 5000.0, dry_t_b70, coast_big_b70, road_big_b70, vil_big_b70, region_nat_b70, camp_no_b70)
+   for went_b114 in wpw_b114.get("plans", []):
+    if String(went_b114.get("type", "")) == "wolf" and wolf_pos_b114.is_empty():
+     wolf_pos_b114 = went_b114
+     wolf_cell_b114 = [ci_b114, cj_b114]
+ var wolf_x_b114: float = float(wolf_pos_b114.get("x", 0.0))
+ var wolf_z_b114: float = float(wolf_pos_b114.get("z", 0.0))
+ game.bandit_camps.clear()
+ game.bandit_camps.append(game._make_bandit_camp_record(wolf_x_b114 + 140.0, wolf_z_b114, Vector2(wolf_x_b114 + 150.0, wolf_z_b114)))
+ var wolf_wp_b114: Dictionary = game._wild_plan_v70(int(wolf_cell_b114[0]), int(wolf_cell_b114[1]), Vector2.ZERO, Vector2.ZERO, 600.0, 210.0, 5000.0, 5000.0, dry_t_b70, coast_big_b70, road_big_b70, vil_big_b70, region_nat_b70, prod_camp_b114)
+ var wolf_orig_b114 := false
+ for wolf_ent_b114 in wolf_wp_b114.get("plans", []):
+  if String(wolf_ent_b114.get("type", "")) == "wolf" and is_equal_approx(float(wolf_ent_b114.get("x", -9.0)), wolf_x_b114) and is_equal_approx(float(wolf_ent_b114.get("z", -9.0)), wolf_z_b114):
+   wolf_orig_b114 = true
+ expect(not wolf_pos_b114.is_empty() and not wolf_orig_b114, "fauna batch-114 wildPlan wolf candidate 140 m from a retained camp is excluded through the production camp callable with the source wolf margin 150")
+ game.bandit_camps.clear()
+ game.bandit_camps.append(game._make_bandit_camp_record(1000.0, 2000.0, Vector2(1010.0, 2010.0)))
+ expect(game.enable_bandit_camps == false and game._fauna_camp_at_v98(1000.0, 2000.0) and game._fauna_camp_at_v98(1119.0, 2000.0), "fauna batch-114 camp adapter consults the retained camp list without consulting or lifting the bandit switch")
+ expect(game._fauna_camp_at_v98(1119.0, 2000.0, 120.0) and not game._fauna_camp_at_v98(1120.0, 2000.0, 120.0) and not game._fauna_camp_at_v98(1121.0, 2000.0, 120.0), "fauna batch-114 camp adapter deer margin is strict with 119 m inside and 120 and 121 m outside")
+ expect(game._fauna_camp_at_v98(1121.0, 2000.0, 150.0) and game._fauna_camp_at_v98(1149.0, 2000.0, 150.0) and not game._fauna_camp_at_v98(1150.0, 2000.0, 150.0) and not game._fauna_camp_at_v98(1151.0, 2000.0, 150.0), "fauna batch-114 camp adapter wolf margin is strict with 121 and 149 m inside and 150 and 151 m outside")
+ expect(game._fauna_camp_at_v98(1084.0, 2084.0, 120.0) and not game._fauna_camp_at_v98(1100.0, 2100.0, 120.0) and game._fauna_camp_at_v98(1100.0, 2100.0, 150.0), "fauna batch-114 camp adapter uses euclidean distance with the diagonal inside 120 and outside 120 but inside 150")
+ expect(not game._fauna_camp_at_v98(INF, 2000.0) and not game._fauna_camp_at_v98(1000.0, NAN) and not game._fauna_camp_at_v98(1000.0, 2000.0, INF) and not game._fauna_camp_at_v98(1000.0, 2000.0, NAN), "fauna batch-114 camp adapter gives false on non-finite point or margin exactly like the source catch")
+ expect(not game._fauna_camp_at_v98(1000.0, 2000.0, 0.0) and not game._fauna_camp_at_v98(1000.0, 2000.0, -10.0), "fauna batch-114 camp adapter gives false at the camp centre for zero or negative margins")
+ expect(not game._fauna_call_camp_v114(prod_camp_b114, 1130.0, 2000.0, 120.0) and game._fauna_call_camp_v114(prod_camp_b114, 1130.0, 2000.0, 150.0), "fauna batch-114 camp helper passes the source margin to the production adapter at 130 m")
+ expect(game._fauna_call_camp_v114(legacy_false_b114, 1130.0, 2000.0, 150.0) == false and game._fauna_call_camp_v114(legacy_true_b114, 1130.0, 2000.0, 120.0) == true and game._fauna_call_camp_v114(Callable(), 1000.0, 2000.0, 120.0) == null and game._fauna_call_camp_v114(legacy_bad_b114, 1000.0, 2000.0, 120.0) == null, "fauna batch-114 camp helper keeps the legacy two-argument contract for other callables and fails closed on invalid or non-bool results")
+ game.bandit_camps.append("text")
+ game.bandit_camps.append({"x": "bad", "z": 2000.0})
+ game.bandit_camps.append({"x": 1000.0})
+ game.bandit_camps.append({"x": INF, "z": 2000.0})
+ expect(game._fauna_camp_at_v98(1000.0, 2000.0), "fauna batch-114 camp adapter skips malformed retained records individually and still finds the valid camp")
+ game.bandit_camps.append(game._make_bandit_camp_record(5000.0, 5000.0, Vector2(5010.0, 5010.0)))
+ expect(game._fauna_camp_at_v98(5050.0, 5000.0, 120.0) and not game._fauna_camp_at_v98(3000.0, 3000.0, 150.0), "fauna batch-114 camp adapter finds any retained camp and gives false far from every retained camp")
+ game.bandit_camps.append({"x": 3000, "z": 2000})
+ expect(game._fauna_camp_at_v98(3050.0, 2000.0, 120.0), "fauna batch-114 camp adapter accepts integer camp coordinates in retained records")
+ game.bandit_camps.clear()
+ expect(not game._fauna_camp_at_v98(1000.0, 2000.0) and not game._fauna_camp_at_v98(1000.0, 2000.0, 150.0), "fauna batch-114 camp adapter returns to the empty-list false result after the retained camps are cleared")
+ expect(game.get_child_count() == children_before_b114 and game.bandit_camps.is_empty() and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna batch-114 camp exercise restores the retained camp list leaving every switch off with no nodes added")
 
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

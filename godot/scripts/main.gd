@@ -2699,6 +2699,28 @@ func _fauna_call_num_v70(c: Callable, x: float, z: float) -> Variant:
   return null
  return float(r)
 
+func _fauna_call_camp_v114(c: Callable, x: float, z: float, margin: float) -> Variant:
+ # Batch-114 camp dispatch for _wild_plan_v70: source
+ # camp(x, z, m) (v50g3/code/part-002.txt:1400, strict distance
+ # below m inside a try/catch returning false) carries the
+ # margin (deer 120 at :1403, wolf 150 at :1405), while the
+ # batch-70 port collapsed camp_at to bool(x, z). The
+ # production adapter _fauna_camp_at_v98 (a bound method on
+ # this instance, the only margin-aware camp callable in
+ # the codebase) receives the margin here; every other
+ # callable keeps the exact batch-70 two-argument contract
+ # and the margin is ignored exactly as before this slice.
+ # A non-bool result is invalid (null) so _wild_plan_v70
+ # fails closed with {}.
+ if not c.is_valid():
+  return null
+ var r114: Variant
+ if c.get_object() == self and c.get_method() == "_fauna_camp_at_v98":
+  r114 = c.call(x, z, margin)
+ else:
+  r114 = c.call(x, z)
+ return r114 if r114 is bool else null
+
 func _fauna_pop_v70(s_pop: float) -> float:
  # Source POP() (part-002:1361): S.pop < 0.5 ? 0.6 : 1.
  return 0.6 if s_pop < 0.5 else 1.0
@@ -3026,7 +3048,7 @@ func _wild_plan_v70(i: int, j: int, city_pos: Vector2, spawn_pos: Vector2, city_
    var vil_v: Variant = _fauna_call_num_v70(vil_at, x, z)
    if coast_v == null or road_v == null or vil_v == null:
     return null
-   var camp_v: Variant = _fauna_call_bool_v70(camp_at, x, z)
+   var camp_v: Variant = _fauna_call_camp_v114(camp_at, x, z, 120.0)
    if camp_v == null:
     return null
    return float(coast_v) > 90.0 and float(road_v) > 35.0 and float(vil_v) > 170.0 and city_d.call(x, z) > city_zone_radius + 40.0 and not bool(camp_v)
@@ -3052,7 +3074,7 @@ func _wild_plan_v70(i: int, j: int, city_pos: Vector2, spawn_pos: Vector2, city_
    var vil_v: Variant = _fauna_call_num_v70(vil_at, x, z)
    if coast_v == null or road_v == null or vil_v == null:
     return null
-   var camp_v: Variant = _fauna_call_bool_v70(camp_at, x, z)
+   var camp_v: Variant = _fauna_call_camp_v114(camp_at, x, z, 150.0)
    if camp_v == null:
     return null
    return float(coast_v) > 90.0 and float(road_v) > 60.0 and float(vil_v) > 260.0 and city_d.call(x, z) > city_zone_radius + 100.0 and Vector2(x, z).distance_to(spawn_pos) > 300.0 and not bool(camp_v)
@@ -6857,16 +6879,46 @@ func _fauna_coast_at_v98(x: float, z: float) -> float:
   return -1000000000.0
  return float(f.coast_dist(x, z))
 
-func _fauna_camp_at_v98(x: float, z: float) -> bool:
- # Source campAt for the wildPlan camp test (part-002:1418):
- # Godot bandit camps are built and retained only behind
- # enable_bandit_camps (default OFF, and this slice lifts no
- # switch), and the retained bandit_camps list (:247) holds
- # nothing while that switch is off, so false here is exactly
- # the empty-camp-list source result - not an invented
- # clearance. When camp placement is later enabled behind its
- # own switch this adapter must consult bandit_camps instead;
- # that wiring gap stays documented, not papered over.
+func _fauna_camp_at_v98(x: float, z: float, margin: float = 120.0) -> bool:
+ # Batch-114 production camp adapter for the wildPlan camp
+ # test: source camp(x, z, m) (v50g3/code/part-002.txt:1400)
+ # is CAMPS.some(c => hypot(c.x - x, c.z - z) < m) inside a
+ # try/catch returning false, with m 120 for deer (:1403)
+ # and 150 for wolf (:1405). This adapter now consults the
+ # retained bandit_camps list (:247) ungated, exactly like
+ # the batch-98 _fauna_live_fields_v98 accessor: it never
+ # consults enable_bandit_camps and lifts no switch, and
+ # while that switch stays off the retained list holds
+ # nothing in production, so false remains exactly the
+ # empty-camp-list source result - not an invented
+ # clearance. Once camps are retained (placement behind
+ # their own switch stays a separate Mustafa decision),
+ # true here is strict euclidean distance below margin to
+ # any retained camp with finite numeric x/z; malformed
+ # retained records are skipped individually (a NaN source
+ # comparison is false), and a non-finite point or margin
+ # gives false exactly like the source catch. Legacy
+ # two-argument callers get the deer margin 120 as the
+ # default; _wild_plan_v70 passes explicit margins to this
+ # adapter through _fauna_call_camp_v114 (deer 120, wolf 150).
+ if not is_finite(x) or not is_finite(z) or not is_finite(margin):
+  return false
+ for c_v in bandit_camps:
+  if not c_v is Dictionary:
+   continue
+  var c114: Dictionary = c_v
+  if not c114.has("x") or not c114.has("z"):
+   continue
+  var cx_v: Variant = c114["x"]
+  var cz_v: Variant = c114["z"]
+  if not (cx_v is int or cx_v is float) or not (cz_v is int or cz_v is float):
+   continue
+  var cx114: float = float(cx_v)
+  var cz114: float = float(cz_v)
+  if not is_finite(cx114) or not is_finite(cz114):
+   continue
+  if Vector2(x, z).distance_to(Vector2(cx114, cz114)) < margin:
+   return true
  return false
 
 func _fauna_city_solids_v103(org: Vector2) -> Dictionary:
