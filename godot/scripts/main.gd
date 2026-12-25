@@ -15161,6 +15161,26 @@ func _merge_tack_black_shader_plan_v201(rec201) -> Dictionary:
  var fdone201: String = fpre201 + _mt200_replace_first_v200(fs201, incmap201, fr29201)
  fdone201 = _mt200_replace_first_v200(fdone201, incn201, rd29201)
  return {"ok": true, "branch": "black_applied", "coat": coat201, "vertex_shader": vdone201, "fragment_shader": fdone201, "u_tk": float(tk201), "body_count": bc201, "vertex_count": vc201, "a_y28": ay201, "a_leg29": aleg201, "k29": "k", "black_warn": null, "black_info": "[v29] black hooves", "info_body_count": bc201, "info_u_tk": tks201}
+func _merge_tack_fill_light_plan_v202(rec202) -> Dictionary:
+ if typeof(rec202) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd202: Dictionary = rec202
+ var fsv202 = rd202.get("fragment_shader", null)
+ var fs202: String = fsv202 if typeof(fsv202) == TYPE_STRING else ""
+ var hb202v = rd202.get("has_bay24", null)
+ var bay202: bool = typeof(hb202v) == TYPE_BOOL and bool(hb202v)
+ var k29v202 = rd202.get("k29", null)
+ var kk202: String = "b"
+ if typeof(k29v202) == TYPE_STRING and String(k29v202).length() > 0:
+  kk202 = String(k29v202)
+ var cache202: String = "horse24"
+ if bay202:
+  cache202 = cache202 + kk202 + "29"
+ if typeof(fsv202) != TYPE_STRING:
+  return {"ok": true, "branch": "fill_failed", "fragment_shader": fs202, "has_bay24": bay202, "bay24_applied": false, "cache_key": cache202}
+ var inc202: String = "#include " + char(60) + "lights_fragment_end>"
+ var done202: String = _mt200_replace_first_v200(fs202, inc202, inc202 + "\n reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.30;")
+ return {"ok": true, "branch": "fill_light_applied", "fragment_shader": done202, "has_bay24": bay202, "bay24_applied": bay202, "cache_key": cache202}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

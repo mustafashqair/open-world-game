@@ -10553,6 +10553,57 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin201.get("dmg", -1.0)), 42.0), "black shader plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 202: mergeTack fill-light wrapper data plan at part-002:591-593
+	# over caller records below. No production caller, no shader compilation,
+	# no callback invocation.
+	var lt202: String = char(60)
+	var fsrc202: String = "FS_HEAD\n#include " + lt202 + "lights_fragment_end>\nFS_TAIL"
+	var inc202t: String = "#include " + lt202 + "lights_fragment_end>"
+	var rec202: Dictionary = {"fragment_shader": fsrc202, "has_bay24": true, "k29": "k"}
+	var res202: Dictionary = game._merge_tack_fill_light_plan_v202(rec202)
+	var fres202: String = String(res202.get("fragment_shader", ""))
+	expect(bool(res202.get("ok", false)) and String(res202.get("branch", "")) == "fill_light_applied" and bool(res202.get("bay24_applied", false)) and bool(res202.get("has_bay24", false)) and String(res202.get("cache_key", "")) == "horse24k29" and fres202 == "FS_HEAD\n" + inc202t + "\n reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.30;\nFS_TAIL", "fill wrapper at part-002:592 appends the indirect diffuse line after the first lights include and records bay24 presence as data with cache key horse24k29")
+	var rec202b: Dictionary = {"fragment_shader": fsrc202, "has_bay24": true}
+	var res202b: Dictionary = game._merge_tack_fill_light_plan_v202(rec202b)
+	expect(String(res202b.get("branch", "")) == "fill_light_applied" and String(res202b.get("cache_key", "")) == "horse24b29" and bool(res202b.get("bay24_applied", false)), "fill cache key at part-002:593 falls back to b29 when caller k29 is absent and bay24 is present")
+	var rec202c: Dictionary = {"fragment_shader": fsrc202, "has_bay24": true, "k29": null}
+	var rec202d: Dictionary = {"fragment_shader": fsrc202, "has_bay24": true, "k29": ""}
+	var res202c: Dictionary = game._merge_tack_fill_light_plan_v202(rec202c)
+	var res202d: Dictionary = game._merge_tack_fill_light_plan_v202(rec202d)
+	expect(String(res202c.get("cache_key", "")) == "horse24b29" and String(res202d.get("cache_key", "")) == "horse24b29", "fill cache key at part-002:593 falls back to b29 when caller k29 is null or empty")
+	var rec202e: Dictionary = {"fragment_shader": fsrc202, "has_bay24": false, "k29": "k"}
+	var res202e: Dictionary = game._merge_tack_fill_light_plan_v202(rec202e)
+	var fres202e: String = String(res202e.get("fragment_shader", ""))
+	expect(String(res202e.get("branch", "")) == "fill_light_applied" and String(res202e.get("cache_key", "")) == "horse24" and bool(res202e.get("bay24_applied", true)) == false and bool(res202e.get("has_bay24", true)) == false and fres202e.find("\n reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.30;\nFS_TAIL") >= 0, "fill wrapper at part-002:592-593 still applies the append without bay24 and records the bare horse24 cache key")
+	var rec202f: Dictionary = {"fragment_shader": "ONLY_F202", "has_bay24": true, "k29": "k"}
+	var res202f: Dictionary = game._merge_tack_fill_light_plan_v202(rec202f)
+	expect(String(res202f.get("branch", "")) == "fill_light_applied" and String(res202f.get("fragment_shader", "")) == "ONLY_F202" and String(res202f.get("cache_key", "")) == "horse24k29", "fill append at part-002:592 keeps the caller fragment unchanged when the lights include marker is absent")
+	var dupfs202: String = "#include " + lt202 + "lights_fragment_end>\n#include " + lt202 + "lights_fragment_end>\nTAIL202"
+	var dup202: Dictionary = {"fragment_shader": dupfs202, "has_bay24": false}
+	var resdup202: Dictionary = game._merge_tack_fill_light_plan_v202(dup202)
+	var fdup202: String = String(resdup202.get("fragment_shader", ""))
+	expect(String(resdup202.get("branch", "")) == "fill_light_applied" and fdup202.split("reflectedLight.indirectDiffuse").size() == 2 and fdup202.split(inc202t).size() == 3, "fill append at part-002:592 rewrites only the first lights include exactly as the source replace does")
+	var badfs202: Dictionary = {"fragment_shader": 5, "has_bay24": true, "k29": "k"}
+	var resbad202: Dictionary = game._merge_tack_fill_light_plan_v202(badfs202)
+	expect(String(resbad202.get("branch", "")) == "fill_failed" and String(resbad202.get("fragment_shader", "x")) == "" and String(resbad202.get("cache_key", "")) == "horse24k29" and bool(resbad202.get("bay24_applied", true)) == false and bool(resbad202.get("has_bay24", false)), "fill wrapper at part-002:592 returns fill_failed as data with an empty fragment when the caller fragment is not a string while the cache key still follows the literal rule")
+	var missfs202: Dictionary = {"has_bay24": false, "k29": "k"}
+	var resmiss202: Dictionary = game._merge_tack_fill_light_plan_v202(missfs202)
+	expect(String(resmiss202.get("branch", "")) == "fill_failed" and String(resmiss202.get("fragment_shader", "x")) == "" and String(resmiss202.get("cache_key", "")) == "horse24", "fill wrapper at part-002:592 returns fill_failed as data with an empty fragment when the caller fragment is missing")
+	var nb202: Dictionary = {"fragment_shader": fsrc202, "has_bay24": "yes", "k29": "k"}
+	var resnb202: Dictionary = game._merge_tack_fill_light_plan_v202(nb202)
+	expect(String(resnb202.get("branch", "")) == "fill_light_applied" and bool(resnb202.get("has_bay24", true)) == false and bool(resnb202.get("bay24_applied", true)) == false and String(resnb202.get("cache_key", "")) == "horse24", "fill wrapper at part-002:592-593 normalizes a non boolean bay24 flag to false with the bare horse24 cache key")
+	var resnr202: Dictionary = game._merge_tack_fill_light_plan_v202(null)
+	expect(bool(resnr202.get("ok", true)) == false and String(resnr202.get("branch", "")) == "no_record", "fill plan returns no_record as data for a non dictionary caller record")
+	res202["cache_key"] = "MUTATED202"
+	var resfresh202: Dictionary = game._merge_tack_fill_light_plan_v202(rec202)
+	expect(String(rec202.get("fragment_shader", "")) == fsrc202 and bool(rec202.get("has_bay24", false)) and String(rec202.get("k29", "")) == "k" and String(resfresh202.get("cache_key", "")) == "horse24k29" and String(resfresh202.get("fragment_shader", "")) == fres202, "fill plan at part-002:591-593 leaves the caller record unmutated and returns a fresh dictionary each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst202: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin202: Dictionary = game._gear_equip_item_v182(finst202, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin202.get("dmg", -1.0)), 42.0), "fill plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
