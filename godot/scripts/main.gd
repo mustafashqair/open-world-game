@@ -3119,6 +3119,74 @@ func _city_stall_loop_v131(stalls: Array, s_pop: float, make_npc: Callable) -> D
     horse131 += 1
  return {"applied": true, "count": stalls.size(), "n_open": n_open131, "opened_count": opened131, "eligible_count": eligible131, "created_count": created131, "horse_trader_count": horse131, "must_count": must131, "hx_count": hx131, "gated_count": gated131}
 
+# Source village occupancy loops (part-001:1399-1401,
+# right after hs/total/nv/occ/asg at :1398 in the
+# village build). Actual consumption (batch 132)
+# over caller-owned house record dictionaries only:
+# the first loop assigns one villager to each house
+# in order while assigned < nv, then the while
+# loop repeatedly assigns to the house with the
+# largest remaining spare cap - occ (a strictly
+# greater spare is required to replace the current
+# best, so the earliest house wins ties, and the
+# loop stops when no spare remains), and only then
+# is the caller-supplied make_npc analogue called
+# once per assignment in assignment order as
+# make_npc(house_record), matching the source
+# asg.forEach makeNPC at :1401. nv and total come
+# from _village_villager_count_v119. All records
+# are validated before any call: an invalid record
+# (missing cap, a non-integer cap or a negative
+# cap), an invalid callable or a non-finite s_pop
+# returns {} with no calls. Production L.houses,
+# makeNPC itself, the stall keepers at :1402, the
+# guards at :1403, L.stat at :1404 and the corral
+# after it are not migrated here, no production
+# caller exists and no switch is consulted or lifted.
+func _village_occupancy_loop_v132(houses: Array, s_pop: float, make_npc: Callable) -> Dictionary:
+ if not make_npc.is_valid() or not is_finite(s_pop):
+  return {}
+ for rec132 in houses:
+  if typeof(rec132) != TYPE_DICTIONARY:
+   return {}
+  if not rec132.has("cap") or typeof(rec132["cap"]) != TYPE_INT or int(rec132["cap"]) < 0:
+   return {}
+ var total132: int = 0
+ for recs132 in houses:
+  total132 += int(recs132["cap"])
+ var nv132: int = _village_villager_count_v119(total132, s_pop)
+ var occ132: Array = []
+ for init132 in range(houses.size()):
+  occ132.append(0)
+ var asg132: Array = []
+ var first132: int = 0
+ for i132 in range(houses.size()):
+  if asg132.size() >= nv132:
+   break
+  asg132.append(i132)
+  occ132[i132] = int(occ132[i132]) + 1
+  first132 += 1
+ var second132: int = 0
+ while asg132.size() < nv132:
+  var b132: int = -1
+  var bs132: int = 0
+  for j132 in range(houses.size()):
+   var sp132: int = int(houses[j132]["cap"]) - int(occ132[j132])
+   if sp132 > bs132:
+    bs132 = sp132
+    b132 = j132
+  if b132 < 0:
+   break
+  occ132[b132] = int(occ132[b132]) + 1
+  asg132.append(b132)
+  second132 += 1
+ var created132: int = 0
+ for idx132 in asg132:
+  var made132 = make_npc.call(houses[int(idx132)])
+  if typeof(made132) == TYPE_DICTIONARY:
+   created132 += 1
+ return {"applied": true, "count": houses.size(), "total_cap": total132, "nv": nv132, "assigned_count": asg132.size(), "first_count": first132, "second_count": second132, "created_count": created132, "assignments": asg132, "occupancy": occ132}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

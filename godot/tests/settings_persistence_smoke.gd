@@ -1127,6 +1127,70 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._city_open_shop_count_v122(game.preset_pop) == 11 and int(res131.get("created_count", -1)) == 7, "city stall loop restoration leaves switch OFF preset pop medium 0.7 shop count 11")
 
+	# Batch 132 (#11 village occupancy slice): source
+	# part-001:1399-1401 occupancy loops consuming
+	# nv from batch 119. Actual-consumption helper
+	# _village_occupancy_loop_v132 after batch 131;
+	# caller-owned house records fully validated
+	# before any call, mk132 is the caller makeNPC
+	# analogue. Production L.houses, makeNPC itself,
+	# stall keepers :1402, guards :1403 and L.stat
+	# :1404 not migrated, no production caller, no
+	# switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "village occupancy preset ultra sets preset pop 1.0")
+	expect(game._village_villager_count_v119(14, game.preset_pop) == 6, "village occupancy ultra pop villager count 6 for total 14")
+	var calls132: Array = []
+	var madehouses132: Array = []
+	var mk132 := func(house132: Dictionary):
+		calls132.append(String(house132.get("id", "")))
+		var made132d: Dictionary = {"id": String(house132.get("id", "")), "cap": int(house132.get("cap", 0))}
+		madehouses132.append(made132d)
+		return made132d
+	var mknull132 := func(house132n: Dictionary):
+		calls132.append(String(house132n.get("id", "")))
+		return null
+	var houses132: Array = [{"id": "h0", "cap": 2}, {"id": "h1", "cap": 4}, {"id": "h2", "cap": 3}, {"id": "h3", "cap": 4}, {"id": "h4", "cap": 1}]
+	var res132: Dictionary = game._village_occupancy_loop_v132(houses132, game.preset_pop, mk132)
+	var asg132m: Array = res132.get("assignments", [])
+	var occ132m: Array = res132.get("occupancy", [])
+	expect(bool(res132.get("applied", false)) and int(res132.get("count", -1)) == 5 and int(res132.get("total_cap", -1)) == 14 and int(res132.get("nv", -1)) == 6 and int(res132.get("assigned_count", -1)) == 6, "village occupancy applied count 5 total 14 nv 6 assigned 6")
+	expect(int(res132.get("first_count", -1)) == 5 and int(res132.get("second_count", -1)) == 1 and int(res132.get("created_count", -1)) == 6, "village occupancy first 5 second 1 created 6")
+	expect(asg132m.size() == 6 and int(asg132m[0]) == 0 and int(asg132m[1]) == 1 and int(asg132m[2]) == 2 and int(asg132m[3]) == 3 and int(asg132m[4]) == 4 and int(asg132m[5]) == 1, "village occupancy assignments 0 1 2 3 4 then spare tie picks house 1")
+	expect(occ132m.size() == 5 and int(occ132m[0]) == 1 and int(occ132m[1]) == 2 and int(occ132m[2]) == 1 and int(occ132m[3]) == 1 and int(occ132m[4]) == 1, "village occupancy occupancy counts 1 2 1 1 1")
+	expect(calls132.size() == 6 and String(calls132[0]) == "h0" and String(calls132[5]) == "h1" and madehouses132.size() == 6 and String(madehouses132[0].get("id", "")) == "h0" and String(madehouses132[5].get("id", "")) == "h1" and int(madehouses132[5].get("cap", -1)) == 4, "village occupancy calls size 6 first h0 last h1 in assignment order")
+	var houses132s: Array = [{"id": "t0", "cap": 2}, {"id": "t1", "cap": 4}, {"id": "t2", "cap": 3}]
+	var res132s: Dictionary = game._village_occupancy_loop_v132(houses132s, 1.0, mk132)
+	var asg132s: Array = res132s.get("assignments", [])
+	var occ132s: Array = res132s.get("occupancy", [])
+	expect(bool(res132s.get("applied", false)) and int(res132s.get("total_cap", -1)) == 9 and int(res132s.get("nv", -1)) == 6 and int(res132s.get("first_count", -1)) == 3 and int(res132s.get("second_count", -1)) == 3 and int(res132s.get("created_count", -1)) == 6 and asg132s.size() == 6 and int(asg132s[3]) == 1 and int(asg132s[4]) == 1 and int(asg132s[5]) == 2 and int(occ132s[1]) == 3 and int(occ132s[2]) == 2 and calls132.size() == 12 and String(calls132[11]) == "t2", "village occupancy second scenario spare picks 1 1 then 2 calls 12")
+	var res132z: Dictionary = game._village_occupancy_loop_v132([{"id": "z0", "cap": 0}, {"id": "z1", "cap": 2}], 1.0, mk132)
+	var asg132z: Array = res132z.get("assignments", [])
+	var occ132z: Array = res132z.get("occupancy", [])
+	expect(int(res132z.get("total_cap", -1)) == 2 and int(res132z.get("nv", -1)) == 2 and int(res132z.get("first_count", -1)) == 2 and int(res132z.get("second_count", -1)) == 0 and int(res132z.get("created_count", -1)) == 2 and asg132z.size() == 2 and int(asg132z[0]) == 0 and int(asg132z[1]) == 1 and int(occ132z[0]) == 1 and calls132.size() == 14, "village occupancy cap zero house still gets first loop assignment")
+	var resempty132: Dictionary = game._village_occupancy_loop_v132([], 1.0, mk132)
+	expect(bool(resempty132.get("applied", false)) and int(resempty132.get("count", -1)) == 0 and int(resempty132.get("total_cap", -1)) == 0 and int(resempty132.get("nv", -1)) == 0 and int(resempty132.get("assigned_count", -1)) == 0 and int(resempty132.get("created_count", -1)) == 0 and calls132.size() == 14, "village occupancy empty list applied zero counts nv 0 calls unchanged")
+	var resone132: Dictionary = game._village_occupancy_loop_v132([{"id": "one0", "cap": 2}], 1.0, mk132)
+	var asgone132: Array = resone132.get("assignments", [])
+	var occone132: Array = resone132.get("occupancy", [])
+	expect(int(resone132.get("nv", -1)) == 2 and int(resone132.get("first_count", -1)) == 1 and int(resone132.get("second_count", -1)) == 1 and int(resone132.get("created_count", -1)) == 2 and asgone132.size() == 2 and int(asgone132[1]) == 0 and int(occone132[0]) == 2 and calls132.size() == 16, "village occupancy single cap two house fills by second loop")
+	var resnull132: Dictionary = game._village_occupancy_loop_v132([{"id": "n0", "cap": 3}], 0.35, mknull132)
+	expect(int(resnull132.get("nv", -1)) == 3 and int(resnull132.get("assigned_count", -1)) == 3 and int(resnull132.get("first_count", -1)) == 1 and int(resnull132.get("second_count", -1)) == 2 and int(resnull132.get("created_count", -1)) == 0 and calls132.size() == 19 and String(calls132[18]) == "n0", "village occupancy null maker assigns 3 creates 0")
+	var resbad132: Dictionary = game._village_occupancy_loop_v132([{"id": "a", "cap": 2}, {"id": "bad"}], 1.0, mk132)
+	expect(resbad132.is_empty() and calls132.size() == 19, "village occupancy record without cap returns empty and calls nothing")
+	var resinv132: Dictionary = game._village_occupancy_loop_v132([{"id": "a", "cap": 2}], 1.0, Callable())
+	var resinf132: Dictionary = game._village_occupancy_loop_v132([{"id": "a", "cap": 2}], INF, mk132)
+	expect(resinv132.is_empty() and resinf132.is_empty() and calls132.size() == 19, "village occupancy invalid callable and non-finite pop return empty and call nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var reson132: Dictionary = game._village_occupancy_loop_v132([{"id": "on0", "cap": 2}], 0.35, mk132)
+	expect(is_equal_approx(game.preset_pop, 0.35) and int(reson132.get("created_count", -1)) == 2 and int(reson132.get("assigned_count", -1)) == 2 and game._village_villager_count_v119(2, 0.35) == 2 and calls132.size() == 21, "village occupancy ON applicator leaves preset pop and creates two")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._village_villager_count_v119(40, game.preset_pop) == 13 and int(res132.get("assigned_count", -1)) == 6 and game._npcf_next_v126(41) == 42, "village occupancy restoration leaves switch OFF preset pop medium 0.7")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
