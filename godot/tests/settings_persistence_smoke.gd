@@ -1870,6 +1870,137 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(res139bad1.is_empty() and res139bad2.is_empty() and res139bad3.is_empty() and res139bad4.is_empty() and res139bad5.is_empty() and res139bad6.is_empty() and res139bad7.is_empty() and res139bad8.is_empty() and res139bad9.is_empty() and res139bad10.is_empty() and res139bad11.is_empty() and res139bad12.is_empty() and res139bad13.is_empty() and res139bad14.is_empty() and res139bad15.is_empty() and res139bad16.is_empty() and res139bad17.is_empty() and res139bad18.is_empty() and res139bad19.is_empty() and String(guard139victim.get("cur", "")) == "Idle" and is_equal_approx(float(npc139victim.get("flash", -1.0)), 0.8) and is_equal_approx(float(piv139victim.get("rotation_x", -1.0)), 0.7) and is_equal_approx(float(guard139victim["acts"]["Idle"].get("time", -1.0)), 0.5) and plays139.size() == plays_before139bad + 1 and hurts139.size() == hurts_before139bad and mixers139.size() == mixers_before139bad + 1 and stops139.size() == stops_before139bad and semis139.size() == semis_before139bad + 1 and strikes139.size() == strikes_before139bad and is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res139on.get("applied", false)) and String(res139on.get("branch", "")) == "mixer" and String(res139on.get("locomotion_clip", "")) == "Idle" and plays139.size() == plays_before139on + 1 and bool(res139idle.get("applied", false)) and String(res139idle.get("branch", "")) == "mixer", "guard anim invalid inputs empty write nothing call nothing ON pop 0.35 and restoration OFF pop 0.7 main idle still applied")
 
+	# Batch 140 (#11 slice 32): source
+	# part-001:3421-3446 grdRider actual
+	# consumption over caller models/bones/
+	# wrap/seat records with caller clone/
+	# mixer/pose/add callables. palSym/palMark/
+	# palHorn/palNotice/palAlarmOn/palCalm,
+	# castleTick definition, THREE/skClone/
+	# mixer/material/node creation and
+	# production MODELS/SOLH not migrated, no
+	# production caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "guard rider preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var clones140: Array = []
+	var mixers140: Array = []
+	var poses140: Array = []
+	var adds140: Array = []
+	var clone140cb := func(k140):
+		clones140.append(String(k140))
+		return {"cloned_key": String(k140)}
+	var mixer140cb := func(inst140, clip140, t140):
+		mixers140.append({"clip": String(clip140), "t": float(t140)})
+	var pose140cb := func(bn140, cn140, dir140):
+		poses140.append({"bone": String(bn140), "child": String(cn140), "dir": dir140})
+	var add140cb := func(w140, piv140):
+		adds140.append(piv140)
+	var bones140make := func(toes140, arms140):
+		var bd140: Dictionary = {"Hips": {"world_position": Vector3(0.0, 1.0, 0.5), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}, "LeftUpLeg": {"world_position": Vector3(0.2, 1.0, 0.0), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}, "RightUpLeg": {"world_position": Vector3(-0.2, 1.0, 0.0), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}, "LeftLeg": {"world_position": Vector3(0.25, 0.5, 0.0), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}, "RightLeg": {"world_position": Vector3(-0.25, 0.5, 0.0), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}, "LeftFoot": {"world_position": Vector3(0.25, 0.05, 0.05), "is_bone": true, "is_mesh": true, "frustum_culled": true, "cast_shadow": true}, "RightFoot": {"world_position": Vector3(-0.25, 0.05, 0.05), "is_bone": true, "is_mesh": true, "frustum_culled": true, "cast_shadow": true}}
+		if toes140:
+			bd140["LeftToeBase"] = {"world_position": Vector3(0.25, 0.0, 0.15), "is_bone": true, "is_mesh": true, "frustum_culled": true, "cast_shadow": true}
+			bd140["RightToeBase"] = {"world_position": Vector3(-0.25, 0.0, 0.15), "is_bone": true, "is_mesh": true, "frustum_culled": true, "cast_shadow": true}
+		if arms140:
+			bd140["LeftArm"] = {"world_position": Vector3(0.3, 1.4, 0.0), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+			bd140["LeftForeArm"] = {"world_position": Vector3(0.35, 1.0, 0.1), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+			bd140["LeftHand"] = {"world_position": Vector3(0.3, 0.9, 0.3), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+		return bd140
+	var models140main: Dictionary = {"grdSw": {"npc": true, "clips": {"Idle": {}, "Guard": {}}}, "grdSp": {"npc": true, "clips": {"Idle": {}}}}
+	var seat140main: Dictionary = {"seatY": 1.4, "seatZ": 2.0, "gSeat": 0.1}
+	var bones140main: Dictionary = bones140make.call(true, true)
+	var wrap140main: Dictionary = {}
+	var res140main: Dictionary = game._guard_rider_v140(models140main, bones140main, wrap140main, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var aim140main: Array = res140main.get("aims", [])
+	var piv140main: Dictionary = res140main.get("pivot", {})
+	var pos140main: Array = piv140main.get("position", [])
+	var laid140: Vector3 = bones140main["LeftUpLeg"]["aim_dir"]
+	expect(bool(res140main.get("applied", false)) and String(res140main.get("branch", "")) == "rider" and String(res140main.get("key", "")) == "grdSw" and String(res140main.get("clip", "")) == "Idle" and bool(res140main.get("mixer_called", false)) and aim140main.size() == 8 and poses140.size() == 8 and clones140.size() == 1 and String(clones140[0]) == "grdSw" and mixers140.size() == 1 and String(mixers140[0].get("clip", "")) == "Idle" and is_equal_approx(float(mixers140[0].get("t", -1.0)), 0.4) and adds140.size() == 1 and int(res140main.get("rider_count", -1)) == 1 and is_equal_approx(float(res140main.get("hip_y", -1.0)), 1.0) and String(piv140main.get("name", "")) == "grdRider" and is_equal_approx(float(piv140main.get("rotation_y", -1.0)), PI) and pos140main.size() == 3 and is_equal_approx(float(pos140main[0]), 0.0) and is_equal_approx(float(pos140main[1]), 0.5) and is_equal_approx(float(pos140main[2]), 2.5) and bool(bones140main["Hips"].get("frustum_culled", true)) == false and bool(bones140main["LeftFoot"].get("cast_shadow", true)) == false and String(aim140main[0].get("bone", "")) == "LeftUpLeg" and String(aim140main[0].get("child", "")) == "LeftLeg" and String(aim140main[2].get("bone", "")) == "LeftFoot" and String(aim140main[2].get("child", "")) == "LeftToeBase" and String(aim140main[5].get("bone", "")) == "RightFoot" and String(aim140main[6].get("bone", "")) == "LeftArm" and String(aim140main[7].get("bone", "")) == "LeftForeArm" and String(aim140main[7].get("child", "")) == "LeftHand", "guard rider grdSw Idle clone mixer 0.4 poses pivot seatY gSeat seatZ hip count traverse flags")
+	var toe140dir: Array = aim140main[2].get("dir", [])
+	var leg140dir: Array = aim140main[1].get("dir", [])
+	var arm140dir: Array = aim140main[6].get("dir", [])
+	var fore140dir: Array = aim140main[7].get("dir", [])
+	expect(toe140dir.size() == 3 and is_equal_approx(float(toe140dir[0]), 0.0) and is_equal_approx(float(toe140dir[1]), -0.25 / sqrt(1.0625)) and is_equal_approx(float(toe140dir[2]), 1.0 / sqrt(1.0625)) and is_equal_approx(float(leg140dir[0]), 0.1 / sqrt(0.935)) and is_equal_approx(float(leg140dir[1]), -0.95 / sqrt(0.935)) and is_equal_approx(float(leg140dir[2]), -0.15 / sqrt(0.935)) and is_equal_approx(float(arm140dir[0]), 0.1 / sqrt(0.8525)) and is_equal_approx(float(arm140dir[1]), -0.8 / sqrt(0.8525)) and is_equal_approx(float(arm140dir[2]), 0.45 / sqrt(0.8525)) and is_equal_approx(float(fore140dir[0]), -0.25 / sqrt(0.9125)) and is_equal_approx(float(fore140dir[1]), -0.2 / sqrt(0.9125)) and is_equal_approx(float(fore140dir[2]), 0.9 / sqrt(0.9125)) and is_equal_approx(laid140.x, 0.42 / sqrt(1.0648)) and is_equal_approx(laid140.y, -0.28 / sqrt(1.0648)) and is_equal_approx(laid140.z, 0.9 / sqrt(1.0648)), "guard rider normalized aim dirs toe leg arm forearm and bone aim_dir write")
+	var bones140fb: Dictionary = bones140make.call(true, true)
+	var models140fb: Dictionary = {"grdSw": {"npc": false, "clips": {"Idle": {}}}, "grdSp": {"npc": true, "clips": {"Guard": {}}}}
+	var res140fb: Dictionary = game._guard_rider_v140(models140fb, bones140fb, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	expect(String(res140fb.get("key", "")) == "grdSp" and String(res140fb.get("clip", "")) == "Guard" and String(clones140[clones140.size() - 1]) == "grdSp" and String(mixers140[mixers140.size() - 1].get("clip", "")) == "Guard", "guard rider falls back to grdSp and Guard clip when grdSw not npc and Idle missing")
+	var clones_before140nm: int = clones140.size()
+	var poses_before140nm: int = poses140.size()
+	var res140nm: Dictionary = game._guard_rider_v140({"grdSw": {"npc": false, "clips": {"Idle": {}}}, "grdSp": {"npc": false, "clips": {"Guard": {}}}}, bones140make.call(true, true), {}, seat140main, 2, clone140cb, mixer140cb, pose140cb, add140cb)
+	expect(bool(res140nm.get("applied", false)) and String(res140nm.get("branch", "")) == "no_model" and String(res140nm.get("key", "x")) == "" and Array(res140nm.get("aims", [])).size() == 0 and int(res140nm.get("rider_count", -1)) == 2 and clones140.size() == clones_before140nm and poses140.size() == poses_before140nm, "guard rider no npc model returns no_model branch with count kept and no calls")
+	var poses_before140opt: int = poses140.size()
+	var res140opt: Dictionary = game._guard_rider_v140(models140main, bones140make.call(false, false), {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	expect(String(res140opt.get("branch", "")) == "rider" and Array(res140opt.get("aims", [])).size() == 4 and poses140.size() == poses_before140opt + 4, "guard rider missing toe and arm bones skipped leaving four leg aims")
+	var bones140toe: Dictionary = bones140make.call(false, false)
+	bones140toe["LeftToeBase"] = {"world_position": Vector3(0.25, 0.0, 0.15), "is_bone": true, "is_mesh": true, "frustum_culled": true, "cast_shadow": true}
+	var res140toe: Dictionary = game._guard_rider_v140(models140main, bones140toe, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var aim140toe: Array = res140toe.get("aims", [])
+	expect(aim140toe.size() == 5 and String(aim140toe[2].get("bone", "")) == "LeftFoot" and String(aim140toe[2].get("child", "")) == "LeftToeBase" and String(aim140toe[3].get("bone", "")) == "RightUpLeg", "guard rider only present left toe aimed right toe skipped in source order")
+	var bones140armA: Dictionary = bones140make.call(false, false)
+	bones140armA["LeftForeArm"] = {"world_position": Vector3(0.35, 1.0, 0.1), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+	bones140armA["LeftHand"] = {"world_position": Vector3(0.3, 0.9, 0.3), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+	var res140armA: Dictionary = game._guard_rider_v140(models140main, bones140armA, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var bones140armB: Dictionary = bones140make.call(false, false)
+	bones140armB["LeftArm"] = {"world_position": Vector3(0.3, 1.4, 0.0), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+	bones140armB["LeftHand"] = {"world_position": Vector3(0.3, 0.9, 0.3), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+	var res140armB: Dictionary = game._guard_rider_v140(models140main, bones140armB, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var aim140armA: Array = res140armA.get("aims", [])
+	var aim140armB: Array = res140armB.get("aims", [])
+	expect(aim140armA.size() == 5 and String(aim140armA[4].get("bone", "")) == "LeftForeArm" and String(aim140armA[4].get("child", "")) == "LeftHand" and aim140armB.size() == 4, "guard rider forearm hand aimed without upper arm both arm aims skipped without forearm")
+	var res140nogseat: Dictionary = game._guard_rider_v140(models140main, bones140make.call(true, true), {}, {"seatY": 1.4, "seatZ": 2.0}, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var pos140nogseat: Array = Dictionary(res140nogseat.get("pivot", {})).get("position", [])
+	expect(is_equal_approx(float(pos140nogseat[1]), 0.4) and is_equal_approx(float(pos140nogseat[2]), 2.5), "guard rider absent gSeat defaults zero in pivot y")
+	var res140cnt: Dictionary = game._guard_rider_v140(models140main, bones140make.call(true, true), {}, seat140main, 3, clone140cb, mixer140cb, pose140cb, add140cb)
+	expect(String(res140cnt.get("branch", "")) == "rider" and int(res140cnt.get("rider_count", -1)) == 4, "guard rider returned count increments caller counter from three to four")
+	var mixers_before140nc: int = mixers140.size()
+	var res140nc: Dictionary = game._guard_rider_v140({"grdSw": {"npc": true, "clips": {"Walk": {}}}}, bones140make.call(true, true), {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	expect(String(res140nc.get("branch", "")) == "rider" and String(res140nc.get("clip", "x")) == "" and bool(res140nc.get("mixer_called", true)) == false and mixers140.size() == mixers_before140nc and Array(res140nc.get("aims", [])).size() == 8, "guard rider without Idle or Guard clip skips mixer still adds rider")
+	var bones140victim: Dictionary = bones140make.call(true, true)
+	bones140victim.erase("LeftFoot")
+	var clones_before140bad: int = clones140.size()
+	var poses_before140bad: int = poses140.size()
+	var adds_before140bad: int = adds140.size()
+	var res140bad1: Dictionary = game._guard_rider_v140(models140main, bones140victim, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	expect(res140bad1.is_empty() and bool(bones140victim["Hips"].get("frustum_culled", false)) == true and not bones140victim["LeftUpLeg"].has("aim_dir") and clones140.size() == clones_before140bad and poses140.size() == poses_before140bad and adds140.size() == adds_before140bad, "guard rider missing required LeftFoot returns empty writes nothing calls nothing")
+	var bones140victim2: Dictionary = bones140make.call(true, true)
+	var clones_before140bad2: int = clones140.size()
+	var res140bad2: Dictionary = game._guard_rider_v140(5, bones140victim2, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var res140bad3: Dictionary = game._guard_rider_v140(models140main, "x", {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var res140bad4: Dictionary = game._guard_rider_v140(models140main, bones140victim2, {}, [], 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var res140bad5: Dictionary = game._guard_rider_v140(models140main, bones140victim2, 3, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var res140bad6: Dictionary = game._guard_rider_v140(models140main, bones140victim2, {}, seat140main, -1, clone140cb, mixer140cb, pose140cb, add140cb)
+	expect(res140bad2.is_empty() and res140bad3.is_empty() and res140bad4.is_empty() and res140bad5.is_empty() and res140bad6.is_empty() and bool(bones140victim2["Hips"].get("frustum_culled", false)) == true and not bones140victim2["LeftUpLeg"].has("aim_dir") and clones140.size() == clones_before140bad2, "guard rider invalid container types and negative counter return empty write nothing call nothing")
+	var bones140victim3: Dictionary = bones140make.call(true, true)
+	var mixers_before140bad3: int = mixers140.size()
+	var poses_before140bad3: int = poses140.size()
+	var res140bad7: Dictionary = game._guard_rider_v140(models140main, bones140victim3, {}, {"seatY": INF, "seatZ": 2.0}, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var bones140badinf: Dictionary = bones140make.call(true, true)
+	bones140badinf["Hips"] = {"world_position": Vector3(INF, 1.0, 0.5), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+	var res140bad8: Dictionary = game._guard_rider_v140(models140main, bones140badinf, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var bones140baddeg: Dictionary = bones140make.call(true, true)
+	bones140baddeg["LeftUpLeg"] = {"world_position": Vector3(-0.2, 1.0, 0.0), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+	var res140bad9: Dictionary = game._guard_rider_v140(models140main, bones140baddeg, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var res140bad10: Dictionary = game._guard_rider_v140(models140main, bones140victim3, {}, seat140main, 0, Callable(), mixer140cb, pose140cb, add140cb)
+	var res140bad11: Dictionary = game._guard_rider_v140({"grdSw": {"npc": true, "clips": 5}}, bones140victim3, {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var clone140badcb := func(k140):
+		return 5
+	var res140bad12: Dictionary = game._guard_rider_v140(models140main, bones140victim3, {}, seat140main, 0, clone140badcb, mixer140cb, pose140cb, add140cb)
+	expect(res140bad7.is_empty() and res140bad8.is_empty() and res140bad9.is_empty() and res140bad10.is_empty() and res140bad11.is_empty() and res140bad12.is_empty() and bool(bones140victim3["Hips"].get("frustum_culled", false)) == true and not bones140victim3["LeftUpLeg"].has("aim_dir") and mixers140.size() == mixers_before140bad3 and poses140.size() == poses_before140bad3, "guard rider invalid seat bone infinity degenerate hip axis callable clips and clone result return empty write nothing")
+	var bones140piv: Dictionary = bones140make.call(false, false)
+	bones140piv["Hips"] = {"world_position": Vector3(0.0, 1.2, 1.5), "is_bone": true, "is_mesh": false, "frustum_culled": true, "cast_shadow": true}
+	var res140piv: Dictionary = game._guard_rider_v140(models140main, bones140piv, {}, {"seatY": 2.0, "seatZ": -1.0, "gSeat": -0.3}, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	var pos140piv: Array = Dictionary(res140piv.get("pivot", {})).get("position", [])
+	expect(is_equal_approx(float(res140piv.get("hip_y", -1.0)), 1.2) and pos140piv.size() == 3 and is_equal_approx(float(pos140piv[1]), 0.5) and is_equal_approx(float(pos140piv[2]), 0.5), "guard rider pivot uses Hips y and z offsets with seat values")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var adds_before140on: int = adds140.size()
+	var res140on: Dictionary = game._guard_rider_v140(models140main, bones140make.call(true, true), {}, seat140main, 0, clone140cb, mixer140cb, pose140cb, add140cb)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res140on.get("applied", false)) and String(res140on.get("branch", "")) == "rider" and adds140.size() == adds_before140on + 1 and bool(res140main.get("applied", false)) and String(res140main.get("branch", "")) == "rider" and res140bad1.is_empty() and res140bad7.is_empty(), "guard rider ON applicator pop 0.35 during run restoration OFF pop 0.7 main rider still applied invalid still empty")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

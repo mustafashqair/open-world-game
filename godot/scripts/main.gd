@@ -4299,6 +4299,151 @@ func _guard_anim_v139(npc_value, piv_value, dt_value: float, d_value: float, pla
  guard139["acc"] = 0.0
  return {"applied": true, "branch": "mixer", "flash": flash139, "blk_t": blk139, "hit_triggered": hit_triggered139, "hurt_called": hurt_called139, "hurt_dmg": hurt_dmg139, "atk_new": atk_new139, "hit_new": hit_new139, "react_clip": react_clip139, "revived": revived139, "strike_called": strike_called139, "locomotion_clip": loco_clip139, "locomotion_ts": loco_ts139, "moving": moving139, "fight": fight139, "vs": vs139, "emissive_r": emissive_r139, "emissive_g": emissive_g139, "emissive_b": emissive_b139, "mixer_called": true, "mixer_dt": acc139, "acc": 0.0, "dead_fallback_rotation_x": null}
 
+func _guard_rider_v140(models_value, bones_value, wrap_value, seat_value, counter_value: int, clone_cb: Callable, mixer_cb: Callable, pose_cb: Callable, add_cb: Callable) -> Dictionary:
+ if typeof(models_value) != TYPE_DICTIONARY or typeof(bones_value) != TYPE_DICTIONARY or typeof(wrap_value) != TYPE_DICTIONARY or typeof(seat_value) != TYPE_DICTIONARY:
+  return {}
+ if not (counter_value >= 0):
+  return {}
+ if not clone_cb.is_valid() or not mixer_cb.is_valid() or not pose_cb.is_valid() or not add_cb.is_valid():
+  return {}
+ var bones140: Dictionary = bones_value
+ var seat140: Dictionary = seat_value
+ if not seat140.has("seatY") or not seat140.has("seatZ"):
+  return {}
+ for seatnum140 in ["seatY", "seatZ", "gSeat"]:
+  if seat140.has(seatnum140):
+   var sval140 = seat140[seatnum140]
+   if typeof(sval140) != TYPE_INT and typeof(sval140) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(sval140)):
+    return {}
+ var npc_flags140: Dictionary = {}
+ var clips_by140: Dictionary = {}
+ for mkey140 in models_value:
+  if typeof(mkey140) != TYPE_STRING:
+   return {}
+  var ment140 = models_value[mkey140]
+  if typeof(ment140) != TYPE_DICTIONARY:
+   return {}
+  if ment140.has("npc") and typeof(ment140["npc"]) != TYPE_BOOL:
+   return {}
+  npc_flags140[String(mkey140)] = bool(ment140.get("npc", false))
+  var clip_names140: Array = []
+  if ment140.has("clips"):
+   var clips140 = ment140["clips"]
+   if typeof(clips140) == TYPE_DICTIONARY:
+    for ckey140 in clips140:
+     if typeof(ckey140) != TYPE_STRING:
+      return {}
+     if clips140[ckey140] != null:
+      clip_names140.append(String(ckey140))
+   elif typeof(clips140) == TYPE_ARRAY:
+    for cname140 in clips140:
+     if typeof(cname140) != TYPE_STRING:
+      return {}
+     clip_names140.append(String(cname140))
+   else:
+    return {}
+  clips_by140[String(mkey140)] = clip_names140
+ var bone_pos140: Dictionary = {}
+ for bname140 in bones140:
+  if typeof(bname140) != TYPE_STRING:
+   return {}
+  var bent140 = bones140[bname140]
+  if typeof(bent140) != TYPE_DICTIONARY:
+   return {}
+  for bbool140 in ["is_bone", "is_mesh", "frustum_culled", "cast_shadow"]:
+   if bent140.has(bbool140) and typeof(bent140[bbool140]) != TYPE_BOOL:
+    return {}
+  if bent140.has("world_position"):
+   var bp140 = bent140["world_position"]
+   var bv140 = Vector3.ZERO
+   var bok140: bool = false
+   if typeof(bp140) == TYPE_VECTOR3:
+    bv140 = bp140
+    bok140 = true
+   elif typeof(bp140) == TYPE_ARRAY and bp140.size() == 3:
+    var nums_ok140: bool = true
+    for comp140 in bp140:
+     if typeof(comp140) != TYPE_INT and typeof(comp140) != TYPE_FLOAT:
+      nums_ok140 = false
+     elif not is_finite(float(comp140)):
+      nums_ok140 = false
+    if nums_ok140:
+     bv140 = Vector3(float(bp140[0]), float(bp140[1]), float(bp140[2]))
+     bok140 = true
+   if not bok140:
+    return {}
+   if not is_finite(bv140.x) or not is_finite(bv140.y) or not is_finite(bv140.z):
+    return {}
+   bone_pos140[String(bname140)] = bv140
+ for req140 in ["Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]:
+  if not bone_pos140.has(req140):
+   return {}
+ var hip_axis140: Vector3 = bone_pos140["LeftUpLeg"] - bone_pos140["RightUpLeg"]
+ hip_axis140.y = 0.0
+ if hip_axis140.length() == 0.0:
+  return {}
+ var key140: String = ""
+ if bool(npc_flags140.get("grdSw", false)):
+  key140 = "grdSw"
+ elif bool(npc_flags140.get("grdSp", false)):
+  key140 = "grdSp"
+ if key140 == "":
+  return {"applied": true, "branch": "no_model", "key": "", "clip": "", "mixer_called": false, "aims": [], "pivot": {}, "hip_y": 0.0, "rider_count": counter_value, "inst": {}}
+ var clip140: String = ""
+ var names140: Array = clips_by140.get(key140, [])
+ if names140.has("Idle"):
+  clip140 = "Idle"
+ elif names140.has("Guard"):
+  clip140 = "Guard"
+ var inst140 = clone_cb.call(key140)
+ if typeof(inst140) != TYPE_DICTIONARY:
+  return {}
+ var inst140d: Dictionary = inst140
+ var mixer_called140: bool = false
+ if clip140 != "":
+  mixer_cb.call(inst140d, clip140, 0.4)
+  mixer_called140 = true
+ for bname140b in bones140:
+  var bent140b: Dictionary = bones140[bname140b]
+  bent140b["frustum_culled"] = false
+  if bool(bent140b.get("is_mesh", false)):
+   bent140b["cast_shadow"] = false
+  bones140[bname140b] = bent140b
+ var left140: Vector3 = hip_axis140.normalized()
+ var dn140: Vector3 = Vector3(0.0, -1.0, 0.0)
+ var fwd140: Vector3 = left140.cross(Vector3(0.0, 1.0, 0.0)).normalized()
+ var pending140: Array = []
+ for side_pair140 in [["Left", 1.0], ["Right", -1.0]]:
+  var sname140: String = String(side_pair140[0])
+  var side140: Vector3 = left140 * float(side_pair140[1])
+  pending140.append([sname140 + "UpLeg", sname140 + "Leg", fwd140 * 0.9 + dn140 * 0.28 + side140 * 0.42])
+  pending140.append([sname140 + "Leg", sname140 + "Foot", dn140 * 0.95 + fwd140 * -0.15 + side140 * 0.1])
+  if bone_pos140.has(sname140 + "ToeBase"):
+   pending140.append([sname140 + "Foot", sname140 + "ToeBase", fwd140 * 1.0 + dn140 * 0.25])
+ if bone_pos140.has("LeftArm") and bone_pos140.has("LeftForeArm"):
+  pending140.append(["LeftArm", "LeftForeArm", dn140 * 0.8 + fwd140 * 0.45 + left140 * 0.1])
+ if bone_pos140.has("LeftForeArm") and bone_pos140.has("LeftHand"):
+  pending140.append(["LeftForeArm", "LeftHand", fwd140 * 0.9 + dn140 * 0.2 + left140 * -0.25])
+ var aims140: Array = []
+ for pend140 in pending140:
+  var bn140: String = String(pend140[0])
+  var cn140: String = String(pend140[1])
+  var dir140: Vector3 = pend140[2]
+  var ndir140: Vector3 = dir140.normalized() if dir140.length() != 0.0 else Vector3.ZERO
+  var brec140: Dictionary = bones140[bn140]
+  brec140["aim_dir"] = ndir140
+  brec140["aim_child"] = cn140
+  bones140[bn140] = brec140
+  pose_cb.call(bn140, cn140, ndir140)
+  aims140.append({"bone": bn140, "child": cn140, "dir": [ndir140.x, ndir140.y, ndir140.z]})
+ var hp140: Vector3 = bone_pos140["Hips"]
+ var pivot140: Dictionary = {"name": "grdRider", "rotation_y": PI, "position": [0.0, float(seat140["seatY"]) - hp140.y + float(seat140.get("gSeat", 0.0)), float(seat140["seatZ"]) + hp140.z]}
+ add_cb.call(wrap_value, pivot140)
+ return {"applied": true, "branch": "rider", "key": key140, "clip": clip140, "mixer_called": mixer_called140, "aims": aims140, "pivot": pivot140, "hip_y": hp140.y, "rider_count": counter_value + 1, "inst": inst140d}
+
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
