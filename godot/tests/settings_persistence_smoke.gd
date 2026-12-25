@@ -700,6 +700,44 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "city shops restoration leaves switch OFF and preset pop at medium default 0.7")
+	# Batch 123 (#11 pop use site): skeleton-animation budget
+	# MAXA = (FRAME4.vl and V4ON('npc4')) ? 5 : S.pop < 0.6
+	# ? 8 : 14 (source part-001:4332, next pop use site named
+	# in the batch-122 tail, in source order after the open
+	# city shops at :3325, inside updateVillages near-scan).
+	# Pure decision helper _skeleton_animation_budget_v123
+	# beside _city_open_shop_count_v122; the caller supplies
+	# the npc4 conjunction, and the near-scan loop, skel
+	# assignment and G2V cap-6 pass are not migrated here,
+	# no Godot near-scan consumes it yet and no switch is
+	# consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "skeleton budget preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "skeleton budget ultra pop 1.0 without npc4 gives 14")
+	game._apply_preset_values("vlow")
+	expect(is_equal_approx(game.preset_pop, 0.35), "skeleton budget preset vlow sets preset pop 0.35")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 8, "skeleton budget vlow pop 0.35 gives 8")
+	game._apply_preset_values("low")
+	expect(is_equal_approx(game.preset_pop, 0.4), "skeleton budget preset low sets preset pop 0.4")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 8, "skeleton budget low pop 0.4 gives 8")
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7), "skeleton budget preset medium sets preset pop 0.7")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "skeleton budget medium pop 0.7 gives 14")
+	game._apply_preset_values("high")
+	expect(is_equal_approx(game.preset_pop, 1.0), "skeleton budget preset high sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "skeleton budget high pop 1.0 gives 14")
+	expect(game._skeleton_animation_budget_v123(0.6, false) == 14, "skeleton budget threshold pop 0.6 gives 14")
+	expect(game._skeleton_animation_budget_v123(0.0, false) == 8, "skeleton budget pop 0 gives 8")
+	expect(game._skeleton_animation_budget_v123(1.0, true) == 5, "skeleton budget npc4 cap gives 5 at pop 1.0")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "skeleton budget OFF applicator leaves preset pop unchanged")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 8, "skeleton budget ON applicator leaves preset pop and budget unchanged for pop 0.35")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "skeleton budget restoration leaves switch OFF and preset pop at medium default 0.7")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

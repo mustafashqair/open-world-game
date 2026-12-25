@@ -2779,6 +2779,19 @@ func _city_villager_count_v121(total_cap: int, residential_count: int, s_pop: fl
 func _city_open_shop_count_v122(s_pop: float) -> int:
  return maxi(6, int(round(16.0 * s_pop)))
 
+# Source skeleton-animation budget MAXA (part-001:4332, inside
+# updateVillages near-scan): (FRAME4.vl and V4ON('npc4')) ? 5 :
+# S.pop < 0.6 ? 8 : 14. Pure use-site decision only
+# (batch 123); the caller supplies the FRAME4.vl and
+# V4ON('npc4') conjunction as npc4_cap. The near-scan loop,
+# skel assignment, the G2V npc cap-6 pass and NPCF are not
+# migrated here, no Godot near-scan consumes it yet and no
+# switch is consulted or lifted.
+func _skeleton_animation_budget_v123(s_pop: float, npc4_cap: bool = false) -> int:
+ if npc4_cap:
+  return 5
+ return 8 if s_pop < 0.6 else 14
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
