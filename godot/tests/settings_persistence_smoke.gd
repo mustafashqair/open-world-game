@@ -4247,6 +4247,150 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_152.get("applied", false)) and String(r16_152.get("branch", "")) == "walk", "npcWalk run restoration OFF preset_pop 0.7 exercise unchanged")
 
+	# Batch 153 (#11 slice 45): source
+	# part-001:3608-3624 pickPOI over caller
+	# npc and location records with caller
+	# badGoal and random counterparts. FK37 and
+	# npcGoal onward and production wiring not
+	# migrated, no production caller, no switch
+	# lifted.
+	var poi_rng_seq153: Array = []
+	var poi_rng_log153: Array = []
+	var poi_bad_log153: Array = []
+	var poi_bad_set153: Array = []
+	var poi_bad_mode153: Array = ["set"]
+	var poi_rng_cb153 := func():
+		if poi_rng_seq153.size() > 0:
+			var pv153 = poi_rng_seq153.pop_front()
+			poi_rng_log153.append(pv153)
+			return pv153
+		poi_rng_log153.append(0.0)
+		return 0.0
+	var poi_bad_cb153 := func(bx153, bz153):
+		poi_bad_log153.append([bx153, bz153])
+		if String(poi_bad_mode153[0]) == "bad":
+			return "bad"
+		return poi_bad_set153.has(bx153)
+	var poi_reset153 := func():
+		poi_rng_seq153.clear()
+		poi_rng_log153.clear()
+		poi_bad_log153.clear()
+		poi_bad_set153.clear()
+		poi_bad_mode153[0] = "set"
+	poi_reset153.call()
+	var n1_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 200.0, "z": 0.0}, "home": {"door": [11.0, 22.0]}, "farmer": true, "homeWork": false, "job": "مزارع"}
+	var r1_153: Dictionary = game._pick_poi_v153(n1_153, {"big": true, "castle": null, "poi": {"field": [], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}, 18.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(bool(r1_153.get("applied", false)) and String(r1_153.get("branch", "")) == "farmer_evening_door" and r1_153.get("poi", {}) == {"x": 11.0, "z": 22.0, "type": "plaza"} and int(r1_153.get("rng_calls", -1)) == 0 and poi_rng_log153.is_empty(), "pickPOI big farmer evening far door plaza no random draw")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.99)
+	var n2_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 200.0, "z": 0.0}, "home": {"door": [11.0, 22.0]}, "farmer": true, "homeWork": false, "job": "مزارع"}
+	var r2_153: Dictionary = game._pick_poi_v153(n2_153, {"big": true, "castle": null, "poi": {"field": [{"x": 10.0, "z": 0.0, "type": "field"}, {"x": 20.0, "z": 0.0, "type": "field"}, {"x": 30.0, "z": 0.0, "type": "field"}], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}, 9.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r2_153.get("branch", "")) == "farmer_field" and r2_153.get("poi", {}) == {"x": 30.0, "z": 0.0, "type": "field"} and int(r2_153.get("rng_calls", -1)) == 1 and poi_rng_log153.size() == 1, "pickPOI big farmer morning field index 2 one random draw")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.75)
+	poi_rng_seq153.append(0.25)
+	var n3_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [10.0, 20.0]}, "farmer": false, "homeWork": true, "job": ""}
+	var r3_153: Dictionary = game._pick_poi_v153(n3_153, {"big": true, "castle": null, "poi": {"field": [], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}, 9.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r3_153.get("branch", "")) == "home_work" and r3_153.get("poi", {}) == {"x": 12.0, "z": 18.0, "type": "wood"} and int(r3_153.get("rng_calls", -1)) == 2, "pickPOI big homeWork morning door offsets wood two draws x then z")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.5)
+	poi_rng_seq153.append(0.5)
+	var n4_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": true, "homeWork": true, "job": "مزارع"}
+	var r4_153: Dictionary = game._pick_poi_v153(n4_153, {"big": true, "castle": null, "poi": {"field": [], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}, 9.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r4_153.get("branch", "")) == "home_work" and r4_153.get("poi", {}) == {"x": 0.0, "z": 0.0, "type": "wood"} and int(r4_153.get("rng_calls", -1)) == 2, "pickPOI big farmer morning empty field falls through to homeWork")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.1)
+	var n5_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": "نجّار"}
+	var r5_153: Dictionary = game._pick_poi_v153(n5_153, {"big": false, "castle": null, "poi": {"field": [{"x": 99.0, "z": 0.0, "type": "field"}], "plaza": [], "wood": [{"x": 20.0, "z": 0.0, "type": "wood"}], "well": [], "cross": [], "bench": [{"x": 30.0, "z": 0.0, "type": "bench"}], "stall": []}}, 10.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r5_153.get("branch", "")) == "weighted" and String(r5_153.get("band", "")) == "workday" and String(r5_153.get("work_key", "")) == "wood" and bool(r5_153.get("wood_job", false)) and is_equal_approx(float(r5_153.get("tot", 0.0)), 6.7) and r5_153.get("poi", {}) == {"x": 20.0, "z": 0.0, "type": "wood"} and int(r5_153.get("tries", -1)) == 1 and int(r5_153.get("w_size", -1)) == 2, "pickPOI nonbig wood job workday weighted picks wood tot 6.7")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.1)
+	poi_rng_seq153.append(0.9)
+	var n6_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var r6_153: Dictionary = game._pick_poi_v153(n6_153, {"big": false, "castle": null, "poi": {"field": [{"x": 2.0, "z": 0.0, "type": "field"}, {"x": 20.0, "z": 0.0, "type": "field"}], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}, 10.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r6_153.get("branch", "")) == "weighted" and int(r6_153.get("tries", -1)) == 2 and int(r6_153.get("rng_calls", -1)) == 2 and r6_153.get("poi", {}) == {"x": 20.0, "z": 0.0, "type": "field"}, "pickPOI sampling retry first pick within 5 then far pick tries 2")
+	poi_reset153.call()
+	poi_bad_set153.append(30.0)
+	poi_rng_seq153.append(0.1)
+	var n7_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var r7_153: Dictionary = game._pick_poi_v153(n7_153, {"big": true, "castle": {"x": 50.0, "z": 0.0, "R": 10.0}, "poi": {"field": [], "plaza": [{"x": 10.0, "z": 0.0, "type": "plaza"}, {"x": 200.0, "z": 0.0, "type": "plaza"}, {"x": 50.0, "z": 0.0, "type": "plaza"}, {"x": 30.0, "z": 0.0, "type": "plaza"}, {"x": 20.0, "z": 0.0, "type": "plaza"}], "wood": [], "well": [], "cross": [], "bench": [{"x": 60.0, "z": 0.0, "type": "bench"}], "stall": []}}, 20.0, true, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r7_153.get("branch", "")) == "weighted" and String(r7_153.get("band", "")) == "late" and is_equal_approx(float(r7_153.get("tot", 0.0)), 3.0) and int(r7_153.get("w_size", -1)) == 2 and int(r7_153.get("badgoal_calls", -1)) == 3 and r7_153.get("poi", {}) == {"x": 10.0, "z": 0.0, "type": "plaza"} and poi_bad_log153 == [[10.0, 0.0], [30.0, 0.0], [20.0, 0.0]], "pickPOI big filter distance castle badgoal short circuit weight filtered length log exact")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.9)
+	var n8_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var r8_153: Dictionary = game._pick_poi_v153(n8_153, {"big": false, "castle": null, "poi": {"field": [], "plaza": [{"x": 30.0, "z": 0.0, "type": "plaza"}], "wood": [], "well": [{"x": 40.0, "z": 0.0, "type": "well"}], "cross": [], "bench": [{"x": 20.0, "z": 0.0, "type": "bench"}], "stall": []}}, 12.5, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r8_153.get("band", "")) == "lunch" and r8_153.get("poi", {}) == {"x": 40.0, "z": 0.0, "type": "well"} and is_equal_approx(float(r8_153.get("tot", 0.0)), 8.0), "pickPOI lunch band weights bench plaza well picks well")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.5)
+	var n9_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var r9_153: Dictionary = game._pick_poi_v153(n9_153, {"big": false, "castle": null, "poi": {"field": [], "plaza": [{"x": 20.0, "z": 0.0, "type": "plaza"}], "wood": [], "well": [{"x": 30.0, "z": 0.0, "type": "well"}], "cross": [{"x": 40.0, "z": 0.0, "type": "cross"}], "bench": [], "stall": []}}, 3.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r9_153.get("band", "")) == "night" and r9_153.get("poi", {}) == {"x": 30.0, "z": 0.0, "type": "well"} and is_equal_approx(float(r9_153.get("tot", 0.0)), 7.0), "pickPOI night band weights plaza well cross picks well")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.9)
+	var n10_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var r10_153: Dictionary = game._pick_poi_v153(n10_153, {"big": false, "castle": null, "poi": {"field": [{"x": 30.0, "z": 0.0, "type": "field"}], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": [{"x": 20.0, "z": 0.0, "type": "stall"}]}}, 18.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r10_153.get("band", "")) == "evening" and String(r10_153.get("work_key", "")) == "field" and r10_153.get("poi", {}) == {"x": 30.0, "z": 0.0, "type": "field"} and is_equal_approx(float(r10_153.get("tot", 0.0)), 5.0) and int(r10_153.get("w_size", -1)) == 2, "pickPOI evening band stall then work picks field tot 5")
+	poi_reset153.call()
+	for fv153 in [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.75]:
+		poi_rng_seq153.append(fv153)
+	var n11_153: Dictionary = {"x": 5.0, "z": 5.0, "v": {"x": 100.0, "z": 200.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var r11_153: Dictionary = game._pick_poi_v153(n11_153, {"big": false, "castle": null, "poi": {"field": [], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}, 10.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r11_153.get("branch", "")) == "fallback" and r11_153.get("poi", {}) == {"x": 100.0, "z": 203.0, "type": "plaza"} and int(r11_153.get("rng_calls", -1)) == 8 and int(r11_153.get("tries", -1)) == 6 and int(r11_153.get("w_size", -1)) == 0, "pickPOI fallback nonbig empty weights six tries plus two draws centre v")
+	poi_reset153.call()
+	for fv153b in [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.5]:
+		poi_rng_seq153.append(fv153b)
+	var n12_153: Dictionary = {"x": 7.0, "z": 8.0, "v": {"x": 100.0, "z": 200.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var r12_153: Dictionary = game._pick_poi_v153(n12_153, {"big": true, "castle": null, "poi": {"field": [], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}, 3.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(String(r12_153.get("branch", "")) == "fallback" and String(r12_153.get("band", "")) == "night" and r12_153.get("poi", {}) == {"x": 7.0, "z": 8.0, "type": "plaza"} and int(r12_153.get("rng_calls", -1)) == 8 and int(r12_153.get("tries", -1)) == 6, "pickPOI fallback big empty weights centre npc position not v")
+	poi_reset153.call()
+	var base_n153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": ""}
+	var base_l153: Dictionary = {"big": false, "castle": null, "poi": {"field": [], "plaza": [], "wood": [], "well": [], "cross": [], "bench": [], "stall": []}}
+	var bad153: Array = []
+	bad153.append(game._pick_poi_v153("bad", base_l153, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, "bad", 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, base_l153, INF, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, base_l153, 10.0, "yes", poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, base_l153, 10.0, false, Callable(), poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, base_l153, 10.0, false, poi_bad_cb153, Callable()))
+	bad153.append(game._pick_poi_v153({"x": 0.0, "z": 0.0, "home": {"door": [0.0, 0.0]}}, base_l153, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [INF, 0.0]}}, base_l153, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": 1}, base_l153, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "job": 5}, base_l153, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, {"big": false}, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, {"big": false, "poi": "bad"}, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, {"big": 1, "poi": {"field": []}}, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, {"big": false, "poi": {"field": "bad"}}, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, {"big": false, "poi": {"field": [{"x": "bad", "z": 0.0, "type": "field"}]}}, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	bad153.append(game._pick_poi_v153(base_n153, {"big": false, "castle": {"x": 0.0, "z": 0.0}, "poi": {"field": []}}, 10.0, false, poi_bad_cb153, poi_rng_cb153))
+	var bad_ok153: bool = true
+	for b153 in bad153:
+		if not (b153 is Dictionary) or not (b153 as Dictionary).is_empty():
+			bad_ok153 = false
+	expect(bad_ok153 and poi_rng_log153.is_empty() and poi_bad_log153.is_empty(), "pickPOI invalid matrix all empty no counterpart calls")
+	poi_reset153.call()
+	poi_rng_seq153.append("bad")
+	var r14a_153: Dictionary = game._pick_poi_v153({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": true}, {"big": true, "castle": null, "poi": {"field": [{"x": 10.0, "z": 0.0, "type": "field"}]}}, 9.0, false, poi_bad_cb153, poi_rng_cb153)
+	var inv_rng_a153: bool = r14a_153.is_empty() and poi_rng_log153.size() == 1
+	poi_reset153.call()
+	poi_rng_seq153.append(2.0)
+	var r14b_153: Dictionary = game._pick_poi_v153(base_n153, {"big": false, "castle": null, "poi": {"field": [{"x": 20.0, "z": 0.0, "type": "field"}]}}, 10.0, false, poi_bad_cb153, poi_rng_cb153)
+	expect(inv_rng_a153 and r14b_153.is_empty() and poi_rng_log153.size() == 1 and is_equal_approx(float(poi_rng_log153[0]), 2.0), "pickPOI invalid random results string and out of range both empty after one call each")
+	poi_reset153.call()
+	poi_bad_mode153[0] = "bad"
+	var r15_153: Dictionary = game._pick_poi_v153(base_n153, {"big": true, "castle": null, "poi": {"field": [], "plaza": [{"x": 10.0, "z": 0.0, "type": "plaza"}]}}, 20.0, true, poi_bad_cb153, poi_rng_cb153)
+	expect(r15_153.is_empty() and poi_bad_log153.size() == 1 and poi_bad_log153[0] == [10.0, 0.0], "pickPOI invalid badgoal result empty after exactly one call")
+	poi_reset153.call()
+	poi_rng_seq153.append(0.1)
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var n16_153: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "farmer": false, "homeWork": false, "job": "نجّار"}
+	var r16_153: Dictionary = game._pick_poi_v153(n16_153, {"big": false, "castle": null, "poi": {"field": [], "plaza": [], "wood": [{"x": 20.0, "z": 0.0, "type": "wood"}], "well": [], "cross": [], "bench": [], "stall": []}}, 10.0, false, poi_bad_cb153, poi_rng_cb153)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and String(r16_153.get("branch", "")) == "weighted" and r16_153.get("poi", {}) == {"x": 20.0, "z": 0.0, "type": "wood"}, "pickPOI run restoration OFF preset_pop 0.7 exercise unchanged")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

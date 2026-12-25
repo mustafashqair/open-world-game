@@ -6704,6 +6704,231 @@ func _npc_walk_v152(npc152, loc152, sdn152, tx152, tz152, sp152, dt152, ws5_152,
   pi_after152 = int(npc152d["pi"])
  return {"applied": true, "arrived": false, "branch": "walk", "tx": tx_after152, "tz": tz_after152, "dd": dd152, "path_recomputed": recomputed152, "path_source": source152, "line_called": line_called152, "blocked": blocked152, "nav42_tried": nav42_tried152, "astar_tried": astar_tried152, "computed_path": computed152, "pi_after": pi_after152, "path_size": path_size152, "pd": pd152, "pi_advanced": pi_adv152, "path_cleared": path_clear152, "stepped": stepped152, "hit": hit152, "sdist_calls": sdist_calls152, "height_ok": height_ok152, "mv_set": stepped152, "ux": ux_final152, "uz": uz_final152}
 
+# Batch 153 (pickPOI, source part-001:3608 onward,
+# slice :3608-3624): point-of-interest choice over
+# caller npc and location records with caller
+# counterparts. Source order: wood job test by
+# Arabic regex on job, work list by big and farmer
+# and wood, big early branches in order (farmer
+# evening door return when T at least 17 and outd
+# above 140, farmer morning field pick with one
+# random draw, homeWork morning door offsets with
+# two random draws x then z), then weighted sampling
+# with the big-only filter (distance strictly below
+# 130, castle exclusion strictly below R plus 3,
+# NPCK badGoal by short-circuit in that order),
+# time bands night, lunch, workday, evening and
+# late in else-if source order, per-entry weight
+# weight divided by the filtered length, up to six
+# sampling tries each consuming one random draw and
+# breaking only when the picked point is strictly
+# farther than 5, fallback after six failed tries
+# centred on npc position when big and on v when
+# not big with two more draws x then z. FK37 and
+# npcGoal from :3625 onward, production ENV.T,
+# production L.poi builders, production NPCK.badGoal
+# and production Math.random wiring and production
+# callers not migrated, no switch lifted.
+func _poi_num_v153(value153) -> bool:
+ if typeof(value153) == TYPE_INT or typeof(value153) == TYPE_FLOAT:
+  return is_finite(float(value153))
+ return false
+func _pick_poi_v153(npc153, loc153, time153, npck_on153, badgoal_cb153: Callable, rng_cb153: Callable) -> Dictionary:
+ if typeof(npc153) != TYPE_DICTIONARY or typeof(loc153) != TYPE_DICTIONARY:
+  return {}
+ var npc153d: Dictionary = npc153
+ var loc153d: Dictionary = loc153
+ if not _poi_num_v153(time153):
+  return {}
+ if typeof(npck_on153) != TYPE_BOOL:
+  return {}
+ if not badgoal_cb153.is_valid() or not rng_cb153.is_valid():
+  return {}
+ if not npc153d.has("x") or not npc153d.has("z") or not _poi_num_v153(npc153d["x"]) or not _poi_num_v153(npc153d["z"]):
+  return {}
+ if npc153d.has("farmer") and typeof(npc153d["farmer"]) != TYPE_BOOL:
+  return {}
+ if npc153d.has("homeWork") and typeof(npc153d["homeWork"]) != TYPE_BOOL:
+  return {}
+ if npc153d.has("job") and typeof(npc153d["job"]) != TYPE_STRING:
+  return {}
+ if not npc153d.has("v") or typeof(npc153d["v"]) != TYPE_DICTIONARY:
+  return {}
+ var v153d: Dictionary = npc153d["v"]
+ if not v153d.has("x") or not v153d.has("z") or not _poi_num_v153(v153d["x"]) or not _poi_num_v153(v153d["z"]):
+  return {}
+ if not npc153d.has("home") or typeof(npc153d["home"]) != TYPE_DICTIONARY:
+  return {}
+ var home153d: Dictionary = npc153d["home"]
+ if not home153d.has("door") or typeof(home153d["door"]) != TYPE_ARRAY:
+  return {}
+ var door153: Array = home153d["door"]
+ if door153.size() < 2 or not _poi_num_v153(door153[0]) or not _poi_num_v153(door153[1]):
+  return {}
+ if not loc153d.has("poi") or typeof(loc153d["poi"]) != TYPE_DICTIONARY:
+  return {}
+ var poi153d: Dictionary = loc153d["poi"]
+ var big153: bool = false
+ if loc153d.has("big"):
+  if typeof(loc153d["big"]) != TYPE_BOOL:
+   return {}
+  big153 = bool(loc153d["big"])
+ var castle153 = null
+ if loc153d.has("castle"):
+  castle153 = loc153d["castle"]
+  if castle153 != null and typeof(castle153) != TYPE_DICTIONARY:
+   return {}
+  if typeof(castle153) == TYPE_DICTIONARY:
+   var cast153d: Dictionary = castle153
+   for ck153 in ["x", "z", "R"]:
+    if not cast153d.has(ck153) or not _poi_num_v153(cast153d[ck153]):
+     return {}
+ for key153 in ["field", "plaza", "wood", "well", "cross", "bench", "stall"]:
+  if poi153d.has(key153):
+   if typeof(poi153d[key153]) != TYPE_ARRAY:
+    return {}
+   var arr153v: Array = poi153d[key153]
+   for p153 in arr153v:
+    if typeof(p153) != TYPE_DICTIONARY:
+     return {}
+    var pd153: Dictionary = p153
+    if not pd153.has("x") or not pd153.has("z") or not _poi_num_v153(pd153["x"]) or not _poi_num_v153(pd153["z"]):
+     return {}
+    if pd153.has("type") and typeof(pd153["type"]) != TYPE_STRING:
+     return {}
+ var nx153: float = float(npc153d["x"])
+ var nz153: float = float(npc153d["z"])
+ var vx153: float = float(v153d["x"])
+ var vz153: float = float(v153d["z"])
+ var doorx153: float = float(door153[0])
+ var doorz153: float = float(door153[1])
+ var farmer153: bool = bool(npc153d.get("farmer", false))
+ var home_work153: bool = bool(npc153d.get("homeWork", false))
+ var job153: String = String(npc153d.get("job", ""))
+ var wood_job153: bool = job153.contains("حطّاب") or job153.contains("نجّار") or job153.contains("صيّاد")
+ var work_key153: String = ("field" if farmer153 else "plaza") if big153 else ("wood" if wood_job153 else "field")
+ var timef153: float = float(time153)
+ if big153:
+  var dx153: float = nx153 - vx153
+  var dz153: float = nz153 - vz153
+  var outd153: float = sqrt(dx153 * dx153 + dz153 * dz153)
+  if farmer153 and timef153 >= 17.0 and outd153 > 140.0:
+   return {"applied": true, "branch": "farmer_evening_door", "poi": {"x": doorx153, "z": doorz153, "type": "plaza"}, "work_key": work_key153, "wood_job": wood_job153, "big": big153, "band": "", "time": timef153, "tot": 0.0, "w_size": 0, "tries": 0, "rng_calls": 0, "badgoal_calls": 0}
+  var field_arr153: Array = poi153d.get("field", [])
+  if farmer153 and timef153 >= 7.0 and timef153 < 17.0 and field_arr153.size() > 0:
+   var r153 = rng_cb153.call()
+   if not _poi_num_v153(r153) or float(r153) < 0.0 or float(r153) >= 1.0:
+    return {}
+   var idx153: int = int(float(r153) * float(field_arr153.size()))
+   var picked153: Dictionary = field_arr153[idx153]
+   return {"applied": true, "branch": "farmer_field", "poi": picked153.duplicate(), "work_key": work_key153, "wood_job": wood_job153, "big": big153, "band": "", "time": timef153, "tot": 0.0, "w_size": 0, "tries": 0, "rng_calls": 1, "badgoal_calls": 0}
+  if home_work153 and timef153 >= 7.0 and timef153 < 17.0:
+   var hr1_153 = rng_cb153.call()
+   if not _poi_num_v153(hr1_153) or float(hr1_153) < 0.0 or float(hr1_153) >= 1.0:
+    return {}
+   var hr2_153 = rng_cb153.call()
+   if not _poi_num_v153(hr2_153) or float(hr2_153) < 0.0 or float(hr2_153) >= 1.0:
+    return {}
+   return {"applied": true, "branch": "home_work", "poi": {"x": doorx153 + (float(hr1_153) - 0.5) * 8.0, "z": doorz153 + (float(hr2_153) - 0.5) * 8.0, "type": "wood"}, "work_key": work_key153, "wood_job": wood_job153, "big": big153, "band": "", "time": timef153, "tot": 0.0, "w_size": 0, "tries": 0, "rng_calls": 2, "badgoal_calls": 0}
+ var pairs153: Array = []
+ var band153: String = ""
+ if timef153 < 7.0:
+  band153 = "night"
+  pairs153 = [[3.0, "plaza"], [3.0, "well"], [1.0, "cross"]]
+ elif timef153 >= 12.0 and timef153 < 13.5:
+  band153 = "lunch"
+  pairs153 = [[4.0, "bench"], [3.0, "plaza"], [1.0, "well"]]
+ elif timef153 < 17.0:
+  band153 = "workday"
+  pairs153 = [[5.5, work_key153], [1.2, "bench"], [1.4, "well"], [1.2, "plaza"], [1.0, "cross"], [1.0, "stall"]]
+ elif timef153 < 19.0:
+  band153 = "evening"
+  pairs153 = [[4.0, "stall"], [2.0, "plaza"], [1.5, "bench"], [1.5, "cross"], [1.0, "well"], [1.0, work_key153]]
+ else:
+  band153 = "late"
+  pairs153 = [[3.0, "plaza"], [3.0, "bench"], [2.0, "well"], [2.0, "cross"], [1.0, "stall"]]
+ var wlist153: Array = []
+ var bad_calls153: int = 0
+ for pair153 in pairs153:
+  var pairarr153: Array = pair153
+  var weight153: float = float(pairarr153[0])
+  var key153b: String = String(pairarr153[1])
+  var src153: Array = poi153d.get(key153b, [])
+  var eff153: Array = []
+  if big153:
+   for p153b in src153:
+    var pdb153: Dictionary = p153b
+    var pdx153: float = float(pdb153["x"]) - nx153
+    var pdz153: float = float(pdb153["z"]) - nz153
+    if not (sqrt(pdx153 * pdx153 + pdz153 * pdz153) < 130.0):
+     continue
+    if castle153 != null:
+     var cd153: Dictionary = castle153
+     var cdx153: float = float(pdb153["x"]) - float(cd153["x"])
+     var cdz153: float = float(pdb153["z"]) - float(cd153["z"])
+     if sqrt(cdx153 * cdx153 + cdz153 * cdz153) < float(cd153["R"]) + 3.0:
+      continue
+    if bool(npck_on153):
+     var bv153 = badgoal_cb153.call(float(pdb153["x"]), float(pdb153["z"]))
+     bad_calls153 += 1
+     if typeof(bv153) != TYPE_BOOL:
+      return {}
+     if bool(bv153):
+      continue
+    eff153.append(pdb153)
+  else:
+   eff153 = src153
+  if eff153.is_empty():
+   continue
+  var each153: float = weight153 / float(eff153.size())
+  for p153c in eff153:
+   var pdc153: Dictionary = p153c
+   wlist153.append([each153, pdc153.duplicate()])
+ var tot153: float = 0.0
+ for w153 in wlist153:
+  var wa153: Array = w153
+  tot153 += float(wa153[0])
+ var best153 = null
+ var tries153: int = 0
+ var rng_calls153: int = 0
+ for t153 in range(6):
+  tries153 += 1
+  var rv153 = rng_cb153.call()
+  rng_calls153 += 1
+  if not _poi_num_v153(rv153) or float(rv153) < 0.0 or float(rv153) >= 1.0:
+   return {}
+  var q153: float = float(rv153) * tot153
+  var c153 = null
+  if not wlist153.is_empty():
+   c153 = (wlist153[0] as Array)[1]
+  for w153b in wlist153:
+   var wb153: Array = w153b
+   q153 -= float(wb153[0])
+   if q153 <= 0.0:
+    c153 = wb153[1]
+    break
+  best153 = c153
+  if c153 != null:
+   var cdict153: Dictionary = c153
+   var cdx153b: float = float(cdict153["x"]) - nx153
+   var cdz153b: float = float(cdict153["z"]) - nz153
+   if sqrt(cdx153b * cdx153b + cdz153b * cdz153b) > 5.0:
+    break
+ if best153 != null:
+  var bestd153: Dictionary = best153
+  return {"applied": true, "branch": "weighted", "poi": bestd153.duplicate(), "work_key": work_key153, "wood_job": wood_job153, "big": big153, "band": band153, "time": timef153, "tot": tot153, "w_size": wlist153.size(), "tries": tries153, "rng_calls": rng_calls153, "badgoal_calls": bad_calls153}
+ var fr1_153 = rng_cb153.call()
+ rng_calls153 += 1
+ if not _poi_num_v153(fr1_153) or float(fr1_153) < 0.0 or float(fr1_153) >= 1.0:
+  return {}
+ var fr2_153 = rng_cb153.call()
+ rng_calls153 += 1
+ if not _poi_num_v153(fr2_153) or float(fr2_153) < 0.0 or float(fr2_153) >= 1.0:
+  return {}
+ var bx153: float = nx153 if big153 else vx153
+ var bz153: float = nz153 if big153 else vz153
+ return {"applied": true, "branch": "fallback", "poi": {"x": bx153 + (float(fr1_153) - 0.5) * 12.0, "z": bz153 + (float(fr2_153) - 0.5) * 12.0, "type": "plaza"}, "work_key": work_key153, "wood_job": wood_job153, "big": big153, "band": band153, "time": timef153, "tot": tot153, "w_size": wlist153.size(), "tries": tries153, "rng_calls": rng_calls153, "badgoal_calls": bad_calls153}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
