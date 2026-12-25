@@ -2350,6 +2350,127 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res143on.get("applied", false)) and String(res143on.get("branch", "")) == "existing" and schedules143.size() == schedules_before143on + 1 and bool(res143a.get("applied", false)) and bad143q.is_empty(), "pal notice applied on at preset_pop 0.35 then switches restored off at medium")
 
+	# Batch 144 (#11 slice 36): source
+	# part-001:3475-3484 palAlarmOn actual
+	# consumption over caller L/C/sp/player
+	# records with caller mark/horn/notice
+	# callables. palCalm, castleTick
+	# definition, production PL/PAL/L/C and
+	# production mark/horn/notice not
+	# migrated, no production caller, no
+	# switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "pal alarm preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var marks144: Array = []
+	var horns144: Array = []
+	var notices144: Array = []
+	var mark144cb := func(rec144, ch144, dur144):
+		marks144.append({"id": String(rec144.get("id", "")) if typeof(rec144) == TYPE_DICTIONARY else "bad", "ch": String(ch144), "dur": float(dur144)})
+	var horn144cb := func():
+		horns144.append(1)
+	var notice144cb := func(txt144):
+		notices144.append(String(txt144))
+	var already144: Dictionary = {"id": "already", "x": 11.0, "z": 20.0, "guard": true, "dead": false, "castleG": false, "gsusp": 8.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var sp144t: Dictionary = {"id": "sp", "x": 10.0, "z": 20.0, "guard": true, "dead": false, "castleG": false, "gsusp": 9.0, "sleeping": true, "talking": true, "path": "old", "alertT": 2.0, "palR": false}
+	var near144: Dictionary = {"id": "near", "x": 15.0, "z": 20.0, "guard": true, "dead": false, "castleG": false, "gsusp": 9.0, "sleeping": true, "talking": true, "path": "old", "alertT": 10.0, "palR": false}
+	var castle144t: Dictionary = {"id": "castle", "x": 12.0, "z": 20.0, "guard": true, "dead": false, "castleG": true, "gsusp": 9.0, "sleeping": true, "talking": true, "path": "old", "alertT": 3.0, "palR": false}
+	var far144: Dictionary = {"id": "far", "x": 100.0, "z": 20.0, "guard": true, "dead": false, "castleG": false, "gsusp": 7.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var dead144: Dictionary = {"id": "dead", "x": 11.0, "z": 20.0, "guard": true, "dead": true, "castleG": false, "gsusp": 7.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var nonguard144: Dictionary = {"id": "nonguard", "x": 11.0, "z": 20.0, "guard": false, "dead": false, "castleG": false, "gsusp": 7.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var edge144: Dictionary = {"id": "edge", "x": 48.0, "z": 20.0, "guard": true, "dead": false, "castleG": false, "gsusp": 9.0, "sleeping": true, "talking": true, "path": "old", "alertT": 0.0, "palR": false}
+	var beyond144: Dictionary = {"id": "beyond", "x": 48.1, "z": 20.0, "guard": true, "dead": false, "castleG": false, "gsusp": 7.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var c144a: Dictionary = {"alarm": 0.0, "lost": 99, "threatT": 1, "alarms": 2, "said": 0, "resp": [already144]}
+	var l144a: Dictionary = {"npcs": [already144, sp144t, near144, castle144t, far144, dead144, nonguard144, edge144, beyond144]}
+	var res144a: Dictionary = game._pal_alarm_on_v144(l144a, c144a, sp144t, {"x": 999.0, "z": 999.0}, mark144cb, horn144cb, notice144cb)
+	expect(bool(res144a.get("applied", false)) and String(res144a.get("branch", "")) == "first" and bool(res144a.get("first", false)) and is_equal_approx(float(res144a.get("alarm", -1.0)), 0.001) and is_equal_approx(float(c144a.get("alarm", -1.0)), 0.001) and int(c144a.get("lost", -1)) == 0 and int(c144a.get("threatT", -1)) == 4 and int(c144a.get("alarms", -1)) == 3 and int(c144a.get("said", -1)) == 3 and is_equal_approx(float(res144a.get("ox", -1.0)), 10.0) and is_equal_approx(float(res144a.get("oz", -1.0)), 20.0) and bool(res144a.get("sp_marked", false)) and bool(res144a.get("horn", false)) and bool(res144a.get("notice", false)) and horns144.size() == 1 and notices144.size() == 1 and String(notices144[0]) == "انكشفت! الحراس جايين", "pal alarm first sets minimum alarm counters said horn notice and spotted origin")
+	expect(is_equal_approx(float(sp144t.get("gsusp", -1.0)), 0.0) and bool(sp144t.get("palR", false)) and bool(sp144t.get("sleeping", true)) == false and bool(sp144t.get("talking", true)) == false and sp144t.has("path") and sp144t.get("path", "x") == null and is_equal_approx(float(sp144t.get("alertT", -1.0)), 6.0) and is_equal_approx(float(near144.get("gsusp", -1.0)), 0.0) and bool(near144.get("palR", false)) and bool(near144.get("sleeping", true)) == false and bool(near144.get("talking", true)) == false and near144.get("path", "x") == null and is_equal_approx(float(near144.get("alertT", -1.0)), 10.0), "pal alarm first spotted and near guards reset reaction state and raise alert floor")
+	expect(is_equal_approx(float(castle144t.get("gsusp", -1.0)), 0.0) and bool(castle144t.get("palR", true)) == false and bool(castle144t.get("sleeping", true)) == false and is_equal_approx(float(castle144t.get("alertT", -1.0)), 6.0) and is_equal_approx(float(edge144.get("gsusp", -1.0)), 0.0) and bool(edge144.get("palR", false)) and is_equal_approx(float(edge144.get("alertT", -1.0)), 6.0), "pal alarm castle guard keeps palR false and exact alarm radius guard still responds")
+	expect(is_equal_approx(float(far144.get("gsusp", -1.0)), 7.0) and bool(far144.get("sleeping", false)) and is_equal_approx(float(far144.get("alertT", -1.0)), 1.0) and is_equal_approx(float(dead144.get("gsusp", -1.0)), 7.0) and bool(dead144.get("sleeping", false)) and is_equal_approx(float(nonguard144.get("gsusp", -1.0)), 7.0) and is_equal_approx(float(already144.get("gsusp", -1.0)), 8.0) and bool(already144.get("sleeping", false)) and is_equal_approx(float(beyond144.get("gsusp", -1.0)), 7.0) and bool(beyond144.get("sleeping", false)), "pal alarm skipped far dead nonguard already responding and beyond radius guards stay untouched")
+	var resp144a: Array = c144a.get("resp", []) if typeof(c144a.get("resp", [])) == TYPE_ARRAY else []
+	var m0_144: Dictionary = marks144[0] if marks144.size() > 0 and typeof(marks144[0]) == TYPE_DICTIONARY else {}
+	var m1_144: Dictionary = marks144[1] if marks144.size() > 1 and typeof(marks144[1]) == TYPE_DICTIONARY else {}
+	var m2_144: Dictionary = marks144[2] if marks144.size() > 2 and typeof(marks144[2]) == TYPE_DICTIONARY else {}
+	var m3_144: Dictionary = marks144[3] if marks144.size() > 3 and typeof(marks144[3]) == TYPE_DICTIONARY else {}
+	expect(resp144a.size() == 5 and resp144a.has(already144) and resp144a.has(sp144t) and resp144a.has(near144) and resp144a.has(castle144t) and resp144a.has(edge144) and int(res144a.get("responder_count", -1)) == 4 and int(res144a.get("marked_count", -1)) == 3 and marks144.size() == 4 and String(m0_144.get("id", "")) == "sp" and String(m0_144.get("ch", "")) == "!" and is_equal_approx(float(m0_144.get("dur", -1.0)), 2.4) and String(m1_144.get("id", "")) == "near" and String(m1_144.get("ch", "")) == "!" and is_equal_approx(float(m1_144.get("dur", -1.0)), 1.4) and String(m2_144.get("id", "")) == "castle" and is_equal_approx(float(m2_144.get("dur", -1.0)), 1.4) and String(m3_144.get("id", "")) == "edge" and is_equal_approx(float(m3_144.get("dur", -1.0)), 1.4), "pal alarm responders append in source order with spotted mark 2.4 and first marks 1.4")
+	var marks_before144b: int = marks144.size()
+	var horns_before144b: int = horns144.size()
+	var notices_before144b: int = notices144.size()
+	var near144b: Dictionary = {"id": "nearb", "x": 3.0, "z": 0.0, "guard": true, "dead": false, "castleG": false, "gsusp": 5.0, "sleeping": true, "talking": true, "path": "old", "alertT": 2.0, "palR": false}
+	var castle144b: Dictionary = {"id": "castleb", "x": 4.0, "z": 0.0, "guard": true, "dead": false, "castleG": true, "gsusp": 5.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var far144b: Dictionary = {"id": "farb", "x": 100.0, "z": 0.0, "guard": true, "dead": false, "castleG": false, "gsusp": 5.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var c144b: Dictionary = {"alarm": 2.5, "lost": 8, "threatT": 9, "alarms": 4, "said": 7, "resp": []}
+	var l144b: Dictionary = {"npcs": [near144b, castle144b, far144b]}
+	var res144b: Dictionary = game._pal_alarm_on_v144(l144b, c144b, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	expect(bool(res144b.get("applied", false)) and String(res144b.get("branch", "")) == "repeat" and bool(res144b.get("first", true)) == false and is_equal_approx(float(c144b.get("alarm", -1.0)), 2.5) and int(c144b.get("alarms", -1)) == 4 and int(c144b.get("said", -1)) == 7 and int(c144b.get("lost", -1)) == 0 and int(c144b.get("threatT", -1)) == 4 and is_equal_approx(float(res144b.get("ox", -1.0)), 0.0) and bool(res144b.get("horn", true)) == false and bool(res144b.get("notice", true)) == false and bool(res144b.get("sp_marked", true)) == false and marks144.size() == marks_before144b and horns144.size() == horns_before144b and notices144.size() == notices_before144b, "pal alarm repeat with player origin keeps alarm counters and calls no horn notice or mark")
+	expect(is_equal_approx(float(near144b.get("gsusp", -1.0)), 0.0) and bool(near144b.get("palR", false)) and bool(near144b.get("sleeping", true)) == false and is_equal_approx(float(near144b.get("alertT", -1.0)), 6.0) and is_equal_approx(float(castle144b.get("gsusp", -1.0)), 0.0) and bool(castle144b.get("palR", true)) == false and is_equal_approx(float(castle144b.get("alertT", -1.0)), 6.0) and is_equal_approx(float(far144b.get("gsusp", -1.0)), 5.0) and bool(far144b.get("sleeping", false)) and int(res144b.get("responder_count", -1)) == 2 and int(res144b.get("resp_size", -1)) == 2, "pal alarm repeat player origin near guards respond without first marks and far guard skipped")
+	var marks_before144c: int = marks144.size()
+	var horns_before144c: int = horns144.size()
+	var notices_before144c: int = notices144.size()
+	var sp144c: Dictionary = {"id": "spc", "x": 50.0, "z": 50.0, "guard": true, "dead": false, "castleG": false, "gsusp": 4.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var other144c: Dictionary = {"id": "otherc", "x": 52.0, "z": 50.0, "guard": true, "dead": false, "castleG": false, "gsusp": 4.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var c144c: Dictionary = {"alarm": 3.0, "lost": 2, "threatT": 3, "alarms": 2, "said": 5, "resp": []}
+	var l144c: Dictionary = {"npcs": [sp144c, other144c]}
+	var res144c: Dictionary = game._pal_alarm_on_v144(l144c, c144c, sp144c, [], mark144cb, horn144cb, notice144cb)
+	var mc_144: Dictionary = marks144[marks_before144c] if marks144.size() > marks_before144c and typeof(marks144[marks_before144c]) == TYPE_DICTIONARY else {}
+	expect(bool(res144c.get("applied", false)) and String(res144c.get("branch", "")) == "repeat" and is_equal_approx(float(c144c.get("alarm", -1.0)), 3.0) and int(c144c.get("alarms", -1)) == 2 and int(c144c.get("said", -1)) == 5 and is_equal_approx(float(res144c.get("ox", -1.0)), 50.0) and is_equal_approx(float(res144c.get("oz", -1.0)), 50.0) and marks144.size() == marks_before144c + 1 and String(mc_144.get("id", "")) == "spc" and String(mc_144.get("ch", "")) == "!" and is_equal_approx(float(mc_144.get("dur", -1.0)), 2.4) and horns144.size() == horns_before144c and notices144.size() == notices_before144c and is_equal_approx(float(sp144c.get("alertT", -1.0)), 6.0) and is_equal_approx(float(other144c.get("alertT", -1.0)), 6.0) and int(res144c.get("marked_count", -1)) == 0 and int(res144c.get("responder_count", -1)) == 2, "pal alarm repeat spotted guard marks 2.4 from spotted origin and ignores player input")
+	var inv_npc144: Dictionary = {"id": "inv", "x": 1.0, "z": 1.0, "guard": true, "dead": false, "castleG": false, "gsusp": 6.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var inv_c144: Dictionary = {"alarm": 0.0, "lost": 5, "threatT": 6, "alarms": 1, "said": 0, "resp": []}
+	var inv_l144: Dictionary = {"npcs": [inv_npc144]}
+	var marks_before144inv: int = marks144.size()
+	var horns_before144inv: int = horns144.size()
+	var notices_before144inv: int = notices144.size()
+	var bad144a: Dictionary = game._pal_alarm_on_v144([], inv_c144, inv_npc144, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144b: Dictionary = game._pal_alarm_on_v144(inv_l144, [], inv_npc144, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144c: Dictionary = game._pal_alarm_on_v144(inv_l144, inv_c144, 5, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144d: Dictionary = game._pal_alarm_on_v144(inv_l144, inv_c144, null, [], mark144cb, horn144cb, notice144cb)
+	var bad144e: Dictionary = game._pal_alarm_on_v144(inv_l144, inv_c144, null, {"x": 1.0}, mark144cb, horn144cb, notice144cb)
+	var bad144f: Dictionary = game._pal_alarm_on_v144(inv_l144, {"alarm": 0.0, "resp": {}}, inv_npc144, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144g: Dictionary = game._pal_alarm_on_v144(inv_l144, {"alarm": "x", "resp": []}, inv_npc144, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144h: Dictionary = game._pal_alarm_on_v144(inv_l144, {"alarm": 0.0, "resp": [5]}, inv_npc144, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144i: Dictionary = game._pal_alarm_on_v144({"npcs": [5]}, inv_c144, inv_npc144, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	expect(bad144a.is_empty() and bad144b.is_empty() and bad144c.is_empty() and bad144d.is_empty() and bad144e.is_empty() and bad144f.is_empty() and bad144g.is_empty() and bad144h.is_empty() and bad144i.is_empty() and is_equal_approx(float(inv_c144.get("alarm", -1.0)), 0.0) and int(inv_c144.get("lost", -1)) == 5 and int(inv_c144.get("threatT", -1)) == 6 and int(inv_c144.get("alarms", -1)) == 1 and is_equal_approx(float(inv_npc144.get("gsusp", -1.0)), 6.0) and bool(inv_npc144.get("sleeping", false)) and marks144.size() == marks_before144inv and horns144.size() == horns_before144inv and notices144.size() == notices_before144inv, "pal alarm invalid top level spotted player alarm resp and npc shapes return empty with no writes or calls")
+	var badnpc144a: Dictionary = {"id": "badx", "z": 1.0, "guard": true, "gsusp": 6.0, "alertT": 1.0}
+	var badnpc144b: Dictionary = {"id": "badx2", "x": "1", "z": 1.0, "guard": true, "gsusp": 6.0, "alertT": 1.0}
+	var badnpc144c: Dictionary = {"id": "badx3", "x": INF, "z": 1.0, "guard": true, "gsusp": 6.0, "alertT": 1.0}
+	var badnpc144d: Dictionary = {"id": "badalert", "x": 1.0, "z": 1.0, "guard": true, "gsusp": 6.0, "alertT": "soon"}
+	var badnpc144e: Dictionary = {"id": "badguard", "x": 1.0, "z": 1.0, "guard": "yes", "gsusp": 6.0, "alertT": 1.0}
+	var bad144j: Dictionary = game._pal_alarm_on_v144({"npcs": [badnpc144a]}, inv_c144, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144k: Dictionary = game._pal_alarm_on_v144({"npcs": [badnpc144b]}, inv_c144, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144l: Dictionary = game._pal_alarm_on_v144({"npcs": [badnpc144c]}, inv_c144, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144m: Dictionary = game._pal_alarm_on_v144({"npcs": [badnpc144d]}, inv_c144, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	var bad144n: Dictionary = game._pal_alarm_on_v144({"npcs": [badnpc144e]}, inv_c144, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	expect(bad144j.is_empty() and bad144k.is_empty() and bad144l.is_empty() and bad144m.is_empty() and bad144n.is_empty() and is_equal_approx(float(badnpc144a.get("gsusp", -1.0)), 6.0) and is_equal_approx(float(badnpc144d.get("gsusp", -1.0)), 6.0) and is_equal_approx(float(inv_c144.get("alarm", -1.0)), 0.0) and marks144.size() == marks_before144inv and horns144.size() == horns_before144inv and notices144.size() == notices_before144inv, "pal alarm invalid npc coordinate alert and guard fields return empty with no writes or calls")
+	var cb_c144: Dictionary = {"alarm": 0.0, "lost": 5, "threatT": 6, "alarms": 1, "said": 0, "resp": []}
+	var cb_npc144: Dictionary = {"id": "cb", "x": 1.0, "z": 0.0, "guard": true, "dead": false, "castleG": false, "gsusp": 6.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var cb_l144: Dictionary = {"npcs": [cb_npc144]}
+	var bad144o: Dictionary = game._pal_alarm_on_v144(cb_l144, cb_c144, cb_npc144, {"x": 0.0, "z": 0.0}, Callable(), horn144cb, notice144cb)
+	var bad144p: Dictionary = game._pal_alarm_on_v144(cb_l144, cb_c144, cb_npc144, {"x": 0.0, "z": 0.0}, mark144cb, Callable(), notice144cb)
+	var bad144q: Dictionary = game._pal_alarm_on_v144(cb_l144, cb_c144, cb_npc144, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, Callable())
+	expect(bad144o.is_empty() and bad144p.is_empty() and bad144q.is_empty() and is_equal_approx(float(cb_c144.get("alarm", -1.0)), 0.0) and int(cb_c144.get("lost", -1)) == 5 and is_equal_approx(float(cb_npc144.get("gsusp", -1.0)), 6.0) and bool(cb_npc144.get("sleeping", false)) and marks144.size() == marks_before144inv and horns144.size() == horns_before144inv and notices144.size() == notices_before144inv, "pal alarm invalid mark horn or notice callables return empty before writes or calls")
+	var marks_before144empty: int = marks144.size()
+	var horns_before144empty: int = horns144.size()
+	var notices_before144empty: int = notices144.size()
+	var c144empty: Dictionary = {"alarm": 0.0, "alarms": 2, "said": 0, "resp": []}
+	var res144empty: Dictionary = game._pal_alarm_on_v144({"npcs": []}, c144empty, null, {"x": 2.0, "z": 3.0}, mark144cb, horn144cb, notice144cb)
+	expect(bool(res144empty.get("applied", false)) and String(res144empty.get("branch", "")) == "first" and int(c144empty.get("alarms", -1)) == 3 and int(c144empty.get("said", -1)) == 3 and int(res144empty.get("responder_count", -1)) == 0 and int(res144empty.get("resp_size", -1)) == 0 and marks144.size() == marks_before144empty and horns144.size() == horns_before144empty + 1 and notices144.size() == notices_before144empty + 1, "pal alarm empty npc list still first alarm horn notice and counters with no marks")
+	var min144: Dictionary = {"id": "min", "x": 1.0, "z": 1.0, "guard": true}
+	var c144min: Dictionary = {"resp": []}
+	var res144min: Dictionary = game._pal_alarm_on_v144({"npcs": [min144]}, c144min, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	expect(bool(res144min.get("applied", false)) and String(res144min.get("branch", "")) == "first" and is_equal_approx(float(c144min.get("alarm", -1.0)), 0.001) and int(c144min.get("alarms", -1)) == 1 and int(c144min.get("said", -1)) == 3 and is_equal_approx(float(min144.get("gsusp", -1.0)), 0.0) and bool(min144.get("palR", false)) and bool(min144.get("sleeping", true)) == false and bool(min144.get("talking", true)) == false and min144.get("path", "x") == null and is_equal_approx(float(min144.get("alertT", -1.0)), 6.0), "pal alarm absent alarm fields and minimal guard record use source defaults")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var marks_before144on: int = marks144.size()
+	var horns_before144on: int = horns144.size()
+	var notices_before144on: int = notices144.size()
+	var app144: Dictionary = {"id": "app", "x": 1.0, "z": 0.0, "guard": true, "dead": false, "castleG": false, "gsusp": 3.0, "sleeping": true, "talking": true, "path": "old", "alertT": 1.0, "palR": false}
+	var c144on: Dictionary = {"alarm": 1.0, "alarms": 1, "said": 2, "resp": []}
+	var res144on: Dictionary = game._pal_alarm_on_v144({"npcs": [app144]}, c144on, null, {"x": 0.0, "z": 0.0}, mark144cb, horn144cb, notice144cb)
+	expect(is_equal_approx(game.preset_pop, 0.35) and game.renderer_preset_apply_enabled == true and bool(res144on.get("applied", false)) and String(res144on.get("branch", "")) == "repeat" and int(res144on.get("responder_count", -1)) == 1 and is_equal_approx(float(app144.get("alertT", -1.0)), 6.0) and marks144.size() == marks_before144on and horns144.size() == horns_before144on and notices144.size() == notices_before144on and bool(res144a.get("applied", false)) and bad144a.is_empty(), "pal alarm applied on at preset_pop 0.35 during run")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res144on.get("applied", false)) and int(c144on.get("alarms", -1)) == 1 and int(c144on.get("said", -1)) == 2, "pal alarm run restoration OFF preset_pop 0.7 repeat exercise unchanged")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

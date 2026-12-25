@@ -4728,6 +4728,156 @@ func _pal_notice_v143(holder_value, txt_value, get_cb: Callable, make_cb: Callab
  return {"applied": true, "branch": "created" if created143 else "existing", "created_el": created143, "txt": txt143, "opacity": 1.0, "delay_ms": 3200, "desc": desc143, "timer": timer_out143, "prev_timer": prev_t143, "el": el143.duplicate()}
 
 
+func _pal_alarm_on_v144(l_value, c_value, sp_value, player_value, mark_cb: Callable, horn_cb: Callable, notice_cb: Callable) -> Dictionary:
+ if typeof(l_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(c_value) != TYPE_DICTIONARY:
+  return {}
+ if not mark_cb.is_valid() or not horn_cb.is_valid() or not notice_cb.is_valid():
+  return {}
+ var l144: Dictionary = l_value
+ var c144: Dictionary = c_value
+ if not l144.has("npcs") or typeof(l144["npcs"]) != TYPE_ARRAY:
+  return {}
+ if not c144.has("resp") or typeof(c144["resp"]) != TYPE_ARRAY:
+  return {}
+ var npcs144: Array = l144["npcs"]
+ var resp144: Array = c144["resp"]
+ for ri144 in range(resp144.size()):
+  if typeof(resp144[ri144]) != TYPE_DICTIONARY:
+   return {}
+ var alarm144: float = 0.0
+ if c144.has("alarm"):
+  var av144 = c144["alarm"]
+  if typeof(av144) != TYPE_INT and typeof(av144) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(av144)):
+   return {}
+  alarm144 = float(av144)
+ var alarms144: int = 0
+ if c144.has("alarms"):
+  var als144 = c144["alarms"]
+  if typeof(als144) != TYPE_INT:
+   return {}
+  if 0 > int(als144):
+   return {}
+  alarms144 = int(als144)
+ var has_sp144: bool = sp_value != null
+ var sp144: Dictionary = {}
+ var ox144: float = 0.0
+ var oz144: float = 0.0
+ if has_sp144:
+  if typeof(sp_value) != TYPE_DICTIONARY:
+   return {}
+  sp144 = sp_value
+  if not sp144.has("x") or not sp144.has("z"):
+   return {}
+  var spx144 = sp144["x"]
+  var spz144 = sp144["z"]
+  if typeof(spx144) != TYPE_INT and typeof(spx144) != TYPE_FLOAT:
+   return {}
+  if typeof(spz144) != TYPE_INT and typeof(spz144) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(spx144)) or not is_finite(float(spz144)):
+   return {}
+  ox144 = float(spx144)
+  oz144 = float(spz144)
+ else:
+  if typeof(player_value) != TYPE_DICTIONARY:
+   return {}
+  var pl144: Dictionary = player_value
+  if not pl144.has("x") or not pl144.has("z"):
+   return {}
+  var plx144 = pl144["x"]
+  var plz144 = pl144["z"]
+  if typeof(plx144) != TYPE_INT and typeof(plx144) != TYPE_FLOAT:
+   return {}
+  if typeof(plz144) != TYPE_INT and typeof(plz144) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(plx144)) or not is_finite(float(plz144)):
+   return {}
+  ox144 = float(plx144)
+  oz144 = float(plz144)
+ for ni144 in range(npcs144.size()):
+  var nv144 = npcs144[ni144]
+  if typeof(nv144) != TYPE_DICTIONARY:
+   return {}
+  var n144: Dictionary = nv144
+  if not n144.has("x") or not n144.has("z"):
+   return {}
+  var nx144 = n144["x"]
+  var nz144 = n144["z"]
+  if typeof(nx144) != TYPE_INT and typeof(nx144) != TYPE_FLOAT:
+   return {}
+  if typeof(nz144) != TYPE_INT and typeof(nz144) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(nx144)) or not is_finite(float(nz144)):
+   return {}
+  if n144.has("guard") and typeof(n144["guard"]) != TYPE_BOOL:
+   return {}
+  if n144.has("dead") and typeof(n144["dead"]) != TYPE_BOOL:
+   return {}
+  if n144.has("castleG") and typeof(n144["castleG"]) != TYPE_BOOL:
+   return {}
+  if n144.has("alertT"):
+   var at144 = n144["alertT"]
+   if typeof(at144) != TYPE_INT and typeof(at144) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(at144)):
+    return {}
+ var first144: bool = not (alarm144 > 0.0)
+ var alarm_new144: float = maxf(alarm144, 0.001)
+ c144["alarm"] = alarm_new144
+ c144["lost"] = 0
+ c144["threatT"] = 4
+ if first144:
+  alarms144 += 1
+  c144["alarms"] = alarms144
+ var sp_marked144: bool = false
+ if has_sp144:
+  mark_cb.call(sp144, "!", 2.4)
+  sp144["gsusp"] = 0
+  sp_marked144 = true
+ var horn144: bool = false
+ var notice144: bool = false
+ if first144:
+  horn_cb.call()
+  horn144 = true
+  notice_cb.call("انكشفت! الحراس جايين")
+  notice144 = true
+  c144["said"] = 3
+ var responder144: int = 0
+ var marked144: int = 0
+ for ni2_144 in range(npcs144.size()):
+  var nv2_144 = npcs144[ni2_144]
+  var n2_144: Dictionary = nv2_144
+  var is_sp144: bool = has_sp144 and n2_144 == sp144
+  if resp144.has(n2_144):
+   continue
+  if not bool(n2_144.get("guard", false)):
+   continue
+  if bool(n2_144.get("dead", false)):
+   continue
+  if not is_sp144:
+   var dx144: float = float(n2_144["x"]) - ox144
+   var dz144: float = float(n2_144["z"]) - oz144
+   if sqrt(dx144 * dx144 + dz144 * dz144) > 38.0:
+    continue
+  if not bool(n2_144.get("castleG", false)):
+   n2_144["palR"] = true
+  n2_144["gsusp"] = 0
+  resp144.append(n2_144)
+  n2_144["sleeping"] = false
+  n2_144["talking"] = false
+  n2_144["path"] = null
+  var alert144: float = float(n2_144.get("alertT", 0))
+  n2_144["alertT"] = maxf(alert144, 6.0)
+  responder144 += 1
+  if first144 and not is_sp144:
+   mark_cb.call(n2_144, "!", 1.4)
+   marked144 += 1
+ return {"applied": true, "branch": "first" if first144 else "repeat", "first": first144, "alarm": alarm_new144, "alarms": alarms144, "said": c144.get("said", null), "ox": ox144, "oz": oz144, "alarm_r": 38.0, "sp_marked": sp_marked144, "horn": horn144, "notice": notice144, "responder_count": responder144, "marked_count": marked144, "resp_size": resp144.size()}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
