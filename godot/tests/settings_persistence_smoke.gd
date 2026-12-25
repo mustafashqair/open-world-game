@@ -7766,6 +7766,152 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_172.get("branch", "")) == "search_arrived" and v16_172.get("lastSeen", null) == [10.0, -4.0] and log172 == [["say", "eye"], ["walk", 10.0, -4.0, 5.2, 0.25], ["rng"]], "updateNPC lastSeen guard exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 173 (#11 slice 65, slice 64 catch-up): source
+	# part-001:3800-3810 civilian flee
+	# branch of updateNPC over caller
+	# records with caller say/walk/shout
+	# counterparts. Guard-alert branch from
+	# :3811, later branches, production
+	# reads and wiring not migrated, no caller.
+	var log173: Array = []
+	var say173 := func(n173l, ch173l):
+		log173.append(["say", ch173l])
+	var walk173 := func(n173l, tx173l, tz173l, sp173l, dt173l):
+		log173.append(["walk", tx173l, tz173l, sp173l, dt173l])
+		return true
+	var shout173 := func(n173l, sx173l, sz173l):
+		log173.append(["shout", sx173l, sz173l])
+	var mk173 := func():
+		var v173: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "sleeping": true, "st": "idle", "shoutT": 0.0, "home": {"door": [20.0, 0.0]}, "L": {"npcs": [{"guard": true, "dead": false, "x": 30.0, "z": 0.0}, {"guard": true, "dead": true, "x": 3.0, "z": 0.0}, {"guard": false, "dead": false, "x": 2.0, "z": 0.0}]}}
+		return v173
+	var v1_173: Dictionary = mk173.call()
+	log173.clear()
+	var r1_173: Dictionary = game._update_npc_civilian_flee_v173(v1_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(String(r1_173.get("branch", "")) == "flee_home" and String(r1_173.get("st", "")) == "flee" and bool(r1_173.get("sleeping", true)) == false and bool(v1_173.get("sleeping", true)) == false and String(v1_173.get("st", "")) == "flee" and is_equal_approx(float(r1_173.get("shout_t", -1.0)), 8.0) and bool(r1_173.get("shout_fired", false)) == true and bool(r1_173.get("wolf_close", false)) == true and is_equal_approx(float(r1_173.get("td", -1.0)), 6.0) and is_equal_approx(float(r1_173.get("threat_x", 99.0)), -6.0) and is_equal_approx(float(r1_173.get("home_d", -1.0)), 20.0) and bool(r1_173.get("guard_found", false)) == true and int(r1_173.get("guard_index", -1)) == 0 and is_equal_approx(float(r1_173.get("guard_d", -1.0)), 30.0) and is_equal_approx(float(r1_173.get("walk_x", 99.0)), 20.0) and is_equal_approx(float(r1_173.get("walk_speed", -1.0)), 5.5) and int(r1_173.get("say_calls", -1)) == 1 and int(r1_173.get("walk_calls", -1)) == 1 and int(r1_173.get("shout_calls", -1)) == 1 and log173 == [["say", "fear"], ["shout", -6.0, 0.0], ["walk", 20.0, 0.0, 5.5, 0.25]], "updateNPC civilian flee wolf close shouts once and walks home past a farther living guard while dead and non-guard records are skipped")
+	var v2_173: Dictionary = mk173.call()
+	v2_173["shoutT"] = 5.0
+	v2_173["L"] = {"npcs": [{"guard": true, "dead": false, "x": 10.0, "z": 0.0}]}
+	log173.clear()
+	var r2_173: Dictionary = game._update_npc_civilian_flee_v173(v2_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(String(r2_173.get("branch", "")) == "flee_guard" and is_equal_approx(float(r2_173.get("guard_d", -1.0)), 10.0) and is_equal_approx(float(r2_173.get("home_d", -1.0)), 20.0) and is_equal_approx(float(r2_173.get("walk_x", 99.0)), 10.0) and is_equal_approx(float(r2_173.get("walk_speed", -1.0)), 5.5) and bool(r2_173.get("shout_fired", true)) == false and is_equal_approx(float(r2_173.get("shout_t", -1.0)), 5.0) and bool(v2_173.get("sleeping", true)) == false and log173 == [["say", "fear"], ["walk", 10.0, 0.0, 5.5, 0.25]], "updateNPC civilian flee wolf close with a nearer living guard and positive shout timer walks to the guard with no shout")
+	var v3_173: Dictionary = mk173.call()
+	v3_173["shoutT"] = 5.0
+	v3_173["L"] = {"npcs": [{"guard": true, "dead": false, "x": 54.0, "z": 0.0}]}
+	v3_173["home"] = {"door": [41.0, 0.0]}
+	log173.clear()
+	var r3_173: Dictionary = game._update_npc_civilian_flee_v173(v3_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(String(r3_173.get("branch", "")) == "flee_guard" and bool(r3_173.get("guard_found", false)) == true and is_equal_approx(float(r3_173.get("guard_d", -1.0)), 54.0) and is_equal_approx(float(r3_173.get("home_d", -1.0)), 41.0) and is_equal_approx(float(r3_173.get("walk_x", 99.0)), 54.0) and int(r3_173.get("shout_calls", -1)) == 0 and log173 == [["say", "fear"], ["walk", 54.0, 0.0, 5.5, 0.25]], "updateNPC civilian flee wolf close walks to a guard at 54 when the door distance passes 40 even though the guard is farther than the door")
+	var v4_173: Dictionary = mk173.call()
+	v4_173["shoutT"] = 3.0
+	v4_173["sleeping"] = false
+	v4_173["L"] = {"npcs": [{"guard": true, "dead": false, "x": 100.0, "z": 0.0}]}
+	v4_173["home"] = {"door": [1.0, 0.0]}
+	log173.clear()
+	var r4_173: Dictionary = game._update_npc_civilian_flee_v173(v4_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -5.0, "z": 0.0}, 5.0, say173, walk173, shout173)
+	expect(String(r4_173.get("branch", "")) == "flee_hide" and bool(r4_173.get("sleeping", false)) == true and bool(v4_173.get("sleeping", false)) == true and bool(r4_173.get("guard_found", true)) == false and int(r4_173.get("guard_index", 0)) == -1 and is_equal_approx(float(r4_173.get("guard_d", -1.0)), 55.0) and is_equal_approx(float(r4_173.get("home_d", -1.0)), 1.0) and is_equal_approx(float(r4_173.get("td", -1.0)), 5.0) and int(r4_173.get("say_calls", -1)) == 2 and int(r4_173.get("walk_calls", -1)) == 0 and log173 == [["say", "fear"], ["say", null]], "updateNPC civilian flee wolf close at the door with no guard inside 55 hides asleep after fear with a null say and no walk")
+	var v5_173: Dictionary = mk173.call()
+	log173.clear()
+	var r5_173: Dictionary = game._update_npc_civilian_flee_v173(v5_173, 0.25, {"x": 10.0, "z": 0.0}, true, true, null, 1000000000.0, say173, walk173, shout173)
+	expect(String(r5_173.get("branch", "")) == "flee_player" and bool(r5_173.get("has_wolf", true)) == false and bool(r5_173.get("wolf_close", true)) == false and is_equal_approx(float(r5_173.get("td", -1.0)), 10.0) and is_equal_approx(float(r5_173.get("threat_x", 99.0)), 10.0) and is_equal_approx(float(r5_173.get("walk_x", 99.0)), -14.0) and is_equal_approx(float(r5_173.get("walk_speed", -1.0)), 6.0) and is_equal_approx(float(r5_173.get("guard_d", -1.0)), 30.0) and int(r5_173.get("shout_calls", -1)) == 0 and log173 == [["say", "fear"], ["walk", -14.0, 0.0, 6.0, 0.25]], "updateNPC civilian flee hostile seeing player with no wolf walks away from the player at speed 6 while the guard scan still reports the living guard")
+	var v6_173: Dictionary = mk173.call()
+	log173.clear()
+	var r6_173: Dictionary = game._update_npc_civilian_flee_v173(v6_173, 0.25, {"x": 10.0, "z": 0.0}, true, true, {"x": 30.0, "z": 0.0}, 30.0, say173, walk173, shout173)
+	expect(String(r6_173.get("branch", "")) == "flee_player" and bool(r6_173.get("has_wolf", false)) == true and bool(r6_173.get("wolf_close", true)) == false and is_equal_approx(float(r6_173.get("wolf_x", 99.0)), 30.0) and is_equal_approx(float(r6_173.get("threat_x", 99.0)), 10.0) and is_equal_approx(float(r6_173.get("td", -1.0)), 10.0) and is_equal_approx(float(r6_173.get("walk_x", 99.0)), -14.0) and int(r6_173.get("shout_calls", -1)) == 0 and log173 == [["say", "fear"], ["walk", -14.0, 0.0, 6.0, 0.25]], "updateNPC civilian flee hostile seeing player with a far wolf present uses the player as threat with no shout")
+	var v7_173: Dictionary = mk173.call()
+	log173.clear()
+	var r7_173: Dictionary = game._update_npc_civilian_flee_v173(v7_173, 0.25, {"x": 10.0, "z": 0.0}, true, true, {"x": -16.0, "z": 0.0}, 16.0, say173, walk173, shout173)
+	expect(String(r7_173.get("branch", "")) == "flee_player" and bool(r7_173.get("wolf_close", true)) == false and is_equal_approx(float(r7_173.get("wd", -1.0)), 16.0) and is_equal_approx(float(r7_173.get("td", -1.0)), 10.0) and int(r7_173.get("shout_calls", -1)) == 0 and log173 == [["say", "fear"], ["walk", -14.0, 0.0, 6.0, 0.25]], "updateNPC civilian flee at wolf distance exactly 16 is not wolf-close and flees the seeing hostile player with no shout")
+	var v8_173: Dictionary = mk173.call()
+	v8_173["guard"] = true
+	log173.clear()
+	var r8_173: Dictionary = game._update_npc_civilian_flee_v173(v8_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(String(r8_173.get("branch", "")) == "none" and bool(r8_173.get("guard", false)) == true and String(v8_173.get("st", "")) == "idle" and bool(v8_173.get("sleeping", false)) == true and is_equal_approx(float(r8_173.get("shout_t", -1.0)), 0.0) and is_equal_approx(float(r8_173.get("walk_speed", -1.0)), 0.0) and log173.is_empty(), "updateNPC civilian flee guard takes no branch even with a close wolf and writes nothing")
+	var v9a_173: Dictionary = mk173.call()
+	var v9b_173: Dictionary = mk173.call()
+	var v9c_173: Dictionary = mk173.call()
+	log173.clear()
+	var r9a_173: Dictionary = game._update_npc_civilian_flee_v173(v9a_173, 0.25, {"x": 24.0, "z": 0.0}, true, true, null, 1000000000.0, say173, walk173, shout173)
+	var r9b_173: Dictionary = game._update_npc_civilian_flee_v173(v9b_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -16.0, "z": 0.0}, 16.0, say173, walk173, shout173)
+	var r9c_173: Dictionary = game._update_npc_civilian_flee_v173(v9c_173, 0.25, {"x": 10.0, "z": 0.0}, true, false, null, 1000000000.0, say173, walk173, shout173)
+	expect(String(r9a_173.get("branch", "")) == "none" and String(r9b_173.get("branch", "")) == "none" and String(r9c_173.get("branch", "")) == "none" and is_equal_approx(float(r9a_173.get("d", -1.0)), 24.0) and String(v9a_173.get("st", "")) == "idle" and String(v9b_173.get("st", "")) == "idle" and String(v9c_173.get("st", "")) == "idle" and log173.is_empty(), "updateNPC civilian flee at player distance exactly 24 with a far wolf or without seeing takes no branch")
+	var sbad173: Dictionary = mk173.call()
+	log173.clear()
+	var bad1_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, -0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var bad2_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, "bad", false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var bad3_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, false, 1, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var bad4_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, false, false, "bad", 6.0, say173, walk173, shout173)
+	var bad5_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, -1.0, say173, walk173, shout173)
+	var bad6_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0}, 6.0, say173, walk173, shout173)
+	var bad7_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, Callable(), walk173, shout173)
+	var bad8_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, Callable(), shout173)
+	var bad9_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, Callable())
+	var n10_173: Dictionary = mk173.call()
+	n10_173["guard"] = "bad"
+	var bad10_173: Dictionary = game._update_npc_civilian_flee_v173(n10_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var n11_173: Dictionary = mk173.call()
+	n11_173["sleeping"] = 1
+	var bad11_173: Dictionary = game._update_npc_civilian_flee_v173(n11_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var n12_173: Dictionary = mk173.call()
+	n12_173["shoutT"] = "bad"
+	var bad12_173: Dictionary = game._update_npc_civilian_flee_v173(n12_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var n13_173: Dictionary = mk173.call()
+	n13_173["st"] = 5
+	var bad13_173: Dictionary = game._update_npc_civilian_flee_v173(n13_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var n14_173: Dictionary = mk173.call()
+	n14_173.erase("x")
+	var bad14_173: Dictionary = game._update_npc_civilian_flee_v173(n14_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var bad15_173: Dictionary = game._update_npc_civilian_flee_v173(sbad173, 0.25, {"x": 10.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(bad1_173.is_empty() and bad2_173.is_empty() and bad3_173.is_empty() and bad4_173.is_empty() and bad5_173.is_empty() and bad6_173.is_empty() and bad7_173.is_empty() and bad8_173.is_empty() and bad9_173.is_empty() and bad10_173.is_empty() and bad11_173.is_empty() and bad12_173.is_empty() and bad13_173.is_empty() and bad14_173.is_empty() and bad15_173.is_empty() and String(sbad173.get("st", "")) == "idle" and bool(sbad173.get("sleeping", false)) == true and is_equal_approx(float(sbad173.get("shoutT", -1.0)), 0.0) and log173.is_empty(), "updateNPC civilian flee invalid dt hostile sees wolf wd missing wolf axis say walk shout guard sleeping shoutT st x and player z return empty with no writes or calls")
+	var v11a_173: Dictionary = mk173.call()
+	v11a_173.erase("L")
+	var v11b_173: Dictionary = mk173.call()
+	v11b_173["L"] = {"npcs": "bad"}
+	var v11c_173: Dictionary = mk173.call()
+	v11c_173["L"] = {"npcs": [{"guard": true, "dead": false, "z": 0.0}]}
+	var v11d_173: Dictionary = mk173.call()
+	v11d_173.erase("home")
+	var v11e_173: Dictionary = mk173.call()
+	v11e_173["home"] = {"door": [20.0]}
+	var v11f_173: Dictionary = mk173.call()
+	v11f_173["home"] = {"door": ["bad", 0.0]}
+	log173.clear()
+	var r11a_173: Dictionary = game._update_npc_civilian_flee_v173(v11a_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var r11b_173: Dictionary = game._update_npc_civilian_flee_v173(v11b_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var r11c_173: Dictionary = game._update_npc_civilian_flee_v173(v11c_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var r11d_173: Dictionary = game._update_npc_civilian_flee_v173(v11d_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var r11e_173: Dictionary = game._update_npc_civilian_flee_v173(v11e_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	var r11f_173: Dictionary = game._update_npc_civilian_flee_v173(v11f_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(r11a_173.is_empty() and r11b_173.is_empty() and r11c_173.is_empty() and r11d_173.is_empty() and r11e_173.is_empty() and r11f_173.is_empty() and String(v11a_173.get("st", "")) == "idle" and String(v11d_173.get("st", "")) == "idle" and bool(v11a_173.get("sleeping", false)) == true and bool(v11d_173.get("sleeping", false)) == true and log173.is_empty(), "updateNPC civilian flee on the gate with missing L bad npcs a living guard missing x missing home a short door or a bad door element returns empty before any write or call")
+	var v12_173: Dictionary = {"x": 0.0, "z": 0.0}
+	log173.clear()
+	var r12_173: Dictionary = game._update_npc_civilian_flee_v173(v12_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, null, 1000000000.0, say173, walk173, shout173)
+	expect(String(r12_173.get("branch", "")) == "none" and bool(r12_173.get("guard", true)) == false and bool(r12_173.get("has_wolf", true)) == false and bool(r12_173.get("wolf_close", true)) == false and is_equal_approx(float(r12_173.get("shout_t", -1.0)), 0.0) and bool(r12_173.get("sleeping", true)) == false and r12_173.get("st", "missing") == null and is_equal_approx(float(r12_173.get("td", -1.0)), 10.0) and is_equal_approx(float(r12_173.get("guard_d", -1.0)), 55.0) and v12_173.get("st", "missing") == "missing" and log173.is_empty(), "updateNPC civilian flee minimal record with absent guard sleeping shoutT and st reads false and zero and takes no branch")
+	var v13_173: Dictionary = mk173.call()
+	log173.clear()
+	var r13_173: Dictionary = game._update_npc_civilian_flee_v173(v13_173, 0.25, {"x": 0.0, "z": 0.0}, true, true, null, 1000000000.0, say173, walk173, shout173)
+	expect(String(r13_173.get("branch", "")) == "flee_player" and is_equal_approx(float(r13_173.get("d", -1.0)), 0.0) and is_equal_approx(float(r13_173.get("td", -1.0)), 1.0) and is_equal_approx(float(r13_173.get("walk_x", 99.0)), 0.0) and is_equal_approx(float(r13_173.get("walk_z", 99.0)), 0.0) and is_equal_approx(float(r13_173.get("walk_speed", -1.0)), 6.0) and log173 == [["say", "fear"], ["walk", 0.0, 0.0, 6.0, 0.25]], "updateNPC civilian flee hostile seeing player at zero distance uses threat distance one and walks to its own point at speed 6")
+	var v14_173: Dictionary = mk173.call()
+	v14_173["shoutT"] = 5.0
+	v14_173["L"] = {"npcs": []}
+	v14_173["home"] = {"door": [20, 0, 99]}
+	log173.clear()
+	var r14_173: Dictionary = game._update_npc_civilian_flee_v173(v14_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(String(r14_173.get("branch", "")) == "flee_home" and bool(r14_173.get("guard_found", true)) == false and is_equal_approx(float(r14_173.get("home_d", -1.0)), 20.0) and is_equal_approx(float(r14_173.get("walk_x", 99.0)), 20.0) and v14_173.get("home", null) == {"door": [20, 0, 99]} and log173 == [["say", "fear"], ["walk", 20.0, 0.0, 5.5, 0.25]], "updateNPC civilian flee wolf close with an empty npc list and a three element integer door walks home and preserves the door exactly")
+	var v15_173: Dictionary = mk173.call()
+	v15_173["shoutT"] = -2.0
+	log173.clear()
+	var r15_173: Dictionary = game._update_npc_civilian_flee_v173(v15_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	expect(String(r15_173.get("branch", "")) == "flee_home" and bool(r15_173.get("shout_fired", false)) == true and is_equal_approx(float(r15_173.get("shout_t", -1.0)), 8.0) and is_equal_approx(float(v15_173.get("shoutT", -1.0)), 8.0) and log173 == [["say", "fear"], ["shout", -6.0, 0.0], ["walk", 20.0, 0.0, 5.5, 0.25]], "updateNPC civilian flee wolf close with a negative shout timer still shouts once and resets it to 8")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_173: Dictionary = mk173.call()
+	log173.clear()
+	var r16_173: Dictionary = game._update_npc_civilian_flee_v173(v16_173, 0.25, {"x": 10.0, "z": 0.0}, false, false, {"x": -6.0, "z": 0.0}, 6.0, say173, walk173, shout173)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_173.get("branch", "")) == "flee_home" and is_equal_approx(float(v16_173.get("shoutT", -1.0)), 8.0) and log173 == [["say", "fear"], ["shout", -6.0, 0.0], ["walk", 20.0, 0.0, 5.5, 0.25]], "updateNPC civilian flee exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

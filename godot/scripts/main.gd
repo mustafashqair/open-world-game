@@ -9585,6 +9585,184 @@ func _update_npc_last_seen_v172(n172, dt172, say_cb172, walk_cb172, rng_cb172) -
   last_seen_out172 = (nrec172["lastSeen"] as Array).duplicate()
  return {"applied": true, "branch": branch172, "guard": guard172, "angry": angry172, "has_last_seen": has_last_seen172, "last_x": lx172 if has_last_seen172 else null, "last_z": lz172 if has_last_seen172 else null, "last_seen": last_seen_out172, "search_t": search_out172, "search_done": bool(nrec172.get("searchDone", false)), "timed_out": timed_out172, "arrived": arrived172, "pa": pa_out172, "face": face_out172, "st": nrec172.get("st", null), "walk_x": lx172 if gate172 else 0.0, "walk_z": lz172 if gate172 else 0.0, "walk_speed": 5.2 if gate172 else 0.0, "say_calls": say_calls172, "walk_calls": walk_calls172, "rng_calls": rng_calls172}
 
+func _update_npc_civilian_flee_num_v173(value173) -> bool:
+ if typeof(value173) == TYPE_INT or typeof(value173) == TYPE_FLOAT:
+  return is_finite(float(value173))
+ return false
+func _update_npc_civilian_flee_v173(n173, dt173, pl173, hostile173, sees173, wolf173, wd173, say_cb173, walk_cb173, shout_cb173) -> Dictionary:
+ if typeof(n173) != TYPE_DICTIONARY:
+  return {}
+ if typeof(pl173) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt173) != TYPE_INT and typeof(dt173) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_civilian_flee_num_v173(dt173):
+  return {}
+ var dtf173: float = float(dt173)
+ if 0.0 > dtf173:
+  return {}
+ if typeof(hostile173) != TYPE_BOOL or typeof(sees173) != TYPE_BOOL:
+  return {}
+ if typeof(wd173) != TYPE_INT and typeof(wd173) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_civilian_flee_num_v173(wd173):
+  return {}
+ var wdf173: float = float(wd173)
+ if 0.0 > wdf173:
+  return {}
+ if wolf173 != null and typeof(wolf173) != TYPE_DICTIONARY:
+  return {}
+ if typeof(say_cb173) != TYPE_CALLABLE or not say_cb173.is_valid():
+  return {}
+ if typeof(walk_cb173) != TYPE_CALLABLE or not walk_cb173.is_valid():
+  return {}
+ if typeof(shout_cb173) != TYPE_CALLABLE or not shout_cb173.is_valid():
+  return {}
+ var nrec173: Dictionary = n173
+ var plrec173: Dictionary = pl173
+ for xzk173 in ["x", "z"]:
+  if not nrec173.has(xzk173) or not _update_npc_civilian_flee_num_v173(nrec173[xzk173]):
+   return {}
+ for pxk173 in ["x", "z"]:
+  if not plrec173.has(pxk173) or not _update_npc_civilian_flee_num_v173(plrec173[pxk173]):
+   return {}
+ for bok173 in ["guard", "sleeping"]:
+  if nrec173.has(bok173) and typeof(nrec173[bok173]) != TYPE_BOOL:
+   return {}
+ if nrec173.has("shoutT") and not _update_npc_civilian_flee_num_v173(nrec173["shoutT"]):
+  return {}
+ if nrec173.has("st") and nrec173["st"] != null and typeof(nrec173["st"]) != TYPE_STRING:
+  return {}
+ var x0_173: float = float(nrec173["x"])
+ var z0_173: float = float(nrec173["z"])
+ var plx173: float = float(plrec173["x"])
+ var plz173: float = float(plrec173["z"])
+ var dx173: float = plx173 - x0_173
+ var dz173: float = plz173 - z0_173
+ var d173: float = sqrt(dx173 * dx173 + dz173 * dz173)
+ var guard173b: bool = bool(nrec173.get("guard", false))
+ var hostile173b: bool = bool(hostile173)
+ var sees173b: bool = bool(sees173)
+ var has_wolf173: bool = wolf173 != null
+ var wolf_x173: float = 0.0
+ var wolf_z173: float = 0.0
+ if has_wolf173:
+  var wolfrec173: Dictionary = wolf173
+  for wk173 in ["x", "z"]:
+   if not wolfrec173.has(wk173) or not _update_npc_civilian_flee_num_v173(wolfrec173[wk173]):
+    return {}
+  wolf_x173 = float(wolfrec173["x"])
+  wolf_z173 = float(wolfrec173["z"])
+ var wolf_close173: bool = has_wolf173 and 16.0 > wdf173
+ var gate173: bool = (not guard173b) and (wolf_close173 or (hostile173b and sees173b and 24.0 > d173))
+ var thx173: float = wolf_x173 if wolf_close173 else plx173
+ var thz173: float = wolf_z173 if wolf_close173 else plz173
+ var td_raw173: float = sqrt((x0_173 - thx173) * (x0_173 - thx173) + (z0_173 - thz173) * (z0_173 - thz173))
+ var td_out173: float = td_raw173 if td_raw173 != 0.0 else 1.0
+ var branch173: String = "none"
+ var shout_out173: float = float(nrec173.get("shoutT", 0.0))
+ var shout_fired173: bool = false
+ var door_x173: float = 0.0
+ var door_z173: float = 0.0
+ var home_d173: float = 0.0
+ var guard_found173: bool = false
+ var guard_index173: int = -1
+ var guard_x173: float = 0.0
+ var guard_z173: float = 0.0
+ var guard_d173: float = 55.0
+ var walk_x173: float = 0.0
+ var walk_z173: float = 0.0
+ var walk_speed173: float = 0.0
+ var say_calls173: int = 0
+ var walk_calls173: int = 0
+ var shout_calls173: int = 0
+ if gate173:
+  if not nrec173.has("L") or typeof(nrec173["L"]) != TYPE_DICTIONARY:
+   return {}
+  var lrec173: Dictionary = nrec173["L"]
+  if not lrec173.has("npcs") or typeof(lrec173["npcs"]) != TYPE_ARRAY:
+   return {}
+  var npcs173: Array = lrec173["npcs"]
+  var qi173: int = 0
+  while npcs173.size() > qi173:
+   var qrec173 = npcs173[qi173]
+   if typeof(qrec173) != TYPE_DICTIONARY:
+    return {}
+   var qd173: Dictionary = qrec173
+   if qd173.has("guard") and typeof(qd173["guard"]) != TYPE_BOOL:
+    return {}
+   if qd173.has("dead") and typeof(qd173["dead"]) != TYPE_BOOL:
+    return {}
+   if qd173.has("x") and not _update_npc_civilian_flee_num_v173(qd173["x"]):
+    return {}
+   if qd173.has("z") and not _update_npc_civilian_flee_num_v173(qd173["z"]):
+    return {}
+   if bool(qd173.get("guard", false)) and not bool(qd173.get("dead", false)):
+    if not qd173.has("x") or not qd173.has("z"):
+     return {}
+    var qx173: float = float(qd173["x"])
+    var qz173: float = float(qd173["z"])
+    var ge173: float = sqrt((qx173 - x0_173) * (qx173 - x0_173) + (qz173 - z0_173) * (qz173 - z0_173))
+    if 55.0 > ge173 and guard_d173 > ge173:
+     guard_d173 = ge173
+     guard_found173 = true
+     guard_index173 = qi173
+     guard_x173 = qx173
+     guard_z173 = qz173
+   qi173 = qi173 + 1
+  if not nrec173.has("home") or typeof(nrec173["home"]) != TYPE_DICTIONARY:
+   return {}
+  var homerec173: Dictionary = nrec173["home"]
+  if not homerec173.has("door") or typeof(homerec173["door"]) != TYPE_ARRAY:
+   return {}
+  var door_arr173: Array = homerec173["door"]
+  if 2 > door_arr173.size():
+   return {}
+  if not _update_npc_civilian_flee_num_v173(door_arr173[0]) or not _update_npc_civilian_flee_num_v173(door_arr173[1]):
+   return {}
+  door_x173 = float(door_arr173[0])
+  door_z173 = float(door_arr173[1])
+  home_d173 = sqrt((door_x173 - x0_173) * (door_x173 - x0_173) + (door_z173 - z0_173) * (door_z173 - z0_173))
+  nrec173["st"] = "flee"
+  nrec173["sleeping"] = false
+  say_cb173.call(nrec173, "fear")
+  say_calls173 = 1
+  if 0.0 >= shout_out173 and wolf_close173:
+   shout_out173 = 8.0
+   nrec173["shoutT"] = 8.0
+   shout_cb173.call(nrec173, wolf_x173, wolf_z173)
+   shout_calls173 = 1
+   shout_fired173 = true
+  if not wolf_close173:
+   walk_x173 = x0_173 + (x0_173 - plx173) / td_out173 * 14.0
+   walk_z173 = z0_173 + (z0_173 - plz173) / td_out173 * 14.0
+   walk_speed173 = 6.0
+   walk_cb173.call(nrec173, walk_x173, walk_z173, walk_speed173, dtf173)
+   walk_calls173 = 1
+   branch173 = "flee_player"
+  elif guard_found173 and (home_d173 > guard_d173 or home_d173 > 40.0):
+   walk_x173 = guard_x173
+   walk_z173 = guard_z173
+   walk_speed173 = 5.5
+   walk_cb173.call(nrec173, walk_x173, walk_z173, walk_speed173, dtf173)
+   walk_calls173 = 1
+   branch173 = "flee_guard"
+  elif home_d173 > 2.2:
+   walk_x173 = door_x173
+   walk_z173 = door_z173
+   walk_speed173 = 5.5
+   walk_cb173.call(nrec173, walk_x173, walk_z173, walk_speed173, dtf173)
+   walk_calls173 = 1
+   branch173 = "flee_home"
+  else:
+   nrec173["sleeping"] = true
+   say_cb173.call(nrec173, null)
+   say_calls173 = 2
+   branch173 = "flee_hide"
+  if td_out173 > 26.0 and not has_wolf173:
+   nrec173["sleeping"] = false
+ return {"applied": true, "branch": branch173, "guard": guard173b, "hostile": hostile173b, "sees": sees173b, "d": d173, "dx": dx173, "dz": dz173, "has_wolf": has_wolf173, "wolf_close": wolf_close173, "wd": wdf173, "wolf_x": wolf_x173, "wolf_z": wolf_z173, "threat_x": thx173, "threat_z": thz173, "td": td_out173, "door_x": door_x173, "door_z": door_z173, "home_d": home_d173, "guard_found": guard_found173, "guard_index": guard_index173, "guard_x": guard_x173, "guard_z": guard_z173, "guard_d": guard_d173, "st": nrec173.get("st", null), "sleeping": bool(nrec173.get("sleeping", false)), "shout_t": shout_out173, "shout_fired": shout_fired173, "walk_x": walk_x173, "walk_z": walk_z173, "walk_speed": walk_speed173, "say_calls": say_calls173, "walk_calls": walk_calls173, "shout_calls": shout_calls173}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
