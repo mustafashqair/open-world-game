@@ -2866,6 +2866,44 @@ func _g2n_throttle_decision_v126(g2n: bool, angry: bool, talking: bool, stamped:
   return {"applies": true, "k": k, "action": "skip_continue", "dt_factor": 0.0, "hide_after_update": false}
  return {"applies": true, "k": k, "action": "update", "dt_factor": float(k), "hide_after_update": dist > 50.0}
 
+# Source downstream per-NPC branches (part-001:4336-4338,
+# inside the per-village NPC loop, reached only after the
+# batch-126 g2n branch at :4335 falls through):
+# if (FRAME4.lw and V4ON('npc4')) { if (dd > 35 and not
+# angry and not talking) { k = dd > 90 ? 5 : 3; if
+# ((NPCF + i) % k) continue; updateNPC(n, dt * k);
+# continue; } } if (v.city) { if (dd > 70) { if
+# ((NPCF + i) % 3) continue; updateNPC(n, dt * 3);
+# continue; } } updateNPC(n, dt). Pure decision only
+# (batch 127): the caller supplies the FRAME4.lw and
+# V4ON('npc4') conjunction npc4_lw, the angry and
+# talking flags, the city flag, dd, the incremented
+# NPCF and the live-list index i, and receives
+# branch/k/action/dt_factor (the source updateNPC dt
+# multiplier, meaningful only on update). The npc4
+# branch is skipped as a whole when its gate or inner
+# conditions fail (including angry/talking); the city
+# branch then applies on city and dd > 70 alone, with
+# no angry/talking condition in the source; otherwise
+# the default branch updates with dt_factor 1.
+# Evaluating FRAME4/V4ON itself, reading or writing
+# NPC records, actual updateNPC calls, the qO npcN
+# counting after the default update at :4338, the
+# near collection/sort, skel writes and __g2f stamps
+# are not migrated here, no Godot near-scan consumes
+# it yet and no switch is consulted or lifted.
+func _npc_downstream_decision_v127(npc4_lw: bool, angry: bool, talking: bool, in_city: bool, dist: float, npcf: int, index: int) -> Dictionary:
+ if npc4_lw and dist > 35.0 and not angry and not talking:
+  var k4: int = 5 if dist > 90.0 else 3
+  if (npcf + index) % k4 != 0:
+   return {"branch": "npc4", "k": k4, "action": "skip_continue", "dt_factor": 0.0}
+  return {"branch": "npc4", "k": k4, "action": "update", "dt_factor": float(k4)}
+ if in_city and dist > 70.0:
+  if (npcf + index) % 3 != 0:
+   return {"branch": "city", "k": 3, "action": "skip_continue", "dt_factor": 0.0}
+  return {"branch": "city", "k": 3, "action": "update", "dt_factor": 3.0}
+ return {"branch": "default", "k": 1, "action": "update", "dt_factor": 1.0}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

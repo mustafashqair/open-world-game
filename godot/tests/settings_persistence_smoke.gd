@@ -853,6 +853,57 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42, "npcf g2n restoration leaves switch OFF preset pop medium 0.7")
 
+	# Batch 127 (#11 near-scan downstream branches slice): the
+	# per-NPC branches after the batch-126 g2n fallthrough at
+	# source part-001:4336-4338: if (FRAME4.lw and V4ON('npc4'))
+	# { if (dd > 35 and not angry/talking) { k = dd > 90 ? 5 : 3;
+	# if ((NPCF+i)%k) continue; updateNPC(n, dt*k); continue; } }
+	# if (v.city) { if (dd > 70) { if ((NPCF+i)%3) continue;
+	# updateNPC(n, dt*3); continue; } } updateNPC(n, dt).
+	# Pure helper _npc_downstream_decision_v127 after
+	# _g2n_throttle_decision_v126; caller supplies the npc4
+	# conjunction, angry/talking flags, city flag, dd,
+	# incremented NPCF and index; evaluating FRAME4/V4ON,
+	# record reads/writes, actual updateNPC calls, qO npcN
+	# counting, collection/sort and skel/__g2f writes are
+	# not migrated here, no Godot near-scan consumes it yet,
+	# no switch consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "npc downstream preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "npc downstream budget ultra pop 1.0 without npc4 gives 14")
+	var dec127: Dictionary = game._npc_downstream_decision_v127(true, false, false, false, 40.0, 42, 0)
+	expect(dec127["branch"] == "npc4" and dec127["k"] == 3 and dec127["action"] == "update" and is_equal_approx(float(dec127["dt_factor"]), 3.0), "npc downstream eligible at dist 40 frame 42 index 0 updates npc4 k 3")
+	dec127 = game._npc_downstream_decision_v127(true, false, false, false, 40.0, 42, 1)
+	expect(dec127["branch"] == "npc4" and dec127["k"] == 3 and dec127["action"] == "skip_continue", "npc downstream off-frame at dist 40 frame 42 index 1 skips npc4 k 3")
+	dec127 = game._npc_downstream_decision_v127(true, false, false, false, 90.0, 42, 0)
+	expect(dec127["branch"] == "npc4" and dec127["k"] == 3 and dec127["action"] == "update", "npc downstream boundary dist 90 gives npc4 k 3 update")
+	dec127 = game._npc_downstream_decision_v127(true, false, false, false, 91.0, 42, 3)
+	expect(dec127["branch"] == "npc4" and dec127["k"] == 5 and dec127["action"] == "update" and is_equal_approx(float(dec127["dt_factor"]), 5.0), "npc downstream far dist 91 frame 42 index 3 updates npc4 k 5")
+	dec127 = game._npc_downstream_decision_v127(true, false, false, false, 91.0, 42, 0)
+	expect(dec127["branch"] == "npc4" and dec127["k"] == 5 and dec127["action"] == "skip_continue", "npc downstream far off-frame at dist 91 frame 42 index 0 skips npc4 k 5")
+	dec127 = game._npc_downstream_decision_v127(false, false, false, true, 100.0, 42, 0)
+	expect(dec127["branch"] == "city" and dec127["k"] == 3 and dec127["action"] == "update", "npc downstream npc4 gate off falls to city k 3 update at dist 100")
+	dec127 = game._npc_downstream_decision_v127(true, true, false, true, 100.0, 42, 0)
+	expect(dec127["branch"] == "city" and dec127["k"] == 3 and dec127["action"] == "update", "npc downstream angry falls through npc4 to city k 3 update")
+	dec127 = game._npc_downstream_decision_v127(true, false, false, false, 35.0, 42, 0)
+	expect(dec127["branch"] == "default" and dec127["k"] == 1 and dec127["action"] == "update" and is_equal_approx(float(dec127["dt_factor"]), 1.0), "npc downstream boundary dist 35 falls to default update")
+	dec127 = game._npc_downstream_decision_v127(false, false, false, true, 70.0, 42, 0)
+	expect(dec127["branch"] == "default" and dec127["k"] == 1 and dec127["action"] == "update", "npc downstream boundary city dist 70 falls to default update")
+	dec127 = game._npc_downstream_decision_v127(false, false, false, true, 71.0, 42, 0)
+	expect(dec127["branch"] == "city" and dec127["k"] == 3 and dec127["action"] == "update" and is_equal_approx(float(dec127["dt_factor"]), 3.0), "npc downstream city dist 71 frame 42 index 0 updates city k 3")
+	dec127 = game._npc_downstream_decision_v127(false, false, false, true, 71.0, 42, 1)
+	expect(dec127["branch"] == "city" and dec127["k"] == 3 and dec127["action"] == "skip_continue", "npc downstream city off-frame at dist 71 frame 42 index 1 skips city k 3")
+	dec127 = game._npc_downstream_decision_v127(false, false, false, false, 120.0, 42, 0)
+	expect(dec127["branch"] == "default" and dec127["k"] == 1 and dec127["action"] == "update", "npc downstream non-city far without npc4 updates default k 1")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._npc_downstream_decision_v127(true, false, false, false, 40.0, 42, 0)["action"] == "update" and game._npc_downstream_decision_v127(true, false, false, false, 40.0, 42, 0)["branch"] == "npc4", "npc downstream ON applicator leaves preset pop and decision unchanged")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42, "npc downstream restoration leaves switch OFF preset pop medium 0.7")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
