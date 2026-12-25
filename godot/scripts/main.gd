@@ -6929,6 +6929,405 @@ func _pick_poi_v153(npc153, loc153, time153, npck_on153, badgoal_cb153: Callable
  var bz153: float = nz153 if big153 else vz153
  return {"applied": true, "branch": "fallback", "poi": {"x": bx153 + (float(fr1_153) - 0.5) * 12.0, "z": bz153 + (float(fr2_153) - 0.5) * 12.0, "type": "plaza"}, "work_key": work_key153, "wood_job": wood_job153, "big": big153, "band": band153, "time": timef153, "tot": tot153, "w_size": wlist153.size(), "tries": tries153, "rng_calls": rng_calls153, "badgoal_calls": bad_calls153}
 
+func _fk37_constants_v154() -> Dictionary:
+ return {"R": 1.6, "V": 1.2, "W": 1.2}
+func _goal_num_v154(value154) -> bool:
+ if typeof(value154) == TYPE_INT or typeof(value154) == TYPE_FLOAT:
+  return is_finite(float(value154))
+ return false
+func _goal_pair_ok_v154(value154) -> bool:
+ if typeof(value154) != TYPE_ARRAY:
+  return false
+ var arr154: Array = value154
+ if arr154.size() < 2:
+  return false
+ return _goal_num_v154(arr154[0]) and _goal_num_v154(arr154[1])
+func _goal_result_v154(npc154d: Dictionary, branch154: String, kind154: String, tx154: float, tz154: float, face154, refreshed154: bool, rng_calls154: int, pick_calls154: int, badgoal_calls154: int, repick_calls154: int, inest_calls154: int, sd_calls154: int, gate_index154: int, gate_dir154: String) -> Dictionary:
+ var pt154r = npc154d.get("pt", null)
+ if typeof(pt154r) == TYPE_ARRAY:
+  pt154r = (pt154r as Array).duplicate()
+ var poi154r = npc154d.get("poi", null)
+ if typeof(poi154r) == TYPE_DICTIONARY:
+  poi154r = (poi154r as Dictionary).duplicate()
+ var rt154r = npc154d.get("rt37", null)
+ if typeof(rt154r) == TYPE_ARRAY:
+  rt154r = (rt154r as Array).duplicate()
+ return {"applied": true, "branch": branch154, "kind": kind154, "tx": tx154, "tz": tz154, "face": face154, "refreshed": refreshed154, "sd": npc154d.get("sd", 0.0), "stT": npc154d.get("stT", 0.0), "pa": npc154d.get("pa", 0.0), "pt": pt154r, "fk37": npc154d.get("fk37", null), "lock37": npc154d.get("lock37", false), "rt37": rt154r, "poi": poi154r, "atP": npc154d.get("atP", false), "rng_calls": rng_calls154, "pick_calls": pick_calls154, "badgoal_calls": badgoal_calls154, "repick_calls": repick_calls154, "inest_calls": inest_calls154, "sd_calls": sd_calls154, "gate_index": gate_index154, "gate_dir": gate_dir154}
+func _npc_goal_v154(npc154, loc154, player154, time154, rain154, pal3d154, npck_on154, fk37off154, rng_cb154: Callable, pick_cb154: Callable, badgoal_cb154: Callable, repick_cb154: Callable, inest_cb154: Callable, sd_cb154: Callable) -> Dictionary:
+ if typeof(npc154) != TYPE_DICTIONARY or typeof(loc154) != TYPE_DICTIONARY or typeof(player154) != TYPE_DICTIONARY:
+  return {}
+ var npc154d: Dictionary = npc154
+ var loc154d: Dictionary = loc154
+ var player154d: Dictionary = player154
+ if not _goal_num_v154(time154) or not _goal_num_v154(rain154):
+  return {}
+ if typeof(pal3d154) != TYPE_BOOL or typeof(npck_on154) != TYPE_BOOL or typeof(fk37off154) != TYPE_BOOL:
+  return {}
+ if not rng_cb154.is_valid() or not pick_cb154.is_valid() or not badgoal_cb154.is_valid() or not repick_cb154.is_valid() or not inest_cb154.is_valid() or not sd_cb154.is_valid():
+  return {}
+ if not npc154d.has("x") or not npc154d.has("z") or not _goal_num_v154(npc154d["x"]) or not _goal_num_v154(npc154d["z"]):
+  return {}
+ if not player154d.has("x") or not player154d.has("z") or not _goal_num_v154(player154d["x"]) or not _goal_num_v154(player154d["z"]):
+  return {}
+ if not npc154d.has("v") or typeof(npc154d["v"]) != TYPE_DICTIONARY:
+  return {}
+ var v154d: Dictionary = npc154d["v"]
+ if not v154d.has("x") or not v154d.has("z") or not _goal_num_v154(v154d["x"]) or not _goal_num_v154(v154d["z"]):
+  return {}
+ if v154d.has("city") and typeof(v154d["city"]) != TYPE_BOOL:
+  return {}
+ if not npc154d.has("home") or typeof(npc154d["home"]) != TYPE_DICTIONARY:
+  return {}
+ var home154d: Dictionary = npc154d["home"]
+ if not home154d.has("door") or typeof(home154d["door"]) != TYPE_ARRAY:
+  return {}
+ var door154: Array = home154d["door"]
+ if door154.size() < 2 or not _goal_num_v154(door154[0]) or not _goal_num_v154(door154[1]):
+  return {}
+ for bk154 in ["guard", "castleG", "gate", "farmer", "lock37", "atP"]:
+  if npc154d.has(bk154) and typeof(npc154d[bk154]) != TYPE_BOOL:
+   return {}
+ if npc154d.has("shift") and typeof(npc154d["shift"]) != TYPE_INT:
+  return {}
+ if npc154d.has("slot") and (typeof(npc154d["slot"]) != TYPE_INT or int(npc154d["slot"]) < 0):
+  return {}
+ for nk154 in ["sd", "stT", "pa", "gface", "face", "fk37", "tx", "tz"]:
+  if npc154d.has(nk154) and not _goal_num_v154(npc154d[nk154]):
+   return {}
+ if npc154d.has("post") and npc154d["post"] != null and not _goal_pair_ok_v154(npc154d["post"]):
+  return {}
+ if npc154d.has("pt") and npc154d["pt"] != null and not _goal_pair_ok_v154(npc154d["pt"]):
+  return {}
+ if npc154d.has("poi") and npc154d["poi"] != null:
+  if typeof(npc154d["poi"]) != TYPE_DICTIONARY:
+   return {}
+  var poi154d: Dictionary = npc154d["poi"]
+  if not poi154d.has("x") or not poi154d.has("z") or not _goal_num_v154(poi154d["x"]) or not _goal_num_v154(poi154d["z"]):
+   return {}
+  if poi154d.has("type") and typeof(poi154d["type"]) != TYPE_STRING:
+   return {}
+ var shop154d = null
+ if npc154d.has("shop") and npc154d["shop"] != null:
+  if typeof(npc154d["shop"]) != TYPE_DICTIONARY:
+   return {}
+  shop154d = npc154d["shop"]
+  var sh154d: Dictionary = shop154d
+  if sh154d.has("type") and typeof(sh154d["type"]) != TYPE_STRING:
+   return {}
+  if not sh154d.has("keeper") or not _goal_pair_ok_v154(sh154d["keeper"]):
+   return {}
+  if not sh154d.has("lat") or not _goal_pair_ok_v154(sh154d["lat"]):
+   return {}
+  if sh154d.has("sway") and not _goal_num_v154(sh154d["sway"]):
+   return {}
+  if sh154d.has("s20") and typeof(sh154d["s20"]) != TYPE_BOOL:
+   return {}
+  if sh154d.has("nf") and sh154d["nf"] != null and not _goal_num_v154(sh154d["nf"]):
+   return {}
+  if sh154d.has("face") and sh154d["face"] != null and not _goal_num_v154(sh154d["face"]):
+   return {}
+  if sh154d.has("r37") and sh154d["r37"] != null:
+   if typeof(sh154d["r37"]) != TYPE_ARRAY:
+    return {}
+   var r37arr154: Array = sh154d["r37"]
+   if r37arr154.size() < 1:
+    return {}
+   for e154 in r37arr154:
+    if not _goal_pair_ok_v154(e154):
+     return {}
+ if npc154d.has("rt37") and npc154d["rt37"] != null and typeof(npc154d["rt37"]) != TYPE_ARRAY:
+  return {}
+ if loc154d.has("big") and typeof(loc154d["big"]) != TYPE_BOOL:
+  return {}
+ if loc154d.has("gatePos"):
+  if typeof(loc154d["gatePos"]) != TYPE_ARRAY:
+   return {}
+  var gp154v: Array = loc154d["gatePos"]
+  for ge154 in gp154v:
+   if not _goal_pair_ok_v154(ge154):
+    return {}
+ if loc154d.has("patrol") and loc154d["patrol"] != null:
+  if typeof(loc154d["patrol"]) != TYPE_ARRAY:
+   return {}
+  var pat154v: Array = loc154d["patrol"]
+  if pat154v.size() < 2:
+   return {}
+  for pe154 in pat154v:
+   if not _goal_num_v154(pe154):
+    return {}
+ if loc154d.has("gates"):
+  if typeof(loc154d["gates"]) != TYPE_ARRAY:
+   return {}
+  var gates154v: Array = loc154d["gates"]
+  for gt154 in gates154v:
+   if typeof(gt154) != TYPE_DICTIONARY:
+    return {}
+   var gtd154: Dictionary = gt154
+   for gk154 in ["x", "z", "a"]:
+    if not gtd154.has(gk154) or not _goal_num_v154(gtd154[gk154]):
+     return {}
+ var guard154: bool = bool(npc154d.get("guard", false))
+ var castle_g154: bool = bool(npc154d.get("castleG", false))
+ if castle_g154 and (not npc154d.has("post") or not _goal_pair_ok_v154(npc154d["post"])):
+  return {}
+ var nx154: float = float(npc154d["x"])
+ var nz154: float = float(npc154d["z"])
+ var vx154: float = float(v154d["x"])
+ var vz154: float = float(v154d["z"])
+ var v_city154: bool = bool(v154d.get("city", false))
+ var doorx154: float = float(door154[0])
+ var doorz154: float = float(door154[1])
+ var gate_flag154: bool = bool(npc154d.get("gate", false))
+ var farmer154: bool = bool(npc154d.get("farmer", false))
+ var big154: bool = bool(loc154d.get("big", false))
+ var sd154: float = float(npc154d.get("sd", 0.0))
+ var st_t154: float = float(npc154d.get("stT", 0.0))
+ var slot154: int = int(npc154d.get("slot", 0))
+ var shift154: int = int(npc154d.get("shift", -1))
+ var pa154: float = float(npc154d.get("pa", 0.0))
+ var timef154: float = float(time154)
+ var rainf154: float = float(rain154)
+ var rng_calls154: int = 0
+ var pick_calls154: int = 0
+ var badgoal_calls154: int = 0
+ var repick_calls154: int = 0
+ var inest_calls154: int = 0
+ var sd_calls154: int = 0
+ if guard154:
+  if castle_g154:
+   var refreshed_c154: bool = false
+   if st_t154 <= 0.0:
+    var rv_c154 = rng_cb154.call()
+    rng_calls154 += 1
+    if not _goal_num_v154(rv_c154) or float(rv_c154) < 0.0 or float(rv_c154) >= 1.0:
+     return {}
+    sd154 = -sd154
+    st_t154 = 4.0 + float(rv_c154) * 3.0
+    npc154d["sd"] = sd154
+    npc154d["stT"] = st_t154
+    refreshed_c154 = true
+   var post_c154: Array = npc154d["post"]
+   return _goal_result_v154(npc154d, "guard_castle_post", "post", float(post_c154[0]) + sd154 * 1.6, float(post_c154[1]), npc154d.get("gface", null), refreshed_c154, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+  var on_shift154: bool = (timef154 >= 6.0 and timef154 < 18.0) if shift154 == 0 else (timef154 < 6.0 or timef154 >= 18.0)
+  if gate_flag154 and on_shift154:
+   if not loc154d.has("gatePos") or typeof(loc154d["gatePos"]) != TYPE_ARRAY or (loc154d["gatePos"] as Array).size() == 0:
+    return {}
+   var refreshed_g154: bool = false
+   if st_t154 <= 0.0:
+    var rv_g154 = rng_cb154.call()
+    rng_calls154 += 1
+    if not _goal_num_v154(rv_g154) or float(rv_g154) < 0.0 or float(rv_g154) >= 1.0:
+     return {}
+    sd154 = -sd154
+    st_t154 = 3.5 + float(rv_g154) * 2.0
+    npc154d["sd"] = sd154
+    npc154d["stT"] = st_t154
+    refreshed_g154 = true
+   var gatepos154: Array = loc154d["gatePos"]
+   var gp_pick154: Array = gatepos154[slot154 % gatepos154.size()]
+   var gpx154: float = float(gp_pick154[0])
+   var gpz154: float = float(gp_pick154[1])
+   var k154: float = 0.0 if sd154 > 0.0 else 3.6
+   var grx154: float = vx154 - gpx154
+   var grz154: float = vz154 - gpz154
+   var grl154: float = sqrt(grx154 * grx154 + grz154 * grz154)
+   if grl154 == 0.0:
+    grl154 = 1.0
+   return _goal_result_v154(npc154d, "guard_gate_post", "post", gpx154 + grx154 / grl154 * k154, gpz154 + grz154 / grl154 * k154, npc154d.get("gface", null), refreshed_g154, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+  var refreshed_p154: bool = false
+  var ptx154: float = 0.0
+  var ptz154: float = 0.0
+  if st_t154 <= 0.0:
+   var patrol154arr: Array = [36.0, 18.5]
+   if loc154d.has("patrol") and loc154d["patrol"] != null:
+    patrol154arr = loc154d["patrol"]
+   var rr154: float = float(patrol154arr[slot154 % 2])
+   var inc154: float = 0.5 if rr154 == 0.0 else minf(0.5, 40.0 / rr154)
+   pa154 += inc154
+   ptx154 = vx154 + cos(pa154) * rr154
+   ptz154 = vz154 + sin(pa154) * rr154
+   npc154d["pa"] = pa154
+   npc154d["pt"] = [ptx154, ptz154]
+   for kk154 in range(12):
+    var patrol_blocked154: bool = false
+    if bool(pal3d154) and v_city154:
+     var iv154 = inest_cb154.call(ptx154, ptz154, 5.0)
+     inest_calls154 += 1
+     if typeof(iv154) != TYPE_BOOL:
+      return {}
+     if bool(iv154):
+      patrol_blocked154 = true
+     elif bool(npck_on154):
+      var sv154 = sd_cb154.call(ptx154, ptz154)
+      sd_calls154 += 1
+      if not _goal_num_v154(sv154):
+       return {}
+      if float(sv154) < 3.0:
+       patrol_blocked154 = true
+    if not patrol_blocked154:
+     break
+    pa154 += 0.2
+    ptx154 = vx154 + cos(pa154) * rr154
+    ptz154 = vz154 + sin(pa154) * rr154
+    npc154d["pa"] = pa154
+    npc154d["pt"] = [ptx154, ptz154]
+   st_t154 = 5.0
+   npc154d["stT"] = st_t154
+   refreshed_p154 = true
+  else:
+   if not npc154d.has("pt") or not _goal_pair_ok_v154(npc154d["pt"]):
+    return {}
+   var pt_keep154: Array = npc154d["pt"]
+   ptx154 = float(pt_keep154[0])
+   ptz154 = float(pt_keep154[1])
+  return _goal_result_v154(npc154d, "guard_patrol", "wander", ptx154, ptz154, null, refreshed_p154, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+ var shop_face154 = null
+ var is_fruit154: bool = false
+ if shop154d != null:
+  is_fruit154 = String((shop154d as Dictionary).get("type", "")) == "fruit"
+  if (shop154d as Dictionary).has("nf") and (shop154d as Dictionary)["nf"] != null:
+   shop_face154 = (shop154d as Dictionary)["nf"]
+  elif (shop154d as Dictionary).has("face"):
+   shop_face154 = (shop154d as Dictionary)["face"]
+ if is_fruit154 and not bool(fk37off154):
+  var shf154: Dictionary = shop154d
+  var keeper_f154: Array = shf154["keeper"]
+  var kfx154: float = float(keeper_f154[0])
+  var kfz154: float = float(keeper_f154[1])
+  var op_f154: bool = timef154 >= 5.0 and timef154 < 19.0
+  npc154d["fk37"] = 1 if op_f154 else 2
+  var pdx154: float = float(player154d["x"]) - nx154
+  var pdz154: float = float(player154d["z"]) - nz154
+  var pdist154: float = sqrt(pdx154 * pdx154 + pdz154 * pdz154)
+  if pdist154 > 150.0:
+   npc154d["lock37"] = false
+   npc154d["rt37"] = null
+  elif op_f154 and shf154.has("r37") and shf154["r37"] != null and not bool(npc154d.get("lock37", false)) and not (npc154d.has("rt37") and npc154d["rt37"] != null):
+   var kdx154: float = kfx154 - nx154
+   var kdz154: float = kfz154 - nz154
+   if sqrt(kdx154 * kdx154 + kdz154 * kdz154) > 0.6:
+    var r37f154: Array = shf154["r37"]
+    var entry154: Array = r37f154[0]
+    return _goal_result_v154(npc154d, "fruit_entry_post", "post", float(entry154[0]), float(entry154[1]), shop_face154, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+  if op_f154:
+   return _goal_result_v154(npc154d, "fruit_keeper_post", "post", kfx154, kfz154, shop_face154, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+  return _goal_result_v154(npc154d, "fruit_home_sleep", "sleep", doorx154, doorz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+ if timef154 >= 22.5 or timef154 < 5.5:
+  return _goal_result_v154(npc154d, "night_sleep", "sleep", doorx154, doorz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+ if rainf154 > 0.4 and shop154d == null:
+  return _goal_result_v154(npc154d, "rain_shelter", "shelter", doorx154, doorz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+ if shop154d != null:
+  var shg154: Dictionary = shop154d
+  var keeper_g154: Array = shg154["keeper"]
+  var kgx154: float = float(keeper_g154[0])
+  var kgz154: float = float(keeper_g154[1])
+  if timef154 >= 7.0 and timef154 < 19.0:
+   var refreshed_s154: bool = false
+   if st_t154 <= 0.0:
+    var rv_s154 = rng_cb154.call()
+    rng_calls154 += 1
+    if not _goal_num_v154(rv_s154) or float(rv_s154) < 0.0 or float(rv_s154) >= 1.0:
+     return {}
+    sd154 = -sd154
+    st_t154 = 3.5 + float(rv_s154) * 2.0
+    npc154d["sd"] = sd154
+    npc154d["stT"] = st_t154
+    refreshed_s154 = true
+   var lat154: Array = shg154["lat"]
+   var sway154: float = float(shg154.get("sway", 2.3))
+   return _goal_result_v154(npc154d, "shop_sway_post", "post", kgx154 + float(lat154[0]) * sd154 * sway154, kgz154 + float(lat154[1]) * sd154 * sway154, shop_face154, refreshed_s154, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+  if bool(shg154.get("s20", false)):
+   return _goal_result_v154(npc154d, "shop_keeper_sleep", "sleep", kgx154, kgz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+  return _goal_result_v154(npc154d, "shop_home_sleep", "sleep", doorx154, doorz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+ var cur_tx154: float = 0.0
+ var cur_tz154: float = 0.0
+ if not npc154d.has("poi") or npc154d["poi"] == null:
+  var pv154 = pick_cb154.call(npc154d)
+  pick_calls154 += 1
+  if typeof(pv154) != TYPE_DICTIONARY:
+   return {}
+  var picked154: Dictionary = pv154
+  if not picked154.has("x") or not picked154.has("z") or not _goal_num_v154(picked154["x"]) or not _goal_num_v154(picked154["z"]):
+   return {}
+  if picked154.has("type") and typeof(picked154["type"]) != TYPE_STRING:
+   return {}
+  npc154d["poi"] = picked154.duplicate()
+  var rv1_154 = rng_cb154.call()
+  rng_calls154 += 1
+  if not _goal_num_v154(rv1_154) or float(rv1_154) < 0.0 or float(rv1_154) >= 1.0:
+   return {}
+  cur_tx154 = float(picked154["x"]) + (float(rv1_154) - 0.5) * 2.4
+  npc154d["tx"] = cur_tx154
+  var rv2_154 = rng_cb154.call()
+  rng_calls154 += 1
+  if not _goal_num_v154(rv2_154) or float(rv2_154) < 0.0 or float(rv2_154) >= 1.0:
+   return {}
+  cur_tz154 = float(picked154["z"]) + (float(rv2_154) - 0.5) * 2.4
+  npc154d["tz"] = cur_tz154
+  npc154d["atP"] = false
+ else:
+  if not npc154d.has("tx") or not npc154d.has("tz"):
+   return {}
+  cur_tx154 = float(npc154d["tx"])
+  cur_tz154 = float(npc154d["tz"])
+ if bool(npck_on154):
+  var bv154 = badgoal_cb154.call(cur_tx154, cur_tz154)
+  badgoal_calls154 += 1
+  if typeof(bv154) != TYPE_BOOL:
+   return {}
+  if bool(bv154):
+   repick_cb154.call(npc154d, pick_cb154)
+   repick_calls154 += 1
+   if not npc154d.has("tx") or not npc154d.has("tz") or not _goal_num_v154(npc154d["tx"]) or not _goal_num_v154(npc154d["tz"]):
+    return {}
+   cur_tx154 = float(npc154d["tx"])
+   cur_tz154 = float(npc154d["tz"])
+ if big154 and farmer154:
+  var dinx154: float = nx154 - vx154
+  var dinz154: float = nz154 - vz154
+  var din154: float = sqrt(dinx154 * dinx154 + dinz154 * dinz154)
+  var dtgx154: float = cur_tx154 - vx154
+  var dtgz154: float = cur_tz154 - vz154
+  var dtg154: float = sqrt(dtgx154 * dtgx154 + dtgz154 * dtgz154)
+  if (din154 < 146.0) != (dtg154 < 146.0):
+   if not loc154d.has("gates") or typeof(loc154d["gates"]) != TYPE_ARRAY or (loc154d["gates"] as Array).size() == 0:
+    return {}
+   var gates154: Array = loc154d["gates"]
+   var g0_idx154: int = 0
+   var bd154: float = 1000000000.0
+   for gi154 in range(gates154.size()):
+    var gd154: Dictionary = gates154[gi154]
+    if bool(npck_on154):
+     var sv_g154 = sd_cb154.call(float(gd154["x"]), float(gd154["z"]))
+     sd_calls154 += 1
+     if not _goal_num_v154(sv_g154):
+      return {}
+     if float(sv_g154) < 0.0:
+      continue
+    var gqx154: float = float(gd154["x"]) - nx154
+    var gqz154: float = float(gd154["z"]) - nz154
+    var q154: float = sqrt(gqx154 * gqx154 + gqz154 * gqz154)
+    if q154 < bd154:
+     bd154 = q154
+     g0_idx154 = gi154
+   var g0d154: Dictionary = gates154[g0_idx154]
+   var ar154: float = float(g0d154["a"]) * PI / 180.0
+   var ux154: float = cos(ar154)
+   var uz154: float = -sin(ar154)
+   var rad154: float = dinx154 * ux154 + dinz154 * uz154
+   var latg154: float = absf(dinx154 * uz154 - dinz154 * ux154)
+   var inpx154: float = vx154 + ux154 * 140.0
+   var inpz154: float = vz154 + uz154 * 140.0
+   var outpx154: float = vx154 + ux154 * 160.0
+   var outpz154: float = vz154 + uz154 * 160.0
+   if din154 < 146.0:
+    if rad154 < 138.5 or latg154 > 5.5:
+     return _goal_result_v154(npc154d, "farmer_gate_wander", "wander", inpx154, inpz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, g0_idx154, "exit")
+    return _goal_result_v154(npc154d, "farmer_gate_wander", "wander", outpx154 + ux154 * 5.0, outpz154 + uz154 * 5.0, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, g0_idx154, "exit")
+   if rad154 > 161.5 or latg154 > 5.5:
+    return _goal_result_v154(npc154d, "farmer_gate_wander", "wander", outpx154, outpz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, g0_idx154, "enter")
+   return _goal_result_v154(npc154d, "farmer_gate_wander", "wander", inpx154 - ux154 * 5.0, inpz154 - uz154 * 5.0, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, g0_idx154, "enter")
+ return _goal_result_v154(npc154d, "poi", "poi", cur_tx154, cur_tz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

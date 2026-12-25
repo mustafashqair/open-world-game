@@ -4391,6 +4391,241 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and String(r16_153.get("branch", "")) == "weighted" and r16_153.get("poi", {}) == {"x": 20.0, "z": 0.0, "type": "wood"}, "pickPOI run restoration OFF preset_pop 0.7 exercise unchanged")
 
+	# Batch 154 (#11 slice 46): source part-001:3625-3653 FK37 and
+	# npcGoal over caller npc/location/player records with caller
+	# rng/pick/badGoal/repick/inEst/sd counterparts. animNPC onward
+	# and production wiring not migrated, no production caller, no
+	# switch lifted.
+	var goal_rng_seq154: Array = []
+	var goal_rng_log154: Array = []
+	var goal_pick_log154: Array = []
+	var goal_pick_ret154: Array = [{"x": 40.0, "z": 50.0, "type": "field"}]
+	var goal_bad_log154: Array = []
+	var goal_bad_set154: Array = []
+	var goal_bad_mode154: Array = ["set"]
+	var goal_repick_log154: Array = []
+	var goal_inest_seq154: Array = []
+	var goal_inest_log154: Array = []
+	var goal_inest_mode154: Array = ["seq"]
+	var goal_sd_seq154: Array = []
+	var goal_sd_log154: Array = []
+	var goal_sd_default154: Array = [10.0]
+	var goal_rng_cb154 := func():
+		if goal_rng_seq154.size() > 0:
+			var gv154 = goal_rng_seq154.pop_front()
+			goal_rng_log154.append(gv154)
+			return gv154
+		goal_rng_log154.append(0.0)
+		return 0.0
+	var goal_pick_cb154 := func(npc_arg154):
+		goal_pick_log154.append("pick")
+		return goal_pick_ret154[0]
+	var goal_bad_cb154 := func(bx154, bz154):
+		goal_bad_log154.append([bx154, bz154])
+		if String(goal_bad_mode154[0]) == "bad":
+			return "bad"
+		return goal_bad_set154.has(bx154)
+	var goal_repick_cb154 := func(npc_arg154, pick_arg154):
+		goal_repick_log154.append([typeof(pick_arg154) == TYPE_CALLABLE, npc_arg154.get("x", null)])
+		npc_arg154["poi"] = {"x": 500.0, "z": 500.0, "type": "field"}
+		npc_arg154["tx"] = 501.0
+		npc_arg154["tz"] = 502.0
+		npc_arg154["atP"] = false
+	var goal_inest_cb154 := func(ix154, iz154, ir154):
+		goal_inest_log154.append([ix154, iz154, ir154])
+		if String(goal_inest_mode154[0]) == "bad":
+			return "bad"
+		if goal_inest_seq154.size() > 0:
+			return goal_inest_seq154.pop_front()
+		return false
+	var goal_sd_cb154 := func(sx154, sz154):
+		goal_sd_log154.append([sx154, sz154])
+		if goal_sd_seq154.size() > 0:
+			return goal_sd_seq154.pop_front()
+		return float(goal_sd_default154[0])
+	var goal_reset154 := func():
+		goal_rng_seq154.clear()
+		goal_rng_log154.clear()
+		goal_pick_log154.clear()
+		goal_pick_ret154[0] = {"x": 40.0, "z": 50.0, "type": "field"}
+		goal_bad_log154.clear()
+		goal_bad_set154.clear()
+		goal_bad_mode154[0] = "set"
+		goal_repick_log154.clear()
+		goal_inest_seq154.clear()
+		goal_inest_log154.clear()
+		goal_inest_mode154[0] = "seq"
+		goal_sd_seq154.clear()
+		goal_sd_log154.clear()
+		goal_sd_default154[0] = 10.0
+	goal_reset154.call()
+	var base_loc154: Dictionary = {"big": false, "gatePos": [[100.0, 0.0]], "patrol": [10.0, 20.0], "gates": [{"x": 140.0, "z": 0.0, "a": 0.0}]}
+	var base_player154: Dictionary = {"x": 0.0, "z": 0.0}
+	var goal_base_call154 := func(n_arg154, l_arg154, p_arg154, t_arg154):
+		return game._npc_goal_v154(n_arg154, l_arg154, p_arg154, t_arg154, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	goal_reset154.call()
+	goal_rng_seq154.append(0.5)
+	var gn1_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [1.0, 2.0]}, "guard": true, "castleG": true, "post": [10.0, 20.0], "gface": 0.7, "sd": 1.0, "stT": 0.0}
+	var gr1_154: Dictionary = game._npc_goal_v154(gn1_154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	goal_reset154.call()
+	var gn1b_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [1.0, 2.0]}, "guard": true, "castleG": true, "post": [10.0, 20.0], "gface": 0.7, "sd": -1.0, "stT": 2.0}
+	var gr1b_154: Dictionary = game._npc_goal_v154(gn1b_154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(game._fk37_constants_v154() == {"R": 1.6, "V": 1.2, "W": 1.2} and String(gr1_154.get("branch", "")) == "guard_castle_post" and String(gr1_154.get("kind", "")) == "post" and is_equal_approx(float(gr1_154.get("tx", 0.0)), 8.4) and is_equal_approx(float(gr1_154.get("tz", 0.0)), 20.0) and is_equal_approx(float(gr1_154.get("face", -1.0)), 0.7) and is_equal_approx(float(gn1_154["sd"]), -1.0) and is_equal_approx(float(gn1_154["stT"]), 5.5) and int(gr1_154.get("rng_calls", -1)) == 1 and String(gr1b_154.get("branch", "")) == "guard_castle_post" and is_equal_approx(float(gr1b_154.get("tx", 0.0)), 8.4) and is_equal_approx(float(gn1b_154["sd"]), -1.0) and int(gr1b_154.get("rng_calls", -1)) == 0 and goal_rng_log154.is_empty(), "npcGoal FK37 constants and castle guard refresh flips sd stT 5.5 then post offset, no refresh keeps sd")
+	goal_reset154.call()
+	goal_rng_seq154.append(0.5)
+	var gn2_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 110.0, "z": 0.0}, "home": {"door": [1.0, 2.0]}, "guard": true, "gate": true, "shift": 0, "slot": 0, "gface": 0.2, "sd": -1.0, "stT": 0.0}
+	var gr2_154: Dictionary = game._npc_goal_v154(gn2_154, {"big": false, "gatePos": [[100.0, 0.0], [200.0, 0.0]]}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr2_154.get("branch", "")) == "guard_gate_post" and is_equal_approx(float(gr2_154.get("tx", 0.0)), 100.0) and is_equal_approx(float(gr2_154.get("tz", 0.0)), 0.0) and is_equal_approx(float(gn2_154["sd"]), 1.0) and is_equal_approx(float(gn2_154["stT"]), 4.5) and int(gr2_154.get("rng_calls", -1)) == 1, "npcGoal gate guard on shift refresh flips to positive sd k zero at gatePos slot")
+	goal_reset154.call()
+	var gn3_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 110.0, "z": 0.0}, "home": {"door": [1.0, 2.0]}, "guard": true, "gate": true, "shift": 0, "slot": 0, "gface": 0.2, "sd": -2.0, "stT": 3.0}
+	var gr3_154: Dictionary = game._npc_goal_v154(gn3_154, {"big": false, "gatePos": [[100.0, 0.0]]}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr3_154.get("branch", "")) == "guard_gate_post" and is_equal_approx(float(gr3_154.get("tx", 0.0)), 103.6) and is_equal_approx(float(gr3_154.get("tz", 0.0)), 0.0) and int(gr3_154.get("rng_calls", -1)) == 0 and goal_rng_log154.is_empty(), "npcGoal gate guard negative sd no refresh offset 3.6 toward village normalized")
+	goal_reset154.call()
+	goal_inest_seq154.append(false)
+	var gn4a_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0, "city": true}, "home": {"door": [1.0, 2.0]}, "guard": true, "slot": 0, "pa": 0.0, "stT": 0.0, "pt": [0.0, 0.0]}
+	var gr4a_154: Dictionary = game._npc_goal_v154(gn4a_154, {"big": false, "patrol": [10.0, 20.0]}, base_player154, 10.0, 0.0, true, true, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var gn4a_pt154: Array = gn4a_154.get("pt", [])
+	var p4a154: bool = String(gr4a_154.get("branch", "")) == "guard_patrol" and String(gr4a_154.get("kind", "")) == "wander" and is_equal_approx(float(gn4a_154["pa"]), 0.5) and gn4a_pt154.size() == 2 and is_equal_approx(float(gn4a_pt154[0]), cos(0.5) * 10.0) and is_equal_approx(float(gn4a_pt154[1]), sin(0.5) * 10.0) and is_equal_approx(float(gn4a_154["stT"]), 5.0) and int(gr4a_154.get("inest_calls", -1)) == 1 and int(gr4a_154.get("sd_calls", -1)) == 1 and int(gr4a_154.get("rng_calls", -1)) == 0
+	goal_reset154.call()
+	var gn4b_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0, "city": true}, "home": {"door": [1.0, 2.0]}, "guard": true, "slot": 0, "pa": 1.0, "stT": 3.0, "pt": [3.0, 4.0]}
+	var gr4b_154: Dictionary = game._npc_goal_v154(gn4b_154, {"big": false, "patrol": [10.0, 20.0]}, base_player154, 10.0, 0.0, true, true, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var gn4c_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0, "city": true}, "home": {"door": [1.0, 2.0]}, "guard": true, "gate": true, "shift": 0, "slot": 0, "pa": 1.0, "stT": 3.0, "pt": [3.0, 4.0]}
+	var gr4c_154: Dictionary = game._npc_goal_v154(gn4c_154, {"big": false, "patrol": [10.0, 20.0], "gatePos": [[100.0, 0.0]]}, base_player154, 20.0, 0.0, true, true, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(p4a154 and String(gr4b_154.get("branch", "")) == "guard_patrol" and is_equal_approx(float(gr4b_154.get("tx", 0.0)), 3.0) and is_equal_approx(float(gr4b_154.get("tz", 0.0)), 4.0) and int(gr4b_154.get("inest_calls", -1)) == 0 and String(gr4c_154.get("branch", "")) == "guard_patrol" and is_equal_approx(float(gr4c_154.get("tx", 0.0)), 3.0) and goal_inest_log154.is_empty() and goal_sd_log154.is_empty(), "npcGoal patrol refresh pa step pt stT5 with inEst then sd checks, no-refresh and off-shift gate guard return preset pt")
+	goal_reset154.call()
+	goal_inest_seq154.append(true)
+	goal_inest_seq154.append(true)
+	goal_inest_seq154.append(false)
+	var gn5_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0, "city": true}, "home": {"door": [1.0, 2.0]}, "guard": true, "slot": 0, "pa": 0.0, "stT": 0.0, "pt": [0.0, 0.0]}
+	var gr5_154: Dictionary = game._npc_goal_v154(gn5_154, {"big": false, "patrol": [10.0, 20.0]}, base_player154, 10.0, 0.0, true, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr5_154.get("branch", "")) == "guard_patrol" and is_equal_approx(float(gn5_154["pa"]), 0.9) and is_equal_approx(float(gr5_154.get("tx", 0.0)), cos(0.9) * 10.0) and is_equal_approx(float(gr5_154.get("tz", 0.0)), sin(0.9) * 10.0) and int(gr5_154.get("inest_calls", -1)) == 3 and int(gr5_154.get("sd_calls", -1)) == 0 and goal_sd_log154.is_empty() and is_equal_approx(float(gn5_154["stT"]), 5.0), "npcGoal patrol retry loop inEst true twice advances pa 0.2 each and sd skipped while inEst true and npck off")
+	goal_reset154.call()
+	var gn6_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "shop": {"type": "fruit", "keeper": [10.0, 0.0], "lat": [1.0, 0.0], "face": 0.3, "r37": [[20.0, 5.0]]}, "lock37": false, "rt37": null}
+	var gr6_154: Dictionary = game._npc_goal_v154(gn6_154, base_loc154, {"x": 10.0, "z": 0.0}, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr6_154.get("branch", "")) == "fruit_entry_post" and String(gr6_154.get("kind", "")) == "post" and is_equal_approx(float(gr6_154.get("tx", 0.0)), 20.0) and is_equal_approx(float(gr6_154.get("tz", 0.0)), 5.0) and is_equal_approx(float(gr6_154.get("face", -1.0)), 0.3) and int(gn6_154.get("fk37", -1)) == 1 and int(gr6_154.get("fk37", -1)) == 1 and int(gr6_154.get("rng_calls", -1)) == 0, "npcGoal fruit keeper open near player unlocked returns r37 entry post fk37 1 face fallback")
+	goal_reset154.call()
+	var gn7a_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "shop": {"type": "fruit", "keeper": [10.0, 0.0], "lat": [1.0, 0.0], "face": 0.3}, "lock37": true, "rt37": [1.0, 2.0]}
+	var gr7a_154: Dictionary = game._npc_goal_v154(gn7a_154, base_loc154, {"x": 1000.0, "z": 0.0}, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	goal_reset154.call()
+	var gn7b_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "shop": {"type": "fruit", "keeper": [10.0, 0.0], "lat": [1.0, 0.0], "face": 0.3}, "lock37": false, "rt37": null}
+	var gr7b_154: Dictionary = game._npc_goal_v154(gn7b_154, base_loc154, {"x": 10.0, "z": 0.0}, 20.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr7a_154.get("branch", "")) == "fruit_keeper_post" and is_equal_approx(float(gr7a_154.get("tx", 0.0)), 10.0) and int(gn7a_154.get("fk37", -1)) == 1 and bool(gn7a_154.get("lock37", true)) == false and gn7a_154.get("rt37", "x") == null and String(gr7b_154.get("branch", "")) == "fruit_home_sleep" and String(gr7b_154.get("kind", "")) == "sleep" and is_equal_approx(float(gr7b_154.get("tx", 0.0)), 7.0) and is_equal_approx(float(gr7b_154.get("tz", 0.0)), 8.0) and int(gn7b_154.get("fk37", -1)) == 2, "npcGoal fruit far player clears lock37 rt37 to keeper post, closed fruit home sleep fk37 2")
+	goal_reset154.call()
+	var gn8a_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}}
+	var gr8a_154: Dictionary = game._npc_goal_v154(gn8a_154, base_loc154, base_player154, 23.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var gn8b_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}}
+	var gr8b_154: Dictionary = game._npc_goal_v154(gn8b_154, base_loc154, base_player154, 10.0, 0.5, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr8a_154.get("branch", "")) == "night_sleep" and String(gr8a_154.get("kind", "")) == "sleep" and is_equal_approx(float(gr8a_154.get("tx", 0.0)), 7.0) and String(gr8b_154.get("branch", "")) == "rain_shelter" and String(gr8b_154.get("kind", "")) == "shelter" and is_equal_approx(float(gr8b_154.get("tz", 0.0)), 8.0) and int(gr8b_154.get("rng_calls", -1)) == 0, "npcGoal night returns home sleep and rain without shop returns home shelter")
+	goal_reset154.call()
+	goal_rng_seq154.append(0.5)
+	var gn9a_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "shop": {"type": "general", "keeper": [10.0, 10.0], "lat": [0.0, 1.0], "nf": 1.1, "face": 9.0, "s20": false}, "sd": 1.0, "stT": 0.0}
+	var gr9a_154: Dictionary = game._npc_goal_v154(gn9a_154, base_loc154, base_player154, 10.0, 0.9, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	goal_reset154.call()
+	var gn9b_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "shop": {"type": "general", "keeper": [10.0, 10.0], "lat": [0.0, 1.0], "s20": true}, "sd": 1.0, "stT": 0.0}
+	var gr9b_154: Dictionary = game._npc_goal_v154(gn9b_154, base_loc154, base_player154, 20.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var gn9c_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "shop": {"type": "general", "keeper": [10.0, 10.0], "lat": [0.0, 1.0], "s20": false}, "sd": 1.0, "stT": 0.0}
+	var gr9c_154: Dictionary = game._npc_goal_v154(gn9c_154, base_loc154, base_player154, 20.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var gn9d_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "shop": {"type": "fruit", "keeper": [10.0, 0.0], "lat": [1.0, 0.0], "sway": 2.0, "face": 0.4}, "sd": 2.0, "stT": 5.0}
+	var gr9d_154: Dictionary = game._npc_goal_v154(gn9d_154, base_loc154, {"x": 10.0, "z": 0.0}, 10.0, 0.0, false, false, true, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr9a_154.get("branch", "")) == "shop_sway_post" and is_equal_approx(float(gr9a_154.get("tx", 0.0)), 10.0) and is_equal_approx(float(gr9a_154.get("tz", 0.0)), 7.7) and is_equal_approx(float(gr9a_154.get("face", -1.0)), 1.1) and is_equal_approx(float(gn9a_154["sd"]), -1.0) and is_equal_approx(float(gn9a_154["stT"]), 4.5) and String(gr9b_154.get("branch", "")) == "shop_keeper_sleep" and is_equal_approx(float(gr9b_154.get("tx", 0.0)), 10.0) and int(gr9b_154.get("rng_calls", -1)) == 0 and String(gr9c_154.get("branch", "")) == "shop_home_sleep" and is_equal_approx(float(gr9c_154.get("tx", 0.0)), 7.0) and String(gr9d_154.get("branch", "")) == "shop_sway_post" and is_equal_approx(float(gr9d_154.get("tx", 0.0)), 14.0) and is_equal_approx(float(gr9d_154.get("face", -1.0)), 0.4) and not gn9d_154.has("fk37"), "npcGoal shop sway default 2.3 nf face despite rain, closed s20 keeper sleep, closed home sleep, fk37off fruit falls to generic sway")
+	goal_reset154.call()
+	goal_rng_seq154.append(0.75)
+	goal_rng_seq154.append(0.25)
+	var gn10_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}}
+	var gr10_154: Dictionary = game._npc_goal_v154(gn10_154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr10_154.get("branch", "")) == "poi" and String(gr10_154.get("kind", "")) == "poi" and is_equal_approx(float(gr10_154.get("tx", 0.0)), 40.6) and is_equal_approx(float(gr10_154.get("tz", 0.0)), 49.4) and gn10_154.get("poi", {}) == {"x": 40.0, "z": 50.0, "type": "field"} and is_equal_approx(float(gn10_154["tx"]), 40.6) and is_equal_approx(float(gn10_154["tz"]), 49.4) and bool(gn10_154.get("atP", true)) == false and int(gr10_154.get("pick_calls", -1)) == 1 and int(gr10_154.get("rng_calls", -1)) == 2 and goal_pick_log154.size() == 1 and goal_bad_log154.is_empty(), "npcGoal absent poi assigns pickPOI copy jittered tx tz atP false and returns poi")
+	goal_reset154.call()
+	var gn11_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "poi": {"x": 7.0, "z": 8.0, "type": "field"}, "tx": 7.0, "tz": 8.0, "atP": true}
+	var gr11_154: Dictionary = game._npc_goal_v154(gn11_154, base_loc154, base_player154, 10.0, 0.0, false, true, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr11_154.get("branch", "")) == "poi" and is_equal_approx(float(gr11_154.get("tx", 0.0)), 7.0) and is_equal_approx(float(gr11_154.get("tz", 0.0)), 8.0) and int(gr11_154.get("pick_calls", -1)) == 0 and int(gr11_154.get("rng_calls", -1)) == 0 and int(gr11_154.get("badgoal_calls", -1)) == 1 and goal_bad_log154 == [[7.0, 8.0]] and goal_repick_log154.is_empty() and bool(gn11_154.get("atP", false)) == true, "npcGoal present poi badGoal false keeps tx tz atP with one badgoal call")
+	goal_reset154.call()
+	goal_bad_set154.append(7.0)
+	var gn12_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "poi": {"x": 7.0, "z": 8.0, "type": "field"}, "tx": 7.0, "tz": 8.0, "atP": true}
+	var gr12_154: Dictionary = game._npc_goal_v154(gn12_154, base_loc154, base_player154, 10.0, 0.0, false, true, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr12_154.get("branch", "")) == "poi" and is_equal_approx(float(gr12_154.get("tx", 0.0)), 501.0) and is_equal_approx(float(gr12_154.get("tz", 0.0)), 502.0) and is_equal_approx(float(gn12_154["tx"]), 501.0) and (gn12_154.get("poi", {}) as Dictionary).get("x", 0.0) == 500.0 and int(gr12_154.get("repick_calls", -1)) == 1 and int(gr12_154.get("pick_calls", -1)) == 0 and goal_repick_log154.size() == 1 and bool((goal_repick_log154[0] as Array)[0]) == true, "npcGoal badGoal true repick with pick callable rewrites poi tx tz and final poi uses repicked target")
+	goal_reset154.call()
+	var gn13a_154: Dictionary = {"x": 140.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "farmer": true, "poi": {"x": 200.0, "z": 0.0, "type": "field"}, "tx": 200.0, "tz": 0.0}
+	var gr13a_154: Dictionary = game._npc_goal_v154(gn13a_154, {"big": true, "gates": [{"x": 140.0, "z": 0.0, "a": 0.0}]}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var gn13b_154: Dictionary = {"x": 160.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "farmer": true, "poi": {"x": 0.0, "z": 0.0, "type": "field"}, "tx": 0.0, "tz": 0.0}
+	var gr13b_154: Dictionary = game._npc_goal_v154(gn13b_154, {"big": true, "gates": [{"x": 140.0, "z": 0.0, "a": 0.0}]}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	goal_reset154.call()
+	goal_sd_seq154.append(-1.0)
+	goal_sd_seq154.append(5.0)
+	var gn13c_154: Dictionary = {"x": 140.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "farmer": true, "poi": {"x": 200.0, "z": 0.0, "type": "field"}, "tx": 200.0, "tz": 0.0}
+	var gr13c_154: Dictionary = game._npc_goal_v154(gn13c_154, {"big": true, "gates": [{"x": 140.0, "z": 0.0, "a": 180.0}, {"x": 0.0, "z": 140.0, "a": 90.0}]}, base_player154, 10.0, 0.0, false, true, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	expect(String(gr13a_154.get("branch", "")) == "farmer_gate_wander" and String(gr13a_154.get("gate_dir", "")) == "exit" and int(gr13a_154.get("gate_index", -1)) == 0 and is_equal_approx(float(gr13a_154.get("tx", 0.0)), 165.0) and is_equal_approx(float(gr13a_154.get("tz", 0.0)), 0.0) and int(gr13a_154.get("sd_calls", -1)) == 0 and String(gr13b_154.get("gate_dir", "")) == "enter" and is_equal_approx(float(gr13b_154.get("tx", 0.0)), 135.0) and String(gr13c_154.get("gate_dir", "")) == "exit" and int(gr13c_154.get("gate_index", -1)) == 1 and is_equal_approx(float(gr13c_154.get("tx", 0.0)), 0.0) and is_equal_approx(float(gr13c_154.get("tz", 0.0)), -140.0) and int(gr13c_154.get("sd_calls", -1)) == 2 and goal_sd_log154 == [[140.0, 0.0], [0.0, 140.0]], "npcGoal big farmer crossing exit out plus5, enter in minus5, and sd negative gate skipped choosing next gate")
+	goal_reset154.call()
+	var base_n154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false, "sd": 1.0, "stT": 5.0}
+	var bad154: Array = []
+	bad154.append(goal_base_call154.call("bad", base_loc154, base_player154, 10.0))
+	bad154.append(goal_base_call154.call(base_n154, "bad", base_player154, 10.0))
+	bad154.append(goal_base_call154.call(base_n154, base_loc154, base_player154, INF))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, "bad", 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, INF, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, "yes", false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, 1, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, false, "no", goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "home": {"door": [0.0, 0.0]}, "guard": false}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [INF, 0.0]}, "guard": false}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": 1}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": true, "castleG": true}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false, "slot": -1}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false, "shift": "0"}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false, "shop": {"type": "general", "keeper": "bad", "lat": [1.0, 0.0]}}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false, "shop": {"type": "general", "keeper": [1.0, 0.0]}}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, {"big": 1}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, {"gates": [{"x": 1.0, "z": 2.0}]}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, {"patrol": [10.0]}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, {"gatePos": ["bad"]}, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154({"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false, "poi": {"x": "bad", "z": 0.0}}, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, false, false, Callable(), goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, Callable(), goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, Callable(), goal_repick_cb154, goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, Callable(), goal_inest_cb154, goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, Callable(), goal_sd_cb154))
+	bad154.append(game._npc_goal_v154(base_n154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, Callable()))
+	var sent154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [0.0, 0.0]}, "guard": false, "sd": 3.0, "stT": 6.0}
+	var sentr154: Dictionary = goal_base_call154.call(sent154, base_loc154, base_player154, INF)
+	var bad_ok154: bool = true
+	for bv154 in bad154:
+		if typeof(bv154) != TYPE_DICTIONARY or not (bv154 as Dictionary).is_empty():
+			bad_ok154 = false
+	expect(bad_ok154 and sentr154.is_empty() and is_equal_approx(float(sent154["sd"]), 3.0) and is_equal_approx(float(sent154["stT"]), 6.0) and not sent154.has("poi") and not sent154.has("tx") and is_equal_approx(float(base_n154["sd"]), 1.0) and is_equal_approx(float(base_n154["stT"]), 5.0) and goal_rng_log154.is_empty() and goal_pick_log154.is_empty() and goal_bad_log154.is_empty() and goal_repick_log154.is_empty() and goal_inest_log154.is_empty() and goal_sd_log154.is_empty(), "npcGoal invalid matrix returns empty with no calls or writes and sentinel unchanged")
+	goal_reset154.call()
+	goal_rng_seq154.append("bad")
+	var gn15a_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [1.0, 2.0]}, "guard": true, "castleG": true, "post": [10.0, 20.0], "gface": 0.7, "sd": 1.0, "stT": 0.0}
+	var gr15a_154: Dictionary = game._npc_goal_v154(gn15a_154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var ok15a154: bool = gr15a_154.is_empty() and goal_rng_log154.size() == 1 and is_equal_approx(float(gn15a_154["sd"]), 1.0) and is_equal_approx(float(gn15a_154["stT"]), 0.0)
+	goal_reset154.call()
+	goal_rng_seq154.append(0.75)
+	goal_rng_seq154.append(2.0)
+	var gn15b_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}}
+	var gr15b_154: Dictionary = game._npc_goal_v154(gn15b_154, base_loc154, base_player154, 10.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var ok15b154: bool = gr15b_154.is_empty() and goal_pick_log154.size() == 1 and goal_rng_log154.size() == 2 and gn15b_154.get("poi", {}) == {"x": 40.0, "z": 50.0, "type": "field"} and is_equal_approx(float(gn15b_154.get("tx", -1.0)), 40.6) and not gn15b_154.has("tz") and not gn15b_154.has("atP")
+	goal_reset154.call()
+	goal_bad_mode154[0] = "bad"
+	var gn15c_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}, "poi": {"x": 7.0, "z": 8.0, "type": "field"}, "tx": 7.0, "tz": 8.0, "atP": true}
+	var gr15c_154: Dictionary = game._npc_goal_v154(gn15c_154, base_loc154, base_player154, 10.0, 0.0, false, true, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var ok15c154: bool = gr15c_154.is_empty() and goal_bad_log154 == [[7.0, 8.0]] and goal_repick_log154.is_empty()
+	goal_reset154.call()
+	goal_inest_mode154[0] = "bad"
+	var gn15d_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0, "city": true}, "home": {"door": [1.0, 2.0]}, "guard": true, "slot": 0, "pa": 0.0, "stT": 0.0, "pt": [0.0, 0.0]}
+	var gr15d_154: Dictionary = game._npc_goal_v154(gn15d_154, {"big": false, "patrol": [10.0, 20.0]}, base_player154, 10.0, 0.0, true, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	var gn15d_pt154: Array = gn15d_154.get("pt", [])
+	var ok15d154: bool = gr15d_154.is_empty() and goal_inest_log154.size() == 1 and goal_sd_log154.is_empty() and is_equal_approx(float(gn15d_154["pa"]), 0.5) and gn15d_pt154.size() == 2 and is_equal_approx(float(gn15d_154["stT"]), 0.0)
+	expect(ok15a154 and ok15b154 and ok15c154 and ok15d154, "npcGoal invalid mid results rng badgoal inEst return empty with documented partial writes not rolled back")
+	goal_reset154.call()
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var gn16_154: Dictionary = {"x": 0.0, "z": 0.0, "v": {"x": 0.0, "z": 0.0}, "home": {"door": [7.0, 8.0]}}
+	var gr16_154: Dictionary = game._npc_goal_v154(gn16_154, base_loc154, base_player154, 23.0, 0.0, false, false, false, goal_rng_cb154, goal_pick_cb154, goal_bad_cb154, goal_repick_cb154, goal_inest_cb154, goal_sd_cb154)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(gr16_154.get("branch", "")) == "night_sleep", "npcGoal exercised with preset_pop on and off restores renderer off and preset 0.7")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
