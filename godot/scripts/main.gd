@@ -14814,6 +14814,171 @@ func _merge_tack_geometry_plan_v198(rec198) -> Dictionary:
   for i198 in range(nt198):
    idx198.append(nb198 + i198)
  return {"ok": true, "branch": "merged", "body_index": bi198, "tack_index": ti198, "body_count": nb198, "tack_count": nt198, "vertex_count": n198, "layout": {"width": bw198, "height": bh198, "tack_width": tw198, "tack_height": th198, "combined_width": cw198, "combined_height": ch198, "body_u_scale": bw198 / cw198, "body_v_scale": bh198 / ch198, "tack_u_offset": bw198 / cw198, "tack_u_scale": tw198 / cw198, "tack_v_scale": th198 / ch198}, "d0": d0198, "m": m198, "normal_matrix": nm198, "position": pos198, "normal": nor198, "uv": uv198, "skin_index": si198, "skin_weight": sw198, "indices": idx198, "index_width": _mt198_index_width_v198(n198)}
+func _merge_tack_material_bay_plan_v199(rec199) -> Dictionary:
+ if typeof(rec199) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd199: Dictionary = rec199
+ var mat199v = rd199.get("material", null)
+ if typeof(mat199v) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_material"}
+ var lay199v = rd199.get("layout", null)
+ if typeof(lay199v) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_layout"}
+ var mat199: Dictionary = mat199v
+ var lay199: Dictionary = lay199v
+ var base199: Dictionary = mat199.duplicate(true)
+ base199["map"] = lay199.duplicate(true)
+ base199["roughness"] = 0.74
+ base199["needs_update"] = true
+ var coat199 = rd199.get("coat", null)
+ var vcv199 = rd199.get("vertex_count", null)
+ var bcv199 = rd199.get("body_count", null)
+ if typeof(vcv199) != TYPE_INT and typeof(vcv199) != TYPE_FLOAT:
+  return {"ok": false, "branch": "no_geometry"}
+ if typeof(bcv199) != TYPE_INT and typeof(bcv199) != TYPE_FLOAT:
+  return {"ok": false, "branch": "no_geometry"}
+ var vc199: int = int(vcv199)
+ var bc199: int = int(bcv199)
+ if 0 > vc199 or 0 > bc199 or bc199 > vc199:
+  return {"ok": false, "branch": "no_geometry"}
+ var pos199v = rd199.get("position", null)
+ var si199v = rd199.get("skin_index", null)
+ var sw199v = rd199.get("skin_weight", null)
+ if typeof(pos199v) != TYPE_ARRAY or typeof(si199v) != TYPE_ARRAY or typeof(sw199v) != TYPE_ARRAY:
+  return {"ok": false, "branch": "no_geometry"}
+ var pos199: Array = pos199v
+ var si199: Array = si199v
+ var sw199: Array = sw199v
+ if not _mt198_nums_ok_v198(pos199, vc199 * 3) or not _mt198_nums_ok_v198(si199, vc199 * 4) or not _mt198_nums_ok_v198(sw199, vc199 * 4):
+  return {"ok": false, "branch": "no_geometry"}
+ if coat199 != "bay":
+  return {"ok": true, "branch": "bay_skip", "coat": coat199, "material": base199, "body_count": bc199, "vertex_count": vc199, "a_sock": [], "a_foot27": [], "a_y28": [], "foot_count": 0, "hind_override_count": 0, "hock_y": {}, "hind_warn": null, "hind_applied": false, "bay_warn": null}
+ var bones199v = rd199.get("bones", null)
+ if typeof(bones199v) != TYPE_ARRAY:
+  return {"ok": true, "branch": "bay_failed", "coat": coat199, "material": base199, "body_count": bc199, "vertex_count": vc199, "a_sock": [], "a_foot27": [], "a_y28": [], "foot_count": 0, "hind_override_count": 0, "hock_y": {}, "hind_warn": null, "hind_applied": false, "bay_warn": "[v24] bay"}
+ var bones199: Array = bones199v
+ for bn199 in bones199:
+  if typeof(bn199) != TYPE_STRING:
+   return {"ok": true, "branch": "bay_failed", "coat": coat199, "material": base199, "body_count": bc199, "vertex_count": vc199, "a_sock": [], "a_foot27": [], "a_y28": [], "foot_count": 0, "hind_override_count": 0, "hock_y": {}, "hind_warn": null, "hind_applied": false, "bay_warn": "[v24] bay"}
+ var sockb199: Array = ["f_cnL", "f_ftL", "h_cnL", "h_ftL", "f_cnR", "f_ftR", "h_cnR", "h_ftR"]
+ var half199: Array = ["f_loL", "f_loR", "h_loL", "h_loR"]
+ var asock199: Array = []
+ for i199 in range(vc199):
+  asock199.append(0.0)
+ for i199 in range(bc199):
+  var s199: float = 0.0
+  for k199 in range(4):
+   var bidx199: int = int(si199[i199 * 4 + k199])
+   if 0 > bidx199 or bidx199 >= bones199.size():
+    continue
+   var bnm199: String = String(bones199[bidx199])
+   if sockb199.has(bnm199):
+    s199 += float(sw199[i199 * 4 + k199])
+   elif half199.has(bnm199):
+    s199 += 0.35 * float(sw199[i199 * 4 + k199])
+  asock199[i199] = minf(1.0, s199)
+ var bind199v = rd199.get("bind_matrix", null)
+ var bindok199: bool = _mt198_mat_ok_v198(bind199v)
+ var bind199: Array = bind199v if bindok199 else []
+ var li199: int = -1
+ var ri199: int = -1
+ for bi199 in range(bones199.size()):
+  var nm199: String = String(bones199[bi199])
+  if nm199 == "h_cnL":
+   li199 = bi199
+  elif nm199 == "h_cnR":
+   ri199 = bi199
+ var hindwarn199 = null
+ var hindok199: bool = true
+ var hindapplied199: bool = false
+ var hock199: Dictionary = {}
+ var nhind199: int = 0
+ var hockl199: float = 0.0
+ var hockr199: float = 0.0
+ if li199 == -1 or ri199 == -1:
+  hindok199 = false
+ if not bindok199:
+  hindok199 = false
+ var bivs199 = rd199.get("bone_inverses", null)
+ if typeof(bivs199) != TYPE_ARRAY:
+  hindok199 = false
+ if hindok199:
+  var biv199: Array = bivs199
+  if li199 >= biv199.size() or ri199 >= biv199.size():
+   hindok199 = false
+  else:
+   var invl199: Array = _mt198_inv4_v198(biv199[li199])
+   var invr199: Array = _mt198_inv4_v198(biv199[ri199])
+   if invl199.is_empty() or invr199.is_empty():
+    hindok199 = false
+   else:
+    var pl199: Array = _mt198_apply4_v198(invl199, 0.0, 0.0, 0.0)
+    var pr199: Array = _mt198_apply4_v198(invr199, 0.0, 0.0, 0.0)
+    hockl199 = float(pl199[1])
+    hockr199 = float(pr199[1])
+    hock199 = {"L": hockl199, "R": hockr199}
+    hindapplied199 = true
+    var hl199: Array = ["h_upL", "h_loL", "h_cnL", "h_ftL"]
+    var hr199: Array = ["h_upR", "h_loR", "h_cnR", "h_ftR"]
+    for i199 in range(bc199):
+     for side199 in range(2):
+      var hset199: Array = hl199 if side199 == 0 else hr199
+      var hy199: float = hockl199 if side199 == 0 else hockr199
+      var hw199: float = 0.0
+      for k199 in range(4):
+       var bidx199: int = int(si199[i199 * 4 + k199])
+       if 0 > bidx199 or bidx199 >= bones199.size():
+        continue
+       if hset199.has(String(bones199[bidx199])):
+        hw199 += float(sw199[i199 * 4 + k199])
+      if 0.5 > hw199:
+       continue
+      var bp199: Array = _mt198_apply4_v198(bind199, float(pos199[i199 * 3]), float(pos199[i199 * 3 + 1]), float(pos199[i199 * 3 + 2]))
+      asock199[i199] = clampf(0.5 + (hy199 - 0.02 - float(bp199[1])) / 0.05, 0.0, 1.0)
+      nhind199 += 1
+ if not hindok199:
+  hindwarn199 = "[v26] hind sock"
+  hock199 = {}
+  hindapplied199 = false
+  nhind199 = 0
+ var ft199: Array = ["f_ftL", "f_ftR", "h_ftL", "h_ftR"]
+ var aft199: Array = []
+ for i199 in range(vc199):
+  aft199.append(0.0)
+ var nfoot199: int = 0
+ var lim199: int = mini(bc199, vc199)
+ for i199 in range(lim199):
+  var w199: float = 0.0
+  for k199 in range(4):
+   var bidx199: int = int(si199[i199 * 4 + k199])
+   if 0 > bidx199 or bidx199 >= bones199.size():
+    continue
+   if ft199.has(String(bones199[bidx199])):
+    w199 += float(sw199[i199 * 4 + k199])
+  aft199[i199] = w199
+  if w199 > 0.3:
+   nfoot199 += 1
+ if not bindok199:
+  return {"ok": true, "branch": "bay_failed", "coat": coat199, "material": base199, "body_count": bc199, "vertex_count": vc199, "a_sock": [], "a_foot27": [], "a_y28": [], "foot_count": 0, "hind_override_count": 0, "hock_y": {}, "hind_warn": hindwarn199, "hind_applied": false, "bay_warn": "[v24] bay"}
+ var ay199: Array = []
+ for i199 in range(vc199):
+  ay199.append(9.0)
+ for i199 in range(bc199):
+  var bp199: Array = _mt198_apply4_v198(bind199, float(pos199[i199 * 3]), float(pos199[i199 * 3 + 1]), float(pos199[i199 * 3 + 2]))
+  ay199[i199] = float(bp199[1])
+ var baymat199: Dictionary = base199.duplicate(true)
+ var ud199v = baymat199.get("userData", null)
+ var ud199: Dictionary = ud199v if typeof(ud199v) == TYPE_DICTIONARY else {}
+ baymat199["userData"] = ud199
+ ud199["uChest"] = {"value": [4.8, 2.4, 1.22]}
+ ud199["uSock"] = {"value": [0.5, 0.58, 0.34, 0.8]}
+ ud199["uFace26"] = {"value": [0.12, 0.2, 0.62]}
+ ud199["uRim26"] = {"value": [0.0, 0.0, 0.0, 2.6]}
+ ud199["uSpec27"] = {"value": 0.35}
+ ud199["uHoof28"] = {"value": [-0.745, 0.006, 0.008, 0.85]}
+ ud199["uFet28"] = {"value": [-0.65, 0.026, 1.25, 0.0]}
+ ud199["uTrim26"] = {"value": [0.22, 0.4, 0.7, 0.85]}
+ return {"ok": true, "branch": "bay_applied", "coat": coat199, "material": baymat199, "body_count": bc199, "vertex_count": vc199, "a_sock": asock199, "a_foot27": aft199, "a_y28": ay199, "foot_count": nfoot199, "hind_override_count": nhind199, "hock_y": hock199, "hind_warn": hindwarn199, "hind_applied": hindapplied199, "bay_warn": null}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

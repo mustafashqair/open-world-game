@@ -10338,6 +10338,90 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin198.get("dmg", -1.0)), 42.0), "mergeTack geometry plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 199: mergeTack material clone plus bay numeric plans at part-002:535-552
+	# over caller records below. No production caller, no THREE material,
+	# no CanvasTexture and no shader rewrite.
+	var id199: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+	var idl199: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -0.6, 0.0, 1.0]
+	var idr199: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -0.5, 0.0, 1.0]
+	var bind199: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.1, 0.0, 1.0]
+	var lay199: Dictionary = {"width": 100.0, "height": 50.0, "tack_width": 60.0, "tack_height": 80.0, "combined_width": 160.0, "combined_height": 80.0, "body_u_scale": 0.625, "body_v_scale": 0.625, "tack_u_offset": 0.625, "tack_u_scale": 0.375, "tack_v_scale": 1.0}
+	var mat199: Dictionary = {"albedo": "caller-red", "roughness": 0.2, "needs_update": false, "map": {"width": 1}, "userData": {"keep": 7, "uChest": {"value": [9.0, 9.0, 9.0]}}}
+	var bones199: Array = ["root", "f_cnL", "f_ftL", "h_cnL", "h_ftL", "f_cnR", "f_ftR", "h_cnR", "h_ftR", "f_loL", "h_loL", "h_upL", "h_upR"]
+	var bivs199: Array = [id199, id199, id199, idl199, id199, id199, id199, idr199, id199, id199, id199, id199, id199]
+	var pos199: Array = [0.0, 0.48, 0.0, 0.0, 0.3, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 9.0, 9.0, 9.0]
+	var si199: Array = [3, 11, 1, 99, 7, 12, 9, 2, 1, 9, 99, 0, 4, 10, 5, 2, 2, 6, 8, 1]
+	var sw199: Array = [0.6, 0.2, 0.7, 5.0, 0.4, 0.3, 1.0, 0.5, 0.4, 1.0, 10.0, 1.0, 0.1, 0.2, 0.1, 0.1, 1.0, 0.0, 0.0, 0.0]
+	var rec199: Dictionary = {"coat": "bay", "material": mat199, "layout": lay199, "vertex_count": 5, "body_count": 4, "position": pos199, "skin_index": si199, "skin_weight": sw199, "bones": bones199, "bone_inverses": bivs199, "bind_matrix": bind199}
+	var skip199: Dictionary = rec199.duplicate(true)
+	skip199["coat"] = "black"
+	var resskip199: Dictionary = game._merge_tack_material_bay_plan_v199(skip199)
+	var matskip199: Dictionary = resskip199.get("material", {})
+	var udskip199: Dictionary = matskip199.get("userData", {})
+	var ucskip199: Array = (udskip199.get("uChest", {}) as Dictionary).get("value", [])
+	expect(bool(resskip199.get("ok", false)) and String(resskip199.get("branch", "")) == "bay_skip" and String(matskip199.get("albedo", "")) == "caller-red" and is_equal_approx(float(matskip199.get("roughness", -1.0)), 0.74) and bool(matskip199.get("needs_update", false)) and is_equal_approx(float((matskip199.get("map", {}) as Dictionary).get("combined_width", -1.0)), 160.0) and int(udskip199.get("keep", -1)) == 7 and is_equal_approx(float(ucskip199[0]), 9.0) and (resskip199.get("a_sock", []) as Array).size() == 0 and is_equal_approx(float(mat199.get("roughness", -1.0)), 0.2) and int((mat199.get("map", {}) as Dictionary).get("width", -1)) == 1, "mergeTack material clone at part-002:535 replaces map with the caller layout descriptor and sets roughness and updates as data, bay skip on a non-bay coat")
+	var bonesmiss199: Array = bones199.duplicate()
+	bonesmiss199[7] = "otherR"
+	var hindmiss199: Dictionary = rec199.duplicate(true)
+	hindmiss199["bones"] = bonesmiss199
+	var resmiss199: Dictionary = game._merge_tack_material_bay_plan_v199(hindmiss199)
+	var sockmiss199: Array = resmiss199.get("a_sock", [])
+	expect(String(resmiss199.get("branch", "")) == "bay_applied" and String(resmiss199.get("hind_warn", "")) == "[v26] hind sock" and bool(resmiss199.get("hind_applied", true)) == false and int(resmiss199.get("hind_override_count", -1)) == 0 and (resmiss199.get("hock_y", {}) as Dictionary).is_empty() and is_equal_approx(float(sockmiss199[0]), 1.0) and is_equal_approx(float(sockmiss199[1]), 0.85) and is_equal_approx(float(sockmiss199[2]), 0.75) and is_equal_approx(float(sockmiss199[3]), 0.37) and is_equal_approx(float(sockmiss199[4]), 0.0), "bay sock weights at part-002:537-538 sum sock bones plus 0.35 times half bones clamped to 1 with out of range indices skipped, hind override skipped as data when a hock bone is missing")
+	var res199: Dictionary = game._merge_tack_material_bay_plan_v199(rec199)
+	var sock199: Array = res199.get("a_sock", [])
+	var hockres199: Dictionary = res199.get("hock_y", {})
+	expect(String(res199.get("branch", "")) == "bay_applied" and bool(res199.get("hind_applied", false)) and res199.get("hind_warn", null) == null and int(res199.get("hind_override_count", -1)) == 2 and is_equal_approx(float(hockres199.get("L", -1.0)), 0.6) and is_equal_approx(float(hockres199.get("R", -1.0)), 0.5) and is_equal_approx(float(sock199[0]), 0.5) and is_equal_approx(float(sock199[1]), 1.0) and is_equal_approx(float(sock199[2]), 0.75) and is_equal_approx(float(sock199[3]), 0.37) and is_equal_approx(float(sock199[4]), 0.0), "hind sock override at part-002:539-546 uses the inverse hock bone position and the bind height per side at or above 0.5 hind weight, tack vertices keep zero")
+	var matres199: Dictionary = res199.get("material", {})
+	var udres199: Dictionary = matres199.get("userData", {})
+	var uchest199: Array = (udres199.get("uChest", {}) as Dictionary).get("value", [])
+	var usock199: Array = (udres199.get("uSock", {}) as Dictionary).get("value", [])
+	var uface199: Array = (udres199.get("uFace26", {}) as Dictionary).get("value", [])
+	var urim199: Array = (udres199.get("uRim26", {}) as Dictionary).get("value", [])
+	expect(is_equal_approx(float(uchest199[0]), 4.8) and is_equal_approx(float(uchest199[1]), 2.4) and is_equal_approx(float(uchest199[2]), 1.22) and is_equal_approx(float(usock199[0]), 0.5) and is_equal_approx(float(usock199[1]), 0.58) and is_equal_approx(float(usock199[2]), 0.34) and is_equal_approx(float(usock199[3]), 0.8) and is_equal_approx(float(uface199[0]), 0.12) and is_equal_approx(float(uface199[1]), 0.2) and is_equal_approx(float(uface199[2]), 0.62) and is_equal_approx(float(urim199[0]), 0.0) and is_equal_approx(float(urim199[3]), 2.6) and is_equal_approx(float((udres199.get("uSpec27", {}) as Dictionary).get("value", -1.0)), 0.35) and int(udres199.get("keep", -1)) == 7 and is_equal_approx(float(matres199.get("roughness", -1.0)), 0.74) and bool(matres199.get("needs_update", false)) and is_equal_approx(float((matres199.get("map", {}) as Dictionary).get("combined_width", -1.0)), 160.0), "bay uniforms at part-002:547 record chest sock face rim and specular values as plain data on the cloned caller material")
+	var uhoof199: Array = (udres199.get("uHoof28", {}) as Dictionary).get("value", [])
+	var ufet199: Array = (udres199.get("uFet28", {}) as Dictionary).get("value", [])
+	var utrim199: Array = (udres199.get("uTrim26", {}) as Dictionary).get("value", [])
+	expect(is_equal_approx(float(uhoof199[0]), -0.745) and is_equal_approx(float(uhoof199[1]), 0.006) and is_equal_approx(float(uhoof199[2]), 0.008) and is_equal_approx(float(uhoof199[3]), 0.85) and is_equal_approx(float(ufet199[0]), -0.65) and is_equal_approx(float(ufet199[1]), 0.026) and is_equal_approx(float(ufet199[2]), 1.25) and is_equal_approx(float(ufet199[3]), 0.0) and is_equal_approx(float(utrim199[0]), 0.22) and is_equal_approx(float(utrim199[1]), 0.4) and is_equal_approx(float(utrim199[2]), 0.7) and is_equal_approx(float(utrim199[3]), 0.85), "bay hoof fetlock and trim uniforms at part-002:551-552 record exact caller material data")
+	var foot199: Array = res199.get("a_foot27", [])
+	expect(is_equal_approx(float(foot199[0]), 0.0) and is_equal_approx(float(foot199[1]), 0.5) and is_equal_approx(float(foot199[2]), 0.0) and is_equal_approx(float(foot199[3]), 0.2) and is_equal_approx(float(foot199[4]), 0.0) and int(res199.get("foot_count", -1)) == 1, "foot weights at part-002:548-550 sum only the four foot bones over body vertices with the above 0.3 count as data")
+	var ay199: Array = res199.get("a_y28", [])
+	expect(is_equal_approx(float(ay199[0]), 0.58) and is_equal_approx(float(ay199[1]), 0.4) and is_equal_approx(float(ay199[2]), 1.1) and is_equal_approx(float(ay199[3]), 0.1) and is_equal_approx(float(ay199[4]), 9.0), "bind height attribute at part-002:551-552 fills the merged count with 9 and replaces body vertices by the bind transformed y")
+	var bindmiss199: Dictionary = rec199.duplicate(true)
+	bindmiss199.erase("bind_matrix")
+	var resbf199: Dictionary = game._merge_tack_material_bay_plan_v199(bindmiss199)
+	var matbf199: Dictionary = resbf199.get("material", {})
+	var ucbf199: Array = ((matbf199.get("userData", {}) as Dictionary).get("uChest", {}) as Dictionary).get("value", [])
+	expect(bool(resbf199.get("ok", false)) and String(resbf199.get("branch", "")) == "bay_failed" and String(resbf199.get("bay_warn", "")) == "[v24] bay" and String(resbf199.get("hind_warn", "")) == "[v26] hind sock" and is_equal_approx(float(matbf199.get("roughness", -1.0)), 0.74) and is_equal_approx(float((matbf199.get("map", {}) as Dictionary).get("combined_width", -1.0)), 160.0) and is_equal_approx(float(ucbf199[0]), 9.0) and (resbf199.get("a_sock", []) as Array).size() == 0 and int(resbf199.get("foot_count", -1)) == 0, "bay failure inside the numeric plan returns the source warn text as data and leaves the material plan intact with no bay uniforms")
+	var nomat199: Dictionary = rec199.duplicate(true)
+	nomat199["material"] = null
+	var resnomat199: Dictionary = game._merge_tack_material_bay_plan_v199(nomat199)
+	expect(bool(resnomat199.get("ok", true)) == false and String(resnomat199.get("branch", "")) == "no_material", "material bay plan returns no_material as data when the caller material record is missing")
+	var nolay199: Dictionary = rec199.duplicate(true)
+	nolay199["layout"] = null
+	var resnolay199: Dictionary = game._merge_tack_material_bay_plan_v199(nolay199)
+	expect(bool(resnolay199.get("ok", true)) == false and String(resnolay199.get("branch", "")) == "no_layout", "material bay plan returns no_layout as data when the caller texture layout descriptor is missing")
+	var nogeo199: Dictionary = rec199.duplicate(true)
+	nogeo199["skin_weight"] = [1.0]
+	var resnogeo199: Dictionary = game._merge_tack_material_bay_plan_v199(nogeo199)
+	expect(bool(resnogeo199.get("ok", true)) == false and String(resnogeo199.get("branch", "")) == "no_geometry", "material bay plan returns no_geometry as data when the caller merged skin arrays do not match the vertex count")
+	var resnorec199: Dictionary = game._merge_tack_material_bay_plan_v199(null)
+	expect(bool(resnorec199.get("ok", true)) == false and String(resnorec199.get("branch", "")) == "no_record", "material bay plan returns no_record as data for a non dictionary caller record")
+	sock199[0] = 999.0
+	var mapres199: Dictionary = matres199.get("map", {})
+	mapres199["combined_width"] = 999.0
+	uchest199[0] = 999.0
+	var resfresh199: Dictionary = game._merge_tack_material_bay_plan_v199(rec199)
+	var sockfresh199: Array = resfresh199.get("a_sock", [])
+	var matfresh199: Dictionary = resfresh199.get("material", {})
+	var ucfresh199: Array = (((matfresh199.get("userData", {}) as Dictionary).get("uChest", {}) as Dictionary).get("value", []) as Array)
+	expect(is_equal_approx(float(matres199.get("roughness", -1.0)), 0.74) and is_equal_approx(float(pos199[1]), 0.48) and is_equal_approx(float(lay199.get("combined_width", -1.0)), 160.0) and is_equal_approx(float(mat199.get("roughness", -1.0)), 0.2) and is_equal_approx(float((mat199.get("userData", {}) as Dictionary).get("uChest", {}).get("value", [])[0]), 9.0) and is_equal_approx(float(sockfresh199[0]), 0.5) and is_equal_approx(float(ucfresh199[0]), 4.8) and is_equal_approx(float((matfresh199.get("map", {}) as Dictionary).get("combined_width", -1.0)), 160.0), "material bay plan at part-002:535-552 leaves caller material layout and geometry unmutated and returns fresh caller owned data each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst199: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin199: Dictionary = game._gear_equip_item_v182(finst199, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin199.get("dmg", -1.0)), 42.0), "material bay plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
