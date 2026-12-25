@@ -738,6 +738,40 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "skeleton budget restoration leaves switch OFF and preset pop at medium default 0.7")
+	# Batch 124 (#11 near-scan skel slice): the skel assignment
+	# loop right after MAXA on source part-001:4332:
+	# for (i = 0; i < near.length && i < MAXA; i++) near[i][1].skel = true.
+	# Pure decision helper _near_skel_selection_v124 beside
+	# _skeleton_animation_budget_v123; caller supplies sorted
+	# near count and MAXA; collection/sort/dead/sleeping/40m
+	# gate, actual skel writes, G2V cap-6 stamp and NPCF are
+	# not migrated here, no Godot near-scan consumes it yet,
+	# no switch consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "near skel preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "near skel budget ultra pop 1.0 without npc4 gives 14")
+	var sel124: Array = game._near_skel_selection_v124(20, 14)
+	expect(sel124.size() == 20, "near skel selection for 20 near entries has 20 flags")
+	expect(sel124[0] == true, "near skel first nearest entry selected at MAXA 14")
+	expect(sel124[13] == true and sel124[14] == false, "near skel boundary index 13 selected and 14 not at MAXA 14")
+	expect(sel124[19] == false, "near skel last entry not selected at MAXA 14")
+	var sel124_small: Array = game._near_skel_selection_v124(3, 14)
+	expect(sel124_small.size() == 3 and sel124_small[2] == true, "near skel all 3 entries selected when near count below MAXA 14")
+	expect(game._near_skel_selection_v124(0, 14).size() == 0, "near skel empty near list gives empty selection")
+	expect(game._near_skel_selection_v124(14, 14)[13] == true, "near skel exact-count list last entry selected at MAXA 14")
+	expect(game._near_skel_selection_v124(15, 14)[14] == false, "near skel one-over list index 14 not selected at MAXA 14")
+	expect(game._skeleton_animation_budget_v123(1.0, true) == 5, "near skel npc4 cap budget gives 5 at pop 1.0")
+	expect(game._near_skel_selection_v124(20, 5)[4] == true and game._near_skel_selection_v124(20, 5)[5] == false, "near skel npc4 cap boundary selected through index 4 only")
+	expect(game._skeleton_animation_budget_v123(0.35, false) == 8, "near skel low pop budget gives 8 at pop 0.35")
+	expect(game._near_skel_selection_v124(20, 8)[7] == true and game._near_skel_selection_v124(20, 8)[8] == false, "near skel low-pop boundary selected through index 7 only")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._near_skel_selection_v124(20, game._skeleton_animation_budget_v123(game.preset_pop, false))[8] == false, "near skel ON applicator leaves preset pop and selection unchanged")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._near_skel_selection_v124(20, 14).size() == 20, "near skel restoration leaves switch OFF preset pop medium 0.7")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
