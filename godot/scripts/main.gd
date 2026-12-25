@@ -7355,6 +7355,79 @@ func _anim_npc_v155(npc155, dt155, d155, glb_cb155: Callable, rig_cb155: Callabl
   return {"applied": true, "branch": "rig", "dt": dtf155, "d": df155, "gm": gm155, "rb": rb155, "glb_calls": 0, "rig_calls": 1, "npc_calls": 0}
  npc_cb155.call(npc155d, dtf155, df155)
  return {"applied": true, "branch": "npc", "dt": dtf155, "d": df155, "gm": gm155, "rb": rb155, "glb_calls": 0, "rig_calls": 0, "npc_calls": 1}
+func _npc_gait_constants_v156() -> Dictionary:
+ return {"Walk": 1.25, "WalkF": 1.15, "Run": 3.3}
+func _glb_num_v156(value156) -> bool:
+ if typeof(value156) == TYPE_INT or typeof(value156) == TYPE_FLOAT:
+  return is_finite(float(value156))
+ return false
+func _glb_play_v156(g156, nm156, fade156, rng156, reset_cb156: Callable, start_cb156: Callable, cross_cb156: Callable, duration_cb156: Callable) -> Dictionary:
+ if typeof(g156) != TYPE_DICTIONARY:
+  return {}
+ var g156d: Dictionary = g156
+ if typeof(nm156) != TYPE_STRING or String(nm156).is_empty():
+  return {}
+ var nm156s: String = String(nm156)
+ if not _glb_num_v156(fade156) or not _glb_num_v156(rng156):
+  return {}
+ var fade156f: float = float(fade156)
+ var rng156f: float = float(rng156)
+ if rng156f < 0.0 or rng156f >= 1.0:
+  return {}
+ if not reset_cb156.is_valid() or not start_cb156.is_valid() or not cross_cb156.is_valid() or not duration_cb156.is_valid():
+  return {}
+ if not g156d.has("acts") or typeof(g156d["acts"]) != TYPE_DICTIONARY:
+  return {}
+ var acts156: Dictionary = g156d["acts"]
+ var cur156 = null
+ if g156d.has("cur"):
+  cur156 = g156d["cur"]
+  if cur156 != null and typeof(cur156) != TYPE_STRING:
+   return {}
+ if cur156 != null and String(cur156) == nm156s:
+  var act_present156: bool = acts156.has(nm156s) and acts156[nm156s] != null
+  if act_present156 and typeof(acts156[nm156s]) != TYPE_DICTIONARY:
+   return {}
+  return {"applied": true, "branch": "current", "nm": nm156s, "fade": fade156f, "cur_before": cur156, "had_prev": false, "phase": null, "reset_calls": 0, "start_calls": 0, "cross_calls": 0, "duration_calls": 0, "action_present": act_present156}
+ var action156 = null
+ if acts156.has(nm156s):
+  action156 = acts156[nm156s]
+  if action156 != null and typeof(action156) != TYPE_DICTIONARY:
+   return {}
+ var prev156 = null
+ var had_prev156: bool = false
+ if cur156 != null and acts156.has(String(cur156)):
+  prev156 = acts156[String(cur156)]
+  if prev156 != null and typeof(prev156) != TYPE_DICTIONARY:
+   return {}
+  if prev156 != null:
+   had_prev156 = true
+ if action156 == null:
+  return {"applied": true, "branch": "missing", "nm": nm156s, "fade": fade156f, "cur_before": cur156, "had_prev": had_prev156, "phase": null, "reset_calls": 0, "start_calls": 0, "cross_calls": 0, "duration_calls": 0, "action_present": false}
+ var action156d: Dictionary = action156
+ if action156d.has("enabled") and typeof(action156d["enabled"]) != TYPE_BOOL:
+  return {}
+ if action156d.has("time") and not _glb_num_v156(action156d["time"]):
+  return {}
+ var phase156 = null
+ var duration_calls156: int = 0
+ if not had_prev156:
+  var dur156 = duration_cb156.call(action156d)
+  duration_calls156 = 1
+  if not _glb_num_v156(dur156):
+   return {}
+  var dur156f: float = float(dur156)
+  if dur156f < 0.0:
+   return {}
+  phase156 = rng156f * dur156f
+ reset_cb156.call(action156d)
+ start_cb156.call(action156d)
+ if had_prev156:
+  cross_cb156.call(action156d, prev156, fade156f)
+ else:
+  action156d["time"] = phase156
+ g156d["cur"] = nm156s
+ return {"applied": true, "branch": "play", "nm": nm156s, "fade": fade156f, "cur_before": cur156, "had_prev": had_prev156, "phase": phase156, "reset_calls": 1, "start_calls": 1, "cross_calls": 1 if had_prev156 else 0, "duration_calls": duration_calls156, "action_present": true}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

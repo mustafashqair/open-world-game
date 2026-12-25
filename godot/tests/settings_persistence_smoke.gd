@@ -4752,6 +4752,141 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(ar16_155.get("branch", "")) == "npc", "animNPC exercised with preset_pop on and off restores renderer off and preset 0.7")
 
+	# Batch 156 (#11 slice 48): source part-001:3655-3661 NPC_GAIT
+	# constants and glbPlay clip play over caller G record with caller
+	# reset start crossfade and duration counterparts. glbAnim at
+	# :3662 onward and production wiring not migrated, no production
+	# caller, no switch lifted.
+	var play_log156: Array = []
+	var dur_box156: Array = [2.0]
+	var mutate_box156: Array = [false]
+	var play_reset_cb156 := func(a_arg156):
+		play_log156.append(["reset", a_arg156.get("name", "?")])
+		if bool(mutate_box156[0]):
+			a_arg156["reset_seen156"] = true
+			return "rst156"
+		return null
+	var play_start_cb156 := func(a_arg156):
+		play_log156.append(["start", a_arg156.get("name", "?")])
+		a_arg156["enabled"] = true
+		a_arg156["weight"] = 1.0
+		if bool(mutate_box156[0]):
+			return 42
+		return null
+	var play_cross_cb156 := func(a_arg156, o_arg156, f_arg156):
+		play_log156.append(["cross", a_arg156.get("name", "?"), o_arg156.get("name", "?"), f_arg156])
+		if bool(mutate_box156[0]):
+			return {"r": 1}
+		return null
+	var play_dur_cb156 := func(a_arg156):
+		play_log156.append(["duration", a_arg156.get("name", "?")])
+		return dur_box156[0]
+	var play_reset156 := func():
+		play_log156.clear()
+		dur_box156[0] = 2.0
+		mutate_box156[0] = false
+	play_reset156.call()
+	var pg1_156: Dictionary = {"cur": "Walk", "acts": {"Walk": {"name": "Walk", "enabled": true, "time": 0.5}, "Idle": {"name": "Idle", "enabled": true, "time": 0.0}}}
+	var pr1_156: Dictionary = game._glb_play_v156(pg1_156, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(String(pr1_156.get("branch", "")) == "current" and play_log156.is_empty() and String(pg1_156.get("cur", "")) == "Walk" and int(pr1_156.get("reset_calls", -1)) == 0 and int(pr1_156.get("start_calls", -1)) == 0 and int(pr1_156.get("cross_calls", -1)) == 0 and int(pr1_156.get("duration_calls", -1)) == 0 and float(pg1_156["acts"]["Walk"]["time"]) == 0.5, "glbPlay current name returns existing action with no calls or writes")
+	play_reset156.call()
+	var pg2_156: Dictionary = {"cur": "Idle", "acts": {"Idle": {"name": "Idle", "enabled": true, "time": 0.0}}}
+	var pr2_156: Dictionary = game._glb_play_v156(pg2_156, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(String(pr2_156.get("branch", "")) == "missing" and play_log156.is_empty() and String(pg2_156.get("cur", "")) == "Idle" and int(pr2_156.get("reset_calls", -1)) == 0 and bool(pr2_156.get("action_present", true)) == false, "glbPlay missing action returns missing branch with cur unchanged and no calls")
+	play_reset156.call()
+	var pg3_156: Dictionary = {"cur": "Idle", "acts": {"Idle": {"name": "Idle", "enabled": true, "time": 0.0}, "Walk": {"name": "Walk", "enabled": false, "time": 9.0}}}
+	var pr3_156: Dictionary = game._glb_play_v156(pg3_156, "Walk", 0.22, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(String(pr3_156.get("branch", "")) == "play" and play_log156 == [["reset", "Walk"], ["start", "Walk"], ["cross", "Walk", "Idle", 0.22]] and String(pg3_156.get("cur", "")) == "Walk" and int(pr3_156.get("cross_calls", -1)) == 1 and int(pr3_156.get("duration_calls", -1)) == 0 and bool(pr3_156.get("had_prev", false)) and pr3_156.get("phase") == null and float(pg3_156["acts"]["Walk"]["time"]) == 9.0, "glbPlay with previous action resets starts then crossfades with fade and updates cur")
+	play_reset156.call()
+	var pg4_156: Dictionary = {"acts": {"Walk": {"name": "Walk", "enabled": false, "time": 9.0}}}
+	var pr4_156: Dictionary = game._glb_play_v156(pg4_156, "Walk", 0.2, 0.25, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(String(pr4_156.get("branch", "")) == "play" and play_log156 == [["duration", "Walk"], ["reset", "Walk"], ["start", "Walk"]] and float(pg4_156["acts"]["Walk"]["time"]) == 0.5 and String(pg4_156.get("cur", "")) == "Walk" and bool(pr4_156.get("had_prev", true)) == false and is_equal_approx(float(pr4_156.get("phase", -1.0)), 0.5) and int(pr4_156.get("duration_calls", -1)) == 1 and int(pr4_156.get("cross_calls", -1)) == 0, "glbPlay without cur sets random phase rng times duration upfront and updates cur")
+	play_reset156.call()
+	dur_box156[0] = 3.0
+	var pg5_156: Dictionary = {"cur": "Idle", "acts": {"Walk": {"name": "Walk", "enabled": false, "time": 9.0}}}
+	var pr5_156: Dictionary = game._glb_play_v156(pg5_156, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(String(pr5_156.get("branch", "")) == "play" and bool(pr5_156.get("had_prev", true)) == false and float(pg5_156["acts"]["Walk"]["time"]) == 1.5 and String(pg5_156.get("cur", "")) == "Walk", "glbPlay prev name absent from acts reads no previous action and sets random phase")
+	var gait156: Dictionary = game._npc_gait_constants_v156()
+	expect(gait156.size() == 3 and is_equal_approx(float(gait156.get("Walk", -1.0)), 1.25) and is_equal_approx(float(gait156.get("WalkF", -1.0)), 1.15) and is_equal_approx(float(gait156.get("Run", -1.0)), 3.3), "NPC_GAIT constants are Walk 1.25 WalkF 1.15 Run 3.3 exactly")
+	gait156["Walk"] = 99.0
+	var gait2_156: Dictionary = game._npc_gait_constants_v156()
+	expect(is_equal_approx(float(gait2_156.get("Walk", -1.0)), 1.25) and gait2_156.size() == 3, "NPC_GAIT constants helper returns a fresh dictionary on each call")
+	play_reset156.call()
+	var pg8_156: Dictionary = {"acts": {"Walk": {"name": "Walk", "enabled": false, "time": 9.0}}}
+	var pr8_156: Dictionary = game._glb_play_v156(pg8_156, "Walk", 0.2, 0.0, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(String(pr8_156.get("branch", "")) == "play" and float(pg8_156["acts"]["Walk"]["time"]) == 0.0 and is_equal_approx(float(pr8_156.get("phase", -1.0)), 0.0), "glbPlay rng zero sets phase zero like Math.random lower bound")
+	play_reset156.call()
+	var pg9_156: Dictionary = {"cur": "Idle", "acts": {"Idle": {"name": "Idle", "enabled": true, "time": 0.0}, "Run": {"name": "Run", "enabled": false, "time": 9.0}}}
+	var pr9_156: Dictionary = game._glb_play_v156(pg9_156, "Run", 1, 0, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(String(pr9_156.get("branch", "")) == "play" and play_log156 == [["reset", "Run"], ["start", "Run"], ["cross", "Run", "Idle", 1.0]] and is_equal_approx(float(pr9_156.get("fade", -1.0)), 1.0), "glbPlay int fade and int rng zero accepted converted to float for cross counterpart")
+	play_reset156.call()
+	var base_g156: Dictionary = {"cur": "Idle", "acts": {"Idle": {"name": "Idle", "enabled": true, "time": 0.0}, "Walk": {"name": "Walk", "enabled": false, "time": 1.0}}}
+	var bad156: Array = []
+	bad156.append(game._glb_play_v156("bad", "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156({"cur": null}, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156({"acts": "bad", "cur": null}, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156({"acts": {}, "cur": 1}, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), "", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), 1, 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", INF, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", "bad", 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, INF, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, -0.1, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, 1.0, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	bad156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, "bad", play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156))
+	var bad_ok156: bool = true
+	for bv156 in bad156:
+		if typeof(bv156) != TYPE_DICTIONARY or not (bv156 as Dictionary).is_empty():
+			bad_ok156 = false
+	expect(bad_ok156 and play_log156.is_empty(), "glbPlay invalid matrix non-dict G missing or bad acts bad cur empty or non-string name bad fade and rng outside Math.random range all empty with no calls")
+	play_reset156.call()
+	var sent156: Dictionary = {"cur": "Idle", "acts": {"Idle": {"name": "Idle", "enabled": true, "time": 0.0}, "Walk": {"name": "Walk", "enabled": false, "time": 1.0}}}
+	var sent_copy156: Dictionary = sent156.duplicate(true)
+	var sentr156: Dictionary = game._glb_play_v156(sent156, "Walk", 0.2, 1.0, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(sentr156.is_empty() and sent156 == sent_copy156 and play_log156.is_empty(), "glbPlay invalid rng call leaves sentinel G and action records unchanged")
+	play_reset156.call()
+	var badcb156: Array = []
+	badcb156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, 0.5, Callable(), play_start_cb156, play_cross_cb156, play_dur_cb156))
+	badcb156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, 0.5, play_reset_cb156, Callable(), play_cross_cb156, play_dur_cb156))
+	badcb156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, Callable(), play_dur_cb156))
+	badcb156.append(game._glb_play_v156(base_g156.duplicate(), "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, Callable()))
+	var badcb_ok156: bool = true
+	for bcv156 in badcb156:
+		if typeof(bcv156) != TYPE_DICTIONARY or not (bcv156 as Dictionary).is_empty():
+			badcb_ok156 = false
+	expect(badcb_ok156 and play_log156.is_empty(), "glbPlay each invalid counterpart returns empty with no calls upfront strict")
+	play_reset156.call()
+	mutate_box156[0] = true
+	var pg13_156: Dictionary = {"cur": "Idle", "acts": {"Idle": {"name": "Idle", "enabled": true, "time": 0.0}, "Walk": {"name": "Walk", "enabled": false, "time": 9.0}}}
+	var pr13_156: Dictionary = game._glb_play_v156(pg13_156, "Walk", 0.22, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	var act13_156: Dictionary = pg13_156["acts"]["Walk"]
+	expect(String(pr13_156.get("branch", "")) == "play" and bool(act13_156.get("enabled", false)) and bool(act13_156.get("reset_seen156", false)) and String(pg13_156.get("cur", "")) == "Walk" and int(pr13_156.get("cross_calls", -1)) == 1, "glbPlay counterpart returns ignored and same action record mutations persist")
+	var bad_dur_ok156: bool = true
+	for dv156 in [INF, -1.0, "bad"]:
+		play_reset156.call()
+		dur_box156[0] = dv156
+		var pg14_156: Dictionary = {"acts": {"Walk": {"name": "Walk", "enabled": false, "time": 9.0}}}
+		var pr14_156: Dictionary = game._glb_play_v156(pg14_156, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+		if not pr14_156.is_empty() or not (play_log156 == [["duration", "Walk"]]) or String(pg14_156.get("cur", "none")) != "none" or float(pg14_156["acts"]["Walk"]["time"]) != 9.0:
+			bad_dur_ok156 = false
+	expect(bad_dur_ok156, "glbPlay invalid duration returns empty after upfront duration check with no reset start writes")
+	play_reset156.call()
+	var pg15a_156: Dictionary = {"acts": {"Walk": {"name": "Walk", "enabled": "bad", "time": 1.0}}}
+	var pr15a_156: Dictionary = game._glb_play_v156(pg15a_156, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	var pg15b_156: Dictionary = {"cur": "Idle", "acts": {"Idle": "bad", "Walk": {"name": "Walk", "enabled": false, "time": 1.0}}}
+	var pr15b_156: Dictionary = game._glb_play_v156(pg15b_156, "Walk", 0.2, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	expect(pr15a_156.is_empty() and pr15b_156.is_empty() and play_log156.is_empty(), "glbPlay target action bad enabled field and non-dict previous action return empty with no calls")
+	play_reset156.call()
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var pg16_156: Dictionary = {"cur": "Idle", "acts": {"Idle": {"name": "Idle", "enabled": true, "time": 0.0}, "Walk": {"name": "Walk", "enabled": false, "time": 9.0}}}
+	var pr16_156: Dictionary = game._glb_play_v156(pg16_156, "Walk", 0.22, 0.5, play_reset_cb156, play_start_cb156, play_cross_cb156, play_dur_cb156)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(pr16_156.get("branch", "")) == "play", "glbPlay exercised with preset_pop on and off restores renderer off and preset 0.7")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
