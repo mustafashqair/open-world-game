@@ -7063,6 +7063,138 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_167.get("branch", "")) == "combat_walk" and is_equal_approx(float(r16_167.get("face", 99.0)), -1.2566370614359172) and log167.size() == 2 and String(log167[0][1]) == "sword" and String(log167[1][0]) == "walk", "updateNPC hostile guard exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 168 (#11 slice 60): source
+	# part-001:3784-3786 wolf guard
+	# branch of updateNPC over caller
+	# records with caller wolf and wd
+	# inputs, caller say/walk/shout/
+	# hitWolf counterparts. faceTo
+	# :3756 turns through the proven
+	# _bandit_angle_lerp twin. Warning
+	# branch from :3787, later branches,
+	# production reads and wiring not
+	# migrated, no caller.
+	var log168: Array = []
+	var say168 := func(n168l, ch168l):
+		log168.append(["say", ch168l])
+	var walk168 := func(n168l, tx168l, tz168l, sp168l, dt168l):
+		log168.append(["walk", tx168l, tz168l, sp168l, dt168l])
+	var shout168 := func(n168l, x168l, z168l):
+		log168.append(["shout", x168l, z168l])
+	var hitwolf168 := func(w168l, dmg168l, dx168l, dz168l):
+		log168.append(["hitwolf", float(w168l.get("x", 99.0)), float(w168l.get("z", 99.0)), dmg168l, dx168l, dz168l])
+	var mk168 := func():
+		var v168: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": true, "sleeping": true, "shoutT": 0.0, "cool": 0.0, "atkT": 0.0, "st": null, "v": {"x": 0.0, "z": 0.0, "R": 62.0}}
+		return v168
+	var v1_168: Dictionary = mk168.call()
+	log168.clear()
+	var r1_168: Dictionary = game._update_npc_wolf_guard_v168(v1_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	expect(String(r1_168.get("branch", "")) == "wolf_walk" and bool(r1_168.get("has_wolf", false)) == true and String(r1_168.get("st", "")) == "fight" and bool(r1_168.get("sleeping", false)) == true and bool(r1_168.get("shout_fired", false)) == true and is_equal_approx(float(r1_168.get("shout_t", -1.0)), 9.0) and int(r1_168.get("say_calls", -1)) == 1 and int(r1_168.get("walk_calls", -1)) == 1 and int(r1_168.get("shout_calls", -1)) == 1 and int(r1_168.get("hit_calls", -1)) == 0 and int(r1_168.get("face_to_calls", -1)) == 1 and is_equal_approx(float(r1_168.get("face", 99.0)), -1.2566370614359172) and is_equal_approx(float(r1_168.get("walk_x", 99.0)), 5.0) and is_equal_approx(float(r1_168.get("walk_z", 99.0)), 0.0) and is_equal_approx(float(r1_168.get("walk_speed", -1.0)), 6.5) and log168 == [["say", "sword"], ["shout", 5.0, 0.0], ["walk", 5.0, 0.0, 6.5, 0.1]], "updateNPC wolf guard inside reach shouts once then walks to the wolf at 6.5 leaving sleeping untouched")
+	var v2_168: Dictionary = mk168.call()
+	v2_168["shoutT"] = 3.0
+	log168.clear()
+	var r2_168: Dictionary = game._update_npc_wolf_guard_v168(v2_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	expect(String(r2_168.get("branch", "")) == "wolf_walk" and bool(r2_168.get("shout_fired", true)) == false and is_equal_approx(float(r2_168.get("shout_t", -1.0)), 3.0) and int(r2_168.get("shout_calls", -1)) == 0 and int(r2_168.get("walk_calls", -1)) == 1 and log168.size() == 2 and String(log168[0][1]) == "sword" and String(log168[1][0]) == "walk", "updateNPC wolf guard with shout timer running walks without shouting")
+	var v3_168: Dictionary = mk168.call()
+	log168.clear()
+	var r3_168: Dictionary = game._update_npc_wolf_guard_v168(v3_168, 0.1, {"x": 1.1, "z": 0.0}, 1.1, say168, walk168, shout168, hitwolf168)
+	expect(String(r3_168.get("branch", "")) == "wolf_hit" and bool(r3_168.get("shout_fired", false)) == true and is_equal_approx(float(r3_168.get("cool", -1.0)), 0.9) and is_equal_approx(float(r3_168.get("atk_t", -1.0)), 0.6) and int(r3_168.get("hit_dmg", -1)) == 30 and is_equal_approx(float(r3_168.get("hit_dir_x", 99.0)), 1.0) and is_equal_approx(float(r3_168.get("hit_dir_z", 99.0)), 0.0) and int(r3_168.get("hit_calls", -1)) == 1 and int(r3_168.get("walk_calls", -1)) == 0 and log168 == [["say", "sword"], ["shout", 1.1, 0.0], ["hitwolf", 1.1, 0.0, 30, 1.0, 0.0]], "updateNPC wolf guard within reach shouts then hits the wolf for 30 along the unit direction")
+	var v4_168: Dictionary = mk168.call()
+	v4_168["cool"] = 0.5
+	v4_168["shoutT"] = 5.0
+	log168.clear()
+	var r4_168: Dictionary = game._update_npc_wolf_guard_v168(v4_168, 0.1, {"x": 1.1, "z": 0.0}, 1.1, say168, walk168, shout168, hitwolf168)
+	expect(String(r4_168.get("branch", "")) == "wolf_hold" and String(r4_168.get("st", "")) == "fight" and bool(r4_168.get("sleeping", false)) == true and is_equal_approx(float(r4_168.get("cool", -1.0)), 0.5) and is_equal_approx(float(r4_168.get("atk_t", -1.0)), 0.0) and int(r4_168.get("hit_calls", -1)) == 0 and int(r4_168.get("walk_calls", -1)) == 0 and log168 == [["say", "sword"]], "updateNPC wolf guard within reach on cooldown holds with no walk hit or shout")
+	var v5a_168: Dictionary = mk168.call()
+	log168.clear()
+	var r5a_168: Dictionary = game._update_npc_wolf_guard_v168(v5a_168, 0.1, {"x": 2.19, "z": 0.0}, 2.19, say168, walk168, shout168, hitwolf168)
+	var v5b_168: Dictionary = mk168.call()
+	log168.clear()
+	var r5b_168: Dictionary = game._update_npc_wolf_guard_v168(v5b_168, 0.1, {"x": 2.21, "z": 0.0}, 2.21, say168, walk168, shout168, hitwolf168)
+	expect(String(r5a_168.get("branch", "")) == "wolf_hit" and int(r5a_168.get("hit_calls", -1)) == 1 and String(r5b_168.get("branch", "")) == "wolf_walk" and int(r5b_168.get("walk_calls", -1)) == 1 and int(r5b_168.get("hit_calls", -1)) == 0, "updateNPC wolf guard splits hit and walk around the 2.2 boundary")
+	var v6_168: Dictionary = mk168.call()
+	log168.clear()
+	var r6_168: Dictionary = game._update_npc_wolf_guard_v168(v6_168, 0.1, {"x": 10.0, "z": 0.0}, 10.0, say168, walk168, shout168, hitwolf168)
+	expect(String(r6_168.get("branch", "")) == "wolf_walk" and bool(r6_168.get("shout_fired", true)) == false and is_equal_approx(float(r6_168.get("shout_t", -1.0)), 0.0) and int(r6_168.get("shout_calls", -1)) == 0 and int(r6_168.get("walk_calls", -1)) == 1, "updateNPC wolf guard at exactly ten walks without shouting")
+	var v7a_168: Dictionary = mk168.call()
+	log168.clear()
+	var r7a_168: Dictionary = game._update_npc_wolf_guard_v168(v7a_168, 0.1, {"x": 14.0, "z": 0.0}, 14.0, say168, walk168, shout168, hitwolf168)
+	var v7b_168: Dictionary = mk168.call()
+	log168.clear()
+	var r7b_168: Dictionary = game._update_npc_wolf_guard_v168(v7b_168, 0.1, {"x": 13.99, "z": 0.0}, 13.99, say168, walk168, shout168, hitwolf168)
+	expect(bool(r7a_168.get("applied", false)) == true and String(r7a_168.get("branch", "")) == "none" and is_equal_approx(float(r7a_168.get("shout_t", -1.0)), 0.0) and v7a_168.get("st", "missing") == null and String(r7b_168.get("branch", "")) == "wolf_walk" and int(r7b_168.get("walk_calls", -1)) == 1, "updateNPC wolf guard at exactly fourteen takes no branch and just inside fourteen walks")
+	var v8_168: Dictionary = mk168.call()
+	log168.clear()
+	var r8_168: Dictionary = game._update_npc_wolf_guard_v168(v8_168, 0.1, {"x": 0.0, "z": 5.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	expect(String(r8_168.get("branch", "")) == "wolf_walk" and is_equal_approx(float(r8_168.get("face", 99.0)), -2.5132741228718345) and is_equal_approx(float(r8_168.get("walk_x", 99.0)), 0.0) and is_equal_approx(float(r8_168.get("walk_z", 99.0)), 5.0), "updateNPC wolf guard turns face toward the wolf through the angle lerp twin")
+	var v9_168: Dictionary = mk168.call()
+	log168.clear()
+	var r9_168: Dictionary = game._update_npc_wolf_guard_v168(v9_168, 0.1, {"x": 0.0, "z": -2.2}, 2.2, say168, walk168, shout168, hitwolf168)
+	expect(String(r9_168.get("branch", "")) == "wolf_hit" and is_equal_approx(float(r9_168.get("hit_dir_x", 99.0)), 0.0) and is_equal_approx(float(r9_168.get("hit_dir_z", 99.0)), -1.0) and is_equal_approx(float(r9_168.get("cool", -1.0)), 0.9) and log168.size() == 3 and String(log168[2][0]) == "hitwolf", "updateNPC wolf guard at exactly 2.2 hits downward with direction zero minus one")
+	var v10_168: Dictionary = mk168.call()
+	v10_168["x"] = 69.0
+	log168.clear()
+	var r10_168: Dictionary = game._update_npc_wolf_guard_v168(v10_168, 0.1, {"x": 70.0, "z": 0.0}, 1.0, say168, walk168, shout168, hitwolf168)
+	expect(bool(r10_168.get("applied", false)) == true and String(r10_168.get("branch", "")) == "none" and is_equal_approx(float(r10_168.get("village_d", -1.0)), 70.0) and is_equal_approx(float(r10_168.get("village_r", -1.0)), 62.0) and v10_168.get("st", "missing") == null and log168.is_empty(), "updateNPC wolf guard with the wolf beyond the village radius plus four takes no branch")
+	var v11_168: Dictionary = mk168.call()
+	v11_168["x"] = 64.0
+	(v11_168["v"] as Dictionary).erase("R")
+	log168.clear()
+	var r11_168: Dictionary = game._update_npc_wolf_guard_v168(v11_168, 0.1, {"x": 65.0, "z": 0.0}, 1.0, say168, walk168, shout168, hitwolf168)
+	expect(String(r11_168.get("branch", "")) == "wolf_hit" and is_equal_approx(float(r11_168.get("village_r", -1.0)), 62.0) and is_equal_approx(float(r11_168.get("village_d", -1.0)), 65.0) and is_equal_approx(float(r11_168.get("hit_dir_x", 99.0)), 1.0), "updateNPC wolf guard with no village R uses the default 62 inside the gate")
+	var v12a_168: Dictionary = mk168.call()
+	v12a_168["x"] = 14.0
+	(v12a_168["v"] as Dictionary)["R"] = 10.0
+	log168.clear()
+	var r12a_168: Dictionary = game._update_npc_wolf_guard_v168(v12a_168, 0.1, {"x": 15.0, "z": 0.0}, 1.0, say168, walk168, shout168, hitwolf168)
+	var v12b_168: Dictionary = mk168.call()
+	v12b_168["x"] = 12.0
+	(v12b_168["v"] as Dictionary)["R"] = 10.0
+	log168.clear()
+	var r12b_168: Dictionary = game._update_npc_wolf_guard_v168(v12b_168, 0.1, {"x": 13.0, "z": 0.0}, 1.0, say168, walk168, shout168, hitwolf168)
+	expect(String(r12a_168.get("branch", "")) == "none" and is_equal_approx(float(r12a_168.get("village_r", -1.0)), 10.0) and String(r12b_168.get("branch", "")) == "wolf_hit" and int(r12b_168.get("hit_calls", -1)) == 1, "updateNPC wolf guard splits around a custom village radius plus four")
+	var g1_168: Dictionary = mk168.call()
+	g1_168["guard"] = false
+	log168.clear()
+	var gr1_168: Dictionary = game._update_npc_wolf_guard_v168(g1_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	var g2_168: Dictionary = mk168.call()
+	var gr2_168: Dictionary = game._update_npc_wolf_guard_v168(g2_168, 0.1, null, 5.0, say168, walk168, shout168, hitwolf168)
+	var g3_168: Dictionary = mk168.call()
+	var gr3_168: Dictionary = game._update_npc_wolf_guard_v168(g3_168, 0.1, {"x": 20.0, "z": 0.0}, 20.0, say168, walk168, shout168, hitwolf168)
+	expect(String(gr1_168.get("branch", "")) == "none" and String(gr2_168.get("branch", "")) == "none" and bool(gr2_168.get("has_wolf", true)) == false and is_equal_approx(float(gr2_168.get("wolf_x", 99.0)), 0.0) and is_equal_approx(float(gr2_168.get("village_d", -1.0)), 0.0) and String(gr3_168.get("branch", "")) == "none" and g1_168.get("st", "missing") == null and bool(g1_168.get("sleeping", false)) == true and log168.is_empty(), "updateNPC wolf guard gate failures for guard missing wolf and far wolf take no branch and write nothing")
+	var sbad168: Dictionary = mk168.call()
+	log168.clear()
+	var bad1_168: Dictionary = game._update_npc_wolf_guard_v168(sbad168, -0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	var bad2_168: Dictionary = game._update_npc_wolf_guard_v168(sbad168, 0.1, {"x": 5.0, "z": 0.0}, -1.0, say168, walk168, shout168, hitwolf168)
+	var bad3_168: Dictionary = game._update_npc_wolf_guard_v168(sbad168, 0.1, {"z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	var bad4_168: Dictionary = game._update_npc_wolf_guard_v168(sbad168, 0.1, "bad", 5.0, say168, walk168, shout168, hitwolf168)
+	var n5_168: Dictionary = mk168.call()
+	n5_168.erase("face")
+	var bad5_168: Dictionary = game._update_npc_wolf_guard_v168(n5_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	var n6_168: Dictionary = mk168.call()
+	n6_168["guard"] = "bad"
+	var bad6_168: Dictionary = game._update_npc_wolf_guard_v168(n6_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	var n7_168: Dictionary = mk168.call()
+	n7_168["shoutT"] = "bad"
+	var bad7_168: Dictionary = game._update_npc_wolf_guard_v168(n7_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	var bad8_168: Dictionary = game._update_npc_wolf_guard_v168(sbad168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, Callable(), hitwolf168)
+	var bad9_168: Dictionary = game._update_npc_wolf_guard_v168(sbad168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, Callable())
+	expect(bad1_168.is_empty() and bad2_168.is_empty() and bad3_168.is_empty() and bad4_168.is_empty() and bad5_168.is_empty() and bad6_168.is_empty() and bad7_168.is_empty() and bad8_168.is_empty() and bad9_168.is_empty() and sbad168.get("st", "missing") == null and bool(sbad168.get("sleeping", false)) == true and log168.is_empty(), "updateNPC wolf guard invalid dt wd wolf face guard shoutT and callables return empty with no writes or calls")
+	var v15_168: Dictionary = mk168.call()
+	v15_168["shoutT"] = -1.0
+	log168.clear()
+	var r15_168: Dictionary = game._update_npc_wolf_guard_v168(v15_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	expect(String(r15_168.get("branch", "")) == "wolf_walk" and bool(r15_168.get("shout_fired", false)) == true and is_equal_approx(float(r15_168.get("shout_t", -1.0)), 9.0) and log168 == [["say", "sword"], ["shout", 5.0, 0.0], ["walk", 5.0, 0.0, 6.5, 0.1]], "updateNPC wolf guard with a negative shout timer shouts and resets it to nine")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_168: Dictionary = mk168.call()
+	log168.clear()
+	var r16_168: Dictionary = game._update_npc_wolf_guard_v168(v16_168, 0.1, {"x": 5.0, "z": 0.0}, 5.0, say168, walk168, shout168, hitwolf168)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_168.get("branch", "")) == "wolf_walk" and is_equal_approx(float(r16_168.get("face", 99.0)), -1.2566370614359172) and log168.size() == 3 and String(log168[0][1]) == "sword" and String(log168[2][0]) == "walk", "updateNPC wolf guard exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

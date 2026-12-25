@@ -9097,6 +9097,135 @@ func _update_npc_hostile_guard_v167(n167, dt167, pl167, hostile167, sees167, los
     branch167 = "combat_hold"
  return {"applied": true, "branch": branch167, "guard": guard167, "hostile": hostile_b167, "sees": sees_b167, "los_ok": los_b167, "in_chase": inchase_b167, "village_d": vdist167, "village_r": village_r167, "d": d167v, "dx": dx167, "dz": dz167, "face": face_out167, "st": nrec167.get("st", null), "sleeping": bool(nrec167.get("sleeping", false)), "search_t": float(nrec167.get("searchT", 0.0)), "hp": hp_out167, "max_hp": maxhp167, "flee_hp": bool(nrec167.get("fleeHp", false)), "flee_set": flee_set167, "flee_cleared": flee_cleared167, "strafe": strafe_out167, "strafe_d": strafe_d_out167, "slot": slot167, "angle": angle_out167, "rr": rr_out167, "cool": cool_out167, "walk_x": walk_x167, "walk_z": walk_z167, "walk_speed": walk_speed167, "strike_dmg": strike_dmg167, "say_calls": say_calls167, "walk_calls": walk_calls167, "strike_calls": strike_calls167, "rng_calls": rng_calls167, "face_to_calls": face_to_calls167}
 
+func _update_npc_wolf_guard_num_v168(value168) -> bool:
+ if typeof(value168) == TYPE_INT or typeof(value168) == TYPE_FLOAT:
+  return is_finite(float(value168))
+ return false
+func _update_npc_wolf_guard_v168(n168, dt168, wolf168, wd168, say_cb168, walk_cb168, shout_cb168, hit_wolf_cb168) -> Dictionary:
+ if typeof(n168) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt168) != TYPE_INT and typeof(dt168) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_wolf_guard_num_v168(dt168):
+  return {}
+ var dtf168: float = float(dt168)
+ if 0.0 > dtf168:
+  return {}
+ if typeof(wd168) != TYPE_INT and typeof(wd168) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_wolf_guard_num_v168(wd168):
+  return {}
+ var wdf168: float = float(wd168)
+ if 0.0 > wdf168:
+  return {}
+ if wolf168 != null and typeof(wolf168) != TYPE_DICTIONARY:
+  return {}
+ if typeof(say_cb168) != TYPE_CALLABLE or not say_cb168.is_valid():
+  return {}
+ if typeof(walk_cb168) != TYPE_CALLABLE or not walk_cb168.is_valid():
+  return {}
+ if typeof(shout_cb168) != TYPE_CALLABLE or not shout_cb168.is_valid():
+  return {}
+ if typeof(hit_wolf_cb168) != TYPE_CALLABLE or not hit_wolf_cb168.is_valid():
+  return {}
+ var nrec168: Dictionary = n168
+ var has_wolf168: bool = wolf168 != null
+ var wolfrec168: Dictionary = {}
+ var wolf_x168: float = 0.0
+ var wolf_z168: float = 0.0
+ if has_wolf168:
+  wolfrec168 = wolf168
+  for wk168 in ["x", "z"]:
+   if not wolfrec168.has(wk168) or not _update_npc_wolf_guard_num_v168(wolfrec168[wk168]):
+    return {}
+  wolf_x168 = float(wolfrec168["x"])
+  wolf_z168 = float(wolfrec168["z"])
+ for xzk168 in ["x", "z", "face"]:
+  if not nrec168.has(xzk168) or not _update_npc_wolf_guard_num_v168(nrec168[xzk168]):
+   return {}
+ if not nrec168.has("v") or typeof(nrec168["v"]) != TYPE_DICTIONARY:
+  return {}
+ var vrec168: Dictionary = nrec168["v"]
+ for vk168 in ["x", "z"]:
+  if not vrec168.has(vk168) or not _update_npc_wolf_guard_num_v168(vrec168[vk168]):
+   return {}
+ var village_r168: float = 62.0
+ if vrec168.has("R") and vrec168["R"] != null:
+  if not _update_npc_wolf_guard_num_v168(vrec168["R"]):
+   return {}
+  if float(vrec168["R"]) != 0.0:
+   village_r168 = float(vrec168["R"])
+ if nrec168.has("guard") and typeof(nrec168["guard"]) != TYPE_BOOL:
+  return {}
+ for nuk168 in ["shoutT", "cool", "atkT"]:
+  if nrec168.has(nuk168) and not _update_npc_wolf_guard_num_v168(nrec168[nuk168]):
+   return {}
+ if nrec168.has("st") and nrec168["st"] != null and typeof(nrec168["st"]) != TYPE_STRING:
+  return {}
+ var x0_168: float = float(nrec168["x"])
+ var z0_168: float = float(nrec168["z"])
+ var face0_168: float = float(nrec168["face"])
+ var guard168: bool = bool(nrec168.get("guard", false))
+ var shout_out168: float = float(nrec168.get("shoutT", 0.0))
+ var cool_out168: float = float(nrec168.get("cool", 0.0))
+ var atk_out168: float = float(nrec168.get("atkT", 0.0))
+ var wolf_dx168: float = wolf_x168 - x0_168 if has_wolf168 else 0.0
+ var wolf_dz168: float = wolf_z168 - z0_168 if has_wolf168 else 0.0
+ var village_d168: float = 0.0
+ if has_wolf168:
+  var vdx168: float = wolf_x168 - float(vrec168["x"])
+  var vdz168: float = wolf_z168 - float(vrec168["z"])
+  village_d168 = sqrt(vdx168 * vdx168 + vdz168 * vdz168)
+ var gate168: bool = guard168 and has_wolf168 and 14.0 > wdf168 and (village_r168 + 4.0) > village_d168
+ var branch168: String = "none"
+ var face_out168: float = face0_168
+ var shout_fired168: bool = false
+ var walk_x168: float = 0.0
+ var walk_z168: float = 0.0
+ var walk_speed168: float = 0.0
+ var hit_dmg168: int = 0
+ var hit_dir_x168: float = 0.0
+ var hit_dir_z168: float = 0.0
+ var say_calls168: int = 0
+ var walk_calls168: int = 0
+ var shout_calls168: int = 0
+ var hit_calls168: int = 0
+ var face_to_calls168: int = 0
+ if gate168:
+  nrec168["st"] = "fight"
+  say_cb168.call(nrec168, "sword")
+  say_calls168 = 1
+  face_out168 = _bandit_angle_lerp(face0_168, atan2(-(wolf_x168 - x0_168), -(wolf_z168 - z0_168)), minf(1.0, dtf168 * 8.0))
+  nrec168["face"] = face_out168
+  face_to_calls168 = 1
+  if 0.0 >= shout_out168 and 10.0 > wdf168:
+   shout_out168 = 9.0
+   nrec168["shoutT"] = 9.0
+   shout_cb168.call(nrec168, wolf_x168, wolf_z168)
+   shout_calls168 = 1
+   shout_fired168 = true
+  if wdf168 > 2.2:
+   walk_x168 = wolf_x168
+   walk_z168 = wolf_z168
+   walk_speed168 = 6.5
+   walk_cb168.call(nrec168, walk_x168, walk_z168, walk_speed168, dtf168)
+   walk_calls168 = 1
+   branch168 = "wolf_walk"
+  elif 0.0 >= cool_out168:
+   cool_out168 = 0.9
+   nrec168["cool"] = 0.9
+   atk_out168 = 0.6
+   nrec168["atkT"] = 0.6
+   hit_dmg168 = 30
+   hit_dir_x168 = wolf_dx168 / wdf168
+   hit_dir_z168 = wolf_dz168 / wdf168
+   hit_wolf_cb168.call(wolfrec168, 30, hit_dir_x168, hit_dir_z168)
+   hit_calls168 = 1
+   branch168 = "wolf_hit"
+  else:
+   branch168 = "wolf_hold"
+ return {"applied": true, "branch": branch168, "guard": guard168, "has_wolf": has_wolf168, "wd": wdf168, "wolf_x": wolf_x168, "wolf_z": wolf_z168, "wolf_dx": wolf_dx168, "wolf_dz": wolf_dz168, "village_d": village_d168, "village_r": village_r168, "face": face_out168, "st": nrec168.get("st", null), "sleeping": bool(nrec168.get("sleeping", false)), "shout_t": shout_out168, "shout_fired": shout_fired168, "cool": cool_out168, "atk_t": atk_out168, "walk_x": walk_x168, "walk_z": walk_z168, "walk_speed": walk_speed168, "hit_dmg": hit_dmg168, "hit_dir_x": hit_dir_x168, "hit_dir_z": hit_dir_z168, "say_calls": say_calls168, "walk_calls": walk_calls168, "shout_calls": shout_calls168, "hit_calls": hit_calls168, "face_to_calls": face_to_calls168}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
