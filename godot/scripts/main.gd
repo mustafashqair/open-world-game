@@ -7601,6 +7601,83 @@ func _glb_anim_v157(npc157, piv157, dt157, d157, npcf157, grd_cb157: Callable, p
  mixer_cb157.call(acc157, npc157d, g157d)
  g157d["acc"] = 0.0
  return {"applied": true, "branch": "mixer", "nm": nm157, "ts": ts157, "fem": fem157, "flash": flash157, "dead_a": 0.0, "rx": rx157, "rz": rz157, "rotation_x": float(piv157d["rotation_x"]), "rotation_z": float(piv157d["rotation_z"]), "position_y": float(piv157d["position_y"]), "emissive_r": er157, "emissive_g": eg157, "emissive_b": eb157, "acc": 0.0, "grd_calls": 0, "play_calls": 1, "lod_calls": 1, "mixer_calls": 1, "emissive_calls": 1, "mixer_dt": acc157, "idle_called": idle_called157, "talk_called": talk_called157}
+# Batch 158 (#11 slice 50): source
+# part-001:3685-3688 makeNoise over caller
+# NPCS records with caller player fallback.
+# shout onward, production NPCS and PL
+# reads and production wiring not migrated,
+# no production caller, no switch lifted.
+func _noise_num_v158(value158) -> bool:
+ if typeof(value158) == TYPE_INT or typeof(value158) == TYPE_FLOAT:
+  return is_finite(float(value158))
+ return false
+func _make_noise_v158(npcs158, r158, x158, z158, player158) -> Dictionary:
+ if typeof(npcs158) != TYPE_ARRAY:
+  return {}
+ if not _noise_num_v158(r158):
+  return {}
+ var rf158: float = float(r158)
+ if x158 != null and not _noise_num_v158(x158):
+  return {}
+ if z158 != null and not _noise_num_v158(z158):
+  return {}
+ var need_x158: bool = x158 == null
+ var need_z158: bool = z158 == null
+ var ox158: float = 0.0
+ var oz158: float = 0.0
+ if need_x158 or need_z158:
+  if typeof(player158) != TYPE_DICTIONARY:
+   return {}
+  var pl158: Dictionary = player158
+  if need_x158:
+   if not pl158.has("x") or not _noise_num_v158(pl158["x"]):
+    return {}
+   ox158 = float(pl158["x"])
+  if need_z158:
+   if not pl158.has("z") or not _noise_num_v158(pl158["z"]):
+    return {}
+   oz158 = float(pl158["z"])
+ if not need_x158:
+  ox158 = float(x158)
+ if not need_z158:
+  oz158 = float(z158)
+ var arr158: Array = npcs158
+ for i158 in range(arr158.size()):
+  if typeof(arr158[i158]) != TYPE_DICTIONARY:
+   return {}
+  var rec158: Dictionary = arr158[i158]
+  if rec158.has("dead") and typeof(rec158["dead"]) != TYPE_BOOL:
+   return {}
+  if rec158.has("sleeping") and typeof(rec158["sleeping"]) != TYPE_BOOL:
+   return {}
+  if rec158.has("x") and not _noise_num_v158(rec158["x"]):
+   return {}
+  if rec158.has("z") and not _noise_num_v158(rec158["z"]):
+   return {}
+  if rec158.has("alertT") and not _noise_num_v158(rec158["alertT"]):
+   return {}
+  var skip158: bool = bool(rec158.get("dead", false)) or bool(rec158.get("sleeping", false))
+  if not skip158:
+   if not rec158.has("x") or not rec158.has("z"):
+    return {}
+ var checked158: int = 0
+ var skipped158: int = 0
+ var alerted158: int = 0
+ for j158 in range(arr158.size()):
+  var rec2_158: Dictionary = arr158[j158]
+  if bool(rec2_158.get("dead", false)) or bool(rec2_158.get("sleeping", false)):
+   skipped158 += 1
+   continue
+  checked158 += 1
+  var dx158: float = float(rec2_158["x"]) - ox158
+  var dz158: float = float(rec2_158["z"]) - oz158
+  var dist158: float = sqrt(dx158 * dx158 + dz158 * dz158)
+  if rf158 > dist158:
+   var cur158: float = float(rec2_158.get("alertT", 0.0))
+   rec2_158["alertT"] = maxf(cur158, 4.0)
+   rec2_158["heard"] = [ox158, oz158]
+   alerted158 += 1
+ return {"applied": true, "ox": ox158, "oz": oz158, "r": rf158, "checked": checked158, "skipped": skipped158, "alerted": alerted158}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

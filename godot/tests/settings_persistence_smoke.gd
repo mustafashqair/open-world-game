@@ -5240,6 +5240,181 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_157.get("branch", "")) == "mixer", "glbAnim exercised with preset_pop on and off restores renderer off and preset 0.7")
 
+	# Batch 158 (#11 slice 50): source
+	# part-001:3685-3688 makeNoise over caller
+	# NPCS records with caller player fallback.
+	# shout onward, production NPCS and PL
+	# reads and production wiring not migrated,
+	# no production caller, no switch lifted.
+	var mk158 := func():
+		var a158: Dictionary = {"x": 1.0, "z": 1.0, "dead": false, "sleeping": false, "alertT": 1.0}
+		var b158: Dictionary = {"x": 3.0, "z": 4.0, "dead": false, "sleeping": false, "alertT": 10.0}
+		var c158: Dictionary = {"x": 0.0, "z": 0.0, "dead": true, "sleeping": false, "alertT": 1.0}
+		var d158: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "sleeping": true, "alertT": 1.0}
+		var e158: Dictionary = {"x": 100.0, "z": 0.0, "dead": false, "sleeping": false, "alertT": 2.0}
+		return [a158, b158, c158, d158, e158]
+	var arr1_158: Array = mk158.call()
+	var r1_158: Dictionary = game._make_noise_v158(arr1_158, 5.0, 0.0, 0.0, "bad")
+	var h1_158 = (arr1_158[0] as Dictionary).get("heard", null)
+	expect(bool(r1_158.get("applied", false)) == true and int(r1_158.get("checked", -1)) == 3 and int(r1_158.get("skipped", -1)) == 2 and int(r1_158.get("alerted", -1)) == 1 and is_equal_approx(float(r1_158.get("ox", -1.0)), 0.0) and is_equal_approx(float(r1_158.get("oz", -1.0)), 0.0) and is_equal_approx(float(r1_158.get("r", -1.0)), 5.0) and is_equal_approx(float((arr1_158[0] as Dictionary).get("alertT", -1.0)), 4.0) and typeof(h1_158) == TYPE_ARRAY and (h1_158 as Array).size() == 2 and is_equal_approx(float((h1_158 as Array)[0]), 0.0) and is_equal_approx(float((h1_158 as Array)[1]), 0.0) and is_equal_approx(float((arr1_158[1] as Dictionary).get("alertT", -1.0)), 10.0) and not (arr1_158[1] as Dictionary).has("heard") and is_equal_approx(float((arr1_158[2] as Dictionary).get("alertT", -1.0)), 1.0) and not (arr1_158[2] as Dictionary).has("heard") and is_equal_approx(float((arr1_158[3] as Dictionary).get("alertT", -1.0)), 1.0) and is_equal_approx(float((arr1_158[4] as Dictionary).get("alertT", -1.0)), 2.0), "makeNoise explicit origin alerts only the strictly inside alive awake npc and ignores the player record when both coordinates are supplied")
+	var arr2_158: Array = [{"x": 5.0, "z": 0.0, "alertT": 1.0}, {"x": 4.9, "z": 0.0, "alertT": 1.0}, {"x": 0.0, "z": -5.0, "alertT": 1.0}, {"x": -3.0, "z": -4.0, "alertT": 1.0}]
+	var r2_158: Dictionary = game._make_noise_v158(arr2_158, 5.0, 0.0, 0.0, null)
+	expect(int(r2_158.get("checked", -1)) == 4 and int(r2_158.get("alerted", -1)) == 1 and is_equal_approx(float((arr2_158[0] as Dictionary).get("alertT", -1.0)), 1.0) and not (arr2_158[0] as Dictionary).has("heard") and is_equal_approx(float((arr2_158[1] as Dictionary).get("alertT", -1.0)), 4.0) and is_equal_approx(float((arr2_158[2] as Dictionary).get("alertT", -1.0)), 1.0) and is_equal_approx(float((arr2_158[3] as Dictionary).get("alertT", -1.0)), 1.0), "makeNoise distance equal to the radius is not alerted while just inside is")
+	var arr3_158: Array = [{"x": 0.0, "z": 0.0, "alertT": 10.0}, {"x": 1.0, "z": 0.0, "alertT": 1.5}, {"x": 0.0, "z": 1.0}]
+	var r3_158: Dictionary = game._make_noise_v158(arr3_158, 2.0, 0.0, 0.0, null)
+	expect(int(r3_158.get("alerted", -1)) == 3 and is_equal_approx(float((arr3_158[0] as Dictionary).get("alertT", -1.0)), 10.0) and is_equal_approx(float((arr3_158[1] as Dictionary).get("alertT", -1.0)), 4.0) and is_equal_approx(float((arr3_158[2] as Dictionary).get("alertT", -1.0)), 4.0), "makeNoise raises alertT to the floor of 4 keeps higher values and reads absent alertT as zero")
+	var arr4_158: Array = [{"x": 2.0, "z": 3.0, "alertT": 1.0, "heard": "old"}, {"x": 10.0, "z": 10.0, "alertT": 1.0, "heard": [9.0, 9.0]}]
+	var r4_158: Dictionary = game._make_noise_v158(arr4_158, 1.0, 2.0, 3.0, null)
+	var h4_158 = (arr4_158[0] as Dictionary).get("heard", null)
+	var h4b_158 = (arr4_158[1] as Dictionary).get("heard", null)
+	expect(int(r4_158.get("alerted", -1)) == 1 and typeof(h4_158) == TYPE_ARRAY and (h4_158 as Array).size() == 2 and is_equal_approx(float((h4_158 as Array)[0]), 2.0) and is_equal_approx(float((h4_158 as Array)[1]), 3.0) and typeof(h4b_158) == TYPE_ARRAY and is_equal_approx(float((h4b_158 as Array)[0]), 9.0) and is_equal_approx(float((h4b_158 as Array)[1]), 9.0), "makeNoise overwrites heard with the noise origin on alert and leaves heard unchanged outside the radius")
+	var arr5_158: Array = [{"x": 11.0, "z": -2.0, "alertT": 1.0}, {"x": 20.0, "z": 0.0, "alertT": 1.0}]
+	var r5_158: Dictionary = game._make_noise_v158(arr5_158, 2.0, null, null, {"x": 10.0, "z": -2.0})
+	var h5_158 = (arr5_158[0] as Dictionary).get("heard", null)
+	expect(bool(r5_158.get("applied", false)) == true and is_equal_approx(float(r5_158.get("ox", -1.0)), 10.0) and is_equal_approx(float(r5_158.get("oz", -1.0)), -2.0) and int(r5_158.get("alerted", -1)) == 1 and typeof(h5_158) == TYPE_ARRAY and is_equal_approx(float((h5_158 as Array)[0]), 10.0) and is_equal_approx(float((h5_158 as Array)[1]), -2.0), "makeNoise with both coordinates absent falls back to the player record on both axes")
+	var arr6_158: Array = [{"x": 7.0, "z": 6.0, "alertT": 1.0}, {"x": 999.0, "z": 5.0, "alertT": 1.0}]
+	var r6_158: Dictionary = game._make_noise_v158(arr6_158, 2.0, null, 5.0, {"x": 7.0, "z": "bad"})
+	var h6_158 = (arr6_158[0] as Dictionary).get("heard", null)
+	expect(bool(r6_158.get("applied", false)) == true and is_equal_approx(float(r6_158.get("ox", -1.0)), 7.0) and is_equal_approx(float(r6_158.get("oz", -1.0)), 5.0) and int(r6_158.get("alerted", -1)) == 1 and typeof(h6_158) == TYPE_ARRAY and is_equal_approx(float((h6_158 as Array)[0]), 7.0) and is_equal_approx(float((h6_158 as Array)[1]), 5.0), "makeNoise with only x absent falls back on x only and does not read the player z field")
+	var arr7_158: Array = [{"x": 4.0, "z": -4.0, "alertT": 1.0}, {"x": 3.0, "z": 10.0, "alertT": 1.0}]
+	var r7_158: Dictionary = game._make_noise_v158(arr7_158, 2.0, 3.0, null, {"x": "bad", "z": -4.0})
+	var h7_158 = (arr7_158[0] as Dictionary).get("heard", null)
+	expect(bool(r7_158.get("applied", false)) == true and is_equal_approx(float(r7_158.get("ox", -1.0)), 3.0) and is_equal_approx(float(r7_158.get("oz", -1.0)), -4.0) and int(r7_158.get("alerted", -1)) == 1 and typeof(h7_158) == TYPE_ARRAY and is_equal_approx(float((h7_158 as Array)[0]), 3.0) and is_equal_approx(float((h7_158 as Array)[1]), -4.0), "makeNoise with only z absent falls back on z only and does not read the player x field")
+	var arr8_158: Array = [{"x": 0.0, "z": 0.0, "dead": true, "alertT": 7.0}, {"x": 0.0, "z": 0.0, "sleeping": true, "alertT": 7.0}, {"x": 0.0, "z": 0.0, "alertT": 1.0}, {"x": 50.0, "z": 0.0, "dead": false, "sleeping": false, "alertT": 1.0}]
+	var r8_158: Dictionary = game._make_noise_v158(arr8_158, 1.0, 0.0, 0.0, null)
+	expect(int(r8_158.get("checked", -1)) == 2 and int(r8_158.get("skipped", -1)) == 2 and int(r8_158.get("alerted", -1)) == 1 and is_equal_approx(float((arr8_158[0] as Dictionary).get("alertT", -1.0)), 7.0) and not (arr8_158[0] as Dictionary).has("heard") and is_equal_approx(float((arr8_158[1] as Dictionary).get("alertT", -1.0)), 7.0) and not (arr8_158[1] as Dictionary).has("heard") and is_equal_approx(float((arr8_158[2] as Dictionary).get("alertT", -1.0)), 4.0), "makeNoise skips dead and sleeping records at the origin and treats absent dead and sleeping flags as alive and awake")
+	var arr9a_158: Array = [{"x": 0.0, "z": 0.0, "alertT": 1.0}]
+	var r9a_158: Dictionary = game._make_noise_v158(arr9a_158, 0.0, 0.0, 0.0, null)
+	var arr9b_158: Array = [{"x": 0.0, "z": 0.0, "alertT": 1.0}]
+	var r9b_158: Dictionary = game._make_noise_v158(arr9b_158, -2.0, 0.0, 0.0, null)
+	expect(bool(r9a_158.get("applied", false)) == true and int(r9a_158.get("alerted", -1)) == 0 and is_equal_approx(float(r9a_158.get("r", -1.0)), 0.0) and is_equal_approx(float((arr9a_158[0] as Dictionary).get("alertT", -1.0)), 1.0) and bool(r9b_158.get("applied", false)) == true and int(r9b_158.get("alerted", -1)) == 0 and is_equal_approx(float(r9b_158.get("r", -1.0)), -2.0) and is_equal_approx(float((arr9b_158[0] as Dictionary).get("alertT", -1.0)), 1.0), "makeNoise zero and negative radii apply with no alerts including at the origin")
+	var r10_158: Dictionary = game._make_noise_v158([], 5.0, 1.0, 2.0, null)
+	expect(bool(r10_158.get("applied", false)) == true and int(r10_158.get("checked", -1)) == 0 and int(r10_158.get("skipped", -1)) == 0 and int(r10_158.get("alerted", -1)) == 0 and is_equal_approx(float(r10_158.get("ox", -1.0)), 1.0) and is_equal_approx(float(r10_158.get("oz", -1.0)), 2.0), "makeNoise over an empty npc array applies with zero counts")
+	var arr11_158: Array = [{"x": 0, "z": 0, "alertT": 1}]
+	var r11_158: Dictionary = game._make_noise_v158(arr11_158, 5, 0, 0, null)
+	var h11_158 = (arr11_158[0] as Dictionary).get("heard", null)
+	expect(bool(r11_158.get("applied", false)) == true and int(r11_158.get("alerted", -1)) == 1 and is_equal_approx(float((arr11_158[0] as Dictionary).get("alertT", -1.0)), 4.0) and typeof(h11_158) == TYPE_ARRAY and is_equal_approx(float((h11_158 as Array)[0]), 0.0), "makeNoise accepts integer radius origin coordinates and record fields")
+	var arr12_158: Array = mk158.call()
+	arr12_158.append({"dead": false, "sleeping": false, "z": 0.0, "alertT": 1.0})
+	var r12_158: Dictionary = game._make_noise_v158(arr12_158, 5.0, 0.0, 0.0, null)
+	expect(r12_158.is_empty() and is_equal_approx(float((arr12_158[0] as Dictionary).get("alertT", -1.0)), 1.0) and not (arr12_158[0] as Dictionary).has("heard") and is_equal_approx(float((arr12_158[1] as Dictionary).get("alertT", -1.0)), 10.0), "makeNoise a later alive record missing x returns empty before any earlier record is written")
+	var bad158: Array = []
+	var sent158: Array = []
+	var sb1_158: Array = mk158.call()
+	sent158.append(sb1_158[0])
+	bad158.append(game._make_noise_v158(sb1_158, INF, 0.0, 0.0, null))
+	var sb2_158: Array = mk158.call()
+	sent158.append(sb2_158[0])
+	bad158.append(game._make_noise_v158(sb2_158, "bad", 0.0, 0.0, null))
+	var sb3_158: Array = mk158.call()
+	sent158.append(sb3_158[0])
+	bad158.append(game._make_noise_v158(sb3_158, null, 0.0, 0.0, null))
+	var sb4_158: Array = mk158.call()
+	sent158.append(sb4_158[0])
+	bad158.append(game._make_noise_v158(sb4_158, 5.0, "bad", 0.0, null))
+	var sb5_158: Array = mk158.call()
+	sent158.append(sb5_158[0])
+	bad158.append(game._make_noise_v158(sb5_158, 5.0, INF, 0.0, null))
+	var sb6_158: Array = mk158.call()
+	sent158.append(sb6_158[0])
+	bad158.append(game._make_noise_v158(sb6_158, 5.0, 0.0, "bad", null))
+	var sb7_158: Array = mk158.call()
+	sent158.append(sb7_158[0])
+	bad158.append(game._make_noise_v158(sb7_158, 5.0, 0.0, INF, null))
+	var sb8_158: Array = mk158.call()
+	sent158.append(sb8_158[0])
+	bad158.append(game._make_noise_v158(sb8_158, 5.0, null, 0.0, "bad"))
+	var sb9_158: Array = mk158.call()
+	sent158.append(sb9_158[0])
+	bad158.append(game._make_noise_v158(sb9_158, 5.0, null, 0.0, null))
+	var sb10_158: Array = mk158.call()
+	sent158.append(sb10_158[0])
+	bad158.append(game._make_noise_v158(sb10_158, 5.0, null, 0.0, {"z": 0.0}))
+	var sb11_158: Array = mk158.call()
+	sent158.append(sb11_158[0])
+	bad158.append(game._make_noise_v158(sb11_158, 5.0, 0.0, null, {"x": 0.0}))
+	var sb12_158: Array = mk158.call()
+	sent158.append(sb12_158[0])
+	bad158.append(game._make_noise_v158(sb12_158, 5.0, 0.0, null, {"x": 0.0, "z": "bad"}))
+	bad158.append(game._make_noise_v158("bad", 5.0, 0.0, 0.0, null))
+	bad158.append(game._make_noise_v158({}, 5.0, 0.0, 0.0, null))
+	bad158.append(game._make_noise_v158(null, 5.0, 0.0, 0.0, null))
+	var bad_ok158: bool = true
+	for bv158 in bad158:
+		if typeof(bv158) != TYPE_DICTIONARY or not (bv158 as Dictionary).is_empty():
+			bad_ok158 = false
+	var sent_ok158: bool = true
+	for sv158 in sent158:
+		var sd158: Dictionary = sv158
+		if not is_equal_approx(float(sd158.get("alertT", -1.0)), 1.0) or sd158.has("heard"):
+			sent_ok158 = false
+	expect(bad_ok158 and sent_ok158, "makeNoise invalid radius origin and player fallback inputs return empty with no writes")
+	var badrec158: Array = []
+	var sentr158: Array = []
+	var sc1_158: Array = mk158.call()
+	sc1_158.append("bad")
+	sentr158.append(sc1_158[0])
+	badrec158.append(game._make_noise_v158(sc1_158, 5.0, 0.0, 0.0, null))
+	var sc2_158: Array = mk158.call()
+	sc2_158.append({"x": 0.0, "z": 0.0, "dead": "bad", "alertT": 1.0})
+	sentr158.append(sc2_158[0])
+	badrec158.append(game._make_noise_v158(sc2_158, 5.0, 0.0, 0.0, null))
+	var sc3_158: Array = mk158.call()
+	sc3_158.append({"x": 0.0, "z": 0.0, "sleeping": 1, "alertT": 1.0})
+	sentr158.append(sc3_158[0])
+	badrec158.append(game._make_noise_v158(sc3_158, 5.0, 0.0, 0.0, null))
+	var sc4_158: Array = mk158.call()
+	sc4_158.append({"x": "bad", "z": 0.0, "alertT": 1.0})
+	sentr158.append(sc4_158[0])
+	badrec158.append(game._make_noise_v158(sc4_158, 5.0, 0.0, 0.0, null))
+	var sc5_158: Array = mk158.call()
+	sc5_158.append({"x": 0.0, "z": INF, "alertT": 1.0})
+	sentr158.append(sc5_158[0])
+	badrec158.append(game._make_noise_v158(sc5_158, 5.0, 0.0, 0.0, null))
+	var sc6_158: Array = mk158.call()
+	sc6_158.append({"x": 0.0, "z": 0.0, "alertT": "bad"})
+	sentr158.append(sc6_158[0])
+	badrec158.append(game._make_noise_v158(sc6_158, 5.0, 0.0, 0.0, null))
+	var sc7_158: Array = mk158.call()
+	sc7_158.append({"x": "bad", "z": 0.0, "dead": true, "alertT": 1.0})
+	sentr158.append(sc7_158[0])
+	badrec158.append(game._make_noise_v158(sc7_158, 5.0, 0.0, 0.0, null))
+	var sc8_158: Array = mk158.call()
+	sc8_158.append({"z": 0.0, "alertT": 1.0})
+	sentr158.append(sc8_158[0])
+	badrec158.append(game._make_noise_v158(sc8_158, 5.0, 0.0, 0.0, null))
+	var sc9_158: Array = mk158.call()
+	sc9_158.append({"x": 0.0, "alertT": 1.0})
+	sentr158.append(sc9_158[0])
+	badrec158.append(game._make_noise_v158(sc9_158, 5.0, 0.0, 0.0, null))
+	var badrec_ok158: bool = true
+	for bv2_158 in badrec158:
+		if typeof(bv2_158) != TYPE_DICTIONARY or not (bv2_158 as Dictionary).is_empty():
+			badrec_ok158 = false
+	var sentr_ok158: bool = true
+	for sv2_158 in sentr158:
+		var sd2_158: Dictionary = sv2_158
+		if not is_equal_approx(float(sd2_158.get("alertT", -1.0)), 1.0) or sd2_158.has("heard"):
+			sentr_ok158 = false
+	expect(badrec_ok158 and sentr_ok158, "makeNoise invalid npc record fields return empty with no writes to earlier records")
+	var arr15a_158: Array = [{"x": 6.0, "z": 8.0, "alertT": 1.0}, {"x": -5.0, "z": -7.0, "alertT": 1.0}]
+	var r15a_158: Dictionary = game._make_noise_v158(arr15a_158, 10.0, 0.0, 0.0, null)
+	var arr15b_158: Array = [{"x": -5.0, "z": -7.0, "alertT": 1.0}]
+	var r15b_158: Dictionary = game._make_noise_v158(arr15b_158, 6.0, -2.0, -3.0, null)
+	var arr15c_158: Array = [{"x": -5.0, "z": -7.0, "alertT": 1.0}]
+	var r15c_158: Dictionary = game._make_noise_v158(arr15c_158, 5.0, -2.0, -3.0, null)
+	var h15_158 = (arr15b_158[0] as Dictionary).get("heard", null)
+	expect(int(r15a_158.get("alerted", -1)) == 1 and not (arr15a_158[0] as Dictionary).has("heard") and is_equal_approx(float((arr15b_158[0] as Dictionary).get("alertT", -1.0)), 4.0) and typeof(h15_158) == TYPE_ARRAY and is_equal_approx(float((h15_158 as Array)[0]), -2.0) and is_equal_approx(float((h15_158 as Array)[1]), -3.0) and int(r15c_158.get("alerted", -1)) == 0, "makeNoise diagonal distance equal to the radius is excluded and negative origins use the same radius rule")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var arr16_158: Array = mk158.call()
+	var r16_158: Dictionary = game._make_noise_v158(arr16_158, 5.0, 0.0, 0.0, null)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and int(r16_158.get("alerted", -1)) == 1 and is_equal_approx(float((arr16_158[0] as Dictionary).get("alertT", -1.0)), 4.0), "makeNoise exercised with preset_pop on and off restores renderer off and preset 0.7")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
