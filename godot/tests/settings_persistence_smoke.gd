@@ -6202,6 +6202,185 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_162.get("branch", "")) == "set" and String(v16_162.get("bch", "")) == "shield" and log162 == [["sym", "shield"]], "npcSay exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 163 (#11 slice 55): source
+	# part-001:3712-3729 npcAnim over caller
+	# NPC records with a caller emissive
+	# counterpart. updateNPC onward,
+	# production NPCS reads and production
+	# wiring not migrated, no production
+	# caller, no switch lifted.
+	var log163: Array = []
+	var em163 := func(r163, g163, b163, rec163):
+		log163.append([r163, g163, b163, String((rec163 as Dictionary).get("name", ""))])
+	var mk163 := func():
+		var v163: Dictionary = {"name": "N1", "at": 0.0, "dead": false, "mv": false, "spd": 0.0, "hitT": 0.0, "atkT": 0.0, "flash": 0.0, "deadA": 0.0, "st": "idle", "chat": null, "piv": {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}, "mat": {"emissive": "caller"}}
+		return v163
+	var v1_163: Dictionary = mk163.call()
+	v1_163["at"] = 1.5
+	v1_163["flash"] = 0.7
+	v1_163["deadA"] = 0.25
+	(v1_163["piv"] as Dictionary)["rotation_x"] = 0.11
+	(v1_163["piv"] as Dictionary)["rotation_z"] = 0.22
+	(v1_163["piv"] as Dictionary)["position_y"] = 0.33
+	log163.clear()
+	var r1_163: Dictionary = game._npc_anim_v163(v1_163, 0.1, 71.0, em163)
+	expect(bool(r1_163.get("applied", true)) == false and String(r1_163.get("branch", "")) == "far" and int(r1_163.get("emissive_calls", -1)) == 0 and is_equal_approx(float(r1_163.get("at", -1.0)), 1.5) and is_equal_approx(float(v1_163.get("at", -1.0)), 1.5) and is_equal_approx(float(v1_163.get("flash", -1.0)), 0.7) and is_equal_approx(float((v1_163["piv"] as Dictionary).get("rotation_x", -1.0)), 0.11) and is_equal_approx(float((v1_163["piv"] as Dictionary).get("rotation_z", -1.0)), 0.22) and is_equal_approx(float((v1_163["piv"] as Dictionary).get("position_y", -1.0)), 0.33) and log163.is_empty(), "npcAnim living victim beyond 70 returns far before any at piv flash write or emissive call")
+	var v2_163: Dictionary = mk163.call()
+	v2_163["at"] = 0.0
+	log163.clear()
+	var r2_163: Dictionary = game._npc_anim_v163(v2_163, 0.1, 70.0, em163)
+	expect(bool(r2_163.get("applied", false)) == true and String(r2_163.get("branch", "")) == "idle" and is_equal_approx(float(r2_163.get("at", -1.0)), 0.1) and int(r2_163.get("emissive_calls", -1)) == 1 and log163.size() == 1, "npcAnim living victim at exactly 70 is not far and advances at then runs the living pose")
+	var v3_163: Dictionary = mk163.call()
+	v3_163["dead"] = true
+	v3_163["deadA"] = 0.5
+	v3_163["flash"] = 0.7
+	v3_163["at"] = 0.0
+	(v3_163["piv"] as Dictionary)["rotation_x"] = 9.0
+	log163.clear()
+	var r3_163: Dictionary = game._npc_anim_v163(v3_163, 0.25, 100.0, em163)
+	expect(String(r3_163.get("branch", "")) == "dead" and is_equal_approx(float(r3_163.get("dead_a", -1.0)), 1.0) and is_equal_approx(float(r3_163.get("rotation_x", 0.0)), -1.52) and is_equal_approx(float(r3_163.get("rotation_z", 9.0)), 0.0) and is_equal_approx(float(r3_163.get("position_y", 9.0)), -0.1) and is_equal_approx(float(v3_163.get("flash", -1.0)), 0.7) and is_equal_approx(float(r3_163.get("flash", -1.0)), 0.7) and is_equal_approx(float(v3_163.get("at", -1.0)), 0.25) and log163 == [[0.0, 0.0, 0.0, "N1"]], "npcAnim dead victim beyond 70 still falls with deadA clamped to 1 rotation set directly flash untouched and black emissive")
+	var v4_163: Dictionary = mk163.call()
+	v4_163["dead"] = true
+	v4_163["deadA"] = 0.0
+	v4_163["at"] = 2.0
+	log163.clear()
+	var r4_163: Dictionary = game._npc_anim_v163(v4_163, 0.1, 10.0, em163)
+	var k4_163: float = 1.0 - pow(1.0 - 0.24, 3.0)
+	expect(String(r4_163.get("branch", "")) == "dead" and is_equal_approx(float(r4_163.get("dead_a", -1.0)), 0.24) and is_equal_approx(float(r4_163.get("rotation_x", 0.0)), -1.52 * k4_163) and is_equal_approx(float(r4_163.get("y", 9.0)), -0.1 * k4_163) and is_equal_approx(float(v4_163.get("at", -1.0)), 2.1) and log163.size() == 1, "npcAnim partial dead fall advances deadA by dt times 2.4 and applies the cubic fall pose")
+	var v5_163: Dictionary = mk163.call()
+	v5_163["hitT"] = 0.2
+	v5_163["deadA"] = 0.5
+	v5_163["flash"] = 1.0
+	v5_163["at"] = 0.0
+	log163.clear()
+	var r5_163: Dictionary = game._npc_anim_v163(v5_163, 0.1, 10.0, em163)
+	expect(String(r5_163.get("branch", "")) == "hit" and is_equal_approx(float(r5_163.get("rx", 9.0)), -0.3) and is_equal_approx(float(r5_163.get("rotation_x", 9.0)), -0.3) and is_equal_approx(float(v5_163.get("deadA", 9.0)), 0.0) and is_equal_approx(float(v5_163.get("flash", -1.0)), 0.6) and is_equal_approx(float(r5_163.get("emissive_r", -1.0)), 0.48) and is_equal_approx(float(r5_163.get("emissive_g", -1.0)), 0.036) and is_equal_approx(float(r5_163.get("emissive_b", -1.0)), 0.018) and log163.size() == 1, "npcAnim hit branch recoils rx by minus 0.3 at half hitT resets deadA decays flash and sets scaled emissive")
+	var v6_163: Dictionary = mk163.call()
+	v6_163["atkT"] = 0.3
+	v6_163["hitT"] = 0.0
+	log163.clear()
+	var r6_163: Dictionary = game._npc_anim_v163(v6_163, 0.1, 10.0, em163)
+	expect(String(r6_163.get("branch", "")) == "atk" and is_equal_approx(float(r6_163.get("rx", 0.0)), 0.6) and is_equal_approx(float(r6_163.get("rz", 0.0)), 0.18) and is_equal_approx(float(r6_163.get("y", 0.0)), 0.03) and is_equal_approx(float(r6_163.get("rotation_x", 0.0)), 0.6) and is_equal_approx(float(r6_163.get("rotation_z", 0.0)), 0.18), "npcAnim attack branch at half atkT gives full rx rz and y pose values")
+	var v7_163: Dictionary = mk163.call()
+	v7_163["mv"] = true
+	v7_163["spd"] = 2.0
+	v7_163["at"] = 0.0
+	log163.clear()
+	var r7_163: Dictionary = game._npc_anim_v163(v7_163, 0.1, 10.0, em163)
+	var t7_163: float = 0.1 * (0.8 + 2.0 * 0.62)
+	var f7_163: float = t7_163 * 5.4
+	expect(String(r7_163.get("branch", "")) == "move_walk" and is_equal_approx(float(r7_163.get("at", -1.0)), t7_163) and is_equal_approx(float(r7_163.get("rx", 0.0)), 0.07) and is_equal_approx(float(r7_163.get("rz", 0.0)), sin(f7_163) * 0.03) and is_equal_approx(float(r7_163.get("y", 0.0)), absf(sin(f7_163)) * 0.045), "npcAnim walk branch advances at with the moving factor and uses walk frequency and amplitudes")
+	var v8_163: Dictionary = mk163.call()
+	v8_163["mv"] = true
+	v8_163["spd"] = 5.0
+	v8_163["at"] = 0.0
+	log163.clear()
+	var r8_163: Dictionary = game._npc_anim_v163(v8_163, 0.1, 10.0, em163)
+	var t8_163: float = 0.1 * (0.8 + 5.0 * 0.62)
+	var f8_163: float = t8_163 * 7.0
+	expect(String(r8_163.get("branch", "")) == "move_run" and is_equal_approx(float(r8_163.get("at", -1.0)), t8_163) and is_equal_approx(float(r8_163.get("rx", 0.0)), 0.17) and is_equal_approx(float(r8_163.get("rz", 0.0)), sin(f8_163) * 0.055) and is_equal_approx(float(r8_163.get("y", 0.0)), absf(sin(f8_163)) * 0.08), "npcAnim run branch above speed 4 advances at with run factor and uses run frequency and amplitudes")
+	var v9_163: Dictionary = mk163.call()
+	v9_163["st"] = "work"
+	v9_163["at"] = 0.0
+	log163.clear()
+	var r9_163: Dictionary = game._npc_anim_v163(v9_163, 0.1, 10.0, em163)
+	expect(String(r9_163.get("branch", "")) == "work" and is_equal_approx(float(r9_163.get("rx", 0.0)), 0.3 + 0.24 * sin(0.1 * 3.1)) and is_equal_approx(float(r9_163.get("rz", 0.0)), 0.07 * sin(0.1 * 1.55)) and is_equal_approx(float(r9_163.get("y", 9.0)), 0.0), "npcAnim work branch uses the work pose around the 0.3 base rx")
+	var v10_163: Dictionary = mk163.call()
+	v10_163["st"] = "talk"
+	v10_163["at"] = 0.0
+	log163.clear()
+	var r10_163: Dictionary = game._npc_anim_v163(v10_163, 0.1, 10.0, em163)
+	expect(String(r10_163.get("branch", "")) == "talk" and is_equal_approx(float(r10_163.get("rx", 0.0)), 0.03 * sin(0.1 * 2.2)) and is_equal_approx(float(r10_163.get("rz", 0.0)), 0.035 * sin(0.1 * 1.1)) and is_equal_approx(float(r10_163.get("y", 0.0)), 0.01 * sin(0.1 * 2.2)), "npcAnim talk state branch uses the talk pose frequencies and amplitudes")
+	var v11_163: Dictionary = mk163.call()
+	v11_163["st"] = "idle"
+	v11_163["chat"] = {}
+	v11_163["at"] = 0.0
+	log163.clear()
+	var r11_163: Dictionary = game._npc_anim_v163(v11_163, 0.1, 10.0, em163)
+	var v11b_163: Dictionary = mk163.call()
+	v11b_163["st"] = "idle"
+	v11b_163["chat"] = false
+	v11b_163["at"] = 0.0
+	log163.clear()
+	var r11b_163: Dictionary = game._npc_anim_v163(v11b_163, 0.1, 10.0, em163)
+	expect(String(r11_163.get("branch", "")) == "talk" and String(r11b_163.get("branch", "")) == "idle" and is_equal_approx(float(r11b_163.get("rx", 0.0)), 0.015 * sin(0.1 * 1.9)) and is_equal_approx(float(r11b_163.get("rz", 0.0)), 0.012 * sin(0.1 * 1.35)) and is_equal_approx(float(r11b_163.get("y", 0.0)), 0.009 * sin(0.1 * 1.9)), "npcAnim a present chat dict takes the talk branch while chat false falls through to the idle breathing pose")
+	var v12_163: Dictionary = mk163.call()
+	v12_163["st"] = "idle"
+	v12_163["chat"] = null
+	v12_163["at"] = 1.0
+	log163.clear()
+	var r12_163: Dictionary = game._npc_anim_v163(v12_163, 0.1, 10.0, em163)
+	expect(String(r12_163.get("branch", "")) == "idle" and is_equal_approx(float(r12_163.get("at", -1.0)), 1.1) and is_equal_approx(float(r12_163.get("rx", 0.0)), 0.015 * sin(1.1 * 1.9)) and is_equal_approx(float(r12_163.get("rotation_x", 0.0)), 0.015 * sin(1.1 * 1.9)) and is_equal_approx(float(v12_163.get("deadA", 9.0)), 0.0), "npcAnim idle branch breathes from the advanced at time and resets deadA")
+	var v13_163: Dictionary = mk163.call()
+	v13_163["hitT"] = 0.2
+	(v13_163["piv"] as Dictionary)["rotation_x"] = 1.0
+	(v13_163["piv"] as Dictionary)["rotation_z"] = 1.0
+	(v13_163["piv"] as Dictionary)["position_y"] = 1.0
+	log163.clear()
+	var r13_163: Dictionary = game._npc_anim_v163(v13_163, 0.01, 10.0, em163)
+	expect(String(r13_163.get("branch", "")) == "hit" and is_equal_approx(float(r13_163.get("rotation_x", 0.0)), 0.87) and is_equal_approx(float(r13_163.get("rotation_z", 0.0)), 0.9) and is_equal_approx(float(r13_163.get("position_y", 0.0)), 0.9), "npcAnim living pose eases piv by min 1 dt times 10 from the current rotation toward the target pose")
+	var v14_163: Dictionary = mk163.call()
+	v14_163["flash"] = 0.1
+	v14_163["deadA"] = 0.8
+	v14_163["at"] = 0.0
+	log163.clear()
+	var r14_163: Dictionary = game._npc_anim_v163(v14_163, 0.1, 10.0, em163)
+	expect(String(r14_163.get("branch", "")) == "idle" and is_equal_approx(float(r14_163.get("flash", 9.0)), 0.0) and is_equal_approx(float(r14_163.get("emissive_r", 9.0)), 0.0) and is_equal_approx(float(v14_163.get("flash", 9.0)), 0.0) and is_equal_approx(float(v14_163.get("deadA", 9.0)), 0.0) and log163 == [[0.0, 0.0, 0.0, "N1"]], "npcAnim flash decay clamps at zero with zero emissive and a living branch resets deadA to zero")
+	var s1_163: Dictionary = mk163.call()
+	s1_163["at"] = 3.0
+	(s1_163["piv"] as Dictionary)["rotation_x"] = 0.4
+	log163.clear()
+	var bad1_163: Dictionary = game._npc_anim_v163(s1_163, -0.1, 10.0, em163)
+	var bad2_163: Dictionary = game._npc_anim_v163(s1_163, 0.1, -1.0, em163)
+	var bad3_163: Dictionary = game._npc_anim_v163(s1_163, "bad", 10.0, em163)
+	var bad4_163: Dictionary = game._npc_anim_v163(s1_163, 0.1, INF, em163)
+	var bad5_163: Dictionary = game._npc_anim_v163(s1_163, 0.1, 10.0, Callable())
+	var bad6_163: Dictionary = game._npc_anim_v163(s1_163, 0.1, 10.0, null)
+	var bad7_163: Dictionary = game._npc_anim_v163(s1_163, 0.1, 10.0, "bad")
+	var bad8_163: Dictionary = game._npc_anim_v163("bad", 0.1, 10.0, em163)
+	var bad9_163: Dictionary = game._npc_anim_v163(null, 0.1, 10.0, em163)
+	var bad10_163: Dictionary = game._npc_anim_v163([], 0.1, 10.0, em163)
+	var s2_163: Dictionary = mk163.call()
+	s2_163.erase("piv")
+	var bad11_163: Dictionary = game._npc_anim_v163(s2_163, 0.1, 10.0, em163)
+	var s3_163: Dictionary = mk163.call()
+	s3_163["piv"] = "bad"
+	var bad12_163: Dictionary = game._npc_anim_v163(s3_163, 0.1, 10.0, em163)
+	var s4_163: Dictionary = mk163.call()
+	(s4_163["piv"] as Dictionary)["rotation_x"] = "bad"
+	var bad13_163: Dictionary = game._npc_anim_v163(s4_163, 0.1, 10.0, em163)
+	var s5_163: Dictionary = mk163.call()
+	s5_163["mat"] = "bad"
+	var bad14_163: Dictionary = game._npc_anim_v163(s5_163, 0.1, 10.0, em163)
+	var s6_163: Dictionary = mk163.call()
+	s6_163["at"] = "bad"
+	var bad15_163: Dictionary = game._npc_anim_v163(s6_163, 0.1, 10.0, em163)
+	var s7_163: Dictionary = mk163.call()
+	s7_163["dead"] = "bad"
+	var bad16_163: Dictionary = game._npc_anim_v163(s7_163, 0.1, 10.0, em163)
+	var s8_163: Dictionary = mk163.call()
+	s8_163["mv"] = 1
+	var bad17_163: Dictionary = game._npc_anim_v163(s8_163, 0.1, 10.0, em163)
+	var s9_163: Dictionary = mk163.call()
+	s9_163["st"] = 5
+	var bad18_163: Dictionary = game._npc_anim_v163(s9_163, 0.1, 10.0, em163)
+	var s10_163: Dictionary = mk163.call()
+	s10_163["chat"] = 5
+	var bad19_163: Dictionary = game._npc_anim_v163(s10_163, 0.1, 10.0, em163)
+	var s11_163: Dictionary = mk163.call()
+	s11_163["spd"] = "bad"
+	var bad20_163: Dictionary = game._npc_anim_v163(s11_163, 0.1, 10.0, em163)
+	expect(bad1_163.is_empty() and bad2_163.is_empty() and bad3_163.is_empty() and bad4_163.is_empty() and bad5_163.is_empty() and bad6_163.is_empty() and bad7_163.is_empty() and bad8_163.is_empty() and bad9_163.is_empty() and bad10_163.is_empty() and bad11_163.is_empty() and bad12_163.is_empty() and bad13_163.is_empty() and bad14_163.is_empty() and bad15_163.is_empty() and bad16_163.is_empty() and bad17_163.is_empty() and bad18_163.is_empty() and bad19_163.is_empty() and bad20_163.is_empty() and is_equal_approx(float(s1_163.get("at", -1.0)), 3.0) and is_equal_approx(float((s1_163["piv"] as Dictionary).get("rotation_x", -1.0)), 0.4) and not s2_163.has("piv") and String((s4_163["piv"] as Dictionary).get("rotation_x", "")) == "bad" and log163.is_empty(), "npcAnim invalid dt d emissive npc piv mat numeric bool st chat inputs return empty before any write or emissive call")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_163: Dictionary = mk163.call()
+	log163.clear()
+	var r16_163: Dictionary = game._npc_anim_v163(v16_163, 0.1, 10.0, em163)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_163.get("branch", "")) == "idle" and is_equal_approx(float(v16_163.get("at", -1.0)), 0.1) and log163.size() == 1, "npcAnim exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

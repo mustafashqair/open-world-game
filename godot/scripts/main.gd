@@ -8114,6 +8114,131 @@ func _npc_say_v162(n162, ch162, sym_cb162) -> Dictionary:
  if has_ch162:
   branch162 = "set"
  return {"applied": true, "branch": branch162, "ch": chv162, "prev_bch": prev162, "bub_visible": has_ch162, "material_set": has_ch162, "sym_calls": sym_calls162}
+# Batch 163 (#11 slice 55): source
+# part-001:3712-3729 npcAnim over caller
+# NPC records: far early return, at advance,
+# dead fall, hit/attack/move/work/talk/idle
+# pose easing and flash decay with a caller
+# emissive counterpart. updateNPC onward,
+# production NPCS reads and production
+# wiring not migrated, no production
+# caller, no switch lifted.
+func _npc_anim_num_v163(value163) -> bool:
+ if typeof(value163) == TYPE_INT or typeof(value163) == TYPE_FLOAT:
+  return is_finite(float(value163))
+ return false
+func _npc_anim_v163(n163, dt163, d163, emissive_cb163) -> Dictionary:
+ if typeof(n163) != TYPE_DICTIONARY:
+  return {}
+ if typeof(emissive_cb163) != TYPE_CALLABLE or not emissive_cb163.is_valid():
+  return {}
+ if not _npc_anim_num_v163(dt163) or not _npc_anim_num_v163(d163):
+  return {}
+ var dt163f: float = float(dt163)
+ var d163f: float = float(d163)
+ if 0.0 > dt163f or 0.0 > d163f:
+  return {}
+ var nrec163: Dictionary = n163
+ if not nrec163.has("piv") or typeof(nrec163["piv"]) != TYPE_DICTIONARY:
+  return {}
+ var piv163: Dictionary = nrec163["piv"]
+ for pivk163 in ["rotation_x", "rotation_z", "position_y"]:
+  if piv163.has(pivk163) and not _npc_anim_num_v163(piv163[pivk163]):
+   return {}
+ if nrec163.has("mat") and nrec163["mat"] != null and typeof(nrec163["mat"]) != TYPE_DICTIONARY:
+  return {}
+ for nuk163 in ["at", "deadA", "spd", "hitT", "atkT", "flash"]:
+  if nrec163.has(nuk163) and not _npc_anim_num_v163(nrec163[nuk163]):
+   return {}
+ for bok163 in ["dead", "mv"]:
+  if nrec163.has(bok163) and typeof(nrec163[bok163]) != TYPE_BOOL:
+   return {}
+ if nrec163.has("st") and nrec163["st"] != null and typeof(nrec163["st"]) != TYPE_STRING:
+  return {}
+ if nrec163.has("chat") and nrec163["chat"] != null and typeof(nrec163["chat"]) != TYPE_BOOL and typeof(nrec163["chat"]) != TYPE_DICTIONARY:
+  return {}
+ var dead163: bool = bool(nrec163.get("dead", false))
+ var at163: float = float(nrec163.get("at", 0.0))
+ var cur_rx163: float = float(piv163.get("rotation_x", 0.0))
+ var cur_rz163: float = float(piv163.get("rotation_z", 0.0))
+ var cur_y163: float = float(piv163.get("position_y", 0.0))
+ var flash0_163: float = float(nrec163.get("flash", 0.0))
+ var deada0_163: float = float(nrec163.get("deadA", 0.0))
+ if d163f > 70.0 and not dead163:
+  return {"applied": false, "branch": "far", "at": at163, "dead_a": deada0_163, "rx": 0.0, "rz": 0.0, "y": 0.0, "rotation_x": cur_rx163, "rotation_z": cur_rz163, "position_y": cur_y163, "flash": flash0_163, "emissive_r": 0.0, "emissive_g": 0.0, "emissive_b": 0.0, "emissive_calls": 0}
+ var mv163: bool = bool(nrec163.get("mv", false))
+ var spd163: float = float(nrec163.get("spd", 0.0))
+ var at_new163: float = at163 + dt163f * (0.8 + spd163 * 0.62 if mv163 else 1.0)
+ nrec163["at"] = at_new163
+ var t163: float = at_new163
+ var e163: float = minf(1.0, dt163f * 10.0)
+ if dead163:
+  var dead_a163: float = minf(1.0, deada0_163 + dt163f * 2.4)
+  nrec163["deadA"] = dead_a163
+  var k163: float = 1.0 - pow(1.0 - dead_a163, 3.0)
+  piv163["rotation_x"] = -1.52 * k163
+  piv163["rotation_z"] = 0.0
+  piv163["position_y"] = -0.1 * k163
+  nrec163["piv"] = piv163
+  emissive_cb163.call(0.0, 0.0, 0.0, nrec163)
+  return {"applied": true, "branch": "dead", "at": at_new163, "dead_a": dead_a163, "rx": -1.52 * k163, "rz": 0.0, "y": -0.1 * k163, "rotation_x": -1.52 * k163, "rotation_z": 0.0, "position_y": -0.1 * k163, "flash": flash0_163, "emissive_r": 0.0, "emissive_g": 0.0, "emissive_b": 0.0, "emissive_calls": 1}
+ nrec163["deadA"] = 0.0
+ var rx163: float = 0.0
+ var rz163: float = 0.0
+ var y163: float = 0.0
+ var branch163: String = "idle"
+ var hit163: float = float(nrec163.get("hitT", 0.0))
+ var atk163: float = float(nrec163.get("atkT", 0.0))
+ var st163: String = String(nrec163.get("st", "")) if typeof(nrec163.get("st", null)) == TYPE_STRING else ""
+ var chat163: bool = false
+ if nrec163.has("chat") and nrec163["chat"] != null:
+  var chv163 = nrec163["chat"]
+  if typeof(chv163) == TYPE_BOOL:
+   chat163 = bool(chv163)
+  elif typeof(chv163) == TYPE_DICTIONARY:
+   chat163 = true
+ if hit163 > 0.0:
+  branch163 = "hit"
+  rx163 = -0.3 * sin(PI * minf(1.0, hit163 / 0.4))
+ elif atk163 > 0.0:
+  branch163 = "atk"
+  var ka163: float = 1.0 - atk163 / 0.6
+  var sa163: float = sin(PI * ka163)
+  rx163 = 0.6 * sa163
+  rz163 = 0.18 * sa163
+  y163 = 0.03 * sa163
+ elif mv163:
+  var run163: bool = spd163 > 4.0
+  var f163: float = t163 * (7.0 if run163 else 5.4)
+  var sf163: float = sin(f163)
+  branch163 = "move_run" if run163 else "move_walk"
+  y163 = absf(sf163) * (0.08 if run163 else 0.045)
+  rx163 = 0.17 if run163 else 0.07
+  rz163 = sf163 * (0.055 if run163 else 0.03)
+ elif st163 == "work":
+  branch163 = "work"
+  rx163 = 0.3 + 0.24 * sin(t163 * 3.1)
+  rz163 = 0.07 * sin(t163 * 1.55)
+ elif st163 == "talk" or chat163:
+  branch163 = "talk"
+  rx163 = 0.03 * sin(t163 * 2.2)
+  rz163 = 0.035 * sin(t163 * 1.1)
+  y163 = 0.01 * sin(t163 * 2.2)
+ else:
+  rx163 = 0.015 * sin(t163 * 1.9)
+  rz163 = 0.012 * sin(t163 * 1.35)
+  y163 = 0.009 * sin(t163 * 1.9)
+ piv163["rotation_x"] = cur_rx163 + (rx163 - cur_rx163) * e163
+ piv163["rotation_z"] = cur_rz163 + (rz163 - cur_rz163) * e163
+ piv163["position_y"] = cur_y163 + (y163 - cur_y163) * e163
+ nrec163["piv"] = piv163
+ var flash163: float = maxf(0.0, flash0_163 - dt163f * 4.0)
+ nrec163["flash"] = flash163
+ var er163: float = flash163 * 0.8
+ var eg163: float = flash163 * 0.06
+ var eb163: float = flash163 * 0.03
+ emissive_cb163.call(er163, eg163, eb163, nrec163)
+ return {"applied": true, "branch": branch163, "at": at_new163, "dead_a": 0.0, "rx": rx163, "rz": rz163, "y": y163, "rotation_x": float(piv163["rotation_x"]), "rotation_z": float(piv163["rotation_z"]), "position_y": float(piv163["position_y"]), "flash": flash163, "emissive_r": er163, "emissive_g": eg163, "emissive_b": eb163, "emissive_calls": 1}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
