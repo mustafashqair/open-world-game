@@ -527,6 +527,38 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "renderer pop restoration leaves switch OFF and preset pop at medium default 0.7")
+	# Batch 118 (#11 pop use site): village stall count nSt =
+	# S.pop > 0.5 ? 3 : 2 (source part-001:1359, first remaining pop
+	# use site named in the batch-117 tail). Pure decision helper
+	# _village_stall_count_v118 beside _fauna_pop_v70; no Godot village
+	# builder consumes it yet and no switch is consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "village stall preset ultra sets preset pop 1.0")
+	expect(game._village_stall_count_v118(game.preset_pop) == 3, "village stall ultra pop 1.0 gives 3 stalls")
+	game._apply_preset_values("vlow")
+	expect(is_equal_approx(game.preset_pop, 0.35), "village stall preset vlow sets preset pop 0.35")
+	expect(game._village_stall_count_v118(game.preset_pop) == 2, "village stall vlow pop 0.35 gives 2 stalls")
+	game._apply_preset_values("low")
+	expect(is_equal_approx(game.preset_pop, 0.4), "village stall preset low sets preset pop 0.4")
+	expect(game._village_stall_count_v118(game.preset_pop) == 2, "village stall low pop 0.4 gives 2 stalls")
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7), "village stall preset medium sets preset pop 0.7")
+	expect(game._village_stall_count_v118(game.preset_pop) == 3, "village stall medium pop 0.7 gives 3 stalls")
+	game._apply_preset_values("high")
+	expect(is_equal_approx(game.preset_pop, 1.0), "village stall preset high sets preset pop 1.0")
+	expect(game._village_stall_count_v118(game.preset_pop) == 3, "village stall high pop 1.0 gives 3 stalls")
+	expect(game._village_stall_count_v118(0.5) == 2, "village stall boundary 0.5 is not above the threshold")
+	expect(game._village_stall_count_v118(0.51) == 3, "village stall boundary 0.51 is above the threshold")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "village stall OFF applicator leaves preset pop unchanged")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "village stall ON applicator leaves preset pop itself unchanged")
+	expect(game._village_stall_count_v118(game.preset_pop) == 2, "village stall ON applicator does not change the stall count for pop 0.35")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "village stall restoration leaves switch OFF and preset pop at medium default 0.7")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

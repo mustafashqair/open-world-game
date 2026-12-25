@@ -2742,6 +2742,12 @@ func _fauna_pop_v70(s_pop: float) -> float:
  # Source POP() (part-002:1361): S.pop < 0.5 ? 0.6 : 1.
  return 0.6 if s_pop < 0.5 else 1.0
 
+# Source village stall count (part-001:1359): nSt = S.pop > 0.5 ? 3 : 2.
+# Pure use-site decision only (batch 118); no Godot village builder
+# consumes it yet and no switch is consulted or lifted.
+func _village_stall_count_v118(s_pop: float) -> int:
+ return 3 if s_pop > 0.5 else 2
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
