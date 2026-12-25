@@ -2830,6 +2830,365 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(onz147.get("applied", false)) and bool(onz147.get("present", false)), "palace sec run restoration OFF preset_pop 0.7 zone exercise unchanged")
+	# Batch 148 (#11 slice 40): source
+	# part-001:3532-3551 makeNPC over caller
+	# v/L/r/o/catalog records with caller
+	# model/root/piv/bub/rigNeutral counterparts.
+	# astar onward, THREE/model creation internals
+	# and production wiring not migrated, no
+	# production caller, no switch lifted.
+	var calls148: Array = []
+	var rng_seq148: Array = []
+	var rng_idx148: Array = [0]
+	var rng_cb148 := func():
+		var i148: int = int(rng_idx148[0])
+		rng_idx148[0] = i148 + 1
+		if i148 < rng_seq148.size():
+			return rng_seq148[i148]
+		return 0.0
+	var guard_ret148: Array = [null]
+	var shop_ret148: Array = [null]
+	var npcglb_ret148: Array = [null]
+	var rig_ret148: Array = [null]
+	var char_ret148: Array = [null]
+	var neutral_ret148: Array = [{"ok": true}]
+	var bub_ret148: Array = [{"id": "bub148"}]
+	var guard_cb148 := func(ox148):
+		calls148.append("guard")
+		return guard_ret148[0]
+	var shop_cb148 := func(sx148):
+		calls148.append("shop")
+		return shop_ret148[0]
+	var npcglb_cb148 := func(kx148):
+		calls148.append("npcglb:" + String(kx148))
+		return npcglb_ret148[0]
+	var rig_cb148 := func(kx148b):
+		calls148.append("rig:" + String(kx148b))
+		return rig_ret148[0]
+	var char_cb148 := func(kx148c):
+		calls148.append("char:" + String(kx148c))
+		return char_ret148[0]
+	var neutral_cb148 := func(nx148):
+		var nn148: String = "?"
+		if typeof(nx148) == TYPE_DICTIONARY:
+			nn148 = String((nx148 as Dictionary).get("name", "?"))
+		calls148.append("neutral:" + nn148)
+		return neutral_ret148[0]
+	var root_cb148 := func():
+		calls148.append("root")
+		return {"id": "root148"}
+	var piv_cb148 := func(ix148):
+		calls148.append("piv:" + String(ix148))
+		return {"id": "piv148", "inst": ix148}
+	var bub_cb148 := func(ax148):
+		calls148.append("bub:" + String(ax148))
+		return bub_ret148[0]
+	var fresh_l148 := func():
+		return {"npcs": [], "g": [], "gatePos": [[10.0, 20.0], [30.0, 40.0]], "gateFace": [0.1, 0.2, 0.3], "ga": 0.7, "wood": [[111.0, 112.0], [113.0, 114.0]], "work": [[121.0, 122.0], [123.0, 124.0]]}
+	var fresh_cat148 := func():
+		return {"shops": {"smith": {"job": "حدّاد"}}, "female_names": ["fem0", "fem1", "fem2"], "male_names": ["male0", "male1", "male2"], "village_jobs": ["فلاح", "حطّاب", "نجّار"]}
+	var fresh_o148 := func():
+		return {"house": {"door": [1.0, 2.0]}}
+	var v148: Dictionary = {"x": 100.0, "z": 200.0}
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.25, 0.0, 0.34, 0.99, 0.5, 0.5, 0.5, 0.25, 0.1, 0.2, 0.75, 0.125, 0.4])
+	rng_idx148[0] = 0
+	calls148.clear()
+	guard_ret148[0] = null
+	shop_ret148[0] = null
+	npcglb_ret148[0] = null
+	rig_ret148[0] = {"inst": "rinst1", "mat": "rmat1", "bones": {"hip": 1}, "hipY": 0.5}
+	char_ret148[0] = null
+	neutral_ret148[0] = {"ok": true}
+	bub_ret148[0] = {"id": "bub148"}
+	var lv1_148: Dictionary = fresh_l148.call()
+	var glob1_148: Array = []
+	var r1_148: Dictionary = game._make_npc_v148(v148, lv1_148, rng_cb148, fresh_o148.call(), glob1_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n1_148: Dictionary = r1_148.get("npc", {})
+	var w1_148: Array = n1_148.get("work", [])
+	var bub1_148: Dictionary = n1_148.get("bub", {})
+	expect(bool(r1_148.get("applied", false)) and String(r1_148.get("kind", "")) == "male" and String(n1_148.get("name", "")) == "male1" and String(n1_148.get("job", "")) == "فلاح" and is_equal_approx(float(w1_148[0]), 123.0) and is_equal_approx(float(w1_148[1]), 124.0) and int(n1_148.get("si", -1)) == 1 and is_equal_approx(float((n1_148.get("off", []) as Array)[0]), cos(0.25 * 6.283) * 3.5) and is_equal_approx(float(n1_148.get("face", -1.0)), 3.14) and is_equal_approx(float(n1_148.get("stT", -1.0)), 1.0) and is_equal_approx(float(n1_148.get("chatCd", -1.0)), 2.0) and is_equal_approx(float(n1_148.get("at", -1.0)), 2.0) and is_equal_approx(float(n1_148.get("chkT", -1.0)), 1.0) and int(n1_148.get("sd", 0)) == 1 and int(n1_148.get("hp", -1)) == 50 and is_equal_approx(float(n1_148.get("x", -1.0)), 1.0) and is_equal_approx(float(n1_148.get("z", -1.0)), 2.0) and String(r1_148.get("model_source", "")) == "rig" and bool(r1_148.get("rig_used", false)) and (bub1_148.get("scale", []) == [0.62, 0.62, 1.0]) and is_equal_approx(float(bub1_148.get("position_y", -1.0)), 2.1) and bool(bub1_148.get("visible", true)) == false and glob1_148.size() == 1 and (lv1_148.get("npcs", []) as Array).size() == 1 and (lv1_148.get("g", []) as Array).size() == 1 and n1_148.has("_o42") and calls148.find("root") >= 0 and calls148.find("root") < calls148.find("piv:rinst1") and calls148.find("piv:rinst1") < calls148.find("bub:chat") and calls148.find("bub:chat") < calls148.find("neutral:male1") and calls148.count("neutral:male1") == 1 and calls148.find("char:male") == -1, "make npc civilian male rig path exact record order pushes")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.39, 0.0, 0.5, 0.99, 0.0, 0.99, 0.25, 0.25, 0.5, 0.25, 0.25, 0.25, 0.25, 0.5])
+	rng_idx148[0] = 0
+	calls148.clear()
+	npcglb_ret148[0] = {"inst": "gminst2", "mat": "gmmat2"}
+	rig_ret148[0] = null
+	char_ret148[0] = null
+	var lv2_148: Dictionary = fresh_l148.call()
+	var glob2_148: Array = []
+	var r2_148: Dictionary = game._make_npc_v148(v148, lv2_148, rng_cb148, fresh_o148.call(), glob2_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n2_148: Dictionary = r2_148.get("npc", {})
+	var w2_148: Array = n2_148.get("work", [])
+	var off2_148: Array = n2_148.get("off", [])
+	expect(bool(r2_148.get("applied", false)) and String(r2_148.get("kind", "")) == "female" and String(n2_148.get("name", "")) == "fem2" and String(n2_148.get("job", "")) == "حطّاب" and is_equal_approx(float(w2_148[0]), 111.0) and is_equal_approx(float(w2_148[1]), 112.0) and int(n2_148.get("si", -1)) == 2 and is_equal_approx(float(off2_148[0]), 3.5) and is_equal_approx(float(off2_148[1]), 0.0) and int(n2_148.get("sd", 0)) == -1 and int(n2_148.get("hp", -1)) == 50 and String(r2_148.get("model_source", "")) == "gm" and calls148.find("rig:female") == -1 and calls148.find("neutral:fem2") == -1, "make npc female woodcutter gm path sd boundary")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.5, 0.0, 0.34, 0.5, 0.75, 0.5, 0.5, 0.5, 0.5, 0.5, 0.49])
+	rng_idx148[0] = 0
+	calls148.clear()
+	guard_ret148[0] = {"inst": "ginst3", "mat": "gmat3"}
+	npcglb_ret148[0] = {"inst": "bad3", "mat": "bad3"}
+	var lv3_148: Dictionary = fresh_l148.call()
+	var glob3_148: Array = []
+	var o3_148: Dictionary = {"guard": true, "gate": true, "slot": 5, "house": {"door": [1.0, 2.0]}}
+	var r3_148: Dictionary = game._make_npc_v148(v148, lv3_148, rng_cb148, o3_148, glob3_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n3_148: Dictionary = r3_148.get("npc", {})
+	var w3_148: Array = n3_148.get("work", [])
+	var bub3_148: Dictionary = n3_148.get("bub", {})
+	expect(bool(r3_148.get("applied", false)) and String(r3_148.get("kind", "")) == "guard" and String(n3_148.get("name", "")) == "male0" and String(n3_148.get("job", "")) == "حارس" and int(n3_148.get("si", -1)) == 1 and is_equal_approx(float(n3_148.get("face", -1.0)), 0.75 * 6.28) and int(n3_148.get("sd", 0)) == 1 and is_equal_approx(float(n3_148.get("x", -1.0)), 30.0) and is_equal_approx(float(n3_148.get("z", -1.0)), 40.0) and is_equal_approx(float(n3_148.get("gface", -1.0)), 0.3) and int(n3_148.get("shift", -1)) == 1 and int(n3_148.get("hp", -1)) == 175 and is_equal_approx(float(bub3_148.get("position_y", -1.0)), 2.25) and is_equal_approx(float(w3_148[0]), 100.0) and is_equal_approx(float(w3_148[1]), 200.0) and String(r3_148.get("gm_via", "")) == "guard" and calls148.find("npcglb:guard") == -1 and calls148.find("rig:guard") == -1 and calls148.find("char:guard") == -1, "make npc guard gate gm path gatepos gateface")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.5, 0.34, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9])
+	rng_idx148[0] = 0
+	calls148.clear()
+	guard_ret148[0] = null
+	shop_ret148[0] = {"inst": "sinst4", "mat": "smat4"}
+	npcglb_ret148[0] = {"inst": "bad4", "mat": "bad4"}
+	var lv4_148: Dictionary = fresh_l148.call()
+	var glob4_148: Array = []
+	var o4_148: Dictionary = {"house": {"door": [1.0, 2.0]}, "shop": {"type": "smith", "keeper": [7.0, 8.0]}}
+	var r4_148: Dictionary = game._make_npc_v148(v148, lv4_148, rng_cb148, o4_148, glob4_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n4_148: Dictionary = r4_148.get("npc", {})
+	var w4_148: Array = n4_148.get("work", [])
+	expect(bool(r4_148.get("applied", false)) and String(r4_148.get("kind", "")) == "male" and String(n4_148.get("job", "")) == "حدّاد" and int(n4_148.get("hp", -1)) == 70 and is_equal_approx(float(n4_148.get("x", -1.0)), 7.0) and is_equal_approx(float(n4_148.get("z", -1.0)), 8.0) and is_equal_approx(float(w4_148[0]), 121.0) and is_equal_approx(float(w4_148[1]), 122.0) and String(r4_148.get("gm_via", "")) == "shop20" and String(r4_148.get("model_source", "")) == "gm" and calls148.find("npcglb:male") == -1 and bool(r4_148.get("has_shop", false)), "make npc shop20 keeper path hp70 keeper start")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	shop_ret148[0] = {"inst": "bad5", "mat": "bad5"}
+	npcglb_ret148[0] = {"inst": "nginst5", "mat": "ngmat5"}
+	var lv5_148: Dictionary = fresh_l148.call()
+	var glob5_148: Array = []
+	var o5_148: Dictionary = {"house": {"door": [1.0, 2.0]}, "shop": {"type": "smith", "keeper": [7.0, 8.0]}}
+	var r5_148: Dictionary = game._make_npc_v148(v148, lv5_148, rng_cb148, o5_148, glob5_148, fresh_cat148.call(), guard_cb148, Callable(), false, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n5_148: Dictionary = r5_148.get("npc", {})
+	expect(bool(r5_148.get("applied", false)) and String(r5_148.get("gm_via", "")) == "npc_glb" and String(n5_148.get("job", "")) == "حدّاد" and String(n5_148.get("mat", "")) == "ngmat5" and calls148.find("shop") == -1, "make npc shop npcglb fallback without shop20")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	npcglb_ret148[0] = null
+	rig_ret148[0] = null
+	char_ret148[0] = {"inst": "cinst6", "mat": "cmat6"}
+	var lv6_148: Dictionary = fresh_l148.call()
+	var glob6_148: Array = []
+	var r6_148: Dictionary = game._make_npc_v148(v148, lv6_148, rng_cb148, fresh_o148.call(), glob6_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n6_148: Dictionary = r6_148.get("npc", {})
+	expect(bool(r6_148.get("applied", false)) and String(r6_148.get("model_source", "")) == "char" and bool(r6_148.get("rig_used", true)) == false and n6_148.get("rb", "x") == null and is_equal_approx(float(n6_148.get("hipY", -1.0)), 0.0) and String(n6_148.get("mat", "")) == "cmat6" and n6_148.get("gm", "x") == null, "make npc char fallback rb null hipY zero")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	guard_ret148[0] = {"inst": "ginst7", "mat": "gmat7"}
+	var lv7_148: Dictionary = {"npcs": [], "g": [], "ga": 0.7, "wood": [[111.0, 112.0]], "work": [[121.0, 122.0]]}
+	var glob7_148: Array = []
+	var o7_148: Dictionary = {"guard": true, "slot": 4, "house": {"door": [1.0, 2.0]}}
+	var r7_148: Dictionary = game._make_npc_v148(v148, lv7_148, rng_cb148, o7_148, glob7_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n7_148: Dictionary = r7_148.get("npc", {})
+	expect(bool(r7_148.get("applied", false)) and is_equal_approx(float(n7_148.get("gface", -99.0)), atan2(-cos(0.7), -sin(0.7))) and is_equal_approx(float(n7_148.get("x", -1.0)), 1.0) and is_equal_approx(float(n7_148.get("z", -1.0)), 2.0) and int(n7_148.get("shift", -1)) == 0, "make npc guard nongate atan2 gface door start")
+	var ok148: bool = true
+	guard_ret148[0] = null
+	shop_ret148[0] = {"inst": "s8", "mat": "s8"}
+	npcglb_ret148[0] = {"inst": "n8", "mat": "n8"}
+	rig_ret148[0] = {"inst": "r8", "mat": "r8", "bones": {}, "hipY": 0.0}
+	char_ret148[0] = {"inst": "c8", "mat": "c8"}
+	neutral_ret148[0] = {"ok": true}
+	bub_ret148[0] = {"id": "bub148"}
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	var lv8_148: Dictionary = fresh_l148.call()
+	var glob8_148: Array = ["sentGlo"]
+	lv8_148["npcs"] = ["sentL"]
+	lv8_148["g"] = ["sentG"]
+	calls148.clear()
+	rng_idx148[0] = 0
+	var r8_148: Dictionary = game._make_npc_v148({"x": 100.0}, lv8_148, rng_cb148, fresh_o148.call(), glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1 and (lv8_148.get("npcs", []) as Array).size() == 1 and (lv8_148.get("g", []) as Array).size() == 1
+	lv8_148 = fresh_l148.call()
+	lv8_148["npcs"] = "x"
+	lv8_148["g"] = ["sentG"]
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, fresh_o148.call(), glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	lv8_148 = fresh_l148.call()
+	lv8_148.erase("g")
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, fresh_o148.call(), glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	lv8_148 = fresh_l148.call()
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, {"guard": "yes", "house": {"door": [1.0, 2.0]}}, glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, {"house": {}}, glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, {"house": {"door": [1.0, 2.0]}, "shop": {"type": "smith", "keeper": [7.0, "x"]}}, glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, {"slot": -1, "house": {"door": [1.0, 2.0]}}, glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, {"slot": "x", "house": {"door": [1.0, 2.0]}}, glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	var cat8_148: Dictionary = fresh_cat148.call()
+	cat8_148["male_names"] = []
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, fresh_o148.call(), glob8_148, cat8_148, guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	var cat8b_148: Dictionary = fresh_cat148.call()
+	cat8b_148["shops"] = {}
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, {"house": {"door": [1.0, 2.0]}, "shop": {"type": "smith", "keeper": [7.0, 8.0]}}, glob8_148, cat8b_148, guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, Callable(), fresh_o148.call(), glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, fresh_o148.call(), glob8_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, Callable(), char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	calls148.clear()
+	rng_idx148[0] = 0
+	r8_148 = game._make_npc_v148(v148, lv8_148, rng_cb148, {"house": {"door": [1.0, 2.0]}, "shop": {"type": "smith", "keeper": [7.0, 8.0]}}, glob8_148, fresh_cat148.call(), guard_cb148, Callable(), true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok148 = ok148 and r8_148.is_empty() and int(rng_idx148[0]) == 0 and calls148.is_empty() and glob8_148.size() == 1
+	expect(ok148, "make npc invalid matrix empty no draws no calls untouched")
+	var ok9_148: bool = true
+	rng_seq148.clear()
+	rng_seq148.append_array([1.0, 0.0, 0.0])
+	var lv9_148: Dictionary = fresh_l148.call()
+	var glob9_148: Array = []
+	calls148.clear()
+	rng_idx148[0] = 0
+	var r9_148: Dictionary = game._make_npc_v148(v148, lv9_148, rng_cb148, fresh_o148.call(), glob9_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok9_148 = ok9_148 and r9_148.is_empty() and calls148.is_empty() and glob9_148.is_empty() and (lv9_148.get("g", []) as Array).is_empty()
+	rng_seq148.clear()
+	rng_seq148.append_array([-0.1, 0.0])
+	calls148.clear()
+	rng_idx148[0] = 0
+	r9_148 = game._make_npc_v148(v148, lv9_148, rng_cb148, fresh_o148.call(), glob9_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok9_148 = ok9_148 and r9_148.is_empty() and calls148.is_empty() and glob9_148.is_empty()
+	rng_seq148.clear()
+	rng_seq148.append_array(["x", 0.0])
+	calls148.clear()
+	rng_idx148[0] = 0
+	r9_148 = game._make_npc_v148(v148, lv9_148, rng_cb148, fresh_o148.call(), glob9_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok9_148 = ok9_148 and r9_148.is_empty() and calls148.is_empty() and glob9_148.is_empty()
+	expect(ok9_148, "make npc invalid first draws empty no counterpart calls")
+	var ok10_148: bool = true
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	npcglb_ret148[0] = {"inst": "n10", "mat": "n10"}
+	bub_ret148[0] = 5
+	var lv10_148: Dictionary = fresh_l148.call()
+	var glob10_148: Array = []
+	rng_idx148[0] = 0
+	calls148.clear()
+	var r10_148: Dictionary = game._make_npc_v148(v148, lv10_148, rng_cb148, fresh_o148.call(), glob10_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok10_148 = ok10_148 and r10_148.is_empty() and glob10_148.is_empty() and (lv10_148.get("npcs", []) as Array).is_empty()
+	bub_ret148[0] = {"id": "bub148"}
+	npcglb_ret148[0] = null
+	rig_ret148[0] = null
+	char_ret148[0] = null
+	lv10_148 = fresh_l148.call()
+	rng_idx148[0] = 0
+	calls148.clear()
+	r10_148 = game._make_npc_v148(v148, lv10_148, rng_cb148, fresh_o148.call(), glob10_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok10_148 = ok10_148 and r10_148.is_empty() and glob10_148.is_empty() and (lv10_148.get("npcs", []) as Array).is_empty()
+	char_ret148[0] = {"inst": "c10", "mat": "c10"}
+	rig_ret148[0] = {"inst": "r10", "mat": "r10", "bones": {}, "hipY": 0.0}
+	neutral_ret148[0] = {}
+	lv10_148 = fresh_l148.call()
+	rng_idx148[0] = 0
+	calls148.clear()
+	r10_148 = game._make_npc_v148(v148, lv10_148, rng_cb148, fresh_o148.call(), glob10_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	ok10_148 = ok10_148 and r10_148.is_empty() and glob10_148.is_empty() and (lv10_148.get("npcs", []) as Array).is_empty()
+	neutral_ret148[0] = {"ok": true}
+	expect(ok10_148, "make npc bad counterpart results empty no pushes")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	npcglb_ret148[0] = {"inst": "n11", "mat": "n11"}
+	var lv11_148: Dictionary = fresh_l148.call()
+	var glob11_148: Array = []
+	var r11_148: Dictionary = game._make_npc_v148(v148, lv11_148, rng_cb148, fresh_o148.call(), glob11_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n11_148: Dictionary = r11_148.get("npc", {})
+	expect(bool(r11_148.get("applied", false)) and String(r11_148.get("kind", "")) == "male" and String(n11_148.get("name", "")) == "male0" and bool(r11_148.get("fem", true)) == false, "make npc fem boundary 0.4 male")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.0, 0.99, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	var lv12_148: Dictionary = fresh_l148.call()
+	var glob12_148: Array = []
+	var r12_148: Dictionary = game._make_npc_v148(v148, lv12_148, rng_cb148, fresh_o148.call(), glob12_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n12_148: Dictionary = r12_148.get("npc", {})
+	var w12_148: Array = n12_148.get("work", [])
+	expect(bool(r12_148.get("applied", false)) and String(n12_148.get("job", "")) == "نجّار" and is_equal_approx(float(w12_148[0]), 111.0) and is_equal_approx(float(w12_148[1]), 112.0), "make npc carpenter job wood work")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	shop_ret148[0] = {"inst": "s13", "mat": "s13"}
+	var cat13_148: Dictionary = fresh_cat148.call()
+	cat13_148["shops"] = {"smith": {"job": "صيّاد"}}
+	var lv13_148: Dictionary = fresh_l148.call()
+	var glob13_148: Array = []
+	var o13_148: Dictionary = {"house": {"door": [1.0, 2.0]}, "shop": {"type": "smith", "keeper": [7.0, 8.0]}}
+	var r13_148: Dictionary = game._make_npc_v148(v148, lv13_148, rng_cb148, o13_148, glob13_148, cat13_148, guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n13_148: Dictionary = r13_148.get("npc", {})
+	var w13_148: Array = n13_148.get("work", [])
+	expect(bool(r13_148.get("applied", false)) and String(n13_148.get("job", "")) == "صيّاد" and is_equal_approx(float(w13_148[0]), 111.0) and is_equal_approx(float(w13_148[1]), 112.0) and String(r13_148.get("gm_via", "")) == "shop20", "make npc hunter shop job wood work")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	npcglb_ret148[0] = {"inst": "n14", "mat": "n14"}
+	var lv14_148: Dictionary = fresh_l148.call()
+	var glob14_148: Array = []
+	var r14a_148: Dictionary = game._make_npc_v148(v148, lv14_148, rng_cb148, fresh_o148.call(), glob14_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	rng_seq148.clear()
+	rng_seq148.append_array([0.39, 0.0, 0.0, 0.99, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	var r14b_148: Dictionary = game._make_npc_v148(v148, lv14_148, rng_cb148, fresh_o148.call(), glob14_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var na14_148: Dictionary = r14a_148.get("npc", {})
+	var nb14_148: Dictionary = r14b_148.get("npc", {})
+	expect(bool(r14a_148.get("applied", false)) and bool(r14b_148.get("applied", false)) and glob14_148.size() == 2 and (lv14_148.get("npcs", []) as Array).size() == 2 and (lv14_148.get("g", []) as Array).size() == 2 and String(na14_148.get("name", "")) == "male0" and String(nb14_148.get("name", "")) == "fem2" and (glob14_148[0] as Dictionary).get("name", "") == "male0" and (glob14_148[1] as Dictionary).get("name", "") == "fem2", "make npc successive appends order preserved")
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.0, 0.0, 0.34, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	calls148.clear()
+	npcglb_ret148[0] = null
+	rig_ret148[0] = {"bones": {"hip": 1}, "hipY": 0.87, "inst": "rinst15", "mat": "rmat15"}
+	var lv15_148: Dictionary = fresh_l148.call()
+	var glob15_148: Array = []
+	var r15_148: Dictionary = game._make_npc_v148(v148, lv15_148, rng_cb148, fresh_o148.call(), glob15_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	var n15_148: Dictionary = r15_148.get("npc", {})
+	expect(bool(r15_148.get("applied", false)) and (n15_148.get("rb", null) == {"hip": 1}) and is_equal_approx(float(n15_148.get("hipY", -1.0)), 0.87) and String(n15_148.get("mat", "")) == "rmat15" and calls148.has("neutral:" + String(n15_148.get("name", ""))), "make npc rig bones hipY neutral received")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	rng_seq148.clear()
+	rng_seq148.append_array([0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	rng_idx148[0] = 0
+	npcglb_ret148[0] = {"inst": "n16", "mat": "n16"}
+	var lv16_148: Dictionary = fresh_l148.call()
+	var glob16_148: Array = []
+	var on148: Dictionary = game._make_npc_v148(v148, lv16_148, rng_cb148, fresh_o148.call(), glob16_148, fresh_cat148.call(), guard_cb148, shop_cb148, true, npcglb_cb148, rig_cb148, char_cb148, neutral_cb148, root_cb148, piv_cb148, bub_cb148)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(on148.get("applied", false)), "make npc run restoration OFF preset_pop 0.7 exercise unchanged")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

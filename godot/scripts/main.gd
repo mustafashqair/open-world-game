@@ -5581,6 +5581,331 @@ func _palace_sec_state_v147(cityv_value, player_value, u_night_value, riders_val
  return {"applied": true, "present": true, "state": state147}
 func _palace_sec_cfg_v147() -> Dictionary:
  return {"applied": true, "cfg": {"FOV": cos(deg_to_rad(55.0)), "RD": 22, "RN": 12, "ALARM_R": 38, "CALM_T": 17, "SUSP_T": 1.0}}
+# Batch 148 (makeNPC, source part-001:3532 onward, slice :3532-3551):
+# caller v/L/r/o/catalog records and caller model/root/piv/bub/rigNeutral
+# counterparts. astar onward, THREE/model creation internals and
+# production wiring not migrated, no production caller, no switch lifted.
+func _make_npc_num_v148(value148) -> bool:
+ if typeof(value148) == TYPE_INT or typeof(value148) == TYPE_FLOAT:
+  return is_finite(float(value148))
+ return false
+func _make_npc_pair_v148(value148) -> bool:
+ if not (value148 is Array) or (value148 as Array).size() < 2:
+  return false
+ return _make_npc_num_v148(value148[0]) and _make_npc_num_v148(value148[1])
+func _make_npc_draw_v148(r_cb148: Callable) -> float:
+ if not r_cb148.is_valid():
+  return NAN
+ var dv148 = r_cb148.call()
+ if not _make_npc_num_v148(dv148):
+  return NAN
+ var fv148: float = float(dv148)
+ if fv148 < 0.0 or fv148 >= 1.0:
+  return NAN
+ return fv148
+func _make_npc_v148(v_value148, l_value148, r_cb148: Callable, o_value148, npcs_global_value148, catalog_value148: Dictionary, guard_glb_cb148: Callable, shop_keeper_cb148: Callable, has_shop20_148: bool, npc_glb_cb148: Callable, rig_cb148: Callable, char_cb148: Callable, rig_neutral_cb148: Callable, root_cb148: Callable, piv_cb148: Callable, bub_cb148: Callable) -> Dictionary:
+ if not r_cb148.is_valid() or not guard_glb_cb148.is_valid() or not npc_glb_cb148.is_valid() or not rig_cb148.is_valid() or not char_cb148.is_valid() or not rig_neutral_cb148.is_valid() or not root_cb148.is_valid() or not piv_cb148.is_valid() or not bub_cb148.is_valid():
+  return {}
+ if has_shop20_148 and not shop_keeper_cb148.is_valid():
+  return {}
+ if not (v_value148 is Dictionary) or not (l_value148 is Dictionary) or not (o_value148 is Dictionary):
+  return {}
+ var vd148: Dictionary = v_value148
+ var lv148d: Dictionary = l_value148
+ var od148: Dictionary = o_value148
+ if not _make_npc_num_v148(vd148.get("x", null)) or not _make_npc_num_v148(vd148.get("z", null)):
+  return {}
+ var xv148: float = float(vd148.get("x", 0.0))
+ var zv148: float = float(vd148.get("z", 0.0))
+ if not (lv148d.get("npcs", null) is Array) or not (lv148d.get("g", null) is Array):
+  return {}
+ var l_npcs148: Array = lv148d.get("npcs", null)
+ var l_g148: Array = lv148d.get("g", null)
+ var gatepos148 = lv148d.get("gatePos", null)
+ if gatepos148 != null:
+  if not (gatepos148 is Array):
+   return {}
+  for gp148 in gatepos148:
+   if not _make_npc_pair_v148(gp148):
+    return {}
+ var gateface148 = lv148d.get("gateFace", null)
+ if gateface148 != null:
+  if not (gateface148 is Array):
+   return {}
+  for gf148 in gateface148:
+   if not _make_npc_num_v148(gf148):
+    return {}
+ var ga148 = lv148d.get("ga", null)
+ if ga148 != null and not _make_npc_num_v148(ga148):
+  return {}
+ var wood_list148 = lv148d.get("wood", null)
+ if wood_list148 != null:
+  if not (wood_list148 is Array):
+   return {}
+  for w148 in wood_list148:
+   if not _make_npc_pair_v148(w148):
+    return {}
+ var work_list148 = lv148d.get("work", null)
+ if work_list148 != null:
+  if not (work_list148 is Array):
+   return {}
+  for wk148 in work_list148:
+   if not _make_npc_pair_v148(wk148):
+    return {}
+ if od148.has("guard") and typeof(od148.get("guard", null)) != TYPE_BOOL:
+  return {}
+ if od148.has("gate") and typeof(od148.get("gate", null)) != TYPE_BOOL:
+  return {}
+ var guard148: bool = od148.get("guard", false)
+ var gate148: bool = od148.get("gate", false)
+ var slot148: int = 0
+ if od148.has("slot") and od148.get("slot", null) != null:
+  if typeof(od148.get("slot", null)) != TYPE_INT or int(od148.get("slot", null)) < 0:
+   return {}
+  slot148 = int(od148.get("slot", 0))
+ var house148 = od148.get("house", null)
+ if not (house148 is Dictionary):
+  return {}
+ var house_d148: Dictionary = house148
+ if not _make_npc_pair_v148(house_d148.get("door", null)):
+  return {}
+ var door148: Array = house_d148.get("door", null)
+ var shop148 = od148.get("shop", null)
+ var has_shop148: bool = shop148 != null
+ var shop_d148: Dictionary = {}
+ var keeper148: Array = []
+ if has_shop148:
+  if not (shop148 is Dictionary):
+   return {}
+  shop_d148 = shop148
+  if not (shop_d148.get("type", null) is String) or String(shop_d148.get("type", "")).is_empty():
+   return {}
+  if not _make_npc_pair_v148(shop_d148.get("keeper", null)):
+   return {}
+  keeper148 = shop_d148.get("keeper", null)
+ if not (npcs_global_value148 is Array):
+  return {}
+ var shops148 = catalog_value148.get("shops", null)
+ if shops148 != null and not (shops148 is Dictionary):
+  return {}
+ if shops148 is Dictionary:
+  for sk148 in (shops148 as Dictionary).keys():
+   if not (sk148 is String):
+    return {}
+   var sv148 = (shops148 as Dictionary)[sk148]
+   if not (sv148 is Dictionary):
+    return {}
+   if (sv148 as Dictionary).has("job") and not ((sv148 as Dictionary).get("job", null) is String):
+    return {}
+ var fem_names148 = catalog_value148.get("female_names", null)
+ if fem_names148 != null:
+  if not (fem_names148 is Array):
+   return {}
+  for fn148 in fem_names148:
+   if not (fn148 is String):
+    return {}
+ var male_names148 = catalog_value148.get("male_names", null)
+ if male_names148 != null:
+  if not (male_names148 is Array):
+   return {}
+  for mn148 in male_names148:
+   if not (mn148 is String):
+    return {}
+ var village_jobs148 = catalog_value148.get("village_jobs", null)
+ if village_jobs148 != null:
+  if not (village_jobs148 is Array):
+   return {}
+  for vj148 in village_jobs148:
+   if not (vj148 is String):
+    return {}
+ var has_gf148: bool = (gateface148 is Array) and (gateface148 as Array).size() > 0
+ var has_ga148: bool = _make_npc_num_v148(ga148)
+ if not has_gf148 and not has_ga148:
+  return {}
+ if not (fem_names148 is Array) or (fem_names148 as Array).size() == 0 or not (male_names148 is Array) or (male_names148 as Array).size() == 0:
+  return {}
+ if guard148 and gate148:
+  if not (gatepos148 is Array) or (gatepos148 as Array).size() == 0:
+   return {}
+ if not guard148:
+  if not (wood_list148 is Array) or (wood_list148 as Array).size() == 0 or not (work_list148 is Array) or (work_list148 as Array).size() == 0:
+   return {}
+  if not (village_jobs148 is Array) or (village_jobs148 as Array).size() == 0:
+   return {}
+  if has_shop148:
+   if not (shops148 is Dictionary):
+    return {}
+   var sentry148 = (shops148 as Dictionary).get(String(shop_d148.get("type", "")), null)
+   if not (sentry148 is Dictionary) or not ((sentry148 as Dictionary).get("job", null) is String):
+    return {}
+ var fem148: bool = false
+ if not guard148 and not has_shop148:
+  var fd148: float = _make_npc_draw_v148(r_cb148)
+  if not is_finite(fd148):
+   return {}
+  fem148 = fd148 < 0.4
+ var root148 = root_cb148.call()
+ if root148 == null or not (typeof(root148) == TYPE_DICTIONARY or root148 is Object):
+  return {}
+ var kind148: String = "guard" if guard148 else ("female" if fem148 else "male")
+ var gm148 = null
+ var gm_via148: String = ""
+ if guard148:
+  gm148 = guard_glb_cb148.call(o_value148)
+  if gm148 != null and not (gm148 is Dictionary):
+   return {}
+  if gm148 != null:
+   gm_via148 = "guard"
+ if gm148 == null and has_shop148 and has_shop20_148:
+  gm148 = shop_keeper_cb148.call(shop_d148)
+  if gm148 != null and not (gm148 is Dictionary):
+   return {}
+  if gm148 != null:
+   gm_via148 = "shop20"
+ if gm148 == null:
+  gm148 = npc_glb_cb148.call(kind148)
+  if gm148 != null and not (gm148 is Dictionary):
+   return {}
+  if gm148 != null:
+   gm_via148 = "npc_glb"
+ var rg148 = null
+ if gm148 == null:
+  rg148 = rig_cb148.call(kind148)
+  if rg148 != null and not (rg148 is Dictionary):
+   return {}
+  if rg148 is Dictionary and (rg148 as Dictionary).has("hipY") and not _make_npc_num_v148((rg148 as Dictionary).get("hipY", null)):
+   return {}
+ var src148: Dictionary = {}
+ var model_source148: String = ""
+ if gm148 != null:
+  src148 = gm148
+  model_source148 = "gm"
+ elif rg148 != null:
+  src148 = rg148
+  model_source148 = "rig"
+  gm_via148 = "rig"
+ else:
+  var char148 = char_cb148.call(kind148)
+  if not (char148 is Dictionary):
+   return {}
+  src148 = char148
+  model_source148 = "char"
+  gm_via148 = "char"
+ var inst148 = src148.get("inst", null)
+ var mat148 = src148.get("mat", null)
+ var piv148 = piv_cb148.call(inst148)
+ if piv148 == null or not (typeof(piv148) == TYPE_DICTIONARY or piv148 is Object):
+  return {}
+ l_g148.append(root148)
+ var bub148 = bub_cb148.call("chat")
+ if not (bub148 is Dictionary):
+  return {}
+ var bub_d148: Dictionary = bub148
+ var bub_y148: float = 2.25 if guard148 else 2.1
+ bub_d148["scale"] = [0.62, 0.62, 1.0]
+ bub_d148["position_y"] = bub_y148
+ bub_d148["visible"] = false
+ var a0d148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(a0d148):
+  return {}
+ var a0148: float = a0d148 * 6.283
+ var job148: String = ""
+ if guard148:
+  job148 = "حارس"
+ elif has_shop148:
+  job148 = String(((shops148 as Dictionary).get(String(shop_d148.get("type", "")), {}) as Dictionary).get("job", ""))
+ else:
+  var jd148: float = _make_npc_draw_v148(r_cb148)
+  if not is_finite(jd148):
+   return {}
+  var jarr148: Array = village_jobs148
+  job148 = String(jarr148[int(jd148 * float(jarr148.size()))])
+ var start148: Array = []
+ if guard148 and gate148:
+  var gpuse148: Array = gatepos148
+  start148 = gpuse148[slot148 % gpuse148.size()]
+ elif guard148:
+  start148 = door148
+ elif has_shop148:
+  start148 = keeper148
+ else:
+  start148 = door148
+ var sx148: float = float(start148[0])
+ var sz148: float = float(start148[1])
+ var hp0148: int = 175 if guard148 else (70 if has_shop148 else 50)
+ var nd148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(nd148):
+  return {}
+ var names148: Array = fem_names148 if fem148 else male_names148
+ var name148: String = String(names148[int(nd148 * float(names148.size()))])
+ var work_pair148: Array = []
+ if guard148:
+  work_pair148 = [xv148, zv148]
+ else:
+  var is_wood148: bool = job148.contains("حطّاب") or job148.contains("نجّار") or job148.contains("صيّاد")
+  var wsrc148: Array = wood_list148 if is_wood148 else work_list148
+  var wd148: float = _make_npc_draw_v148(r_cb148)
+  if not is_finite(wd148):
+   return {}
+  var wp148: Array = wsrc148[int(wd148 * float(wsrc148.size()))]
+  work_pair148 = [float(wp148[0]), float(wp148[1])]
+ var sid148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(sid148):
+  return {}
+ var si148: int = int(sid148 * 3.0)
+ var pad148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(pad148):
+  return {}
+ var pa148: float = pad148 * 6.283
+ var gface148: float = 0.0
+ if has_gf148:
+  var gfa148: Array = gateface148
+  gface148 = float(gfa148[slot148 % gfa148.size()])
+ else:
+  gface148 = atan2(-cos(float(ga148)), -sin(float(ga148)))
+ var fd2_148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(fd2_148):
+  return {}
+ var face148: float = fd2_148 * 6.28
+ var sttd148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(sttd148):
+  return {}
+ var stt148: float = sttd148 * 4.0
+ var ccd148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(ccd148):
+  return {}
+ var chatcd148: float = ccd148 * 20.0
+ var atd148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(atd148):
+  return {}
+ var at148: float = atd148 * 10.0
+ var phd148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(phd148):
+  return {}
+ var ph148: float = phd148 * 6.283
+ var chd148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(chd148):
+  return {}
+ var chkt148: float = chd148 * 8.0
+ var sdd148: float = _make_npc_draw_v148(r_cb148)
+ if not is_finite(sdd148):
+  return {}
+ var sd_int148: int = 1 if sdd148 < 0.5 else -1
+ var rb148 = null
+ var hipy148: float = 0.0
+ if rg148 is Dictionary:
+  rb148 = (rg148 as Dictionary).get("bones", null)
+  hipy148 = float((rg148 as Dictionary).get("hipY", 0.0))
+ var npc148: Dictionary = {"name": name148, "job": job148, "guard": guard148, "shop": shop_d148 if has_shop148 else null, "faction": "guard" if guard148 else "village", "v": vd148, "L": lv148d, "g": root148, "piv": piv148, "mat": mat148, "bub": bub_d148, "bch": null, "kind": kind148, "home": house_d148, "work": work_pair148, "si": si148, "off": [cos(a0148) * 3.5, sin(a0148) * 3.5], "pt": [xv148, zv148], "pa": pa148, "slot": slot148, "gate": gate148, "shift": slot148 % 2, "gface": gface148, "x": sx148, "z": sz148, "y": 0.0, "face": face148, "st": "idle", "hp": hp0148, "maxHp": hp0148, "dead": false, "sleeping": false, "talking": false, "path": null, "pg": [0, 0], "pi": 0, "stT": stt148, "spd": 0.0, "mv": false, "mem": {"helped": 0, "harmed": 0, "met": false, "saw": false}, "alertT": 0.0, "atkT": 0.0, "hitT": 0.0, "cool": 0.0, "angry": false, "helpT": 0.0, "deadT": 0.0, "chat": null, "chatCd": chatcd148, "shoutT": 0.0, "inv": null, "heard": null, "lastSeen": null, "searchT": 0.0, "warnT": 0.0, "susp": 0.0, "strafe": 0.0, "strafeD": 1, "fleeHp": false, "at": at148, "flash": 0.0, "deadA": 0.0, "stuckT": 0.0, "lx": sx148, "lz": sz148, "sx": sx148, "sz": sz148, "gm": gm148, "rb": rb148, "hipY": hipy148, "ph": ph148, "gk": 0, "posed": false, "skel": false, "poi": null, "atP": false, "dwell": 0.0, "tx": sx148, "tz": sz148, "stillT": 0.0, "chkT": chkt148, "chkX": sx148, "chkZ": sz148, "greet": 0.0, "greetT": 0.0, "sd": sd_int148}
+ if rg148 != null:
+  var nres148 = rig_neutral_cb148.call(npc148)
+  if not (nres148 is Dictionary) or (nres148 as Dictionary).is_empty():
+   return {}
+ npc148["_o42"] = o_value148
+ npcs_global_value148.append(npc148)
+ l_npcs148.append(npc148)
+ return {"applied": true, "npc": npc148, "kind": kind148, "guard": guard148, "fem": fem148, "has_shop": has_shop148, "gm_via": gm_via148, "model_source": model_source148, "rig_used": rg148 != null, "job": job148, "slot": slot148, "shift": slot148 % 2, "gate": gate148, "gface": gface148, "start": [sx148, sz148], "hp0": hp0148, "bub_y": bub_y148, "name": name148}
+
 
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
