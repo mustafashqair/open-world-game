@@ -8061,6 +8061,59 @@ func _npc_hurt_v161(n161, dmg161, src161, shout_cb161) -> Dictionary:
  if guard161:
   branch161 = "guard_hit"
  return {"applied": true, "branch": branch161, "killed": killed161, "dmg": scaled161, "hp": new_hp161, "flash": 1, "hitT": 0.4, "guard": guard161, "src_x": float(srec161["x"]), "src_z": float(srec161["z"]), "shout_calls": 1}
+# npcSay :3711 over caller NPC records:
+# unchanged when bch already equals ch,
+# otherwise bch is replaced, the bubble
+# material is set from a caller symMat
+# counterpart for a truthy ch and the bubble
+# visibility follows ch truthiness. npcAnim
+# onward, production NPCS reads and
+# production wiring not migrated, no
+# production caller, no switch lifted.
+func _npc_say_v162(n162, ch162, sym_cb162) -> Dictionary:
+ if typeof(n162) != TYPE_DICTIONARY:
+  return {}
+ if typeof(sym_cb162) != TYPE_CALLABLE or not sym_cb162.is_valid():
+  return {}
+ if ch162 != null and typeof(ch162) != TYPE_STRING:
+  return {}
+ var nrec162: Dictionary = n162
+ if nrec162.has("bch") and nrec162["bch"] != null and typeof(nrec162["bch"]) != TYPE_STRING:
+  return {}
+ var prev162 = nrec162.get("bch", null)
+ var chv162 = ch162
+ if prev162 == chv162:
+  var vis162: bool = false
+  if nrec162.has("bub") and typeof(nrec162["bub"]) == TYPE_DICTIONARY:
+   var bub0_162: Dictionary = nrec162["bub"]
+   if bub0_162.has("visible") and typeof(bub0_162["visible"]) == TYPE_BOOL:
+    vis162 = bool(bub0_162["visible"])
+  return {"applied": true, "branch": "unchanged", "ch": chv162, "prev_bch": prev162, "bub_visible": vis162, "material_set": false, "sym_calls": 0}
+ if not nrec162.has("bub") or typeof(nrec162["bub"]) != TYPE_DICTIONARY:
+  return {}
+ var bub162: Dictionary = nrec162["bub"]
+ if bub162.has("visible") and typeof(bub162["visible"]) != TYPE_BOOL:
+  return {}
+ if bub162.has("material") and bub162["material"] != null and typeof(bub162["material"]) != TYPE_DICTIONARY:
+  return {}
+ var has_ch162: bool = chv162 != null and String(chv162) != ""
+ var mat162 = null
+ var sym_calls162: int = 0
+ if has_ch162:
+  var made162 = sym_cb162.call(chv162)
+  sym_calls162 = 1
+  if typeof(made162) != TYPE_DICTIONARY:
+   return {}
+  mat162 = made162
+ nrec162["bch"] = chv162
+ if has_ch162:
+  bub162["material"] = mat162
+ bub162["visible"] = has_ch162
+ nrec162["bub"] = bub162
+ var branch162: String = "clear"
+ if has_ch162:
+  branch162 = "set"
+ return {"applied": true, "branch": branch162, "ch": chv162, "prev_bch": prev162, "bub_visible": has_ch162, "material_set": has_ch162, "sym_calls": sym_calls162}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

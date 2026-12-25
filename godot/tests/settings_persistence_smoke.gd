@@ -6074,6 +6074,134 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_161.get("branch", "")) == "plain" and is_equal_approx(float((c16_161[0] as Dictionary).get("hp", -1.0)), 80.0) and log161 == [["shout", "N1", 3.0, 4.0]], "npcHurt exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 162 (#11 slice 54): source
+	# part-001:3711 npcSay over caller NPC
+	# records with a caller symMat counterpart.
+	# npcAnim onward, production NPCS reads
+	# and production wiring not migrated, no
+	# production caller, no switch lifted.
+	var log162: Array = []
+	var sym162 := func(sc162):
+		log162.append(["sym", sc162])
+		return {"map": sc162, "transparent": true}
+	var mk162 := func():
+		var v162: Dictionary = {"name": "N1", "bch": null, "bub": {"material": {"map": "old"}, "visible": false}}
+		return v162
+	var v1_162: Dictionary = mk162.call()
+	log162.clear()
+	var r1_162: Dictionary = game._npc_say_v162(v1_162, "sword", sym162)
+	var b1_162: Dictionary = v1_162["bub"]
+	expect(bool(r1_162.get("applied", false)) == true and String(r1_162.get("branch", "")) == "set" and r1_162.get("prev_bch", "x") == null and String(r1_162.get("ch", "")) == "sword" and bool(r1_162.get("bub_visible", false)) == true and bool(r1_162.get("material_set", false)) == true and int(r1_162.get("sym_calls", -1)) == 1 and String(v1_162.get("bch", "")) == "sword" and bool(b1_162.get("visible", false)) == true and (b1_162["material"] as Dictionary).get("map", "") == "sword" and log162 == [["sym", "sword"]], "npcSay new truthy ch sets bch and bubble material from symMat and shows the bubble")
+	var v2_162: Dictionary = {"bch": "sword", "bub": {"material": {"map": "old"}, "visible": true}}
+	log162.clear()
+	var r2_162: Dictionary = game._npc_say_v162(v2_162, "sword", sym162)
+	var b2_162: Dictionary = v2_162["bub"]
+	expect(bool(r2_162.get("applied", false)) == true and String(r2_162.get("branch", "")) == "unchanged" and int(r2_162.get("sym_calls", -1)) == 0 and bool(r2_162.get("material_set", true)) == false and bool(r2_162.get("bub_visible", false)) == true and String(v2_162.get("bch", "")) == "sword" and (b2_162["material"] as Dictionary).get("map", "") == "old" and bool(b2_162.get("visible", false)) == true and log162.is_empty(), "npcSay same ch as current bch returns unchanged with no symMat call and the bubble untouched")
+	var v3_162: Dictionary = {"bch": "chat", "bub": {"material": {"map": "old"}, "visible": true}}
+	log162.clear()
+	var r3_162: Dictionary = game._npc_say_v162(v3_162, null, sym162)
+	var b3_162: Dictionary = v3_162["bub"]
+	expect(String(r3_162.get("branch", "")) == "clear" and r3_162.get("prev_bch", "x") == "chat" and r3_162.get("ch", "x") == null and bool(r3_162.get("bub_visible", true)) == false and bool(r3_162.get("material_set", true)) == false and int(r3_162.get("sym_calls", -1)) == 0 and v3_162.get("bch", "x") == null and bool(b3_162.get("visible", true)) == false and (b3_162["material"] as Dictionary).get("map", "") == "old" and log162.is_empty(), "npcSay null ch clears bch hides the bubble and leaves its material untouched with no symMat call")
+	var v4_162: Dictionary = {"bch": null, "bub": {"material": {"map": "old"}, "visible": true}}
+	log162.clear()
+	var r4_162: Dictionary = game._npc_say_v162(v4_162, "", sym162)
+	var r4b_162: Dictionary = game._npc_say_v162(v4_162, "", sym162)
+	var b4_162: Dictionary = v4_162["bub"]
+	expect(String(r4_162.get("branch", "")) == "clear" and String(r4_162.get("ch", "x")) == "" and r4_162.get("prev_bch", "x") == null and String(r4b_162.get("branch", "")) == "unchanged" and typeof(v4_162.get("bch", null)) == TYPE_STRING and String(v4_162.get("bch", "x")) == "" and bool(b4_162.get("visible", true)) == false and (b4_162["material"] as Dictionary).get("map", "") == "old" and int(r4_162.get("sym_calls", -1)) == 0 and int(r4b_162.get("sym_calls", -1)) == 0 and log162.is_empty(), "npcSay empty string is a distinct falsy ch clearing null once then unchanged on repeat with no symMat call")
+	var v5_162: Dictionary = {"bch": "chat"}
+	var v5b_162: Dictionary = {"bch": "alert", "bub": {"material": 123, "visible": "bad"}}
+	log162.clear()
+	var r5_162: Dictionary = game._npc_say_v162(v5_162, "chat", sym162)
+	var r5b_162: Dictionary = game._npc_say_v162(v5b_162, "alert", sym162)
+	expect(String(r5_162.get("branch", "")) == "unchanged" and bool(r5_162.get("bub_visible", true)) == false and not v5_162.has("bub") and String(r5b_162.get("branch", "")) == "unchanged" and (v5b_162["bub"] as Dictionary).get("visible", "") == "bad" and int((v5b_162["bub"] as Dictionary).get("material", -1)) == 123 and log162.is_empty(), "npcSay unchanged branch returns before any bubble access even with a missing or corrupt bubble record")
+	var v6_162: Dictionary = {"bch": "chat", "bub": {"material": {"map": "old"}, "visible": false}}
+	log162.clear()
+	var r6_162: Dictionary = game._npc_say_v162(v6_162, "alert", sym162)
+	var b6_162: Dictionary = v6_162["bub"]
+	expect(String(r6_162.get("branch", "")) == "set" and r6_162.get("prev_bch", "") == "chat" and String(v6_162.get("bch", "")) == "alert" and (b6_162["material"] as Dictionary).get("map", "") == "alert" and bool(b6_162["material"].get("transparent", false)) == true and bool(b6_162.get("visible", false)) == true and log162 == [["sym", "alert"]], "npcSay different truthy ch replaces bch and the bubble material and keeps the bubble visible")
+	var v7_162: Dictionary = {"bub": {"material": {"map": "old"}, "visible": true}}
+	log162.clear()
+	var r7_162: Dictionary = game._npc_say_v162(v7_162, null, sym162)
+	expect(String(r7_162.get("branch", "")) == "unchanged" and r7_162.get("prev_bch", "x") == null and not v7_162.has("bch") and bool((v7_162["bub"] as Dictionary).get("visible", false)) == true and (v7_162["bub"] as Dictionary)["material"].get("map", "") == "old" and int(r7_162.get("sym_calls", -1)) == 0 and log162.is_empty(), "npcSay absent bch reads as null so a null ch is unchanged writes no bch and leaves the bubble visible")
+	var v8_162: Dictionary = {"bub": {"material": null, "visible": false}}
+	log162.clear()
+	var r8_162: Dictionary = game._npc_say_v162(v8_162, "chat", sym162)
+	var b8_162: Dictionary = v8_162["bub"]
+	expect(String(r8_162.get("branch", "")) == "set" and r8_162.get("prev_bch", "x") == null and String(v8_162.get("bch", "")) == "chat" and (b8_162["material"] as Dictionary).get("map", "") == "chat" and bool(b8_162.get("visible", false)) == true and log162 == [["sym", "chat"]], "npcSay absent bch with a truthy ch sets bch and a null bubble material from symMat")
+	var v9_162: Dictionary = {"bch": null, "bub": {"material": {"map": "old"}, "visible": false}}
+	log162.clear()
+	var b9a_162: Dictionary = game._npc_say_v162(v9_162, 1, sym162)
+	var b9b_162: Dictionary = game._npc_say_v162(v9_162, true, sym162)
+	var b9c_162: Dictionary = game._npc_say_v162(v9_162, [], sym162)
+	var b9d_162: Dictionary = game._npc_say_v162(v9_162, {}, sym162)
+	expect(b9a_162.is_empty() and b9b_162.is_empty() and b9c_162.is_empty() and b9d_162.is_empty() and v9_162.get("bch", "x") == null and (v9_162["bub"] as Dictionary)["material"].get("map", "") == "old" and bool((v9_162["bub"] as Dictionary).get("visible", true)) == false and log162.is_empty(), "npcSay invalid ch scalars int bool array and dict return empty with bch and bubble unchanged and no symMat call")
+	var v10a_162: Dictionary = {"bch": 1, "bub": {"material": {"map": "old"}, "visible": false}}
+	var v10b_162: Dictionary = {"bch": true, "bub": {"material": {"map": "old"}, "visible": false}}
+	var v10c_162: Dictionary = {"bch": [], "bub": {"material": {"map": "old"}, "visible": false}}
+	var v10d_162: Dictionary = {"bch": {}, "bub": {"material": {"map": "old"}, "visible": false}}
+	log162.clear()
+	var b10a_162: Dictionary = game._npc_say_v162(v10a_162, "chat", sym162)
+	var b10b_162: Dictionary = game._npc_say_v162(v10b_162, "chat", sym162)
+	var b10c_162: Dictionary = game._npc_say_v162(v10c_162, "chat", sym162)
+	var b10d_162: Dictionary = game._npc_say_v162(v10d_162, "chat", sym162)
+	expect(b10a_162.is_empty() and b10b_162.is_empty() and b10c_162.is_empty() and b10d_162.is_empty() and int(v10a_162.get("bch", -1)) == 1 and bool(v10b_162.get("bch", false)) == true and (v10a_162["bub"] as Dictionary)["material"].get("map", "") == "old" and log162.is_empty(), "npcSay present bch with int bool array or dict values return empty with no writes and no symMat call")
+	var v11a_162: Dictionary = {"bch": null}
+	var v11b_162: Dictionary = {"bch": "chat"}
+	var v11c_162: Dictionary = {"bch": null, "bub": "bad"}
+	var v11d_162: Dictionary = {"bch": null, "bub": {"visible": "bad", "material": {"map": "old"}}}
+	var v11e_162: Dictionary = {"bch": null, "bub": {"visible": false, "material": "bad"}}
+	log162.clear()
+	var b11a_162: Dictionary = game._npc_say_v162(v11a_162, "chat", sym162)
+	var b11b_162: Dictionary = game._npc_say_v162(v11b_162, null, sym162)
+	var b11c_162: Dictionary = game._npc_say_v162(v11c_162, "chat", sym162)
+	var b11d_162: Dictionary = game._npc_say_v162(v11d_162, "chat", sym162)
+	var b11e_162: Dictionary = game._npc_say_v162(v11e_162, "chat", sym162)
+	expect(b11a_162.is_empty() and b11b_162.is_empty() and b11c_162.is_empty() and b11d_162.is_empty() and b11e_162.is_empty() and not v11a_162.has("bub") and String(v11b_162.get("bch", "")) == "chat" and (v11d_162["bub"] as Dictionary).get("visible", "") == "bad" and (v11e_162["bub"] as Dictionary).get("material", "") == "bad" and log162.is_empty(), "npcSay missing or invalid bubble records on a changed ch return empty before any symMat call with bch unchanged")
+	var badret162 := func(sc162):
+		log162.append(["sym", sc162])
+		return "material-string"
+	var nullret162 := func(sc162):
+		log162.append(["sym", sc162])
+		return null
+	var intret162 := func(sc162):
+		log162.append(["sym", sc162])
+		return 5
+	var v12_162: Dictionary = {"bch": null, "bub": {"material": {"map": "old"}, "visible": false}}
+	log162.clear()
+	var b12a_162: Dictionary = game._npc_say_v162(v12_162, "chat", badret162)
+	var b12b_162: Dictionary = game._npc_say_v162(v12_162, "chat", nullret162)
+	var b12c_162: Dictionary = game._npc_say_v162(v12_162, "chat", intret162)
+	expect(b12a_162.is_empty() and b12b_162.is_empty() and b12c_162.is_empty() and v12_162.get("bch", "x") == null and (v12_162["bub"] as Dictionary)["material"].get("map", "") == "old" and bool((v12_162["bub"] as Dictionary).get("visible", true)) == false and log162 == [["sym", "chat"], ["sym", "chat"], ["sym", "chat"]], "npcSay symMat counterpart returning a string null or int returns empty with bch and bubble unchanged after the call")
+	var v13_162: Dictionary = {"bch": "chat", "bub": {"material": {"map": "old"}, "visible": true}}
+	var v13b_162: Dictionary = {"bch": null, "bub": {"material": {"map": "old"}, "visible": false}}
+	log162.clear()
+	var b13a_162: Dictionary = game._npc_say_v162(v13_162, "chat", Callable())
+	var b13b_162: Dictionary = game._npc_say_v162(v13_162, "chat", null)
+	var b13c_162: Dictionary = game._npc_say_v162(v13_162, "chat", "bad")
+	var b13d_162: Dictionary = game._npc_say_v162(v13b_162, "sword", Callable())
+	expect(b13a_162.is_empty() and b13b_162.is_empty() and b13c_162.is_empty() and b13d_162.is_empty() and String(v13_162.get("bch", "")) == "chat" and bool((v13_162["bub"] as Dictionary).get("visible", false)) == true and v13b_162.get("bch", "x") == null and log162.is_empty(), "npcSay missing or invalid symMat counterparts return empty upfront even on the unchanged branch with no writes")
+	log162.clear()
+	var b14a_162: Dictionary = game._npc_say_v162("bad", "chat", sym162)
+	var b14b_162: Dictionary = game._npc_say_v162(null, "chat", sym162)
+	var b14c_162: Dictionary = game._npc_say_v162([], "chat", sym162)
+	expect(b14a_162.is_empty() and b14b_162.is_empty() and b14c_162.is_empty() and log162.is_empty(), "npcSay invalid npc records string null and array return empty with no symMat call")
+	var v15_162: Dictionary = {"bch": "old", "bub": {"material": {"map": "old"}, "visible": false}}
+	var probe162: Array = []
+	var symprobe162 := func(sc162):
+		probe162.append([sc162, v15_162.get("bch", "none")])
+		return {"map": sc162}
+	var r15_162: Dictionary = game._npc_say_v162(v15_162, "new", symprobe162)
+	expect(String(r15_162.get("branch", "")) == "set" and probe162 == [["new", "old"]] and String(v15_162.get("bch", "")) == "new" and (v15_162["bub"] as Dictionary)["material"].get("map", "") == "new", "npcSay symMat counterpart is resolved before the bch write so it still observes the previous bch")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_162: Dictionary = mk162.call()
+	log162.clear()
+	var r16_162: Dictionary = game._npc_say_v162(v16_162, "shield", sym162)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_162.get("branch", "")) == "set" and String(v16_162.get("bch", "")) == "shield" and log162 == [["sym", "shield"]], "npcSay exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
