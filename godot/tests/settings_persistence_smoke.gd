@@ -6893,6 +6893,176 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_166.get("branch", "")) == "talk" and is_equal_approx(float(r16_166.get("face", 99.0)), -1.2566370614359172) and log166 == [["say", "chat"]], "updateNPC branches exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 167 (#11 slice 59): source
+	# part-001:3770-3783 hostile guard
+	# branch of updateNPC over caller
+	# records with caller hostile/sees/los/
+	# in_chase inputs, caller say/walk/strike
+	# counterparts and injected rng01.
+	# faceTo :3756 turns through the
+	# proven _bandit_angle_lerp twin.
+	# Wolf guard branch from :3784,
+	# later branches, production reads
+	# and wiring not migrated, no caller.
+	var log167: Array = []
+	var say167 := func(n167l, ch167l):
+		log167.append(["say", ch167l])
+	var walk167 := func(n167l, tx167l, tz167l, sp167l, dt167l):
+		log167.append(["walk", tx167l, tz167l, sp167l, dt167l])
+	var strike167 := func(n167l, dmg167l):
+		log167.append(["strike", dmg167l])
+	var rng_half167 := func():
+		log167.append(["rng"])
+		return 0.5
+	var rng_quarter167 := func():
+		log167.append(["rng"])
+		return 0.25
+	var rng_bad167 := func():
+		log167.append(["rng"])
+		return 1.5
+	var seq167: Array = [0.5, 0.25]
+	var seq_pos167: Array = [0]
+	var rng_seq167 := func():
+		log167.append(["rng"])
+		var idx167: int = int(seq_pos167[0])
+		seq_pos167[0] = idx167 + 1
+		return seq167[idx167]
+	var mk167 := func():
+		var v167: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": true, "castleG": false, "royal16": false, "sleeping": true, "cool": 0.0, "hp": 100.0, "maxHp": 100.0, "fleeHp": false, "strafe": 5.0, "strafeD": 1.0, "slot": 0, "searchT": 0.0, "st": null, "v": {"x": 0.0, "z": 0.0, "R": 62.0}}
+		return v167
+	var v1_167: Dictionary = mk167.call()
+	v1_167["hp"] = 20.0
+	log167.clear()
+	var r1_167: Dictionary = game._update_npc_hostile_guard_v167(v1_167, 0.1, {"x": 3.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	expect(String(r1_167.get("branch", "")) == "flee_walk" and bool(r1_167.get("flee_set", false)) == true and bool(r1_167.get("flee_hp", false)) == true and is_equal_approx(float(r1_167.get("hp", -1.0)), 20.8) and is_equal_approx(float(r1_167.get("walk_x", 99.0)), -7.0) and is_equal_approx(float(r1_167.get("walk_z", 99.0)), 0.0) and is_equal_approx(float(r1_167.get("walk_speed", -1.0)), 5.6) and int(r1_167.get("say_calls", -1)) == 2 and int(r1_167.get("walk_calls", -1)) == 1 and int(r1_167.get("rng_calls", -1)) == 0 and int(r1_167.get("face_to_calls", -1)) == 1 and is_equal_approx(float(r1_167.get("face", 99.0)), -1.2566370614359172) and is_equal_approx(float(r1_167.get("search_t", -1.0)), 60.0) and String(r1_167.get("st", "")) == "fight" and bool(r1_167.get("sleeping", true)) == false and log167 == [["say", "sword"], ["say", "shield"], ["walk", -7.0, 0.0, 5.6, 0.1]], "updateNPC hostile guard low hp sets fleeHp heals says shield and walks away from the player")
+	var v2_167: Dictionary = mk167.call()
+	v2_167["fleeHp"] = true
+	v2_167["hp"] = 90.0
+	log167.clear()
+	var r2_167: Dictionary = game._update_npc_hostile_guard_v167(v2_167, 0.1, {"x": 20.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	expect(String(r2_167.get("branch", "")) == "flee_hold" and bool(r2_167.get("flee_cleared", false)) == true and bool(r2_167.get("flee_hp", true)) == false and bool(r2_167.get("flee_set", true)) == false and is_equal_approx(float(r2_167.get("hp", -1.0)), 90.8) and int(r2_167.get("walk_calls", -1)) == 0 and int(r2_167.get("say_calls", -1)) == 2 and log167 == [["say", "sword"], ["say", "shield"]], "updateNPC hostile guard fleeing above eighty percent clears fleeHp heals and holds when the player is far")
+	var v3a_167: Dictionary = mk167.call()
+	v3a_167["fleeHp"] = true
+	v3a_167["hp"] = 80.0
+	log167.clear()
+	var r3a_167: Dictionary = game._update_npc_hostile_guard_v167(v3a_167, 0.1, {"x": 20.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var v3b_167: Dictionary = mk167.call()
+	v3b_167["hp"] = 30.0
+	log167.clear()
+	var r3b_167: Dictionary = game._update_npc_hostile_guard_v167(v3b_167, 0.1, {"x": 3.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	expect(String(r3a_167.get("branch", "")) == "flee_hold" and bool(r3a_167.get("flee_cleared", true)) == false and bool(r3a_167.get("flee_hp", false)) == true and is_equal_approx(float(r3a_167.get("hp", -1.0)), 80.8) and String(r3b_167.get("branch", "")) == "combat_walk" and bool(r3b_167.get("flee_set", true)) == false and is_equal_approx(float(r3b_167.get("angle", 99.0)), 1.6) and is_equal_approx(float(r3b_167.get("rr", -1.0)), 1.5), "updateNPC hostile guard hp exactly eighty percent keeps flee and hp exactly thirty percent does not set flee")
+	var v4_167: Dictionary = mk167.call()
+	v4_167["strafe"] = 0.05
+	v4_167["slot"] = 1
+	log167.clear()
+	var r4_167: Dictionary = game._update_npc_hostile_guard_v167(v4_167, 0.1, {"x": 3.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_seq167)
+	var etx4_167: float = 3.0 + cos(float(r4_167.get("angle", 0.0))) * 2.4
+	var etz4_167: float = 0.0 + sin(float(r4_167.get("angle", 0.0))) * 2.4
+	expect(String(r4_167.get("branch", "")) == "combat_walk" and is_equal_approx(float(r4_167.get("strafe", -1.0)), 1.95) and is_equal_approx(float(r4_167.get("strafe_d", 99.0)), 1.0) and int(r4_167.get("rng_calls", -1)) == 2 and is_equal_approx(float(r4_167.get("angle", 99.0)), 3.17) and is_equal_approx(float(r4_167.get("rr", -1.0)), 2.4) and is_equal_approx(float(r4_167.get("walk_x", 99.0)), etx4_167) and is_equal_approx(float(r4_167.get("walk_z", 99.0)), etz4_167) and is_equal_approx(float(r4_167.get("walk_speed", -1.0)), 6.5) and log167.size() == 4 and String(log167[0][1]) == "sword" and String(log167[3][0]) == "walk", "updateNPC hostile guard expired strafe draws twice resets strafe and direction then walks the formation point")
+	var v5_167: Dictionary = mk167.call()
+	v5_167["strafeD"] = -1.0
+	v5_167["slot"] = 2
+	log167.clear()
+	var r5_167: Dictionary = game._update_npc_hostile_guard_v167(v5_167, 0.1, {"x": 5.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	expect(String(r5_167.get("branch", "")) == "combat_walk" and is_equal_approx(float(r5_167.get("strafe", -1.0)), 4.9) and is_equal_approx(float(r5_167.get("strafe_d", 99.0)), -1.0) and int(r5_167.get("rng_calls", -1)) == 0 and is_equal_approx(float(r5_167.get("angle", 99.0)), 2.94) and is_equal_approx(float(r5_167.get("rr", -1.0)), 1.5) and is_equal_approx(float(r5_167.get("walk_speed", -1.0)), 6.5), "updateNPC hostile guard live strafe keeps the negative direction in the formation angle inside six")
+	var v6_167: Dictionary = mk167.call()
+	v6_167["strafeD"] = -1.0
+	v6_167["slot"] = 1
+	log167.clear()
+	var r6_167: Dictionary = game._update_npc_hostile_guard_v167(v6_167, 0.1, {"x": 10.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	expect(String(r6_167.get("branch", "")) == "combat_walk" and is_equal_approx(float(r6_167.get("angle", 99.0)), 2.27) and is_equal_approx(float(r6_167.get("rr", -1.0)), 0.0) and is_equal_approx(float(r6_167.get("walk_x", 99.0)), 10.0) and is_equal_approx(float(r6_167.get("walk_z", 99.0)), 0.0), "updateNPC hostile guard beyond seven uses zero radius and walks straight to the player")
+	var v7_167: Dictionary = mk167.call()
+	v7_167["strafeD"] = -1.0
+	v7_167["slot"] = 1
+	log167.clear()
+	var r7_167: Dictionary = game._update_npc_hostile_guard_v167(v7_167, 0.1, {"x": 7.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var etx7_167: float = 7.0 + cos(float(r7_167.get("angle", 0.0))) * 2.4
+	var etz7_167: float = 0.0 + sin(float(r7_167.get("angle", 0.0))) * 2.4
+	expect(String(r7_167.get("branch", "")) == "combat_walk" and is_equal_approx(float(r7_167.get("angle", 99.0)), 2.27) and is_equal_approx(float(r7_167.get("rr", -1.0)), 2.4) and is_equal_approx(float(r7_167.get("walk_x", 99.0)), etx7_167) and is_equal_approx(float(r7_167.get("walk_z", 99.0)), etz7_167), "updateNPC hostile guard at exactly seven keeps the slot radius and no strafe term")
+	var v8_167: Dictionary = mk167.call()
+	v8_167["castleG"] = true
+	log167.clear()
+	var r8_167: Dictionary = game._update_npc_hostile_guard_v167(v8_167, 0.1, {"x": 2.0, "z": 0.0}, true, true, false, true, say167, walk167, strike167, rng_half167)
+	expect(String(r8_167.get("branch", "")) == "combat_strike" and int(r8_167.get("strike_dmg", -1)) == 21 and is_equal_approx(float(r8_167.get("cool", -1.0)), 1.0) and is_equal_approx(float(r8_167.get("angle", 99.0)), 1.6) and int(r8_167.get("rng_calls", -1)) == 1 and int(r8_167.get("walk_calls", -1)) == 0 and log167 == [["say", "sword"], ["rng"], ["strike", 21]], "updateNPC hostile castle guard in chase within reach strikes for 21 after the injected draw")
+	var v9_167: Dictionary = mk167.call()
+	log167.clear()
+	var r9_167: Dictionary = game._update_npc_hostile_guard_v167(v9_167, 0.1, {"x": 2.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_quarter167)
+	expect(String(r9_167.get("branch", "")) == "combat_strike" and int(r9_167.get("strike_dmg", -1)) == 14 and is_equal_approx(float(r9_167.get("cool", -1.0)), 0.9) and log167 == [["say", "sword"], ["rng"], ["strike", 14]], "updateNPC hostile plain guard within reach strikes for 14")
+	var v10_167: Dictionary = mk167.call()
+	v10_167["cool"] = 0.5
+	log167.clear()
+	var r10_167: Dictionary = game._update_npc_hostile_guard_v167(v10_167, 0.1, {"x": 2.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	expect(String(r10_167.get("branch", "")) == "combat_hold" and String(r10_167.get("st", "")) == "fight" and is_equal_approx(float(r10_167.get("cool", -1.0)), 0.5) and int(r10_167.get("strike_calls", -1)) == 0 and int(r10_167.get("rng_calls", -1)) == 0 and int(r10_167.get("walk_calls", -1)) == 0 and log167 == [["say", "sword"]], "updateNPC hostile guard within reach on cooldown holds with no walk strike or draw")
+	var v11a_167: Dictionary = mk167.call()
+	log167.clear()
+	var r11a_167: Dictionary = game._update_npc_hostile_guard_v167(v11a_167, 0.1, {"x": 2.19, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var v11b_167: Dictionary = mk167.call()
+	v11b_167["strafeD"] = -1.0
+	log167.clear()
+	var r11b_167: Dictionary = game._update_npc_hostile_guard_v167(v11b_167, 0.1, {"x": 6.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	expect(String(r11a_167.get("branch", "")) == "combat_strike" and String(r11b_167.get("branch", "")) == "combat_walk" and is_equal_approx(float(r11b_167.get("angle", 99.0)), 0.7) and is_equal_approx(float(r11b_167.get("rr", -1.0)), 1.5), "updateNPC hostile guard splits strike and walk around the 2.2 boundary and drops the strafe term at exactly six")
+	var v12_167: Dictionary = mk167.call()
+	log167.clear()
+	var r12_167: Dictionary = game._update_npc_hostile_guard_v167(v12_167, 0.1, {"x": 3.0, "z": 0.0}, true, false, true, false, say167, walk167, strike167, rng_half167)
+	expect(String(r12_167.get("branch", "")) == "combat_walk" and bool(r12_167.get("sees", true)) == false and bool(r12_167.get("los_ok", false)) == true and int(r12_167.get("walk_calls", -1)) == 1, "updateNPC hostile guard without seeing still fights through the line of sight path inside forty")
+	var g1_167: Dictionary = mk167.call()
+	g1_167["guard"] = false
+	log167.clear()
+	var gr1_167: Dictionary = game._update_npc_hostile_guard_v167(g1_167, 0.1, {"x": 3.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var g2_167: Dictionary = mk167.call()
+	var gr2_167: Dictionary = game._update_npc_hostile_guard_v167(g2_167, 0.1, {"x": 3.0, "z": 0.0}, false, true, false, false, say167, walk167, strike167, rng_half167)
+	var g3_167: Dictionary = mk167.call()
+	g3_167["castleG"] = true
+	var gr3_167: Dictionary = game._update_npc_hostile_guard_v167(g3_167, 0.1, {"x": 3.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var g4_167: Dictionary = mk167.call()
+	var gr4_167: Dictionary = game._update_npc_hostile_guard_v167(g4_167, 0.1, {"x": 100.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var g5_167: Dictionary = mk167.call()
+	(g5_167["v"] as Dictionary).erase("R")
+	var gr5_167: Dictionary = game._update_npc_hostile_guard_v167(g5_167, 0.1, {"x": 80.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var g6_167: Dictionary = mk167.call()
+	var gr6_167: Dictionary = game._update_npc_hostile_guard_v167(g6_167, 0.1, {"x": 3.0, "z": 0.0}, true, false, false, false, say167, walk167, strike167, rng_half167)
+	expect(bool(gr1_167.get("applied", false)) == true and String(gr1_167.get("branch", "")) == "none" and String(gr2_167.get("branch", "")) == "none" and String(gr3_167.get("branch", "")) == "none" and String(gr4_167.get("branch", "")) == "none" and is_equal_approx(float(gr4_167.get("village_r", -1.0)), 62.0) and String(gr5_167.get("branch", "")) == "none" and is_equal_approx(float(gr5_167.get("village_r", -1.0)), 62.0) and String(gr6_167.get("branch", "")) == "none" and g1_167.get("st", "missing") == null and bool(g1_167.get("sleeping", false)) == true and log167.is_empty(), "updateNPC hostile guard gate failures for guard hostile castle chase village radius and sight take no branch and write nothing")
+	var sbad167: Dictionary = mk167.call()
+	var plbad167: Dictionary = {"x": 3.0, "z": 0.0}
+	log167.clear()
+	var bad1_167: Dictionary = game._update_npc_hostile_guard_v167(sbad167, -0.1, plbad167, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var bad2_167: Dictionary = game._update_npc_hostile_guard_v167(sbad167, 0.1, plbad167, "bad", true, false, false, say167, walk167, strike167, rng_half167)
+	var n3_167: Dictionary = mk167.call()
+	n3_167.erase("hp")
+	var bad3_167: Dictionary = game._update_npc_hostile_guard_v167(n3_167, 0.1, plbad167, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var n4_167: Dictionary = mk167.call()
+	n4_167["hp"] = "bad"
+	var bad4_167: Dictionary = game._update_npc_hostile_guard_v167(n4_167, 0.1, plbad167, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var n5_167: Dictionary = mk167.call()
+	n5_167.erase("v")
+	var bad5_167: Dictionary = game._update_npc_hostile_guard_v167(n5_167, 0.1, plbad167, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var n6_167: Dictionary = mk167.call()
+	(n6_167["v"] as Dictionary)["R"] = "bad"
+	var bad6_167: Dictionary = game._update_npc_hostile_guard_v167(n6_167, 0.1, plbad167, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var n7_167: Dictionary = mk167.call()
+	n7_167["guard"] = "bad"
+	var bad7_167: Dictionary = game._update_npc_hostile_guard_v167(n7_167, 0.1, plbad167, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var n8_167: Dictionary = mk167.call()
+	n8_167["strafe"] = "bad"
+	var bad8_167: Dictionary = game._update_npc_hostile_guard_v167(n8_167, 0.1, plbad167, true, true, false, false, say167, walk167, strike167, rng_half167)
+	var bad9_167: Dictionary = game._update_npc_hostile_guard_v167(sbad167, 0.1, plbad167, true, true, false, false, Callable(), walk167, strike167, rng_half167)
+	var bad10_167: Dictionary = game._update_npc_hostile_guard_v167(sbad167, 0.1, plbad167, true, "bad", false, false, say167, walk167, strike167, rng_half167)
+	expect(bad1_167.is_empty() and bad2_167.is_empty() and bad3_167.is_empty() and bad4_167.is_empty() and bad5_167.is_empty() and bad6_167.is_empty() and bad7_167.is_empty() and bad8_167.is_empty() and bad9_167.is_empty() and bad10_167.is_empty() and sbad167.get("st", "missing") == null and bool(sbad167.get("sleeping", false)) == true and log167.is_empty(), "updateNPC hostile guard invalid dt hostile hp village guard strafe sees and say callable return empty with no writes or calls")
+	var v15_167: Dictionary = mk167.call()
+	v15_167["strafe"] = 0.05
+	log167.clear()
+	var r15_167: Dictionary = game._update_npc_hostile_guard_v167(v15_167, 0.1, {"x": 3.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_bad167)
+	expect(r15_167.is_empty() and String(v15_167.get("st", "")) == "fight" and bool(v15_167.get("sleeping", true)) == false and is_equal_approx(float(v15_167.get("searchT", -1.0)), 60.0) and is_equal_approx(float(v15_167.get("strafe", 99.0)), -0.05) and is_equal_approx(float(v15_167.get("strafeD", 99.0)), 1.0) and log167 == [["say", "sword"], ["rng"]], "updateNPC hostile guard an out of range strafe draw returns empty at the reset call point after the fight and strafe writes")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_167: Dictionary = mk167.call()
+	log167.clear()
+	var r16_167: Dictionary = game._update_npc_hostile_guard_v167(v16_167, 0.1, {"x": 3.0, "z": 0.0}, true, true, false, false, say167, walk167, strike167, rng_half167)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_167.get("branch", "")) == "combat_walk" and is_equal_approx(float(r16_167.get("face", 99.0)), -1.2566370614359172) and log167.size() == 2 and String(log167[0][1]) == "sword" and String(log167[1][0]) == "walk", "updateNPC hostile guard exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

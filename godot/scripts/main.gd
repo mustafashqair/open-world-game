@@ -8913,6 +8913,190 @@ func _update_npc_branches_v166(n166, dt166, pl166, self_index166, say_cb166, wal
    branch166 = "castle_hold"
  return {"applied": true, "branch": branch166, "in_chase": in_chase166, "has_castle": has_castle166, "d": d166v, "dx": dx166, "dz": dz166, "face": face_out166, "st": nrec166.get("st", null), "sleeping": bool(nrec166.get("sleeping", false)), "cool": float(nrec166.get("cool", 0.0)), "castle_index": ri_out166, "angle": angle_out166, "rr": rr_out166, "walk_x": walk_x166, "walk_z": walk_z166, "walk_speed": walk_speed166, "strike_dmg": strike_dmg166, "say_calls": say_calls166, "walk_calls": walk_calls166, "strike_calls": strike_calls166, "rng_calls": rng_calls166, "face_to_calls": face_to_calls166, "resp_size": resp166.size() if has_resp166 else 0}
 
+func _update_npc_hostile_guard_num_v167(value167) -> bool:
+ if typeof(value167) == TYPE_INT or typeof(value167) == TYPE_FLOAT:
+  return is_finite(float(value167))
+ return false
+func _update_npc_hostile_guard_v167(n167, dt167, pl167, hostile167, sees167, los_ok167, in_chase167, say_cb167, walk_cb167, strike_cb167, rng_cb167) -> Dictionary:
+ if typeof(n167) != TYPE_DICTIONARY:
+  return {}
+ if typeof(pl167) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt167) != TYPE_INT and typeof(dt167) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_hostile_guard_num_v167(dt167):
+  return {}
+ var dtf167: float = float(dt167)
+ if 0.0 > dtf167:
+  return {}
+ if typeof(hostile167) != TYPE_BOOL or typeof(sees167) != TYPE_BOOL or typeof(los_ok167) != TYPE_BOOL or typeof(in_chase167) != TYPE_BOOL:
+  return {}
+ if typeof(say_cb167) != TYPE_CALLABLE or not say_cb167.is_valid():
+  return {}
+ if typeof(walk_cb167) != TYPE_CALLABLE or not walk_cb167.is_valid():
+  return {}
+ if typeof(strike_cb167) != TYPE_CALLABLE or not strike_cb167.is_valid():
+  return {}
+ if typeof(rng_cb167) != TYPE_CALLABLE or not rng_cb167.is_valid():
+  return {}
+ var nrec167: Dictionary = n167
+ var plrec167: Dictionary = pl167
+ for xzk167 in ["x", "z", "face", "hp", "maxHp"]:
+  if not nrec167.has(xzk167) or not _update_npc_hostile_guard_num_v167(nrec167[xzk167]):
+   return {}
+ for pxk167 in ["x", "z"]:
+  if not plrec167.has(pxk167) or not _update_npc_hostile_guard_num_v167(plrec167[pxk167]):
+   return {}
+ if not nrec167.has("v") or typeof(nrec167["v"]) != TYPE_DICTIONARY:
+  return {}
+ var vrec167: Dictionary = nrec167["v"]
+ for vk167 in ["x", "z"]:
+  if not vrec167.has(vk167) or not _update_npc_hostile_guard_num_v167(vrec167[vk167]):
+   return {}
+ var village_r167: float = 62.0
+ if vrec167.has("R") and vrec167["R"] != null:
+  if not _update_npc_hostile_guard_num_v167(vrec167["R"]):
+   return {}
+  if float(vrec167["R"]) != 0.0:
+   village_r167 = float(vrec167["R"])
+ for bok167 in ["guard", "castleG", "royal16", "sleeping", "fleeHp"]:
+  if nrec167.has(bok167) and typeof(nrec167[bok167]) != TYPE_BOOL:
+   return {}
+ for nuk167 in ["cool", "searchT", "strafe", "strafeD", "slot"]:
+  if nrec167.has(nuk167) and not _update_npc_hostile_guard_num_v167(nrec167[nuk167]):
+   return {}
+ if nrec167.has("st") and nrec167["st"] != null and typeof(nrec167["st"]) != TYPE_STRING:
+  return {}
+ var x0_167: float = float(nrec167["x"])
+ var z0_167: float = float(nrec167["z"])
+ var face0_167: float = float(nrec167["face"])
+ var hp0_167: float = float(nrec167["hp"])
+ var maxhp167: float = float(nrec167["maxHp"])
+ var plx167: float = float(plrec167["x"])
+ var plz167: float = float(plrec167["z"])
+ var dx167: float = plx167 - x0_167
+ var dz167: float = plz167 - z0_167
+ var d167v: float = sqrt(dx167 * dx167 + dz167 * dz167)
+ var vdx167: float = plx167 - float(vrec167["x"])
+ var vdz167: float = plz167 - float(vrec167["z"])
+ var vdist167: float = sqrt(vdx167 * vdx167 + vdz167 * vdz167)
+ var guard167: bool = bool(nrec167.get("guard", false))
+ var castle_g167: bool = bool(nrec167.get("castleG", false))
+ var royal167: bool = bool(nrec167.get("royal16", false))
+ var flee_out167: bool = bool(nrec167.get("fleeHp", false))
+ var cool_out167: float = float(nrec167.get("cool", 0.0))
+ var strafe_out167: float = float(nrec167.get("strafe", 0.0))
+ var strafe_d_out167: float = float(nrec167.get("strafeD", 1.0))
+ var slot167: float = float(nrec167.get("slot", 0.0))
+ var slot_i167: int = int(slot167)
+ var hostile_b167: bool = bool(hostile167)
+ var sees_b167: bool = bool(sees167)
+ var los_b167: bool = bool(los_ok167)
+ var inchase_b167: bool = bool(in_chase167)
+ var castle_ok167: bool = (not castle_g167) or inchase_b167
+ var los_path167: bool = sees_b167 or ((40.0 > d167v) and los_b167)
+ var gate167: bool = guard167 and hostile_b167 and castle_ok167 and ((village_r167 + 13.0) > vdist167) and los_path167
+ var branch167: String = "none"
+ var face_out167: float = face0_167
+ var hp_out167: float = hp0_167
+ var flee_set167: bool = false
+ var flee_cleared167: bool = false
+ var angle_out167: float = 0.0
+ var rr_out167: float = 0.0
+ var walk_x167: float = 0.0
+ var walk_z167: float = 0.0
+ var walk_speed167: float = 0.0
+ var strike_dmg167: int = 0
+ var say_calls167: int = 0
+ var walk_calls167: int = 0
+ var strike_calls167: int = 0
+ var rng_calls167: int = 0
+ var face_to_calls167: int = 0
+ if gate167:
+  nrec167["st"] = "fight"
+  say_cb167.call(nrec167, "sword")
+  say_calls167 = 1
+  nrec167["sleeping"] = false
+  nrec167["searchT"] = 60.0
+  if maxhp167 * 0.3 > hp0_167:
+   flee_set167 = true
+   flee_out167 = true
+   nrec167["fleeHp"] = true
+  if flee_out167:
+   if hp0_167 > maxhp167 * 0.8:
+    flee_cleared167 = true
+    flee_out167 = false
+    nrec167["fleeHp"] = false
+   hp_out167 = minf(maxhp167, hp0_167 + 8.0 * dtf167)
+   nrec167["hp"] = hp_out167
+   say_cb167.call(nrec167, "shield")
+   say_calls167 = 2
+   face_out167 = _bandit_angle_lerp(face0_167, atan2(-(plx167 - x0_167), -(plz167 - z0_167)), minf(1.0, dtf167 * 8.0))
+   nrec167["face"] = face_out167
+   face_to_calls167 = 1
+   if 14.0 > d167v:
+    var denom167: float = d167v if d167v != 0.0 else 1.0
+    walk_x167 = x0_167 - dx167 / denom167 * 7.0
+    walk_z167 = z0_167 - dz167 / denom167 * 7.0
+    walk_speed167 = 5.6
+    walk_cb167.call(nrec167, walk_x167, walk_z167, walk_speed167, dtf167)
+    walk_calls167 = 1
+    branch167 = "flee_walk"
+   else:
+    branch167 = "flee_hold"
+  else:
+   var strafe_new167: float = strafe_out167 - dtf167
+   strafe_out167 = strafe_new167
+   nrec167["strafe"] = strafe_new167
+   if 0.0 >= strafe_new167:
+    var rng1_167 = rng_cb167.call()
+    rng_calls167 = 1
+    if typeof(rng1_167) != TYPE_INT and typeof(rng1_167) != TYPE_FLOAT:
+     return {}
+    var rng1f167: float = float(rng1_167)
+    if not is_finite(rng1f167) or 0.0 > rng1f167 or rng1f167 >= 1.0:
+     return {}
+    strafe_out167 = 1.1 + rng1f167 * 1.7
+    nrec167["strafe"] = strafe_out167
+    var rng2_167 = rng_cb167.call()
+    rng_calls167 = 2
+    if typeof(rng2_167) != TYPE_INT and typeof(rng2_167) != TYPE_FLOAT:
+     return {}
+    var rng2f167: float = float(rng2_167)
+    if not is_finite(rng2f167) or 0.0 > rng2f167 or rng2f167 >= 1.0:
+     return {}
+    strafe_d_out167 = 1.0 if 0.5 > rng2f167 else -1.0
+    nrec167["strafeD"] = strafe_d_out167
+   angle_out167 = slot167 * 1.57 + 0.7 + (strafe_d_out167 * 0.9 if 6.0 > d167v else 0.0)
+   rr_out167 = 0.0 if d167v > 7.0 else 1.5 + float(slot_i167 % 2) * 0.9
+   face_out167 = _bandit_angle_lerp(face0_167, atan2(-(plx167 - x0_167), -(plz167 - z0_167)), minf(1.0, dtf167 * 8.0))
+   nrec167["face"] = face_out167
+   face_to_calls167 = 1
+   if d167v > 2.2:
+    walk_x167 = plx167 + cos(angle_out167) * rr_out167
+    walk_z167 = plz167 + sin(angle_out167) * rr_out167
+    walk_speed167 = 6.5
+    walk_cb167.call(nrec167, walk_x167, walk_z167, walk_speed167, dtf167)
+    walk_calls167 = 1
+    branch167 = "combat_walk"
+   elif 0.0 >= cool_out167:
+    var rng3_167 = rng_cb167.call()
+    rng_calls167 = rng_calls167 + 1
+    if typeof(rng3_167) != TYPE_INT and typeof(rng3_167) != TYPE_FLOAT:
+     return {}
+    var rng3f167: float = float(rng3_167)
+    if not is_finite(rng3f167) or 0.0 > rng3f167 or rng3f167 >= 1.0:
+     return {}
+    cool_out167 = 0.8 + rng3f167 * 0.4
+    nrec167["cool"] = cool_out167
+    strike_dmg167 = 21 if (castle_g167 or royal167) else 14
+    strike_cb167.call(nrec167, strike_dmg167)
+    strike_calls167 = 1
+    branch167 = "combat_strike"
+   else:
+    branch167 = "combat_hold"
+ return {"applied": true, "branch": branch167, "guard": guard167, "hostile": hostile_b167, "sees": sees_b167, "los_ok": los_b167, "in_chase": inchase_b167, "village_d": vdist167, "village_r": village_r167, "d": d167v, "dx": dx167, "dz": dz167, "face": face_out167, "st": nrec167.get("st", null), "sleeping": bool(nrec167.get("sleeping", false)), "search_t": float(nrec167.get("searchT", 0.0)), "hp": hp_out167, "max_hp": maxhp167, "flee_hp": bool(nrec167.get("fleeHp", false)), "flee_set": flee_set167, "flee_cleared": flee_cleared167, "strafe": strafe_out167, "strafe_d": strafe_d_out167, "slot": slot167, "angle": angle_out167, "rr": rr_out167, "cool": cool_out167, "walk_x": walk_x167, "walk_z": walk_z167, "walk_speed": walk_speed167, "strike_dmg": strike_dmg167, "say_calls": say_calls167, "walk_calls": walk_calls167, "strike_calls": strike_calls167, "rng_calls": rng_calls167, "face_to_calls": face_to_calls167}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
