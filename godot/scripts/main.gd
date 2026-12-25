@@ -3343,6 +3343,81 @@ func _city_guards_npck_v133(npcs: Array, make_guard: Callable, palace_x: float, 
   rehome_called133 = true
  return {"applied": true, "initial_count": initial133, "count": npcs.size(), "gate_created": gate133c, "patrol_created": patrol133c, "courtyard_created": court133c, "created_count": gate133c + patrol133c + court133c, "castle_marked_count": castle133c, "courtyard_positioned_count": courtpos133c, "royal16_count": royal133c, "rehome_called": rehome_called133}
 
+# Source village stall keepers, guards and stat
+# (part-001:1402-1404, right after the occupancy
+# loops at :1399-1401 in the village build).
+# Actual consumption (batch 134) over
+# caller-owned house and stall record
+# dictionaries only: nSt comes from
+# _village_stall_count_v118 (batch 118),
+# total is the sum of house caps and nv from
+# _village_villager_count_v119 (batch 119), then
+# the keeper loop (:1402) calls the caller
+# make_npc analogue once per stall index i with
+# house hs[(i*3) % hs.length] and shop
+# L.stalls[i], then ng = min(4, max(2,
+# round(hs.length / 6))) and the guard loop
+# (:1403) calls it once per guard slot i with
+# house hs[0], guard true, slot i and gate
+# true only for slots 0 and 1, and L.stat
+# (:1404) is returned as the stat dictionary
+# {houses, pop: total, villagers: nv,
+# guards: ng, traders: nSt} (pop there is
+# total capacity as in source, not S.pop).
+# Dictionary returns count as created,
+# separately for keepers and guards. All
+# house and stall records are validated
+# before any call (a house needs an integer
+# non-negative cap as in batch 132; a stall
+# must be a dictionary), houses must be
+# non-empty and stalls must hold at least
+# nSt entries because the source indexes
+# hs[(i*3) % hs.length] and hs[0], and an
+# invalid record, an invalid callable, a
+# non-finite s_pop or too few stalls
+# returns {} with no calls. Explicitly
+# excluded: makeNPC itself, production
+# L.houses, L.stalls and L.stat writing,
+# the occupancy loops at :1399-1401
+# (batch 132), the corral at :1405 onward,
+# city guards and NPCK at :3327-3333
+# (batch 133) and city roles/stat at
+# :3334-3335. No production caller exists
+# and no switch is consulted or lifted.
+func _village_keepers_guards_stat_v134(houses: Array, stalls: Array, s_pop: float, make_npc: Callable) -> Dictionary:
+ if not make_npc.is_valid() or not is_finite(s_pop):
+  return {}
+ if houses.is_empty():
+  return {}
+ for rec134 in houses:
+  if typeof(rec134) != TYPE_DICTIONARY:
+   return {}
+  if not rec134.has("cap") or typeof(rec134["cap"]) != TYPE_INT or mini(int(rec134["cap"]), 0) != 0:
+   return {}
+ var n_st134: int = _village_stall_count_v118(s_pop)
+ if mini(stalls.size() - n_st134, 0) != 0:
+  return {}
+ for recs134 in stalls:
+  if typeof(recs134) != TYPE_DICTIONARY:
+   return {}
+ var total134: int = 0
+ for rech134 in houses:
+  total134 += int(rech134["cap"])
+ var nv134: int = _village_villager_count_v119(total134, s_pop)
+ var keeper_created134: int = 0
+ for i134 in range(n_st134):
+  var made134 = make_npc.call({"house": houses[(i134 * 3) % houses.size()], "shop": stalls[i134]})
+  if typeof(made134) == TYPE_DICTIONARY:
+   keeper_created134 += 1
+ var ng134: int = mini(4, maxi(2, int(round(float(houses.size()) / 6.0))))
+ var guard_created134: int = 0
+ for g134 in range(ng134):
+  var madeg134 = make_npc.call({"house": houses[0], "guard": true, "slot": g134, "gate": g134 == 0 or g134 == 1})
+  if typeof(madeg134) == TYPE_DICTIONARY:
+   guard_created134 += 1
+ var stat134: Dictionary = {"houses": houses.size(), "pop": total134, "villagers": nv134, "guards": ng134, "traders": n_st134}
+ return {"applied": true, "count": houses.size(), "stalls_count": stalls.size(), "n_st": n_st134, "total_cap": total134, "nv": nv134, "ng": ng134, "guards_count": ng134, "keeper_created_count": keeper_created134, "guard_created_count": guard_created134, "created_count": keeper_created134 + guard_created134, "stat": stat134}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

@@ -1259,6 +1259,69 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._city_open_shop_count_v122(game.preset_pop) == 11 and int(res133.get("created_count", -1)) == 18 and game._npcf_next_v126(41) == 42, "city guards restoration leaves switch OFF preset pop medium 0.7")
+
+	# Batch 134 (#11 village keepers guards slice): source
+	# part-001:1402-1404 stall keepers, village guards
+	# and L.stat after the occupancy loops. Actual-
+	# consumption helper _village_keepers_guards_stat_v134
+	# after batch 133; caller-owned house and stall
+	# records fully validated before any call,
+	# mk134 is the caller makeNPC analogue receiving
+	# a spec dict. Production L.houses/L.stalls,
+	# makeNPC itself, the corral :1405 onward and
+	# city roles :3334/L.stat :3335 not migrated,
+	# no production caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._village_stall_count_v118(game.preset_pop) == 3 and game._village_villager_count_v119(14, game.preset_pop) == 6, "village keepers guards preset ultra pop 1.0 stall count 3 villager count 6")
+	var specs134: Array = []
+	var mk134 := func(spec134: Dictionary):
+		specs134.append(spec134.duplicate())
+		return {"house": spec134.get("house", {}), "shop": spec134.get("shop", null), "guard": spec134.get("guard", false), "slot": int(spec134.get("slot", -1)), "gate": spec134.get("gate", false)}
+	var mknull134 := func(spec134n: Dictionary):
+		specs134.append(spec134n.duplicate())
+		return null
+	var houses134: Array = [{"id": "h0", "cap": 2}, {"id": "h1", "cap": 4}, {"id": "h2", "cap": 3}, {"id": "h3", "cap": 4}, {"id": "h4", "cap": 1}]
+	var stalls134: Array = [{"id": "s0"}, {"id": "s1"}, {"id": "s2"}, {"id": "s3"}]
+	var res134: Dictionary = game._village_keepers_guards_stat_v134(houses134, stalls134, game.preset_pop, mk134)
+	var stat134m: Dictionary = res134.get("stat", {})
+	expect(bool(res134.get("applied", false)) and int(res134.get("count", -1)) == 5 and int(res134.get("stalls_count", -1)) == 4 and int(res134.get("n_st", -1)) == 3 and int(res134.get("ng", -1)) == 2 and int(res134.get("guards_count", -1)) == 2 and int(res134.get("total_cap", -1)) == 14 and int(res134.get("nv", -1)) == 6 and int(res134.get("keeper_created_count", -1)) == 3 and int(res134.get("guard_created_count", -1)) == 2 and int(res134.get("created_count", -1)) == 5, "village keepers guards applied count 5 stalls 4 nSt 3 ng 2 total 14 nv 6 keepers 3 guards 2 created 5")
+	expect(int(stat134m.get("houses", -1)) == 5 and int(stat134m.get("pop", -1)) == 14 and int(stat134m.get("villagers", -1)) == 6 and int(stat134m.get("guards", -1)) == 2 and int(stat134m.get("traders", -1)) == 3, "village keepers guards stat houses 5 pop total 14 villagers 6 guards 2 traders 3")
+	expect(specs134.size() == 5 and String(specs134[0]["house"]["id"]) == "h0" and String(specs134[0]["shop"]["id"]) == "s0" and String(specs134[1]["house"]["id"]) == "h3" and String(specs134[1]["shop"]["id"]) == "s1" and String(specs134[2]["house"]["id"]) == "h1" and String(specs134[2]["shop"]["id"]) == "s2", "village keepers guards keeper houses h0 h3 h1 shops s0 s1 s2")
+	expect(bool(specs134[3].get("guard", false)) and String(specs134[3]["house"]["id"]) == "h0" and int(specs134[3].get("slot", -1)) == 0 and bool(specs134[3].get("gate", false)) and bool(specs134[4].get("guard", false)) and int(specs134[4].get("slot", -1)) == 1 and bool(specs134[4].get("gate", false)), "village keepers guards main guard specs house h0 slots 0 1 both gate")
+	var houses134b: Array = []
+	for hb134 in range(18):
+		houses134b.append({"id": "b" + str(hb134), "cap": 1})
+	var res134b: Dictionary = game._village_keepers_guards_stat_v134(houses134b, stalls134, 0.35, mk134)
+	expect(int(res134b.get("n_st", -1)) == 2 and int(res134b.get("ng", -1)) == 3 and int(res134b.get("total_cap", -1)) == 18 and int(res134b.get("nv", -1)) == 6 and int(res134b.get("keeper_created_count", -1)) == 2 and int(res134b.get("guard_created_count", -1)) == 3 and int(res134b.get("created_count", -1)) == 5 and specs134.size() == 10 and String(specs134[6]["house"]["id"]) == "b3" and int(specs134[9].get("slot", -1)) == 2 and specs134[9].get("gate", true) == false, "village keepers guards eighteen houses ng 3 slot 2 not gate calls 10")
+	var houses134c: Array = []
+	for hc134 in range(30):
+		houses134c.append({"id": "c" + str(hc134), "cap": 1})
+	var res134c: Dictionary = game._village_keepers_guards_stat_v134(houses134c, stalls134, 0.35, mk134)
+	expect(int(res134c.get("ng", -1)) == 4 and int(res134c.get("total_cap", -1)) == 30 and int(res134c.get("nv", -1)) == 6 and int(res134c.get("keeper_created_count", -1)) == 2 and int(res134c.get("guard_created_count", -1)) == 4 and specs134.size() == 16 and int(specs134[15].get("slot", -1)) == 3 and specs134[15].get("gate", true) == false, "village keepers guards thirty houses ng capped 4 calls 16")
+	var res134d: Dictionary = game._village_keepers_guards_stat_v134([{"id": "one0", "cap": 2}], stalls134, 0.35, mk134)
+	expect(int(res134d.get("count", -1)) == 1 and int(res134d.get("total_cap", -1)) == 2 and int(res134d.get("nv", -1)) == 2 and int(res134d.get("ng", -1)) == 2 and int(res134d.get("created_count", -1)) == 4 and specs134.size() == 20 and String(specs134[17]["house"]["id"]) == "one0" and String(specs134[17]["shop"]["id"]) == "s1" and int(specs134[19].get("slot", -1)) == 1 and bool(specs134[19].get("gate", false)), "village keepers guards single house keepers wrap shops guards 2 calls 20")
+	var res134n: Dictionary = game._village_keepers_guards_stat_v134(houses134, stalls134, 0.35, mknull134)
+	expect(int(res134n.get("n_st", -1)) == 2 and int(res134n.get("nv", -1)) == 6 and int(res134n.get("keeper_created_count", -1)) == 0 and int(res134n.get("guard_created_count", -1)) == 0 and int(res134n.get("created_count", -1)) == 0 and specs134.size() == 24, "village keepers guards null maker creates 0 calls 24")
+	var res134bad: Dictionary = game._village_keepers_guards_stat_v134([{"id": "a", "cap": 2}, {"id": "bad"}], stalls134, 1.0, mk134)
+	expect(res134bad.is_empty() and specs134.size() == 24, "village keepers guards record without cap returns empty and calls nothing")
+	var res134e: Dictionary = game._village_keepers_guards_stat_v134([], stalls134, 1.0, mk134)
+	expect(res134e.is_empty() and specs134.size() == 24, "village keepers guards empty houses returns empty and calls nothing")
+	var res134f: Dictionary = game._village_keepers_guards_stat_v134(houses134, [{"id": "s0"}], 1.0, mk134)
+	expect(res134f.is_empty() and specs134.size() == 24, "village keepers guards stalls fewer than nSt returns empty and calls nothing")
+	var res134nd: Dictionary = game._village_keepers_guards_stat_v134(houses134, [{"id": "s0"}, 123, {"id": "s2"}], 1.0, mk134)
+	expect(res134nd.is_empty() and specs134.size() == 24, "village keepers guards non-dict stall returns empty and calls nothing")
+	var res134inv: Dictionary = game._village_keepers_guards_stat_v134(houses134, stalls134, 1.0, Callable())
+	var res134inf: Dictionary = game._village_keepers_guards_stat_v134(houses134, stalls134, INF, mk134)
+	expect(res134inv.is_empty() and res134inf.is_empty() and specs134.size() == 24, "village keepers guards invalid callable and non-finite pop return empty and call nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var reson134: Dictionary = game._village_keepers_guards_stat_v134(houses134, stalls134, 0.35, mk134)
+	expect(is_equal_approx(game.preset_pop, 0.35) and int(reson134.get("created_count", -1)) == 4 and int(reson134.get("keeper_created_count", -1)) == 2 and int(res134n.get("guard_created_count", -1)) == 0 and int(reson134.get("guard_created_count", -1)) == 2 and specs134.size() == 28, "village keepers guards ON applicator leaves preset pop and creates 4")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._city_open_shop_count_v122(game.preset_pop) == 11 and int(res134.get("created_count", -1)) == 5 and game._npcf_next_v126(41) == 42, "village keepers guards restoration leaves switch OFF preset pop medium 0.7")
 	
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
