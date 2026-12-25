@@ -7326,6 +7326,141 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_169.get("branch", "")) == "warn_shield" and is_equal_approx(float(r16_169.get("face", 99.0)), -1.2566370614359172) and log169.size() == 2 and String(log169[0][1]) == "shield" and String(log169[1][0]) == "toast", "updateNPC warning guard exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 170 (#11 slice 62): source
+	# part-001:3792-3793 inv branch
+	# of updateNPC over caller records
+	# with caller say/walk counterparts.
+	# Heard branch from :3794, later
+	# branches, production reads and
+	# wiring not migrated, no caller.
+	var log170: Array = []
+	var say170 := func(n170l, ch170l):
+		log170.append(["say", ch170l])
+	var walk170_false := func(n170l, tx170l, tz170l, sp170l, dt170l):
+		log170.append(["walk", tx170l, tz170l, sp170l, dt170l])
+		return false
+	var walk170_true := func(n170l, tx170l, tz170l, sp170l, dt170l):
+		log170.append(["walk", tx170l, tz170l, sp170l, dt170l])
+		return true
+	var walk170_bad := func(n170l, tx170l, tz170l, sp170l, dt170l):
+		log170.append(["walk", tx170l, tz170l, sp170l, dt170l])
+		return "bad"
+	var walk_flag170: Array = [false]
+	var walk170_flag := func(n170l, tx170l, tz170l, sp170l, dt170l):
+		log170.append(["walk", tx170l, tz170l, sp170l, dt170l])
+		return bool(walk_flag170[0])
+	var mk170 := func():
+		var v170: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": true, "st": null, "searchT": 0.0, "lastSeen": null, "inv": [10.0, -4.0, 20]}
+		return v170
+	var v1_170: Dictionary = mk170.call()
+	log170.clear()
+	var r1_170: Dictionary = game._update_npc_inv_v170(v1_170, 0.1, say170, walk170_true)
+	expect(String(r1_170.get("branch", "")) == "inv_arrived" and String(r1_170.get("st", "")) == "wander" and bool(r1_170.get("has_inv", false)) == true and is_equal_approx(float(r1_170.get("inv_x", 99.0)), 10.0) and is_equal_approx(float(r1_170.get("inv_z", 99.0)), -4.0) and r1_170.get("inv", "missing") == null and bool(r1_170.get("arrived", false)) == true and is_equal_approx(float(r1_170.get("search_t", -1.0)), 6.0) and r1_170.get("last_seen", null) == [10.0, -4.0] and int(r1_170.get("say_calls", -1)) == 1 and int(r1_170.get("walk_calls", -1)) == 1 and is_equal_approx(float(r1_170.get("walk_speed", -1.0)), 6.0) and v1_170.get("inv", "missing") == null and v1_170.get("lastSeen", null) == [10.0, -4.0] and log170 == [["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.1]], "updateNPC inv guard arriving at the investigated point records lastSeen search six and clears inv")
+	var v2_170: Dictionary = mk170.call()
+	log170.clear()
+	var r2_170: Dictionary = game._update_npc_inv_v170(v2_170, 0.1, say170, walk170_false)
+	expect(String(r2_170.get("branch", "")) == "inv_walk" and String(r2_170.get("st", "")) == "wander" and bool(r2_170.get("arrived", true)) == false and r2_170.get("inv", null) == [10.0, -4.0, 20] and v2_170.get("inv", null) == [10.0, -4.0, 20] and v2_170.get("lastSeen", "missing") == null and is_equal_approx(float(r2_170.get("search_t", -1.0)), 0.0) and int(r2_170.get("say_calls", -1)) == 1 and int(r2_170.get("walk_calls", -1)) == 1 and log170 == [["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.1]], "updateNPC inv guard still walking keeps inv and says alert at speed six")
+	var v3_170: Dictionary = mk170.call()
+	v3_170["guard"] = false
+	log170.clear()
+	var r3_170: Dictionary = game._update_npc_inv_v170(v3_170, 0.1, say170, walk170_true)
+	expect(String(r3_170.get("branch", "")) == "none" and v3_170.get("st", "missing") == null and v3_170.get("inv", null) == [10.0, -4.0, 20] and int(r3_170.get("say_calls", -1)) == 0 and int(r3_170.get("walk_calls", -1)) == 0 and is_equal_approx(float(r3_170.get("walk_speed", -1.0)), 0.0) and log170.is_empty(), "updateNPC inv non-guard takes no branch and writes nothing")
+	var v4_170: Dictionary = mk170.call()
+	v4_170["inv"] = null
+	log170.clear()
+	var r4_170: Dictionary = game._update_npc_inv_v170(v4_170, 0.1, say170, walk170_true)
+	expect(String(r4_170.get("branch", "")) == "none" and bool(r4_170.get("has_inv", true)) == false and r4_170.get("inv_x", "missing") == null and r4_170.get("inv_z", "missing") == null and v4_170.get("st", "missing") == null and log170.is_empty(), "updateNPC inv guard with null inv takes no branch")
+	var v5_170: Dictionary = mk170.call()
+	v5_170.erase("inv")
+	log170.clear()
+	var r5_170: Dictionary = game._update_npc_inv_v170(v5_170, 0.1, say170, walk170_true)
+	expect(String(r5_170.get("branch", "")) == "none" and bool(r5_170.get("has_inv", true)) == false and v5_170.get("st", "missing") == null and log170.is_empty(), "updateNPC inv guard with absent inv takes no branch")
+	var v6_170: Dictionary = mk170.call()
+	log170.clear()
+	var r6_170: Dictionary = game._update_npc_inv_v170(v6_170, 0.1, say170, walk170_bad)
+	expect(r6_170.is_empty() and String(v6_170.get("st", "")) == "wander" and v6_170.get("inv", null) == [10.0, -4.0, 20] and v6_170.get("lastSeen", "missing") == null and log170 == [["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.1]], "updateNPC inv non-boolean walk return returns empty at the call after wander and alert writes")
+	var sbad170: Dictionary = mk170.call()
+	log170.clear()
+	var bad1_170: Dictionary = game._update_npc_inv_v170(sbad170, -0.1, say170, walk170_true)
+	var bad2_170: Dictionary = game._update_npc_inv_v170(sbad170, 0.1, Callable(), walk170_true)
+	var bad3_170: Dictionary = game._update_npc_inv_v170(sbad170, 0.1, say170, Callable())
+	var n4_170: Dictionary = mk170.call()
+	n4_170["guard"] = "bad"
+	var bad4_170: Dictionary = game._update_npc_inv_v170(n4_170, 0.1, say170, walk170_true)
+	var n5_170: Dictionary = mk170.call()
+	n5_170["inv"] = "bad"
+	var bad5_170: Dictionary = game._update_npc_inv_v170(n5_170, 0.1, say170, walk170_true)
+	var n6_170: Dictionary = mk170.call()
+	n6_170["inv"] = [10.0]
+	var bad6_170: Dictionary = game._update_npc_inv_v170(n6_170, 0.1, say170, walk170_true)
+	var n7_170: Dictionary = mk170.call()
+	n7_170["inv"] = ["bad", 2.0]
+	var bad7_170: Dictionary = game._update_npc_inv_v170(n7_170, 0.1, say170, walk170_true)
+	var n8_170: Dictionary = mk170.call()
+	n8_170["searchT"] = "bad"
+	var bad8_170: Dictionary = game._update_npc_inv_v170(n8_170, 0.1, say170, walk170_true)
+	var n9_170: Dictionary = mk170.call()
+	n9_170["st"] = 5
+	var bad9_170: Dictionary = game._update_npc_inv_v170(n9_170, 0.1, say170, walk170_true)
+	expect(bad1_170.is_empty() and bad2_170.is_empty() and bad3_170.is_empty() and bad4_170.is_empty() and bad5_170.is_empty() and bad6_170.is_empty() and bad7_170.is_empty() and bad8_170.is_empty() and bad9_170.is_empty() and sbad170.get("st", "missing") == null and sbad170.get("inv", null) == [10.0, -4.0, 20] and log170.is_empty(), "updateNPC inv invalid dt say walk guard inv searchT and st return empty with no writes or calls")
+	var v16_170: Dictionary = mk170.call()
+	v16_170["lastSeen"] = "bad"
+	var v17_170: Dictionary = mk170.call()
+	v17_170["lastSeen"] = [1.0]
+	log170.clear()
+	var rb16_170: Dictionary = game._update_npc_inv_v170(v16_170, 0.1, say170, walk170_true)
+	var rb17_170: Dictionary = game._update_npc_inv_v170(v17_170, 0.1, say170, walk170_true)
+	expect(rb16_170.is_empty() and rb17_170.is_empty() and v16_170.get("st", "missing") == null and v16_170.get("inv", null) == [10.0, -4.0, 20] and v17_170.get("st", "missing") == null and log170.is_empty(), "updateNPC inv corrupt lastSeen returns empty with no writes or calls")
+	var v8_170: Dictionary = mk170.call()
+	v8_170.erase("guard")
+	log170.clear()
+	var r8_170: Dictionary = game._update_npc_inv_v170(v8_170, 0.1, say170, walk170_true)
+	expect(String(r8_170.get("branch", "")) == "none" and bool(r8_170.get("guard", true)) == false and v8_170.get("st", "missing") == null and log170.is_empty(), "updateNPC inv absent guard reads false and takes no branch")
+	var v9_170: Dictionary = mk170.call()
+	v9_170.erase("searchT")
+	v9_170.erase("lastSeen")
+	v9_170.erase("st")
+	log170.clear()
+	var r9_170: Dictionary = game._update_npc_inv_v170(v9_170, 0.1, say170, walk170_true)
+	expect(String(r9_170.get("branch", "")) == "inv_arrived" and is_equal_approx(float(r9_170.get("search_t", -1.0)), 6.0) and r9_170.get("last_seen", null) == [10.0, -4.0] and String(r9_170.get("st", "")) == "wander", "updateNPC inv guard with absent search lastSeen and st arrives and writes all three")
+	var v10_170: Dictionary = mk170.call()
+	v10_170["inv"] = [3, 7]
+	log170.clear()
+	var r10_170: Dictionary = game._update_npc_inv_v170(v10_170, 0.25, say170, walk170_false)
+	expect(String(r10_170.get("branch", "")) == "inv_walk" and is_equal_approx(float(r10_170.get("walk_x", 99.0)), 3.0) and is_equal_approx(float(r10_170.get("walk_z", 99.0)), 7.0) and r10_170.get("inv", null) == [3, 7] and log170 == [["say", "alert"], ["walk", 3.0, 7.0, 6.0, 0.25]], "updateNPC inv guard with a two element integer inv walks to the exact point")
+	var v11_170: Dictionary = mk170.call()
+	log170.clear()
+	var r11_170: Dictionary = game._update_npc_inv_v170(v11_170, 0.0, say170, walk170_true)
+	expect(String(r11_170.get("branch", "")) == "inv_arrived" and is_equal_approx(float(r11_170.get("walk_x", 99.0)), 10.0) and log170 == [["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.0]], "updateNPC inv guard with zero dt still walks at speed six and can arrive")
+	var v12_170: Dictionary = mk170.call()
+	v12_170["lastSeen"] = [1.0, 2.0]
+	v12_170["searchT"] = 3.0
+	log170.clear()
+	var r12_170: Dictionary = game._update_npc_inv_v170(v12_170, 0.1, say170, walk170_false)
+	expect(String(r12_170.get("branch", "")) == "inv_walk" and v12_170.get("lastSeen", null) == [1.0, 2.0] and r12_170.get("last_seen", null) == [1.0, 2.0] and is_equal_approx(float(r12_170.get("search_t", -1.0)), 3.0), "updateNPC inv guard still walking preserves the previous lastSeen and search timer")
+	var v13_170: Dictionary = mk170.call()
+	v13_170["lastSeen"] = [1.0, 2.0]
+	v13_170["searchT"] = 99.0
+	log170.clear()
+	var r13_170: Dictionary = game._update_npc_inv_v170(v13_170, 0.1, say170, walk170_true)
+	expect(String(r13_170.get("branch", "")) == "inv_arrived" and v13_170.get("lastSeen", null) == [10.0, -4.0] and is_equal_approx(float(v13_170.get("searchT", -1.0)), 6.0), "updateNPC inv guard arriving overwrites lastSeen and search timer to six")
+	var v14_170: Dictionary = mk170.call()
+	walk_flag170[0] = false
+	log170.clear()
+	var r14a_170: Dictionary = game._update_npc_inv_v170(v14_170, 0.1, say170, walk170_flag)
+	walk_flag170[0] = true
+	var r14b_170: Dictionary = game._update_npc_inv_v170(v14_170, 0.1, say170, walk170_flag)
+	expect(String(r14a_170.get("branch", "")) == "inv_walk" and String(r14b_170.get("branch", "")) == "inv_arrived" and v14_170.get("inv", "missing") == null and log170 == [["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.1], ["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.1]], "updateNPC inv guard walks first and arrives on the second call clearing inv")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v15_170: Dictionary = mk170.call()
+	log170.clear()
+	var r15_170: Dictionary = game._update_npc_inv_v170(v15_170, 0.1, say170, walk170_true)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r15_170.get("branch", "")) == "inv_arrived" and v15_170.get("lastSeen", null) == [10.0, -4.0] and log170 == [["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.1]], "updateNPC inv guard exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

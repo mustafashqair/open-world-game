@@ -9326,6 +9326,87 @@ func _update_npc_warn_v169(n169, dt169, pl169, hostile169, sees169, draw_t169, s
    branch169 = "warn_idle"
  return {"applied": true, "branch": branch169, "guard": guard169, "hostile": hostile_b169, "sees": sees_b169, "draw_t": drawf169, "d": d169v, "dx": dx169, "dz": dz169, "face": face_out169, "st": nrec169.get("st", null), "sleeping": bool(nrec169.get("sleeping", false)), "susp": susp_out169, "warn_t": warn_out169, "angry": angry_out169, "warn_fired": warn_fired169, "angry_set": angry_set169, "say_calls": say_calls169, "toast_calls": toast_calls169, "face_to_calls": face_to_calls169}
 
+func _update_npc_inv_num_v170(value170) -> bool:
+ if typeof(value170) == TYPE_INT or typeof(value170) == TYPE_FLOAT:
+  return is_finite(float(value170))
+ return false
+func _update_npc_inv_v170(n170, dt170, say_cb170, walk_cb170) -> Dictionary:
+ if typeof(n170) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt170) != TYPE_INT and typeof(dt170) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_inv_num_v170(dt170):
+  return {}
+ var dtf170: float = float(dt170)
+ if 0.0 > dtf170:
+  return {}
+ if typeof(say_cb170) != TYPE_CALLABLE or not say_cb170.is_valid():
+  return {}
+ if typeof(walk_cb170) != TYPE_CALLABLE or not walk_cb170.is_valid():
+  return {}
+ var nrec170: Dictionary = n170
+ if nrec170.has("guard") and typeof(nrec170["guard"]) != TYPE_BOOL:
+  return {}
+ if nrec170.has("searchT") and not _update_npc_inv_num_v170(nrec170["searchT"]):
+  return {}
+ if nrec170.has("st") and nrec170["st"] != null and typeof(nrec170["st"]) != TYPE_STRING:
+  return {}
+ var guard170: bool = bool(nrec170.get("guard", false))
+ var has_inv170: bool = false
+ var invx170: float = 0.0
+ var invz170: float = 0.0
+ var inv_copy170 = null
+ if nrec170.has("inv") and nrec170["inv"] != null:
+  if typeof(nrec170["inv"]) != TYPE_ARRAY:
+   return {}
+  var inv_arr170: Array = nrec170["inv"]
+  if 2 > inv_arr170.size():
+   return {}
+  if not _update_npc_inv_num_v170(inv_arr170[0]) or not _update_npc_inv_num_v170(inv_arr170[1]):
+   return {}
+  has_inv170 = true
+  invx170 = float(inv_arr170[0])
+  invz170 = float(inv_arr170[1])
+  inv_copy170 = inv_arr170.duplicate()
+ if nrec170.has("lastSeen") and nrec170["lastSeen"] != null:
+  if typeof(nrec170["lastSeen"]) != TYPE_ARRAY:
+   return {}
+  var ls_arr170: Array = nrec170["lastSeen"]
+  if 2 > ls_arr170.size():
+   return {}
+  if not _update_npc_inv_num_v170(ls_arr170[0]) or not _update_npc_inv_num_v170(ls_arr170[1]):
+   return {}
+ var search_out170: float = float(nrec170.get("searchT", 0.0))
+ var branch170: String = "none"
+ var arrived170: bool = false
+ var say_calls170: int = 0
+ var walk_calls170: int = 0
+ if guard170 and has_inv170:
+  nrec170["st"] = "wander"
+  say_cb170.call(nrec170, "alert")
+  say_calls170 = 1
+  var walk_ret170 = walk_cb170.call(nrec170, invx170, invz170, 6.0, dtf170)
+  walk_calls170 = 1
+  if typeof(walk_ret170) != TYPE_BOOL:
+   return {}
+  arrived170 = bool(walk_ret170)
+  if arrived170:
+   nrec170["lastSeen"] = [invx170, invz170]
+   nrec170["searchT"] = 6.0
+   search_out170 = 6.0
+   nrec170["inv"] = null
+   inv_copy170 = null
+   branch170 = "inv_arrived"
+  else:
+   branch170 = "inv_walk"
+ var last_seen_out170 = null
+ if nrec170.has("lastSeen") and nrec170["lastSeen"] != null:
+  last_seen_out170 = (nrec170["lastSeen"] as Array).duplicate()
+ var inv_out170 = null
+ if has_inv170 and not arrived170:
+  inv_out170 = inv_copy170
+ return {"applied": true, "branch": branch170, "guard": guard170, "has_inv": has_inv170, "inv_x": invx170 if has_inv170 else null, "inv_z": invz170 if has_inv170 else null, "inv": inv_out170, "st": nrec170.get("st", null), "search_t": search_out170, "last_seen": last_seen_out170, "arrived": arrived170, "walk_x": invx170 if (guard170 and has_inv170) else 0.0, "walk_z": invz170 if (guard170 and has_inv170) else 0.0, "walk_speed": 6.0 if (guard170 and has_inv170) else 0.0, "say_calls": say_calls170, "walk_calls": walk_calls170}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
