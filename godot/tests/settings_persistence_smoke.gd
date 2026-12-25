@@ -954,6 +954,61 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42 and game._near_collection_v128(cand128)["near"].size() == 3, "near collection restoration leaves switch OFF preset pop medium 0.7")
 
+
+	# Batch 129 (#11 near-scan actual stamp writes slice):
+	# the skel loop and G2V stamp pass at source
+	# part-001:4332 right after MAXA: for i < near.length
+	# and i < MAXA near[i].skel = true; const g2n =
+	# G2V('npc'); if (g2n) for i < near.length and i < 6
+	# near[i].__g2f = NPCF. Actual-write helper
+	# _near_scan_stamp_writes_v129 after
+	# _near_collection_v128; caller-owned near record
+	# dictionaries are fully validated before any write,
+	# masks come from batches 124/125 and npcf from the
+	# batch-126 counter. Near records at/after MAXA get
+	# skel = false for the near subset. All-candidate
+	# reset, G2V evaluation, updateNPC consumption and
+	# stall loop :3326 are not migrated here, no Godot
+	# near-scan consumes it yet, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "near stamp writes preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "near stamp writes budget ultra pop 1.0 without npc4 gives 14")
+	var recs129: Array = []
+	for i129 in range(20):
+		recs129.append({"id": str(i129), "skel": true, "__g2f": -1})
+	var res129: Dictionary = game._near_scan_stamp_writes_v129(recs129, game._skeleton_animation_budget_v123(game.preset_pop, false), true, game._npcf_next_v126(41))
+	expect(bool(res129.get("applied", false)) and int(res129.get("count", -1)) == 20 and int(res129.get("skel_true_count", -1)) == 14 and int(res129.get("stamped_count", -1)) == 6, "near stamp writes applied count 20 skel true 14 stamped 6 at npcf 42")
+	expect(bool(recs129[0]["skel"]) and int(recs129[0]["__g2f"]) == 42, "near stamp writes first record skel true stamped frame 42")
+	expect(bool(recs129[13]["skel"]) and bool(recs129[14]["skel"]) == false, "near stamp writes skel boundary index 13 true 14 false at budget 14")
+	expect(int(recs129[5]["__g2f"]) == 42 and int(recs129[6]["__g2f"]) == -1, "near stamp writes stamp boundary index 5 stamped 6 unstamped")
+	expect(bool(recs129[19]["skel"]) == false and int(recs129[19]["__g2f"]) == -1, "near stamp writes last record skel false unstamped")
+	var recs3_129: Array = [{"id": "a", "skel": false, "__g2f": -1}, {"id": "b", "skel": false, "__g2f": -1}, {"id": "c", "skel": false, "__g2f": -1}]
+	var res3_129: Dictionary = game._near_scan_stamp_writes_v129(recs3_129, 14, true, 42)
+	expect(int(res3_129.get("skel_true_count", -1)) == 3 and int(recs3_129[2]["__g2f"]) == 42 and bool(recs3_129[2]["skel"]), "near stamp writes small list all skel true and stamped")
+	var resempty129: Dictionary = game._near_scan_stamp_writes_v129([], 14, true, 42)
+	expect(bool(resempty129.get("applied", false)) and int(resempty129.get("count", -1)) == 0 and int(resempty129.get("skel_true_count", -1)) == 0 and int(resempty129.get("stamped_count", -1)) == 0, "near stamp writes empty list applied zero counts")
+	var recsg129: Array = [{"id": "a", "skel": false, "__g2f": -1}, {"id": "b", "skel": false, "__g2f": -1}, {"id": "c", "skel": false, "__g2f": -1}, {"id": "d", "skel": false, "__g2f": -1}, {"id": "e", "skel": false, "__g2f": -1}, {"id": "f", "skel": false, "__g2f": -1}, {"id": "g", "skel": false, "__g2f": -1}]
+	var resg129: Dictionary = game._near_scan_stamp_writes_v129(recsg129, 5, false, 42)
+	expect(bool(recs129[6]["skel"]) and int(recs129[6]["__g2f"]) == -1, "near stamp writes index 6 skel true but unstamped masks independent")
+	expect(int(resg129.get("skel_true_count", -1)) == 5 and int(resg129.get("stamped_count", -1)) == 0 and int(recsg129[0]["__g2f"]) == -1 and int(recsg129[5]["__g2f"]) == -1 and bool(recsg129[4]["skel"]) and bool(recsg129[5]["skel"]) == false, "near stamp writes g2n false skel boundary 5 with no stamps")
+	expect(int(res3_129.get("stamped_count", -1)) == 3 and int(recs3_129[0]["__g2f"]) == 42, "near stamp writes small list stamped count 3 first record frame 42")
+	var recsbad129: Array = [{"id": "a", "skel": true, "__g2f": -1}, "not-a-record"]
+	var resbad129: Dictionary = game._near_scan_stamp_writes_v129(recsbad129, 14, true, 42)
+	expect(resbad129.is_empty() and bool(recsbad129[0]["skel"]) and int(recsbad129[0]["__g2f"]) == -1, "near stamp writes invalid record returns empty and writes nothing before it")
+	var recsneg129: Array = [{"id": "a", "skel": true, "__g2f": -1}]
+	var resneg129: Dictionary = game._near_scan_stamp_writes_v129(recsneg129, -1, true, 42)
+	expect(resneg129.is_empty() and bool(recsneg129[0]["skel"]) and int(recsneg129[0]["__g2f"]) == -1, "near stamp writes negative maxa returns empty and writes nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var recson129: Array = [{"id": "a", "skel": false, "__g2f": -1}]
+	game._near_scan_stamp_writes_v129(recson129, 14, true, 42)
+	expect(is_equal_approx(game.preset_pop, 0.35) and bool(recson129[0]["skel"]) and int(recson129[0]["__g2f"]) == 42, "near stamp writes ON applicator leaves preset pop and writes unchanged")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42 and game._near_collection_v128(cand128)["near"].size() == 3, "near stamp writes restoration leaves switch OFF preset pop medium 0.7")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

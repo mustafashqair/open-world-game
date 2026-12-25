@@ -2941,6 +2941,42 @@ func _near_collection_v128(candidates: Array) -> Dictionary:
   sorted128.insert(pos128, entry128)
  return {"near": sorted128, "skel_reset_count": candidates.size()}
 
+# Source near-scan actual stamp writes (part-001:4332, right
+# after MAXA): for (i = 0; i < near.length && i < MAXA; i++)
+# near[i][1].skel = true; const g2n = G2V('npc');
+# if (g2n) for (i = 0; i < near.length && i < 6; i++)
+# near[i][1].__g2f = NPCF. Actual writes on caller-owned
+# near record dictionaries only (batch 129): every record
+# is validated before any write, the skel mask comes from
+# _near_skel_selection_v124 and the stamp mask from
+# _near_g2v_selection_v125, and npcf is the caller-owned
+# incremented value (_npcf_next_v126). Near records at or
+# after MAXA get skel = false explicitly, matching the
+# source skel = false reset at :4331 for the near subset.
+# The all-candidate reset itself, evaluating G2V, actual
+# updateNPC consumption of the batch-126/127 decisions and
+# the stall loop at :3326 are not migrated here, no
+# production caller exists and no switch is lifted.
+func _near_scan_stamp_writes_v129(near_records: Array, maxa: int, g2n: bool, npcf: int) -> Dictionary:
+ if maxa < 0:
+  return {}
+ for rec129 in near_records:
+  if typeof(rec129) != TYPE_DICTIONARY:
+   return {}
+ var skel129: Array = _near_skel_selection_v124(near_records.size(), maxa)
+ var stamp129: Array = _near_g2v_selection_v125(near_records.size(), g2n)
+ var skel_count129: int = 0
+ var stamp_count129: int = 0
+ for i129 in range(near_records.size()):
+  var recw129: Dictionary = near_records[i129]
+  recw129["skel"] = bool(skel129[i129])
+  if bool(skel129[i129]):
+   skel_count129 += 1
+  if bool(stamp129[i129]):
+   recw129["__g2f"] = npcf
+   stamp_count129 += 1
+ return {"applied": true, "count": near_records.size(), "skel_true_count": skel_count129, "stamped_count": stamp_count129}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
