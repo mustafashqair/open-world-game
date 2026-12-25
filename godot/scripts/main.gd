@@ -14475,6 +14475,345 @@ func _horse_gallop26_plan_v197(rec197) -> Dictionary:
     for kw197 in range(stridew197):
      values_wa197[wi197 * stridew197 + kw197] = float(r197[kw197])
  return {"applied": true, "branch": "g26"}
+func _mt198_nums_ok_v198(a198, size198: int) -> bool:
+ if typeof(a198) != TYPE_ARRAY:
+  return false
+ var aa198: Array = a198
+ if aa198.size() != size198:
+  return false
+ for v198 in aa198:
+  if typeof(v198) != TYPE_INT and typeof(v198) != TYPE_FLOAT:
+   return false
+  if not is_finite(float(v198)):
+   return false
+ return true
+func _mt198_mat_ok_v198(m198) -> bool:
+ return _mt198_nums_ok_v198(m198, 16)
+func _mt198_inv4_v198(m198) -> Array:
+ if not _mt198_mat_ok_v198(m198):
+  return []
+ var ma198: Array = m198
+ var a198: Array = []
+ for r198 in range(4):
+  for c198 in range(4):
+   a198.append(float(ma198[c198 * 4 + r198]))
+  for c198 in range(4):
+   a198.append(1.0 if r198 == c198 else 0.0)
+ for col198 in range(4):
+  var piv198: int = col198
+  var best198: float = absf(float(a198[col198 * 8 + col198]))
+  for r198 in range(col198 + 1, 4):
+   var cand198: float = absf(float(a198[r198 * 8 + col198]))
+   if cand198 > best198:
+    best198 = cand198
+    piv198 = r198
+  if 1e-12 >= best198:
+   return []
+  if piv198 != col198:
+   for c198 in range(8):
+    var tmp198: float = float(a198[col198 * 8 + c198])
+    a198[col198 * 8 + c198] = float(a198[piv198 * 8 + c198])
+    a198[piv198 * 8 + c198] = tmp198
+  var d198: float = float(a198[col198 * 8 + col198])
+  for c198 in range(8):
+   a198[col198 * 8 + c198] = float(a198[col198 * 8 + c198]) / d198
+  for r198 in range(4):
+   if r198 == col198:
+    continue
+   var f198: float = float(a198[r198 * 8 + col198])
+   if f198 == 0.0:
+    continue
+   for c198 in range(8):
+    a198[r198 * 8 + c198] = float(a198[r198 * 8 + c198]) - f198 * float(a198[col198 * 8 + c198])
+ var out198: Array = []
+ for c198 in range(4):
+  for r198 in range(4):
+   out198.append(float(a198[r198 * 8 + 4 + c198]))
+ return out198
+func _mt198_mul4_v198(a198, b198) -> Array:
+ if not _mt198_mat_ok_v198(a198) or not _mt198_mat_ok_v198(b198):
+  return []
+ var aa198: Array = a198
+ var bb198: Array = b198
+ var out198: Array = []
+ for col198 in range(4):
+  for row198 in range(4):
+   var s198: float = 0.0
+   for k198 in range(4):
+    s198 += float(aa198[k198 * 4 + row198]) * float(bb198[col198 * 4 + k198])
+   out198.append(s198)
+ return out198
+func _mt198_normal_matrix_v198(m198) -> Array:
+ if not _mt198_mat_ok_v198(m198):
+  return []
+ var ma198: Array = m198
+ var a00198: float = float(ma198[0])
+ var a01198: float = float(ma198[4])
+ var a02198: float = float(ma198[8])
+ var a10198: float = float(ma198[1])
+ var a11198: float = float(ma198[5])
+ var a12198: float = float(ma198[9])
+ var a20198: float = float(ma198[2])
+ var a21198: float = float(ma198[6])
+ var a22198: float = float(ma198[10])
+ var det198: float = a00198 * (a11198 * a22198 - a12198 * a21198) - a01198 * (a10198 * a22198 - a12198 * a20198) + a02198 * (a10198 * a21198 - a11198 * a20198)
+ if 1e-12 >= absf(det198):
+  return []
+ var i00198: float = (a11198 * a22198 - a12198 * a21198) / det198
+ var i01198: float = (a02198 * a21198 - a01198 * a22198) / det198
+ var i02198: float = (a01198 * a12198 - a02198 * a11198) / det198
+ var i10198: float = (a12198 * a20198 - a10198 * a22198) / det198
+ var i11198: float = (a00198 * a22198 - a02198 * a20198) / det198
+ var i12198: float = (a02198 * a10198 - a00198 * a20198) / det198
+ var i20198: float = (a10198 * a21198 - a11198 * a20198) / det198
+ var i21198: float = (a01198 * a20198 - a00198 * a21198) / det198
+ var i22198: float = (a00198 * a11198 - a01198 * a10198) / det198
+ var nmr198: Array = [[i00198, i10198, i20198], [i01198, i11198, i21198], [i02198, i12198, i22198]]
+ var out198: Array = []
+ for c198 in range(3):
+  for r198 in range(3):
+   out198.append(float((nmr198[r198] as Array)[c198]))
+ return out198
+func _mt198_apply4_v198(m198: Array, x198: float, y198: float, z198: float) -> Array:
+ var w198: float = float(m198[3]) * x198 + float(m198[7]) * y198 + float(m198[11]) * z198 + float(m198[15])
+ var nx198: float = float(m198[0]) * x198 + float(m198[4]) * y198 + float(m198[8]) * z198 + float(m198[12])
+ var ny198: float = float(m198[1]) * x198 + float(m198[5]) * y198 + float(m198[9]) * z198 + float(m198[13])
+ var nz198: float = float(m198[2]) * x198 + float(m198[6]) * y198 + float(m198[10]) * z198 + float(m198[14])
+ if w198 != 0.0:
+  nx198 = nx198 / w198
+  ny198 = ny198 / w198
+  nz198 = nz198 / w198
+ return [nx198, ny198, nz198]
+func _mt198_index_width_v198(total198: int) -> int:
+ return 16 if 65535 > total198 else 32
+func _merge_tack_locate_v198(nodes198) -> Dictionary:
+ if typeof(nodes198) != TYPE_ARRAY:
+  return {"ok": false, "branch": "no_pair", "body_index": -1, "tack_index": -1}
+ var na198: Array = nodes198
+ var bi198: int = -1
+ var ti198: int = -1
+ for i198 in range(na198.size()):
+  var nd198 = na198[i198]
+  if typeof(nd198) != TYPE_DICTIONARY:
+   continue
+  var dd198: Dictionary = nd198
+  if dd198.get("skinned", false) != true:
+   continue
+  var ist198: bool = String(dd198.get("name", "")) == "Tack" or String(dd198.get("parent_name", "")) == "Tack"
+  if ist198:
+   ti198 = i198
+  elif bi198 == -1:
+   bi198 = i198
+ if bi198 == -1 or ti198 == -1:
+  return {"ok": false, "branch": "no_pair", "body_index": bi198, "tack_index": ti198}
+ return {"ok": true, "branch": "pair", "body_index": bi198, "tack_index": ti198}
+func _mt198_attr_v198(geo198: Dictionary, key198: String, want198: int) -> Array:
+ var av198 = geo198.get(key198, null)
+ if typeof(av198) != TYPE_ARRAY:
+  return []
+ var aa198: Array = av198
+ if aa198.size() != want198:
+  return []
+ return aa198
+func _mt198_put_v198(pos198: Array, nor198: Array, uv198: Array, si198: Array, sw198: Array, geo198: Dictionary, off198: int, use_mat198: bool, mat198: Array, nmat198: Array, u0198: float, us198: float, vs198: float, cnt198: int) -> void:
+ var pa198: Array = geo198.get("position", [])
+ var na198: Array = _mt198_attr_v198(geo198, "normal", cnt198 * 3)
+ var ua198: Array = _mt198_attr_v198(geo198, "uv", cnt198 * 2)
+ var sia198: Array = _mt198_attr_v198(geo198, "skin_index", cnt198 * 4)
+ var swa198: Array = _mt198_attr_v198(geo198, "skin_weight", cnt198 * 4)
+ for i198 in range(cnt198):
+  var j198: int = off198 + i198
+  var x198: float = float(pa198[i198 * 3])
+  var y198: float = float(pa198[i198 * 3 + 1])
+  var z198: float = float(pa198[i198 * 3 + 2])
+  if use_mat198:
+   var rp198: Array = _mt198_apply4_v198(mat198, x198, y198, z198)
+   x198 = float(rp198[0])
+   y198 = float(rp198[1])
+   z198 = float(rp198[2])
+  pos198[j198 * 3] = x198
+  pos198[j198 * 3 + 1] = y198
+  pos198[j198 * 3 + 2] = z198
+  if na198.size() == cnt198 * 3:
+   var nx198: float = float(na198[i198 * 3])
+   var ny198: float = float(na198[i198 * 3 + 1])
+   var nz198: float = float(na198[i198 * 3 + 2])
+   if use_mat198 and nmat198.size() == 9:
+    var ax198: float = float(nmat198[0]) * nx198 + float(nmat198[3]) * ny198 + float(nmat198[6]) * nz198
+    var ay198: float = float(nmat198[1]) * nx198 + float(nmat198[4]) * ny198 + float(nmat198[7]) * nz198
+    var az198: float = float(nmat198[2]) * nx198 + float(nmat198[5]) * ny198 + float(nmat198[8]) * nz198
+    var len198: float = sqrt(ax198 * ax198 + ay198 * ay198 + az198 * az198)
+    if len198 > 0.0:
+     ax198 = ax198 / len198
+     ay198 = ay198 / len198
+     az198 = az198 / len198
+    nx198 = ax198
+    ny198 = ay198
+    nz198 = az198
+   nor198[j198 * 3] = nx198
+   nor198[j198 * 3 + 1] = ny198
+   nor198[j198 * 3 + 2] = nz198
+  if ua198.size() == cnt198 * 2:
+   uv198[j198 * 2] = u0198 + float(ua198[i198 * 2]) * us198
+   uv198[j198 * 2 + 1] = float(ua198[i198 * 2 + 1]) * vs198
+  if sia198.size() == cnt198 * 4:
+   for k198 in range(4):
+    si198[j198 * 4 + k198] = int(sia198[i198 * 4 + k198])
+  if swa198.size() == cnt198 * 4:
+   for k198 in range(4):
+    sw198[j198 * 4 + k198] = float(swa198[i198 * 4 + k198])
+func _merge_tack_geometry_plan_v198(rec198) -> Dictionary:
+ if typeof(rec198) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd198: Dictionary = rec198
+ var loc198: Dictionary = _merge_tack_locate_v198(rd198.get("nodes", null))
+ var bi198: int = int(loc198.get("body_index", -1))
+ var ti198: int = int(loc198.get("tack_index", -1))
+ if not bool(loc198.get("ok", false)):
+  return {"ok": false, "branch": "no_pair", "body_index": bi198, "tack_index": ti198}
+ var na198: Array = rd198.get("nodes", [])
+ var body198: Dictionary = na198[bi198]
+ var tack198: Dictionary = na198[ti198]
+ var bb198v = body198.get("bones", null)
+ var tb198v = tack198.get("bones", null)
+ var biv198 = body198.get("bone_inverses", null)
+ var tiv198 = tack198.get("bone_inverses", null)
+ if typeof(bb198v) != TYPE_ARRAY or typeof(tb198v) != TYPE_ARRAY or typeof(biv198) != TYPE_ARRAY or typeof(tiv198) != TYPE_ARRAY:
+  return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+ var bb198: Array = bb198v
+ var tb198: Array = tb198v
+ var biv198a: Array = biv198
+ var tiv198a: Array = tiv198
+ if bb198.size() == 0 or bb198.size() != tb198.size() or biv198a.size() != bb198.size() or tiv198a.size() != bb198.size():
+  return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+ for i198 in range(bb198.size()):
+  if bb198[i198] != tb198[i198]:
+   return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+ var ib0198: Array = _mt198_inv4_v198(biv198a[0])
+ if ib0198.is_empty() or not _mt198_mat_ok_v198(tiv198a[0]):
+  return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+ var d0198: Array = _mt198_mul4_v198(ib0198, tiv198a[0])
+ if d0198.is_empty():
+  return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+ for i198 in range(bb198.size()):
+  if not _mt198_mat_ok_v198(biv198a[i198]) or not _mt198_mat_ok_v198(tiv198a[i198]):
+   return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+  var ii198: Array = _mt198_inv4_v198(biv198a[i198])
+  if ii198.is_empty():
+   return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+  var di198: Array = _mt198_mul4_v198(ii198, tiv198a[i198])
+  if di198.is_empty():
+   return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+  for k198 in range(16):
+   var tol198: float = 2e-3 * (1.0 + absf(float(d0198[k198])))
+   if absf(float(di198[k198]) - float(d0198[k198])) > tol198:
+    return {"ok": false, "branch": "skeleton_mismatch", "body_index": bi198, "tack_index": ti198}
+ var mb198v = body198.get("map", null)
+ var mt198v = tack198.get("map", null)
+ if typeof(mb198v) != TYPE_DICTIONARY or typeof(mt198v) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_map", "body_index": bi198, "tack_index": ti198}
+ var mb198: Dictionary = mb198v
+ var mt198: Dictionary = mt198v
+ var bw198v = mb198.get("width", null)
+ var bh198v = mb198.get("height", null)
+ var tw198v = mt198.get("width", null)
+ var th198v = mt198.get("height", null)
+ if typeof(bw198v) != TYPE_INT and typeof(bw198v) != TYPE_FLOAT:
+  return {"ok": false, "branch": "no_map", "body_index": bi198, "tack_index": ti198}
+ if typeof(bh198v) != TYPE_INT and typeof(bh198v) != TYPE_FLOAT:
+  return {"ok": false, "branch": "no_map", "body_index": bi198, "tack_index": ti198}
+ if typeof(tw198v) != TYPE_INT and typeof(tw198v) != TYPE_FLOAT:
+  return {"ok": false, "branch": "no_map", "body_index": bi198, "tack_index": ti198}
+ if typeof(th198v) != TYPE_INT and typeof(th198v) != TYPE_FLOAT:
+  return {"ok": false, "branch": "no_map", "body_index": bi198, "tack_index": ti198}
+ var bw198: float = float(bw198v)
+ var bh198: float = float(bh198v)
+ var tw198: float = float(tw198v)
+ var th198: float = float(th198v)
+ if 0.0 >= bw198 or 0.0 >= bh198 or 0.0 >= tw198 or 0.0 >= th198:
+  return {"ok": false, "branch": "no_map", "body_index": bi198, "tack_index": ti198}
+ var cw198: float = bw198 + tw198
+ var ch198: float = maxf(bh198, th198)
+ if 0.0 >= cw198 or 0.0 >= ch198:
+  return {"ok": false, "branch": "no_map", "body_index": bi198, "tack_index": ti198}
+ var gb198v = body198.get("geometry", null)
+ var gt198v = tack198.get("geometry", null)
+ if typeof(gb198v) != TYPE_DICTIONARY or typeof(gt198v) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_geometry", "body_index": bi198, "tack_index": ti198}
+ var gb198: Dictionary = gb198v
+ var gt198: Dictionary = gt198v
+ var pb198v = gb198.get("position", null)
+ var pt198v = gt198.get("position", null)
+ if typeof(pb198v) != TYPE_ARRAY or typeof(pt198v) != TYPE_ARRAY:
+  return {"ok": false, "branch": "no_geometry", "body_index": bi198, "tack_index": ti198}
+ var pb198: Array = pb198v
+ var pt198: Array = pt198v
+ if pb198.size() % 3 != 0 or pt198.size() % 3 != 0:
+  return {"ok": false, "branch": "no_geometry", "body_index": bi198, "tack_index": ti198}
+ if not _mt198_nums_ok_v198(pb198, pb198.size()) or not _mt198_nums_ok_v198(pt198, pt198.size()):
+  return {"ok": false, "branch": "no_geometry", "body_index": bi198, "tack_index": ti198}
+ var nb198: int = int(pb198.size() / 3)
+ var nt198: int = int(pt198.size() / 3)
+ var m198v = rd198.get("m_matrix", null)
+ var m198: Array = []
+ if _mt198_mat_ok_v198(m198v):
+  var mc198: Array = m198v
+  for v198 in mc198:
+   m198.append(float(v198))
+ else:
+  var bbi198v = body198.get("bind_matrix_inverse", null)
+  var tbm198v = tack198.get("bind_matrix", null)
+  if not _mt198_mat_ok_v198(bbi198v) or not _mt198_mat_ok_v198(tbm198v):
+   return {"ok": false, "branch": "no_bind", "body_index": bi198, "tack_index": ti198}
+  var tmp198: Array = _mt198_mul4_v198(bbi198v, d0198)
+  m198 = _mt198_mul4_v198(tmp198, tbm198v)
+  if m198.is_empty():
+   return {"ok": false, "branch": "no_bind", "body_index": bi198, "tack_index": ti198}
+ var nm198v = rd198.get("normal_matrix", null)
+ var nm198: Array = []
+ if _mt198_nums_ok_v198(nm198v, 9):
+  var nc198: Array = nm198v
+  for v198 in nc198:
+   nm198.append(float(v198))
+ else:
+  nm198 = _mt198_normal_matrix_v198(m198)
+ var n198: int = nb198 + nt198
+ var pos198: Array = []
+ var nor198: Array = []
+ var uv198: Array = []
+ var si198: Array = []
+ var sw198: Array = []
+ for i198 in range(n198 * 3):
+  pos198.append(0.0)
+  nor198.append(0.0)
+ for i198 in range(n198 * 2):
+  uv198.append(0.0)
+ for i198 in range(n198 * 4):
+  si198.append(0)
+  sw198.append(0.0)
+ var empty198: Array = []
+ _mt198_put_v198(pos198, nor198, uv198, si198, sw198, gb198, 0, false, empty198, empty198, 0.0, bw198 / cw198, bh198 / ch198, nb198)
+ _mt198_put_v198(pos198, nor198, uv198, si198, sw198, gt198, nb198, true, m198, nm198, bw198 / cw198, tw198 / cw198, th198 / ch198, nt198)
+ var idx198: Array = []
+ var ib198v = gb198.get("index", null)
+ if typeof(ib198v) == TYPE_ARRAY:
+  var iba198: Array = ib198v
+  for v198 in iba198:
+   if typeof(v198) == TYPE_INT or typeof(v198) == TYPE_FLOAT:
+    idx198.append(int(v198))
+ else:
+  for i198 in range(nb198):
+   idx198.append(i198)
+ var it198v = gt198.get("index", null)
+ if typeof(it198v) == TYPE_ARRAY:
+  var ita198: Array = it198v
+  for v198 in ita198:
+   if typeof(v198) == TYPE_INT or typeof(v198) == TYPE_FLOAT:
+    idx198.append(nb198 + int(v198))
+ else:
+  for i198 in range(nt198):
+   idx198.append(nb198 + i198)
+ return {"ok": true, "branch": "merged", "body_index": bi198, "tack_index": ti198, "body_count": nb198, "tack_count": nt198, "vertex_count": n198, "layout": {"width": bw198, "height": bh198, "tack_width": tw198, "tack_height": th198, "combined_width": cw198, "combined_height": ch198, "body_u_scale": bw198 / cw198, "body_v_scale": bh198 / ch198, "tack_u_offset": bw198 / cw198, "tack_u_scale": tw198 / cw198, "tack_v_scale": th198 / ch198}, "d0": d0198, "m": m198, "normal_matrix": nm198, "position": pos198, "normal": nor198, "uv": uv198, "skin_index": si198, "skin_weight": sw198, "indices": idx198, "index_width": _mt198_index_width_v198(n198)}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

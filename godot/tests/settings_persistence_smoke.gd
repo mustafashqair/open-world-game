@@ -10256,6 +10256,88 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin197.get("dmg", -1.0)), 42.0), "gallop28 and gallop26 plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 198: mergeTack geometry-data caller-record plans at part-002:513-534
+	# over caller records below. No production caller, no canvas or
+	# texture object, no BufferGeometry and no material clone.
+	var id198: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+	var trx198: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 10.0, 0.0, 0.0, 1.0]
+	var scx198: Array = [2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+	var trs198: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.001, 0.0, 0.0, 1.0]
+	var trb198: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.01, 0.0, 0.0, 1.0]
+	var body198n: Dictionary = {"skinned": true, "name": "Body", "parent_name": "", "bones": ["b0", "b1"], "bone_inverses": [id198, id198], "map": {"width": 100, "height": 50}, "bind_matrix_inverse": id198, "bind_matrix": id198, "geometry": {"position": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0], "normal": [0.0, 0.0, 1.0, 0.0, 1.0, 0.0], "uv": [0.5, 0.5, 0.0, 1.0], "skin_index": [0, 0, 0, 0, 1, 0, 0, 0], "skin_weight": [1.0, 0.0, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0], "index": [1, 0, 0]}}
+	var tack198n: Dictionary = {"skinned": true, "name": "Saddle", "parent_name": "Tack", "bones": ["b0", "b1"], "bone_inverses": [id198, trs198], "map": {"width": 60, "height": 80}, "bind_matrix": id198, "geometry": {"position": [2.0, 2.0, 2.0], "normal": [0.0, 0.0, 2.0], "uv": [0.5, 0.5], "skin_index": [0, 1, 0, 0], "skin_weight": [0.25, 0.75, 0.0, 0.0]}}
+	var tacknamed198: Dictionary = tack198n.duplicate(true)
+	tacknamed198["name"] = "Tack"
+	tacknamed198["parent_name"] = ""
+	var loc198: Dictionary = game._merge_tack_locate_v198([{"skinned": false, "name": "Ground"}, body198n, tack198n, tacknamed198])
+	expect(bool(loc198.get("ok", false)) and int(loc198.get("body_index", -1)) == 1 and int(loc198.get("tack_index", -1)) == 3, "mergeTack locate at part-002:513 picks the first non-Tack skinned mesh as body and the last Tack mesh or Tack child as tack")
+	var locnone198: Dictionary = game._merge_tack_locate_v198([body198n])
+	var plannone198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n]})
+	expect(String(locnone198.get("branch", "")) == "no_pair" and String(plannone198.get("branch", "")) == "no_pair" and bool(plannone198.get("ok", true)) == false, "mergeTack locate at part-002:513-514 returns no_pair as data when either mesh is missing")
+	var rec198: Dictionary = {"nodes": [body198n, tack198n]}
+	var res198: Dictionary = game._merge_tack_geometry_plan_v198(rec198)
+	var lay198: Dictionary = res198.get("layout", {})
+	expect(bool(res198.get("ok", false)) and String(res198.get("branch", "")) == "merged" and int(res198.get("body_count", -1)) == 2 and int(res198.get("tack_count", -1)) == 1 and is_equal_approx(float((res198.get("d0", []) as Array)[0]), 1.0) and is_equal_approx(float((res198.get("d0", []) as Array)[12]), 0.0) and is_equal_approx(float(lay198.get("combined_width", -1.0)), 160.0) and is_equal_approx(float(lay198.get("combined_height", -1.0)), 80.0) and is_equal_approx(float(lay198.get("body_u_scale", -1.0)), 0.625) and is_equal_approx(float(lay198.get("body_v_scale", -1.0)), 0.625) and is_equal_approx(float(lay198.get("tack_u_offset", -1.0)), 0.625) and is_equal_approx(float(lay198.get("tack_u_scale", -1.0)), 0.375) and is_equal_approx(float(lay198.get("tack_v_scale", -1.0)), 1.0), "mergeTack skeleton delta within tolerance and texture layout at part-002:514-518 return merged counts and numeric fractions with no canvas")
+	var pos198a: Array = res198.get("position", [])
+	var nor198a: Array = res198.get("normal", [])
+	var uv198a: Array = res198.get("uv", [])
+	var si198a: Array = res198.get("skin_index", [])
+	var sw198a: Array = res198.get("skin_weight", [])
+	expect(pos198a.size() == 9 and is_equal_approx(float(pos198a[0]), 0.0) and is_equal_approx(float(pos198a[3]), 1.0) and is_equal_approx(float(pos198a[6]), 2.0) and is_equal_approx(float(pos198a[8]), 2.0) and is_equal_approx(float(nor198a[2]), 1.0) and is_equal_approx(float(nor198a[8]), 1.0) and is_equal_approx(float(uv198a[0]), 0.3125) and is_equal_approx(float(uv198a[1]), 0.3125) and is_equal_approx(float(uv198a[3]), 0.625) and is_equal_approx(float(uv198a[4]), 0.8125) and is_equal_approx(float(uv198a[5]), 0.5) and int(si198a[4]) == 1 and int(si198a[8]) == 0 and int(si198a[9]) == 1 and is_equal_approx(float(sw198a[4]), 0.5) and is_equal_approx(float(sw198a[8]), 0.25) and is_equal_approx(float(sw198a[9]), 0.75), "mergeTack vertex merge at part-002:521-529 appends body raw then tack transformed with remapped uv and normalized tack normals")
+	expect((res198.get("indices", []) as Array) == [1, 0, 0, 2] and int(res198.get("index_width", -1)) == 16 and game._mt198_index_width_v198(65534) == 16 and game._mt198_index_width_v198(65535) == 32 and game._mt198_index_width_v198(0) == 16, "mergeTack index merge at part-002:530-534 offsets tack indices by the body count, uses sequential indices without a tack index and records the 65535 width choice as data")
+	var tackbad198: Dictionary = tack198n.duplicate(true)
+	tackbad198["bones"] = ["b0", "other"]
+	var resbad198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tackbad198]})
+	expect(bool(resbad198.get("ok", true)) == false and String(resbad198.get("branch", "")) == "skeleton_mismatch" and not resbad198.has("position"), "mergeTack skeleton compatibility at part-002:514-516 rejects differing bone objects in order as false data")
+	var tacktol198: Dictionary = tack198n.duplicate(true)
+	tacktol198["bone_inverses"] = [id198, trb198]
+	var restol198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tacktol198]})
+	expect(bool(restol198.get("ok", true)) == false and String(restol198.get("branch", "")) == "skeleton_mismatch", "mergeTack skeleton delta beyond the 2e-3 relative tolerance at part-002:516 rejects as false data")
+	var tacknomap198: Dictionary = tack198n.duplicate(true)
+	tacknomap198["map"] = null
+	var resnomap198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tacknomap198]})
+	expect(bool(resnomap198.get("ok", true)) == false and String(resnomap198.get("branch", "")) == "no_map", "mergeTack texture layout at part-002:517-518 returns no_map as data when a caller map is missing")
+	var tacktrans198: Dictionary = tack198n.duplicate(true)
+	tacktrans198["bind_matrix"] = trx198
+	tacktrans198["bone_inverses"] = [id198, id198]
+	tacktrans198["geometry"] = {"position": [1.0, 2.0, 3.0], "normal": [2.0, 0.0, 0.0], "uv": [0.0, 0.0], "skin_index": [0, 0, 0, 0], "skin_weight": [1.0, 0.0, 0.0, 0.0]}
+	var restrans198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tacktrans198]})
+	var post198: Array = restrans198.get("position", [])
+	var nort198: Array = restrans198.get("normal", [])
+	expect(bool(restrans198.get("ok", false)) and is_equal_approx(float(post198[6]), 11.0) and is_equal_approx(float(post198[7]), 2.0) and is_equal_approx(float(post198[8]), 3.0) and is_equal_approx(float(nort198[6]), 1.0) and is_equal_approx(float(nort198[7]), 0.0) and is_equal_approx(float(nort198[8]), 0.0), "mergeTack tack vertices at part-002:521-526 are transformed by M from caller bind matrices and D0 and tack normals by the normal matrix then normalized")
+	var tackscale198: Dictionary = tack198n.duplicate(true)
+	tackscale198["bind_matrix"] = scx198
+	tackscale198["bone_inverses"] = [id198, id198]
+	tackscale198["geometry"] = {"position": [0.0, 0.0, 0.0], "normal": [1.0, 1.0, 0.0], "uv": [0.0, 0.0], "skin_index": [0, 0, 0, 0], "skin_weight": [1.0, 0.0, 0.0, 0.0]}
+	var resscale198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tackscale198]})
+	var norsc198: Array = resscale198.get("normal", [])
+	expect(bool(resscale198.get("ok", false)) and 0.0001 > absf(float(norsc198[6]) - 0.4472136) and 0.0001 > absf(float(norsc198[7]) - 0.8944272) and is_equal_approx(float(norsc198[8]), 0.0), "mergeTack normal matrix at part-002:521 inverts and transposes the non-uniform tack transform before normalization")
+	var tackmiss198: Dictionary = tack198n.duplicate(true)
+	tackmiss198["geometry"] = {"position": [5.0, 5.0, 5.0], "skin_index": [0, 0, 0, 0], "skin_weight": [1.0, 0.0, 0.0, 0.0]}
+	var resmiss198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tackmiss198]})
+	var normi198: Array = resmiss198.get("normal", [])
+	var uvmis198: Array = resmiss198.get("uv", [])
+	var posmis198: Array = resmiss198.get("position", [])
+	expect(bool(resmiss198.get("ok", false)) and is_equal_approx(float(posmis198[6]), 5.0) and is_equal_approx(float(normi198[2]), 1.0) and is_equal_approx(float(normi198[6]), 0.0) and is_equal_approx(float(normi198[7]), 0.0) and is_equal_approx(float(normi198[8]), 0.0) and is_equal_approx(float(uvmis198[4]), 0.0) and is_equal_approx(float(uvmis198[5]), 0.0), "mergeTack missing tack normal or uv at part-002:526-527 leaves those tack slots at the zero filled defaults")
+	var tacknobind198: Dictionary = tack198n.duplicate(true)
+	tacknobind198.erase("bind_matrix")
+	tacknobind198["geometry"] = {"position": [1.0, 0.0, 0.0], "normal": [0.0, 0.0, 1.0], "uv": [0.0, 0.0], "skin_index": [0, 0, 0, 0], "skin_weight": [1.0, 0.0, 0.0, 0.0]}
+	var resm198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tacknobind198], "m_matrix": trx198})
+	var posm198: Array = resm198.get("position", [])
+	expect(bool(resm198.get("ok", false)) and is_equal_approx(float((resm198.get("m", []) as Array)[12]), 10.0) and is_equal_approx(float(posm198[6]), 11.0), "mergeTack caller supplied M at part-002:521 transforms tack vertices when present instead of caller bind matrices")
+	var resnobind198: Dictionary = game._merge_tack_geometry_plan_v198({"nodes": [body198n, tacknobind198]})
+	expect(bool(resnobind198.get("ok", true)) == false and String(resnobind198.get("branch", "")) == "no_bind", "mergeTack geometry plan returns no_bind as data when neither caller M nor caller bind matrices are present")
+	var origpos198: Array = (tack198n.get("geometry", {}) as Dictionary).get("position", [])
+	(res198.get("position", []) as Array)[0] = 999.0
+	var resfresh198: Dictionary = game._merge_tack_geometry_plan_v198(rec198)
+	expect(is_equal_approx(float(origpos198[0]), 2.0) and is_equal_approx(float((resfresh198.get("position", []) as Array)[0]), 0.0), "mergeTack plan at part-002:521-534 leaves caller geometry unmutated and returns fresh caller owned arrays each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst198: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin198: Dictionary = game._gear_equip_item_v182(finst198, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin198.get("dmg", -1.0)), 42.0), "mergeTack geometry plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
