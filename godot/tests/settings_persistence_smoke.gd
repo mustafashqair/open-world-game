@@ -5415,6 +5415,208 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and int(r16_158.get("alerted", -1)) == 1 and is_equal_approx(float((arr16_158[0] as Dictionary).get("alertT", -1.0)), 4.0), "makeNoise exercised with preset_pop on and off restores renderer off and preset 0.7")
 
+	# Batch 159 (#11 slice 51): source
+	# part-001:3689-3692 shout over caller
+	# shouter L npcs records: alert
+	# neighbors and summon guards.
+	# hitNPC onward, production NPCS and L
+	# reads and production wiring not migrated,
+	# no production caller, no switch lifted.
+	var mk159 := func():
+		var s159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+		var a159: Dictionary = {"x": 3.0, "z": 4.0, "dead": false, "guard": false, "alertT": 1.0}
+		var g159: Dictionary = {"x": 6.0, "z": 8.0, "dead": false, "guard": true, "alertT": 10.0}
+		var f159: Dictionary = {"x": 100.0, "z": 0.0, "dead": false, "guard": true, "alertT": 1.0}
+		var d159: Dictionary = {"x": 1.0, "z": 0.0, "dead": true, "guard": true, "alertT": 1.0}
+		var arr159: Array = [s159, a159, g159, f159, d159]
+		s159["L"] = {"npcs": arr159}
+		return [s159, arr159]
+	var c1_159: Array = mk159.call()
+	var n1_159: Dictionary = c1_159[0]
+	var arr1_159: Array = c1_159[1]
+	var r1_159: Dictionary = game._shout_v159(n1_159, 7.0, -3.0, 0)
+	var inv1_159 = (arr1_159[2] as Dictionary).get("inv", null)
+	expect(bool(r1_159.get("applied", false)) == true and is_equal_approx(float(r1_159.get("tx", -1.0)), 7.0) and is_equal_approx(float(r1_159.get("tz", -1.0)), -3.0) and int(r1_159.get("checked", -1)) == 3 and int(r1_159.get("skipped", -1)) == 2 and int(r1_159.get("self_skipped", -1)) == 1 and int(r1_159.get("dead_skipped", -1)) == 1 and int(r1_159.get("alerted", -1)) == 2 and int(r1_159.get("invaded", -1)) == 1 and is_equal_approx(float((arr1_159[0] as Dictionary).get("alertT", -1.0)), 1.0) and not (arr1_159[0] as Dictionary).has("inv") and is_equal_approx(float((arr1_159[1] as Dictionary).get("alertT", -1.0)), 6.0) and not (arr1_159[1] as Dictionary).has("inv") and is_equal_approx(float((arr1_159[2] as Dictionary).get("alertT", -1.0)), 10.0) and typeof(inv1_159) == TYPE_ARRAY and (inv1_159 as Array).size() == 3 and is_equal_approx(float((inv1_159 as Array)[0]), 7.0) and is_equal_approx(float((inv1_159 as Array)[1]), -3.0) and int((inv1_159 as Array)[2]) == 20 and is_equal_approx(float((arr1_159[3] as Dictionary).get("alertT", -1.0)), 1.0) and not (arr1_159[3] as Dictionary).has("inv") and is_equal_approx(float((arr1_159[4] as Dictionary).get("alertT", -1.0)), 1.0) and not (arr1_159[4] as Dictionary).has("inv"), "shout alerts neighbors strictly under 40 to floor 6 keeps higher alertT and sets inv target with timer 20 on the near guard while skipping self by index and the dead record")
+	var bs159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var barr2_159: Array = [bs159, {"x": 40.0, "z": 0.0, "alertT": 1.0}, {"x": 39.0, "z": 0.0, "alertT": 1.0}, {"x": 90.0, "z": 0.0, "guard": true, "alertT": 1.0}, {"x": 0.0, "z": 89.0, "guard": true, "alertT": 1.0}]
+	bs159["L"] = {"npcs": barr2_159}
+	var r2_159: Dictionary = game._shout_v159(bs159, 7.0, -3.0, 0)
+	var inv2_159 = (barr2_159[4] as Dictionary).get("inv", null)
+	expect(int(r2_159.get("checked", -1)) == 4 and int(r2_159.get("alerted", -1)) == 1 and int(r2_159.get("invaded", -1)) == 1 and is_equal_approx(float((barr2_159[1] as Dictionary).get("alertT", -1.0)), 1.0) and is_equal_approx(float((barr2_159[2] as Dictionary).get("alertT", -1.0)), 6.0) and is_equal_approx(float((barr2_159[3] as Dictionary).get("alertT", -1.0)), 1.0) and not (barr2_159[3] as Dictionary).has("inv") and typeof(inv2_159) == TYPE_ARRAY and (inv2_159 as Array).size() == 3 and is_equal_approx(float((inv2_159 as Array)[0]), 7.0), "shout distance exactly 40 gets no alert and exactly 90 gets no inv while just inside each radius applies")
+	var fs159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var farr3_159: Array = [fs159, {"x": 1.0, "z": 0.0, "alertT": 10.0}, {"x": 2.0, "z": 0.0, "alertT": 1.5}, {"x": 3.0, "z": 0.0}]
+	fs159["L"] = {"npcs": farr3_159}
+	var r3_159: Dictionary = game._shout_v159(fs159, 7.0, -3.0, 0)
+	expect(int(r3_159.get("alerted", -1)) == 3 and int(r3_159.get("invaded", -1)) == 0 and is_equal_approx(float((farr3_159[1] as Dictionary).get("alertT", -1.0)), 10.0) and is_equal_approx(float((farr3_159[2] as Dictionary).get("alertT", -1.0)), 6.0) and is_equal_approx(float((farr3_159[3] as Dictionary).get("alertT", -1.0)), 6.0), "shout raises alertT to the floor of 6 keeps higher values and reads absent alertT as zero")
+	var gs159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var garr4_159: Array = [gs159, {"x": 10.0, "z": 0.0, "guard": true, "alertT": 1.0}, {"x": 0.0, "z": 10.0, "alertT": 1.0}, {"x": 50.0, "z": 0.0, "guard": true, "alertT": 1.0}]
+	gs159["L"] = {"npcs": garr4_159}
+	var r4_159: Dictionary = game._shout_v159(gs159, 7.0, -3.0, 0)
+	expect(int(r4_159.get("alerted", -1)) == 2 and int(r4_159.get("invaded", -1)) == 2 and is_equal_approx(float((garr4_159[1] as Dictionary).get("alertT", -1.0)), 6.0) and (garr4_159[1] as Dictionary).has("inv") and is_equal_approx(float((garr4_159[2] as Dictionary).get("alertT", -1.0)), 6.0) and not (garr4_159[2] as Dictionary).has("inv") and is_equal_approx(float((garr4_159[3] as Dictionary).get("alertT", -1.0)), 1.0) and (garr4_159[3] as Dictionary).has("inv"), "shout a near guard gets both alert and inv a near civilian gets alert only and a guard past 40 gets inv only")
+	var ss159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var sarr5_159: Array = [ss159, {"x": 0.0, "z": 0.0, "dead": true, "guard": true, "alertT": 7.0}, {"x": 0.0, "z": 0.0, "alertT": 1.0}]
+	ss159["L"] = {"npcs": sarr5_159}
+	var r5_159: Dictionary = game._shout_v159(ss159, 7.0, -3.0, 0)
+	expect(int(r5_159.get("checked", -1)) == 1 and int(r5_159.get("skipped", -1)) == 2 and int(r5_159.get("self_skipped", -1)) == 1 and int(r5_159.get("dead_skipped", -1)) == 1 and int(r5_159.get("alerted", -1)) == 1 and int(r5_159.get("invaded", -1)) == 0 and is_equal_approx(float((sarr5_159[1] as Dictionary).get("alertT", -1.0)), 7.0) and not (sarr5_159[1] as Dictionary).has("inv") and is_equal_approx(float((sarr5_159[2] as Dictionary).get("alertT", -1.0)), 6.0), "shout skips self and dead records at the origin and treats absent dead and guard flags as alive civilian")
+	var n6_159: Dictionary = {"x": 0.0, "z": 0.0}
+	var arr6_159: Array = [{"x": 3.0, "z": 4.0, "alertT": 1.0}, {"x": 0.0, "z": 0.0, "alertT": 1.0}]
+	n6_159["L"] = {"npcs": arr6_159}
+	var r6_159: Dictionary = game._shout_v159(n6_159, 7.0, -3.0, -1)
+	expect(bool(r6_159.get("applied", false)) == true and int(r6_159.get("self_index", -9)) == -1 and int(r6_159.get("checked", -1)) == 2 and int(r6_159.get("self_skipped", -1)) == 0 and int(r6_159.get("alerted", -1)) == 2 and is_equal_approx(float((arr6_159[0] as Dictionary).get("alertT", -1.0)), 6.0) and is_equal_approx(float((arr6_159[1] as Dictionary).get("alertT", -1.0)), 6.0), "shout with self index minus one skips nobody including a record at the shouter position")
+	var is159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var iarr7_159: Array = [is159, {"x": 5.0, "z": 0.0, "guard": true, "alertT": 1.0, "inv": "old"}, {"x": 100.0, "z": 0.0, "guard": true, "alertT": 1.0, "inv": [9.0, 9.0, 9]}, {"x": 0.0, "z": 5.0, "alertT": 1.0, "inv": "oldc"}]
+	is159["L"] = {"npcs": iarr7_159}
+	var r7_159: Dictionary = game._shout_v159(is159, 7.0, -3.0, 0)
+	var inv7_159 = (iarr7_159[1] as Dictionary).get("inv", null)
+	var inv7b_159 = (iarr7_159[2] as Dictionary).get("inv", null)
+	expect(int(r7_159.get("invaded", -1)) == 1 and typeof(inv7_159) == TYPE_ARRAY and (inv7_159 as Array).size() == 3 and is_equal_approx(float((inv7_159 as Array)[0]), 7.0) and int((inv7_159 as Array)[2]) == 20 and typeof(inv7b_159) == TYPE_ARRAY and is_equal_approx(float((inv7b_159 as Array)[0]), 9.0) and String((iarr7_159[3] as Dictionary).get("inv", "")) == "oldc" and is_equal_approx(float((iarr7_159[3] as Dictionary).get("alertT", -1.0)), 6.0), "shout overwrites inv on the summoned guard only and leaves inv untouched on the far guard and the near civilian")
+	var js159: Dictionary = {"x": 0, "z": 0, "dead": false, "guard": false, "alertT": 1}
+	var jarr8_159: Array = [js159, {"x": 3, "z": 4, "guard": true, "alertT": 1}]
+	js159["L"] = {"npcs": jarr8_159}
+	var r8_159: Dictionary = game._shout_v159(js159, 7, -3, 0)
+	var inv8_159 = (jarr8_159[1] as Dictionary).get("inv", null)
+	expect(bool(r8_159.get("applied", false)) == true and int(r8_159.get("alerted", -1)) == 1 and int(r8_159.get("invaded", -1)) == 1 and is_equal_approx(float((jarr8_159[1] as Dictionary).get("alertT", -1.0)), 6.0) and typeof(inv8_159) == TYPE_ARRAY and is_equal_approx(float((inv8_159 as Array)[0]), 7.0) and is_equal_approx(float((inv8_159 as Array)[1]), -3.0), "shout accepts integer target coordinates record fields and self index")
+	var c9_159: Array = mk159.call()
+	var arr9_159: Array = c9_159[1]
+	arr9_159.append({"z": 0.0, "alertT": 1.0})
+	var r9_159: Dictionary = game._shout_v159(c9_159[0], 7.0, -3.0, 0)
+	expect(r9_159.is_empty() and is_equal_approx(float((arr9_159[1] as Dictionary).get("alertT", -1.0)), 1.0) and not (arr9_159[1] as Dictionary).has("inv") and is_equal_approx(float((arr9_159[2] as Dictionary).get("alertT", -1.0)), 10.0) and not (arr9_159[2] as Dictionary).has("inv"), "shout a later alive record missing x returns empty before any earlier record is written")
+	var ts159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var tarr10_159: Array = [ts159, {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}]
+	ts159["L"] = {"npcs": tarr10_159}
+	var r10_159: Dictionary = game._shout_v159(ts159, 7.0, -3.0, 0)
+	expect(int(r10_159.get("checked", -1)) == 1 and int(r10_159.get("alerted", -1)) == 1 and is_equal_approx(float((tarr10_159[0] as Dictionary).get("alertT", -1.0)), 1.0) and is_equal_approx(float((tarr10_159[1] as Dictionary).get("alertT", -1.0)), 6.0), "shout a distinct record with equal fields at the shouter position is not skipped only the caller index is")
+	var bad159: Array = []
+	var sent159: Array = []
+	var sb1_159: Array = mk159.call()
+	sent159.append((sb1_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb1_159[0], INF, -3.0, 0))
+	var sb2_159: Array = mk159.call()
+	sent159.append((sb2_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb2_159[0], "bad", -3.0, 0))
+	var sb3_159: Array = mk159.call()
+	sent159.append((sb3_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb3_159[0], null, -3.0, 0))
+	var sb4_159: Array = mk159.call()
+	sent159.append((sb4_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb4_159[0], 7.0, INF, 0))
+	var sb5_159: Array = mk159.call()
+	sent159.append((sb5_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb5_159[0], 7.0, "bad", 0))
+	var sb6_159: Array = mk159.call()
+	sent159.append((sb6_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb6_159[0], 7.0, null, 0))
+	var sb7_159: Array = mk159.call()
+	sent159.append((sb7_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb7_159[0], 7.0, -3.0, "bad"))
+	var sb8_159: Array = mk159.call()
+	sent159.append((sb8_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb8_159[0], 7.0, -3.0, 1.5))
+	var sb9_159: Array = mk159.call()
+	sent159.append((sb9_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb9_159[0], 7.0, -3.0, -2))
+	var sb10_159: Array = mk159.call()
+	sent159.append((sb10_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb10_159[0], 7.0, -3.0, 99))
+	var sb11_159: Array = mk159.call()
+	sent159.append((sb11_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb11_159[0], 7.0, -3.0, null))
+	var sb12_159: Array = mk159.call()
+	sent159.append((sb12_159[1] as Array)[1])
+	bad159.append(game._shout_v159(sb12_159[0], 7.0, -3.0, true))
+	bad159.append(game._shout_v159("bad", 7.0, -3.0, 0))
+	bad159.append(game._shout_v159(null, 7.0, -3.0, 0))
+	bad159.append(game._shout_v159({}, 7.0, -3.0, 0))
+	bad159.append(game._shout_v159({"x": 0.0}, 7.0, -3.0, 0))
+	bad159.append(game._shout_v159({"x": "bad", "z": 0.0, "L": {"npcs": []}}, 7.0, -3.0, -1))
+	bad159.append(game._shout_v159({"x": 0.0, "z": INF, "L": {"npcs": []}}, 7.0, -3.0, -1))
+	bad159.append(game._shout_v159({"x": 0.0, "z": 0.0}, 7.0, -3.0, -1))
+	bad159.append(game._shout_v159({"x": 0.0, "z": 0.0, "L": "bad"}, 7.0, -3.0, -1))
+	bad159.append(game._shout_v159({"x": 0.0, "z": 0.0, "L": {}}, 7.0, -3.0, -1))
+	bad159.append(game._shout_v159({"x": 0.0, "z": 0.0, "L": {"npcs": "bad"}}, 7.0, -3.0, -1))
+	bad159.append(game._shout_v159({"x": 0.0, "z": 0.0, "L": {"npcs": {}}}, 7.0, -3.0, -1))
+	var bad_ok159: bool = true
+	for bv159 in bad159:
+		if typeof(bv159) != TYPE_DICTIONARY or not (bv159 as Dictionary).is_empty():
+			bad_ok159 = false
+	var sent_ok159: bool = true
+	for sv159 in sent159:
+		var sd159: Dictionary = sv159
+		if not is_equal_approx(float(sd159.get("alertT", -1.0)), 1.0) or sd159.has("inv"):
+			sent_ok159 = false
+	expect(bad_ok159 and sent_ok159, "shout invalid target self index shouter and location inputs return empty with no writes")
+	var badrec159: Array = []
+	var sentr159: Array = []
+	var sc1_159: Array = mk159.call()
+	(sc1_159[1] as Array).append("bad")
+	sentr159.append((sc1_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc1_159[0], 7.0, -3.0, 0))
+	var sc2_159: Array = mk159.call()
+	(sc2_159[1] as Array).append({"x": 0.0, "z": 0.0, "dead": "bad", "alertT": 1.0})
+	sentr159.append((sc2_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc2_159[0], 7.0, -3.0, 0))
+	var sc3_159: Array = mk159.call()
+	(sc3_159[1] as Array).append({"x": 0.0, "z": 0.0, "guard": 1, "alertT": 1.0})
+	sentr159.append((sc3_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc3_159[0], 7.0, -3.0, 0))
+	var sc4_159: Array = mk159.call()
+	(sc4_159[1] as Array).append({"x": "bad", "z": 0.0, "alertT": 1.0})
+	sentr159.append((sc4_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc4_159[0], 7.0, -3.0, 0))
+	var sc5_159: Array = mk159.call()
+	(sc5_159[1] as Array).append({"x": 0.0, "z": INF, "alertT": 1.0})
+	sentr159.append((sc5_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc5_159[0], 7.0, -3.0, 0))
+	var sc6_159: Array = mk159.call()
+	(sc6_159[1] as Array).append({"x": 0.0, "z": 0.0, "alertT": "bad"})
+	sentr159.append((sc6_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc6_159[0], 7.0, -3.0, 0))
+	var sc7_159: Array = mk159.call()
+	(sc7_159[1] as Array).append({"x": "bad", "z": 0.0, "dead": true, "alertT": 1.0})
+	sentr159.append((sc7_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc7_159[0], 7.0, -3.0, 0))
+	var sc8_159: Array = mk159.call()
+	(sc8_159[1] as Array).append({"z": 0.0, "alertT": 1.0})
+	sentr159.append((sc8_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc8_159[0], 7.0, -3.0, 0))
+	var sc9_159: Array = mk159.call()
+	(sc9_159[1] as Array).append({"x": 0.0, "alertT": 1.0})
+	sentr159.append((sc9_159[1] as Array)[1])
+	badrec159.append(game._shout_v159(sc9_159[0], 7.0, -3.0, 0))
+	var badrec_ok159: bool = true
+	for bv2_159 in badrec159:
+		if typeof(bv2_159) != TYPE_DICTIONARY or not (bv2_159 as Dictionary).is_empty():
+			badrec_ok159 = false
+	var sentr_ok159: bool = true
+	for sv2_159 in sentr159:
+		var sd2_159: Dictionary = sv2_159
+		if not is_equal_approx(float(sd2_159.get("alertT", -1.0)), 1.0) or sd2_159.has("inv"):
+			sentr_ok159 = false
+	expect(badrec_ok159 and sentr_ok159, "shout invalid npc record fields return empty with no writes to earlier records")
+	var ds159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var darr13_159: Array = [ds159, {"x": 24.0, "z": 32.0, "alertT": 1.0}, {"x": 0.0, "z": -39.9, "alertT": 1.0}, {"x": 54.0, "z": 72.0, "guard": true, "alertT": 1.0}, {"x": 54.0, "z": 71.0, "guard": true, "alertT": 1.0}]
+	ds159["L"] = {"npcs": darr13_159}
+	var r13_159: Dictionary = game._shout_v159(ds159, 7.0, -3.0, 0)
+	expect(int(r13_159.get("alerted", -1)) == 1 and int(r13_159.get("invaded", -1)) == 1 and is_equal_approx(float((darr13_159[1] as Dictionary).get("alertT", -1.0)), 1.0) and is_equal_approx(float((darr13_159[2] as Dictionary).get("alertT", -1.0)), 6.0) and not (darr13_159[3] as Dictionary).has("inv") and (darr13_159[4] as Dictionary).has("inv"), "shout diagonal distance exactly at a radius is excluded and just inside applies")
+	var zs159: Dictionary = {"x": 0.0, "z": 0.0, "dead": false, "guard": false, "alertT": 1.0}
+	var zarr14_159: Array = [zs159, {"x": 0.0, "z": 0.0, "dead": false, "guard": true, "alertT": 1.0}, {"x": 0.0, "z": 0.0, "alertT": 1.0}]
+	zs159["L"] = {"npcs": zarr14_159}
+	var r14_159: Dictionary = game._shout_v159(zs159, 4.0, 5.0, 0)
+	var inv14_159 = (zarr14_159[1] as Dictionary).get("inv", null)
+	expect(int(r14_159.get("checked", -1)) == 2 and int(r14_159.get("alerted", -1)) == 2 and int(r14_159.get("invaded", -1)) == 1 and is_equal_approx(float((zarr14_159[1] as Dictionary).get("alertT", -1.0)), 6.0) and typeof(inv14_159) == TYPE_ARRAY and is_equal_approx(float((inv14_159 as Array)[0]), 4.0) and is_equal_approx(float((zarr14_159[2] as Dictionary).get("alertT", -1.0)), 6.0) and not (zarr14_159[2] as Dictionary).has("inv"), "shout zero distance guard and civilian records are both alerted and only the guard is invaded")
+	var es159: Dictionary = {"x": 1.0, "z": 2.0, "L": {"npcs": []}}
+	var r15_159: Dictionary = game._shout_v159(es159, 3, 4, -1)
+	var r15b_159: Dictionary = game._shout_v159(es159, 3, 4, 0)
+	expect(bool(r15_159.get("applied", false)) == true and int(r15_159.get("checked", -1)) == 0 and int(r15_159.get("skipped", -1)) == 0 and int(r15_159.get("alerted", -1)) == 0 and int(r15_159.get("invaded", -1)) == 0 and int(r15_159.get("self_index", -9)) == -1 and r15b_159.is_empty(), "shout over an empty npc array applies with zero counts and a self index into the empty array is invalid")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var c16_159: Array = mk159.call()
+	var r16_159: Dictionary = game._shout_v159(c16_159[0], 7.0, -3.0, 0)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and int(r16_159.get("alerted", -1)) == 2 and int(r16_159.get("invaded", -1)) == 1, "shout exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

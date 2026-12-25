@@ -7678,6 +7678,90 @@ func _make_noise_v158(npcs158, r158, x158, z158, player158) -> Dictionary:
    rec2_158["heard"] = [ox158, oz158]
    alerted158 += 1
  return {"applied": true, "ox": ox158, "oz": oz158, "r": rf158, "checked": checked158, "skipped": skipped158, "alerted": alerted158}
+# Batch 159 (#11 slice 51): source
+# part-001:3689-3692 shout over caller
+# shouter L npcs records: alert
+# neighbors and summon guards.
+# hitNPC onward, production NPCS and L
+# reads and production wiring not migrated,
+# no production caller, no switch lifted.
+func _shout_num_v159(value159) -> bool:
+ if typeof(value159) == TYPE_INT or typeof(value159) == TYPE_FLOAT:
+  return is_finite(float(value159))
+ return false
+func _shout_v159(n159, tx159, tz159, self_index159) -> Dictionary:
+ if typeof(n159) != TYPE_DICTIONARY:
+  return {}
+ if not _shout_num_v159(tx159):
+  return {}
+ if not _shout_num_v159(tz159):
+  return {}
+ if typeof(self_index159) != TYPE_INT:
+  return {}
+ var selfi159: int = int(self_index159)
+ if selfi159 < -1:
+  return {}
+ var nrec159: Dictionary = n159
+ if not nrec159.has("x") or not _shout_num_v159(nrec159["x"]):
+  return {}
+ if not nrec159.has("z") or not _shout_num_v159(nrec159["z"]):
+  return {}
+ if not nrec159.has("L") or typeof(nrec159["L"]) != TYPE_DICTIONARY:
+  return {}
+ var loc159: Dictionary = nrec159["L"]
+ if not loc159.has("npcs") or typeof(loc159["npcs"]) != TYPE_ARRAY:
+  return {}
+ var npcs159: Array = loc159["npcs"]
+ if selfi159 >= npcs159.size():
+  return {}
+ var nx159: float = float(nrec159["x"])
+ var nz159: float = float(nrec159["z"])
+ for i159 in range(npcs159.size()):
+  if typeof(npcs159[i159]) != TYPE_DICTIONARY:
+   return {}
+  var rec159: Dictionary = npcs159[i159]
+  if rec159.has("dead") and typeof(rec159["dead"]) != TYPE_BOOL:
+   return {}
+  if rec159.has("guard") and typeof(rec159["guard"]) != TYPE_BOOL:
+   return {}
+  if rec159.has("x") and not _shout_num_v159(rec159["x"]):
+   return {}
+  if rec159.has("z") and not _shout_num_v159(rec159["z"]):
+   return {}
+  if rec159.has("alertT") and not _shout_num_v159(rec159["alertT"]):
+   return {}
+  var skip159: bool = i159 == selfi159 or bool(rec159.get("dead", false))
+  if not skip159:
+   if not rec159.has("x") or not rec159.has("z"):
+    return {}
+ var checked159: int = 0
+ var skipped159: int = 0
+ var self_skipped159: int = 0
+ var dead_skipped159: int = 0
+ var alerted159: int = 0
+ var invaded159: int = 0
+ for j159 in range(npcs159.size()):
+  var rec2_159: Dictionary = npcs159[j159]
+  if j159 == selfi159:
+   skipped159 += 1
+   self_skipped159 += 1
+   continue
+  if bool(rec2_159.get("dead", false)):
+   skipped159 += 1
+   dead_skipped159 += 1
+   continue
+  checked159 += 1
+  var dx159: float = float(rec2_159["x"]) - nx159
+  var dz159: float = float(rec2_159["z"]) - nz159
+  var dist159: float = sqrt(dx159 * dx159 + dz159 * dz159)
+  if dist159 < 40.0:
+   var cur159: float = float(rec2_159.get("alertT", 0.0))
+   rec2_159["alertT"] = maxf(cur159, 6.0)
+   alerted159 += 1
+  if bool(rec2_159.get("guard", false)) and dist159 < 90.0:
+   rec2_159["inv"] = [float(tx159), float(tz159), 20]
+   invaded159 += 1
+ return {"applied": true, "tx": float(tx159), "tz": float(tz159), "checked": checked159, "skipped": skipped159, "self_skipped": self_skipped159, "dead_skipped": dead_skipped159, "alerted": alerted159, "invaded": invaded159, "self_index": selfi159}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
