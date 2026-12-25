@@ -6381,6 +6381,180 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_163.get("branch", "")) == "idle" and is_equal_approx(float(v16_163.get("at", -1.0)), 0.1) and log163.size() == 1, "npcAnim exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 164 (#11 slice 56): source
+	# part-001:3730-3743 updateNPC prologue
+	# through far over caller records with
+	# caller height say respawn anim goal push
+	# keepout farmove unstick must final
+	# counterparts. Perception from :3744
+	# onward, production reads and wiring not
+	# migrated, no production caller.
+	var log164: Array = []
+	var height164 := func(x164, z164):
+		log164.append(["height", x164, z164])
+		return 7.5
+	var height_bad164 := func(x164b, z164b):
+		log164.append(["height", x164b, z164b])
+		return "bad"
+	var say164 := func(rec164s, ch164s):
+		log164.append(["say", ch164s])
+	var respawn164 := func(rec164r):
+		log164.append(["respawn"])
+	var anim164 := func(rec164a, dt164a, d164a):
+		log164.append(["anim", dt164a, d164a])
+	var goal_near164 := func(rec164g):
+		log164.append(["goal"])
+		return [3.0, 4.0, "wander"]
+	var goal_far164 := func(rec164g2):
+		log164.append(["goal"])
+		return [30.0, 40.0, "wander"]
+	var goal_sleep164 := func(rec164g3):
+		log164.append(["goal"])
+		return [1.0, 0.0, "sleep"]
+	var goal_bad164 := func(rec164g4):
+		log164.append(["goal"])
+		return "bad"
+	var push164 := func(rec164p, rad164p, solid164p, pass164p):
+		log164.append(["push", rad164p, pass164p, (solid164p as Array).size()])
+	var keepout164 := func(rec164k, castle164k, rad164k):
+		log164.append(["keepout", rad164k])
+	var farmove164 := func(rec164f, l164f, gx164, gz164, s164):
+		log164.append(["farmove", gx164, gz164, s164])
+	var unstick164 := func(rec164u, l164u):
+		log164.append(["unstick"])
+	var must_true164 := func(rec164m):
+		log164.append(["must"])
+		return true
+	var must_false164 := func(rec164m2):
+		log164.append(["must"])
+		return false
+	var must_num164 := func(rec164m3):
+		log164.append(["must"])
+		return 2
+	var final164 := func(rec164fn, dt164fn, flag164fn):
+		log164.append(["final", dt164fn, flag164fn])
+	var mk164 := func():
+		var v164: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.5, "y": 0.0, "dead": false, "mv": true, "spd": 3.0, "sleeping": false, "talking": false, "guard": false, "st": "idle", "sd": 1.0, "cool": 0.05, "alertT": 0.5, "atkT": 0.2, "hitT": 0.1, "stT": 1.0, "helpT": 0.3, "greetT": 0.4, "chatCd": 0.6, "shoutT": 0.7, "warnT": 0.8, "deadT": 0.0, "stillT": 2.0, "inv": null, "v": {"x": 10.0, "z": 20.0}, "L": {"solid": [], "castle": null, "nav18": false}, "g": {"position": {"x": 0.0, "y": 0.0, "z": 0.0}, "rotation": {"y": 0.0}, "visible": true}}
+		return v164
+	var pl164: Dictionary = {"x": 3.0, "z": 4.0}
+	var pl_far164: Dictionary = {"x": 200.0, "z": 0.0}
+	var pl_150164: Dictionary = {"x": 150.0, "z": 0.0}
+	var v1_164: Dictionary = mk164.call()
+	log164.clear()
+	var r1_164: Dictionary = game._update_npc_v164(v1_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(bool(r1_164.get("applied", false)) == true and String(r1_164.get("branch", "")) == "near" and is_equal_approx(float(r1_164.get("cool", -1.0)), 0.0) and is_equal_approx(float(r1_164.get("alert_t", -1.0)), 0.4) and is_equal_approx(float(r1_164.get("atk_t", -1.0)), 0.1) and is_equal_approx(float(r1_164.get("hit_t", -1.0)), 0.0) and is_equal_approx(float(v1_164.get("stT", -1.0)), 0.9) and is_equal_approx(float(v1_164.get("warnT", -1.0)), 0.7) and is_equal_approx(float(v1_164.get("y", -1.0)), 7.5) and is_equal_approx(float(((v1_164["g"] as Dictionary)["position"] as Dictionary).get("x", -1.0)), -10.0) and is_equal_approx(float(((v1_164["g"] as Dictionary)["position"] as Dictionary).get("y", -1.0)), 7.5) and is_equal_approx(float(((v1_164["g"] as Dictionary)["position"] as Dictionary).get("z", -1.0)), -20.0) and is_equal_approx(float(((v1_164["g"] as Dictionary)["rotation"] as Dictionary).get("y", -1.0)), 0.5) and is_equal_approx(float(r1_164.get("still_t", -1.0)), 0.0) and bool(r1_164.get("still_reset", true)) == false and bool(v1_164.get("mv", true)) == false and is_equal_approx(float(v1_164.get("spd", -1.0)), 0.0) and bool(r1_164.get("rest", true)) == false and int(r1_164.get("goal_calls", -1)) == 1 and int(r1_164.get("push_calls", -1)) == 0 and log164 == [["height", 0.0, 0.0], ["goal"]], "updateNPC living near decays clamped and unclamped timers writes height and group transform clears mv spd and calls goal once")
+	var v2_164: Dictionary = mk164.call()
+	v2_164["inv"] = [0.0, 0.0, 0.25]
+	log164.clear()
+	var r2_164: Dictionary = game._update_npc_v164(v2_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_false164, final164)
+	expect(String(r2_164.get("branch", "")) == "near" and bool(r2_164.get("inv_cleared", true)) == false and is_equal_approx(float((v2_164["inv"] as Array)[2]), 0.15), "updateNPC living inv decrements by dt and survives above zero")
+	var v3_164: Dictionary = mk164.call()
+	v3_164["inv"] = [0.0, 0.0, 0.1]
+	log164.clear()
+	var r3_164: Dictionary = game._update_npc_v164(v3_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_false164, final164)
+	expect(String(r3_164.get("branch", "")) == "near" and bool(r3_164.get("inv_cleared", false)) == true and v3_164.get("inv", "missing") == null, "updateNPC living inv reaching zero clears inv to null")
+	var v4_164: Dictionary = mk164.call()
+	v4_164["mv"] = false
+	v4_164["stillT"] = 6.45
+	v4_164["alertT"] = 0.0
+	v4_164["chat"] = {"k": 1}
+	v4_164["atP"] = true
+	v4_164["poi"] = [1.0, 2.0]
+	v4_164["path"] = [3.0]
+	log164.clear()
+	var r4_164: Dictionary = game._update_npc_v164(v4_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_false164, final164)
+	expect(String(r4_164.get("branch", "")) == "near" and bool(r4_164.get("still_reset", false)) == true and is_equal_approx(float(r4_164.get("still_t", -1.0)), 0.0) and is_equal_approx(float(v4_164.get("stillT", -1.0)), 0.0) and is_equal_approx(float(v4_164.get("sd", 0.0)), -1.0) and v4_164.get("chat", "missing") == null and bool(v4_164.get("atP", true)) == false and v4_164.get("poi", "missing") == null and v4_164.get("path", "missing") == null and is_equal_approx(float(v4_164.get("stT", -1.0)), 0.0), "updateNPC still above 6.5 while awake and calm resets still chat atP poi stT sd and path")
+	var v5_164: Dictionary = mk164.call()
+	v5_164["mv"] = false
+	v5_164["stillT"] = 6.45
+	v5_164["alertT"] = 0.0
+	v5_164["st"] = "fight"
+	log164.clear()
+	var r5_164: Dictionary = game._update_npc_v164(v5_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_false164, final164)
+	expect(String(r5_164.get("branch", "")) == "near" and bool(r5_164.get("still_reset", true)) == false and is_equal_approx(float(r5_164.get("still_t", -1.0)), 6.55) and is_equal_approx(float(v5_164.get("sd", 0.0)), 1.0), "updateNPC still above 6.5 in fight state does not reset still or sd")
+	var v6_164: Dictionary = mk164.call()
+	v6_164["dead"] = true
+	v6_164["deadT"] = 4.0
+	log164.clear()
+	var r6_164: Dictionary = game._update_npc_v164(v6_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(String(r6_164.get("branch", "")) == "dead" and is_equal_approx(float(r6_164.get("dead_t", -1.0)), 4.1) and is_equal_approx(float(v6_164.get("deadT", -1.0)), 4.1) and bool(r6_164.get("visible", false)) == true and bool((v6_164["g"] as Dictionary).get("visible", false)) == true and int(r6_164.get("say_calls", -1)) == 1 and int(r6_164.get("respawn_calls", -1)) == 0 and int(r6_164.get("anim_calls", -1)) == 1 and int(r6_164.get("goal_calls", -1)) == 0 and is_equal_approx(float(v6_164.get("cool", -1.0)), 0.05) and bool(v6_164.get("mv", true)) == false and log164 == [["height", 0.0, 0.0], ["say", null], ["anim", 0.1, 5.0]], "updateNPC dead advances deadT says null stays visible within corpse time animates once and leaves living timers untouched")
+	var v7_164: Dictionary = mk164.call()
+	v7_164["dead"] = true
+	v7_164["deadT"] = 151.0
+	log164.clear()
+	var r7_164: Dictionary = game._update_npc_v164(v7_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(String(r7_164.get("branch", "")) == "dead" and is_equal_approx(float(r7_164.get("dead_t", -1.0)), 151.1) and bool(r7_164.get("visible", true)) == false and int(r7_164.get("respawn_calls", -1)) == 1 and int(r7_164.get("say_calls", -1)) == 1 and is_equal_approx(float(r7_164.get("alert_t", -1.0)), 0.5), "updateNPC dead past corpse time hides and past respawn time respawns once after say")
+	var v8_164: Dictionary = mk164.call()
+	v8_164["sleeping"] = true
+	v8_164["path"] = [9.0]
+	(v8_164["L"] as Dictionary)["castle"] = {"x": 0.0}
+	log164.clear()
+	var r8_164: Dictionary = game._update_npc_v164(v8_164, 0.1, pl_far164, height164, say164, respawn164, anim164, goal_far164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(String(r8_164.get("branch", "")) == "far" and String(r8_164.get("far_branch", "")) == "direct" and is_equal_approx(float(r8_164.get("gd", -1.0)), 50.0) and is_equal_approx(float(r8_164.get("step", -1.0)), 1.0) and is_equal_approx(float(v8_164.get("x", -1.0)), 0.6) and is_equal_approx(float(v8_164.get("z", -1.0)), 0.8) and bool(v8_164.get("sleeping", true)) == false and bool(r8_164.get("visible", true)) == false and String(v8_164.get("st", "")) == "idle" and v8_164.get("path", "missing") == null and int(r8_164.get("push_calls", -1)) == 1 and int(r8_164.get("keepout_calls", -1)) == 1 and int(r8_164.get("farmove_calls", -1)) == 0 and int(r8_164.get("unstick_calls", -1)) == 0 and int(r8_164.get("must_calls", -1)) == 1 and int(r8_164.get("final_calls", -1)) == 1 and log164.size() == 6, "updateNPC far direct moves by clamped step wakes pushes keepout for civilian with castle and finals when must is true")
+	var v9_164: Dictionary = mk164.call()
+	v9_164["sleeping"] = true
+	(v9_164["L"] as Dictionary)["nav18"] = true
+	log164.clear()
+	var r9_164: Dictionary = game._update_npc_v164(v9_164, 0.1, pl_far164, height164, say164, respawn164, anim164, goal_far164, push164, keepout164, farmove164, unstick164, must_false164, final164)
+	expect(String(r9_164.get("branch", "")) == "far" and String(r9_164.get("far_branch", "")) == "nav18" and is_equal_approx(float(r9_164.get("step", -1.0)), 1.0) and is_equal_approx(float(v9_164.get("x", -1.0)), 0.0) and is_equal_approx(float(v9_164.get("z", -1.0)), 0.0) and bool(v9_164.get("sleeping", true)) == false and int(r9_164.get("farmove_calls", -1)) == 1 and int(r9_164.get("unstick_calls", -1)) == 1 and int(r9_164.get("keepout_calls", -1)) == 0 and int(r9_164.get("final_calls", -1)) == 0, "updateNPC far nav18 delegates the move and unstick and does not final when must is false")
+	var v10_164: Dictionary = mk164.call()
+	log164.clear()
+	var r10_164: Dictionary = game._update_npc_v164(v10_164, 0.1, pl_far164, height164, say164, respawn164, anim164, goal_sleep164, push164, keepout164, farmove164, unstick164, must_false164, final164)
+	expect(String(r10_164.get("branch", "")) == "far" and String(r10_164.get("far_branch", "")) == "arrived" and is_equal_approx(float(r10_164.get("gd", -1.0)), 1.0) and is_equal_approx(float(r10_164.get("step", -1.0)), 0.0) and bool(r10_164.get("rest", false)) == true and bool(v10_164.get("sleeping", false)) == true and int(r10_164.get("push_calls", -1)) == 1 and int(r10_164.get("final_calls", -1)) == 0, "updateNPC far arrived within 1.3 sets sleeping from the sleep rest kind and still pushes")
+	var v11_164: Dictionary = mk164.call()
+	v11_164["guard"] = true
+	(v11_164["L"] as Dictionary)["castle"] = {"x": 0.0}
+	log164.clear()
+	var r11_164: Dictionary = game._update_npc_v164(v11_164, 0.1, pl_far164, height164, say164, respawn164, anim164, goal_far164, push164, keepout164, farmove164, unstick164, must_num164, final164)
+	expect(String(r11_164.get("branch", "")) == "far" and String(r11_164.get("far_branch", "")) == "direct" and int(r11_164.get("keepout_calls", -1)) == 0 and int(r11_164.get("push_calls", -1)) == 1 and int(r11_164.get("must_calls", -1)) == 1 and int(r11_164.get("final_calls", -1)) == 1, "updateNPC far guard skips keepout and a numeric must result finals")
+	var v12_164: Dictionary = mk164.call()
+	log164.clear()
+	var r12_164: Dictionary = game._update_npc_v164(v12_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_bad164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(r12_164.is_empty() and is_equal_approx(float(v12_164.get("cool", -1.0)), 0.0) and is_equal_approx(float(v12_164.get("stT", -1.0)), 0.9) and is_equal_approx(float(v12_164.get("y", -1.0)), 7.5) and is_equal_approx(float(((v12_164["g"] as Dictionary)["position"] as Dictionary).get("x", -1.0)), -10.0) and log164 == [["height", 0.0, 0.0], ["goal"]], "updateNPC invalid goal return is empty at the goal call point after height and timer writes")
+	var v13_164: Dictionary = mk164.call()
+	log164.clear()
+	var r13_164: Dictionary = game._update_npc_v164(v13_164, 0.1, pl164, height_bad164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(r13_164.is_empty() and is_equal_approx(float(v13_164.get("cool", -1.0)), 0.05) and is_equal_approx(float(v13_164.get("y", -1.0)), 0.0) and is_equal_approx(float(((v13_164["g"] as Dictionary)["position"] as Dictionary).get("x", -1.0)), 0.0) and log164 == [["height", 0.0, 0.0]], "updateNPC invalid height return is empty before any write")
+	var s1_164: Dictionary = mk164.call()
+	log164.clear()
+	var bad1_164: Dictionary = game._update_npc_v164(s1_164, -0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var bad2_164: Dictionary = game._update_npc_v164(s1_164, "bad", pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var bad3_164: Dictionary = game._update_npc_v164(s1_164, 0.1, {"z": 4.0}, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var s4_164: Dictionary = mk164.call()
+	s4_164.erase("v")
+	var bad4_164: Dictionary = game._update_npc_v164(s4_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var s5_164: Dictionary = mk164.call()
+	s5_164.erase("L")
+	var bad5_164: Dictionary = game._update_npc_v164(s5_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var s6_164: Dictionary = mk164.call()
+	(s6_164["g"] as Dictionary).erase("position")
+	var bad6_164: Dictionary = game._update_npc_v164(s6_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var s7_164: Dictionary = mk164.call()
+	var bad7_164: Dictionary = game._update_npc_v164(s7_164, 0.1, pl164, Callable(), say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var s8_164: Dictionary = mk164.call()
+	s8_164["cool"] = "bad"
+	var bad8_164: Dictionary = game._update_npc_v164(s8_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var s9_164: Dictionary = mk164.call()
+	s9_164["inv"] = [1.0, 2.0]
+	var bad9_164: Dictionary = game._update_npc_v164(s9_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	var s10_164: Dictionary = mk164.call()
+	s10_164["st"] = 5
+	var bad10_164: Dictionary = game._update_npc_v164(s10_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(bad1_164.is_empty() and bad2_164.is_empty() and bad3_164.is_empty() and bad4_164.is_empty() and bad5_164.is_empty() and bad6_164.is_empty() and bad7_164.is_empty() and bad8_164.is_empty() and bad9_164.is_empty() and bad10_164.is_empty() and is_equal_approx(float(s1_164.get("cool", -1.0)), 0.05) and is_equal_approx(float(s1_164.get("y", -1.0)), 0.0) and log164.is_empty(), "updateNPC invalid dt player v L g position callback timer inv and st inputs return empty before any write or call")
+	var v15_164: Dictionary = mk164.call()
+	log164.clear()
+	var r15_164: Dictionary = game._update_npc_v164(v15_164, 0.1, pl_150164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	expect(String(r15_164.get("branch", "")) == "near" and is_equal_approx(float(r15_164.get("d", -1.0)), 150.0) and int(r15_164.get("goal_calls", -1)) == 1 and int(r15_164.get("push_calls", -1)) == 0 and log164.size() == 2, "updateNPC at exactly distance 150 stays near with goal called and no push")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_164: Dictionary = mk164.call()
+	log164.clear()
+	var r16_164: Dictionary = game._update_npc_v164(v16_164, 0.1, pl164, height164, say164, respawn164, anim164, goal_near164, push164, keepout164, farmove164, unstick164, must_true164, final164)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_164.get("branch", "")) == "near" and int(r16_164.get("goal_calls", -1)) == 1 and log164.size() == 2, "updateNPC exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

@@ -8239,6 +8239,269 @@ func _npc_anim_v163(n163, dt163, d163, emissive_cb163) -> Dictionary:
  var eb163: float = flash163 * 0.03
  emissive_cb163.call(er163, eg163, eb163, nrec163)
  return {"applied": true, "branch": branch163, "at": at_new163, "dead_a": 0.0, "rx": rx163, "rz": rz163, "y": y163, "rotation_x": float(piv163["rotation_x"]), "rotation_z": float(piv163["rotation_z"]), "position_y": float(piv163["position_y"]), "flash": flash163, "emissive_r": er163, "emissive_g": eg163, "emissive_b": eb163, "emissive_calls": 1}
+# Batch 164 (#11 slice 56): source
+# part-001:3730-3743 updateNPC prologue
+# through the far branch over caller NPC
+# records: height and group transform writes,
+# dead early return, living timer decays,
+# still reset, npcGoal at its source point,
+# then the near return or the far move with
+# push, keepout, unstick and NPCK final caller
+# counterparts. Perception from :3744 onward,
+# production NPCS reads and production wiring
+# not migrated, no production caller, no
+# switch lifted.
+func _update_npc_num_v164(value164) -> bool:
+ if typeof(value164) == TYPE_INT or typeof(value164) == TYPE_FLOAT:
+  return is_finite(float(value164))
+ return false
+func _update_npc_v164(n164, dt164, pl164, height_cb164, say_cb164, respawn_cb164, anim_cb164, goal_cb164, push_cb164, keepout_cb164, farmove_cb164, unstick_cb164, npck_must_cb164, npck_final_cb164) -> Dictionary:
+ if typeof(n164) != TYPE_DICTIONARY:
+  return {}
+ if typeof(pl164) != TYPE_DICTIONARY:
+  return {}
+ var plrec164: Dictionary = pl164
+ if not plrec164.has("x") or not _update_npc_num_v164(plrec164["x"]):
+  return {}
+ if not plrec164.has("z") or not _update_npc_num_v164(plrec164["z"]):
+  return {}
+ if not _update_npc_num_v164(dt164):
+  return {}
+ var dt164f: float = float(dt164)
+ if 0.0 > dt164f:
+  return {}
+ for cb164 in [height_cb164, say_cb164, respawn_cb164, anim_cb164, goal_cb164, push_cb164, keepout_cb164, farmove_cb164, unstick_cb164, npck_must_cb164, npck_final_cb164]:
+  if typeof(cb164) != TYPE_CALLABLE or not cb164.is_valid():
+   return {}
+ var nrec164: Dictionary = n164
+ for xzk164 in ["x", "z", "face"]:
+  if not nrec164.has(xzk164) or not _update_npc_num_v164(nrec164[xzk164]):
+   return {}
+ if not nrec164.has("v") or typeof(nrec164["v"]) != TYPE_DICTIONARY:
+  return {}
+ var vrec164: Dictionary = nrec164["v"]
+ for vk164 in ["x", "z"]:
+  if not vrec164.has(vk164) or not _update_npc_num_v164(vrec164[vk164]):
+   return {}
+ if not nrec164.has("L") or typeof(nrec164["L"]) != TYPE_DICTIONARY:
+  return {}
+ var lrec164: Dictionary = nrec164["L"]
+ if lrec164.has("solid") and typeof(lrec164["solid"]) != TYPE_ARRAY:
+  return {}
+ if lrec164.has("castle") and lrec164["castle"] != null and typeof(lrec164["castle"]) != TYPE_DICTIONARY:
+  return {}
+ if lrec164.has("nav18") and typeof(lrec164["nav18"]) != TYPE_BOOL:
+  return {}
+ if not nrec164.has("g") or typeof(nrec164["g"]) != TYPE_DICTIONARY:
+  return {}
+ var grec164: Dictionary = nrec164["g"]
+ if not grec164.has("position") or typeof(grec164["position"]) != TYPE_DICTIONARY:
+  return {}
+ var pos164: Dictionary = grec164["position"]
+ for posk164 in ["x", "y", "z"]:
+  if pos164.has(posk164) and not _update_npc_num_v164(pos164[posk164]):
+   return {}
+ if not grec164.has("rotation") or typeof(grec164["rotation"]) != TYPE_DICTIONARY:
+  return {}
+ var rot164: Dictionary = grec164["rotation"]
+ if rot164.has("y") and not _update_npc_num_v164(rot164["y"]):
+  return {}
+ if grec164.has("visible") and typeof(grec164["visible"]) != TYPE_BOOL:
+  return {}
+ for bok164 in ["dead", "mv", "sleeping", "talking", "guard"]:
+  if nrec164.has(bok164) and typeof(nrec164[bok164]) != TYPE_BOOL:
+   return {}
+ for tuk164 in ["cool", "alertT", "atkT", "hitT", "stT", "helpT", "greetT", "chatCd", "shoutT", "warnT", "deadT"]:
+  if nrec164.has(tuk164) and not _update_npc_num_v164(nrec164[tuk164]):
+   return {}
+ if nrec164.has("stillT") and nrec164["stillT"] != null and not _update_npc_num_v164(nrec164["stillT"]):
+  return {}
+ if nrec164.has("sd") and not _update_npc_num_v164(nrec164["sd"]):
+  return {}
+ if nrec164.has("st") and nrec164["st"] != null and typeof(nrec164["st"]) != TYPE_STRING:
+  return {}
+ if nrec164.has("inv") and nrec164["inv"] != null:
+  if typeof(nrec164["inv"]) != TYPE_ARRAY:
+   return {}
+  var inv0_164: Array = nrec164["inv"]
+  if 3 > inv0_164.size():
+   return {}
+  if not _update_npc_num_v164(inv0_164[2]):
+   return {}
+ var x0_164: float = float(nrec164["x"])
+ var z0_164: float = float(nrec164["z"])
+ var face164: float = float(nrec164["face"])
+ var dx164: float = float(plrec164["x"]) - x0_164
+ var dz164: float = float(plrec164["z"]) - z0_164
+ var d164: float = sqrt(dx164 * dx164 + dz164 * dz164)
+ var hres164 = height_cb164.call(x0_164, z0_164)
+ if not _update_npc_num_v164(hres164):
+  return {}
+ var y164: float = float(hres164)
+ nrec164["y"] = y164
+ pos164["x"] = x0_164 - float(vrec164["x"])
+ pos164["y"] = y164
+ pos164["z"] = z0_164 - float(vrec164["z"])
+ grec164["position"] = pos164
+ rot164["y"] = face164
+ grec164["rotation"] = rot164
+ nrec164["g"] = grec164
+ var dead164: bool = bool(nrec164.get("dead", false))
+ var mv0_164: bool = bool(nrec164.get("mv", false))
+ var sleeping164: bool = bool(nrec164.get("sleeping", false))
+ var talking164: bool = bool(nrec164.get("talking", false))
+ var guard164: bool = bool(nrec164.get("guard", false))
+ var st164: String = String(nrec164["st"]) if nrec164.has("st") and typeof(nrec164.get("st", null)) == TYPE_STRING else ""
+ var sd0_164: float = float(nrec164.get("sd", 0.0))
+ var deadt0_164: float = float(nrec164.get("deadT", 0.0))
+ var still0_164: float = float(nrec164["stillT"]) if nrec164.has("stillT") and nrec164["stillT"] != null else 0.0
+ var vis0_164: bool = bool(grec164.get("visible", false))
+ var spd_ret164: float = float(nrec164["spd"]) if nrec164.has("spd") and _update_npc_num_v164(nrec164["spd"]) else 0.0
+ var say_calls164: int = 0
+ var respawn_calls164: int = 0
+ var anim_calls164: int = 0
+ var goal_calls164: int = 0
+ var push_calls164: int = 0
+ var keepout_calls164: int = 0
+ var farmove_calls164: int = 0
+ var unstick_calls164: int = 0
+ var must_calls164: int = 0
+ var final_calls164: int = 0
+ if dead164:
+  var deadt164: float = deadt0_164 + dt164f
+  nrec164["deadT"] = deadt164
+  nrec164["mv"] = false
+  say_cb164.call(nrec164, null)
+  say_calls164 = 1
+  var vis164: bool = (70.0 > d164) and (not (deadt164 > 5.0))
+  grec164["visible"] = vis164
+  nrec164["g"] = grec164
+  if deadt164 > 150.0:
+   respawn_cb164.call(nrec164)
+   respawn_calls164 = 1
+  anim_cb164.call(nrec164, dt164f, d164)
+  anim_calls164 = 1
+  return {"applied": true, "branch": "dead", "d": d164, "dx": dx164, "dz": dz164, "y": y164, "face": face164, "dead_t": deadt164, "visible": vis164, "sleeping": sleeping164, "st": st164, "still_t": still0_164, "still_reset": false, "cool": float(nrec164.get("cool", 0.0)), "alert_t": float(nrec164.get("alertT", 0.0)), "atk_t": float(nrec164.get("atkT", 0.0)), "hit_t": float(nrec164.get("hitT", 0.0)), "inv_cleared": false, "rest": false, "goal_x": 0.0, "goal_z": 0.0, "goal_kind": "", "gd": 0.0, "step": 0.0, "far_branch": "", "mv": false, "spd": spd_ret164, "say_calls": say_calls164, "respawn_calls": respawn_calls164, "anim_calls": anim_calls164, "goal_calls": goal_calls164, "push_calls": push_calls164, "keepout_calls": keepout_calls164, "farmove_calls": farmove_calls164, "unstick_calls": unstick_calls164, "must_calls": must_calls164, "final_calls": final_calls164}
+ var cool164: float = maxf(0.0, float(nrec164.get("cool", 0.0)) - dt164f)
+ var alert164: float = maxf(0.0, float(nrec164.get("alertT", 0.0)) - dt164f)
+ var atk164: float = maxf(0.0, float(nrec164.get("atkT", 0.0)) - dt164f)
+ var hit164: float = maxf(0.0, float(nrec164.get("hitT", 0.0)) - dt164f)
+ nrec164["cool"] = cool164
+ nrec164["alertT"] = alert164
+ nrec164["atkT"] = atk164
+ nrec164["hitT"] = hit164
+ var stt164: float = float(nrec164.get("stT", 0.0)) - dt164f
+ var helpt164: float = float(nrec164.get("helpT", 0.0)) - dt164f
+ var greett164: float = float(nrec164.get("greetT", 0.0)) - dt164f
+ var chatcd164: float = float(nrec164.get("chatCd", 0.0)) - dt164f
+ var shoutt164: float = float(nrec164.get("shoutT", 0.0)) - dt164f
+ var warnt164: float = float(nrec164.get("warnT", 0.0)) - dt164f
+ nrec164["stT"] = stt164
+ nrec164["helpT"] = helpt164
+ nrec164["greetT"] = greett164
+ nrec164["chatCd"] = chatcd164
+ nrec164["shoutT"] = shoutt164
+ nrec164["warnT"] = warnt164
+ var inv_cleared164: bool = false
+ if nrec164.has("inv") and nrec164["inv"] != null:
+  var inv164: Array = nrec164["inv"]
+  var inv2_164: float = float(inv164[2]) - dt164f
+  inv164[2] = inv2_164
+  if 0.0 >= inv2_164:
+   nrec164["inv"] = null
+   inv_cleared164 = true
+  else:
+   nrec164["inv"] = inv164
+ var still164: float = 0.0 if mv0_164 else still0_164 + dt164f
+ nrec164["stillT"] = still164
+ nrec164["mv"] = false
+ nrec164["spd"] = 0.0
+ var still_reset164: bool = false
+ if still164 > 6.5 and not sleeping164 and not talking164 and 0.0 >= alert164 and st164 != "fight":
+  still164 = 0.0
+  nrec164["stillT"] = 0.0
+  nrec164["chat"] = null
+  nrec164["atP"] = false
+  nrec164["poi"] = null
+  nrec164["stT"] = 0.0
+  stt164 = 0.0
+  nrec164["sd"] = -sd0_164
+  nrec164["path"] = null
+  still_reset164 = true
+ var glres164 = goal_cb164.call(nrec164)
+ goal_calls164 = 1
+ if typeof(glres164) != TYPE_ARRAY:
+  return {}
+ var gl164: Array = glres164
+ if 3 > gl164.size():
+  return {}
+ if not _update_npc_num_v164(gl164[0]) or not _update_npc_num_v164(gl164[1]):
+  return {}
+ if typeof(gl164[2]) != TYPE_STRING:
+  return {}
+ var glx164: float = float(gl164[0])
+ var glz164: float = float(gl164[1])
+ var glkind164: String = String(gl164[2])
+ var rest164: bool = glkind164 == "sleep" or glkind164 == "shelter"
+ var cx164: float = float(nrec164["x"])
+ var cz164: float = float(nrec164["z"])
+ if 150.0 >= d164:
+  return {"applied": true, "branch": "near", "d": d164, "dx": dx164, "dz": dz164, "y": y164, "face": face164, "dead_t": deadt0_164, "visible": vis0_164, "sleeping": sleeping164, "st": st164, "still_t": still164, "still_reset": still_reset164, "cool": cool164, "alert_t": alert164, "atk_t": atk164, "hit_t": hit164, "inv_cleared": inv_cleared164, "rest": rest164, "goal_x": glx164, "goal_z": glz164, "goal_kind": glkind164, "gd": 0.0, "step": 0.0, "far_branch": "", "mv": false, "spd": 0.0, "say_calls": say_calls164, "respawn_calls": respawn_calls164, "anim_calls": anim_calls164, "goal_calls": goal_calls164, "push_calls": push_calls164, "keepout_calls": keepout_calls164, "farmove_calls": farmove_calls164, "unstick_calls": unstick_calls164, "must_calls": must_calls164, "final_calls": final_calls164}
+ grec164["visible"] = false
+ nrec164["g"] = grec164
+ var gd164: float = sqrt((glx164 - cx164) * (glx164 - cx164) + (glz164 - cz164) * (glz164 - cz164))
+ var step164: float = 0.0
+ var far_branch164: String = "arrived"
+ var nav18_164: bool = bool(lrec164.get("nav18", false))
+ if gd164 > 1.3:
+  step164 = minf(gd164, 10.0 * dt164f)
+  if nav18_164:
+   farmove_cb164.call(nrec164, lrec164, glx164, glz164, step164)
+   farmove_calls164 = 1
+   far_branch164 = "nav18"
+  else:
+   nrec164["x"] = cx164 + (glx164 - cx164) / gd164 * step164
+   nrec164["z"] = cz164 + (glz164 - cz164) / gd164 * step164
+   far_branch164 = "direct"
+  nrec164["sleeping"] = false
+  sleeping164 = false
+ else:
+  nrec164["sleeping"] = rest164
+  sleeping164 = rest164
+ var solid164: Array = []
+ if lrec164.has("solid"):
+  solid164 = lrec164["solid"]
+ push_cb164.call(nrec164, 0.35, solid164, 2)
+ push_calls164 = 1
+ if not guard164:
+  var castle164 = lrec164.get("castle", null)
+  if typeof(castle164) == TYPE_DICTIONARY:
+   keepout_cb164.call(nrec164, castle164, 0.5)
+   keepout_calls164 = 1
+ if nav18_164:
+  unstick_cb164.call(nrec164, lrec164)
+  unstick_calls164 = 1
+ var must_res164 = npck_must_cb164.call(nrec164)
+ must_calls164 = 1
+ var must_truthy164: bool = false
+ if typeof(must_res164) == TYPE_BOOL:
+  must_truthy164 = bool(must_res164)
+ elif must_res164 != null:
+  if _update_npc_num_v164(must_res164):
+   must_truthy164 = float(must_res164) != 0.0
+  elif typeof(must_res164) == TYPE_STRING:
+   must_truthy164 = String(must_res164) != ""
+  elif typeof(must_res164) == TYPE_ARRAY:
+   must_truthy164 = not must_res164.is_empty()
+  elif typeof(must_res164) == TYPE_DICTIONARY:
+   must_truthy164 = not must_res164.is_empty()
+ if must_truthy164:
+  npck_final_cb164.call(nrec164, dt164f, true)
+  final_calls164 = 1
+ nrec164["st"] = "idle"
+ st164 = "idle"
+ nrec164["path"] = null
+ return {"applied": true, "branch": "far", "d": d164, "dx": dx164, "dz": dz164, "y": y164, "face": face164, "dead_t": deadt0_164, "visible": false, "sleeping": sleeping164, "st": st164, "still_t": still164, "still_reset": still_reset164, "cool": cool164, "alert_t": alert164, "atk_t": atk164, "hit_t": hit164, "inv_cleared": inv_cleared164, "rest": rest164, "goal_x": glx164, "goal_z": glz164, "goal_kind": glkind164, "gd": gd164, "step": step164, "far_branch": far_branch164, "mv": false, "spd": 0.0, "say_calls": say_calls164, "respawn_calls": respawn_calls164, "anim_calls": anim_calls164, "goal_calls": goal_calls164, "push_calls": push_calls164, "keepout_calls": keepout_calls164, "farmove_calls": farmove_calls164, "unstick_calls": unstick_calls164, "must_calls": must_calls164, "final_calls": final_calls164}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
