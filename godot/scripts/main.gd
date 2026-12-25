@@ -13808,6 +13808,68 @@ func _nature_tick_plan_v194(ns194, live194, elapsed194, start_cb194: Callable, u
   nsd194t["err"] = uerr194
   return {"applied": false, "branch": "nat_tick", "state": "update_failed", "updated": false, "err_recorded": true, "warn": "[v19] nature " + uerr194, "err": uerr194}
  return {"applied": true, "branch": "nat_tick", "state": "updated", "updated": true, "warn": null, "err": nsd194t.get("err", null)}
+func _horse_defs_v195() -> Dictionary:
+ return {"hbay": {"coat": "bay", "walk": 2.0, "trot": 5.0, "gallop": 10.5}, "hgrey": {"coat": "grey", "walk": 2.0, "trot": 5.2, "gallop": 11.5}, "hblack": {"coat": "black", "walk": 2.1, "trot": 5.4, "gallop": 12.5}}
+func _horse_clip_v195() -> Dictionary:
+ return {"Walk": 1.6, "Trot": 3.6, "Gallop": 7.5}
+func _horse_storage_key_v195() -> String:
+ return "ow_horse_v19"
+func _horse_initial_v195(now195) -> Dictionary:
+ if not _nature_num_v193(now195):
+  return {}
+ return {"tpl": {}, "list": [], "loading": false, "ready": false, "failed": null, "L": null, "rail": null, "gallopBtn": false, "camD0": null, "ui": null, "hintT": 0, "saveT": 0, "bones": null, "thumbs": false, "t0": now195}
+func _horse_load_save_v195(saved195) -> Dictionary:
+ if typeof(saved195) == TYPE_DICTIONARY:
+  var sd195: Dictionary = saved195
+  if typeof(sd195.get("owned", null)) == TYPE_ARRAY:
+   return sd195
+ return {"owned": [], "pos": {}, "active": null}
+func _horse_attach_saved_v195(rec195, saved195) -> Dictionary:
+ if typeof(rec195) != TYPE_DICTIONARY:
+  return {}
+ var rd195: Dictionary = rec195
+ var loaded195: Dictionary = _horse_load_save_v195(saved195)
+ rd195["saved"] = loaded195
+ return {"applied": true, "branch": "horse_saved", "saved": loaded195}
+func _horse_save_payload_v195(list195, active195) -> Dictionary:
+ if typeof(list195) != TYPE_ARRAY:
+  return {}
+ var active_kind195 = null
+ if typeof(active195) == TYPE_DICTIONARY:
+  var act195: Dictionary = active195
+  var ak195 = act195.get("kind", null)
+  if typeof(ak195) == TYPE_STRING and not String(ak195).is_empty():
+   active_kind195 = ak195
+ var lst195: Array = list195
+ var owned195: Array = []
+ var pos195: Dictionary = {}
+ for entry195 in lst195:
+  if typeof(entry195) != TYPE_DICTIONARY:
+   continue
+  var ed195: Dictionary = entry195
+  if not _mount_truthy_v191(ed195.get("owned", false)):
+   continue
+  var kind195 = ed195.get("kind", null)
+  if typeof(kind195) != TYPE_STRING or String(kind195).is_empty():
+   return {}
+  if not _nature_num_v193(ed195.get("x", null)) or not _nature_num_v193(ed195.get("z", null)) or not _nature_num_v193(ed195.get("h", null)):
+   return {}
+  owned195.append(kind195)
+  pos195[String(kind195)] = [float(round(float(ed195.get("x")) * 10.0)) / 10.0, float(round(float(ed195.get("z")) * 10.0)) / 10.0, float(round(float(ed195.get("h")) * 100.0)) / 100.0]
+ return {"v": 1, "owned": owned195, "pos": pos195, "active": active_kind195}
+func _horse_stable_base_v195(city195) -> Dictionary:
+ if typeof(city195) != TYPE_DICTIONARY:
+  return {}
+ var cd195: Dictionary = city195
+ if not _nature_num_v193(cd195.get("x", null)) or not _nature_num_v193(cd195.get("z", null)):
+  return {}
+ return {"x": float(cd195.get("x")) - 40.0, "z": float(cd195.get("z")) + 128.0}
+func _horse_slots_v195() -> Array:
+ return [[-35.4, 118.8], [-35.4, 121.6], [-35.4, 124.4], [-35.6, 133.4]]
+func _horse_owned_spot_v195() -> Array:
+ return [-31.3, 121.3]
+func _horse_sale_v195() -> Array:
+ return [["hbay", false], ["hgrey", false], ["hblack", false]]
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

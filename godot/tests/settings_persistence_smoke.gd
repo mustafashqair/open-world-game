@@ -10112,6 +10112,58 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin194.get("dmg", -1.0)), 42.0), "nature loader plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 195: v19 pure horse pieces over
+	# caller records below. No production caller,
+	# no loader, no storage access and no window read.
+	var defs195: Dictionary = game._horse_defs_v195()
+	var hb195: Dictionary = defs195.get("hbay", {})
+	var hg195: Dictionary = defs195.get("hgrey", {})
+	var hk195: Dictionary = defs195.get("hblack", {})
+	expect(String(hb195.get("coat", "")) == "bay" and is_equal_approx(float(hb195.get("walk", -1.0)), 2.0) and is_equal_approx(float(hb195.get("trot", -1.0)), 5.0) and is_equal_approx(float(hb195.get("gallop", -1.0)), 10.5) and String(hg195.get("coat", "")) == "grey" and is_equal_approx(float(hg195.get("walk", -1.0)), 2.0) and is_equal_approx(float(hg195.get("trot", -1.0)), 5.2) and is_equal_approx(float(hg195.get("gallop", -1.0)), 11.5) and String(hk195.get("coat", "")) == "black" and is_equal_approx(float(hk195.get("walk", -1.0)), 2.1) and is_equal_approx(float(hk195.get("trot", -1.0)), 5.4) and is_equal_approx(float(hk195.get("gallop", -1.0)), 12.5), "horse defs mirror DEF coats and speeds at part-002:459")
+	var clip195: Dictionary = game._horse_clip_v195()
+	expect(is_equal_approx(float(clip195.get("Walk", -1.0)), 1.6) and is_equal_approx(float(clip195.get("Trot", -1.0)), 3.6) and is_equal_approx(float(clip195.get("Gallop", -1.0)), 7.5), "horse clip speeds mirror CLIP at part-002:460")
+	expect(game._horse_storage_key_v195() == "ow_horse_v19", "horse storage key is data only ow_horse_v19 at part-002:461")
+	var hinit195: Dictionary = game._horse_initial_v195(42.5)
+	expect((hinit195.get("tpl", null) as Dictionary).is_empty() and (hinit195.get("list", null) as Array).is_empty() and bool(hinit195.get("loading", true)) == false and bool(hinit195.get("ready", true)) == false and hinit195.get("failed", "x") == null and hinit195.get("L", "x") == null and hinit195.get("rail", "x") == null and bool(hinit195.get("gallopBtn", true)) == false and hinit195.get("camD0", "x") == null and hinit195.get("ui", "x") == null and int(hinit195.get("hintT", -1)) == 0 and int(hinit195.get("saveT", -1)) == 0 and hinit195.get("bones", "x") == null and bool(hinit195.get("thumbs", true)) == false and is_equal_approx(float(hinit195.get("t0", -1.0)), 42.5) and hinit195.get("saved", "x") == "x", "horse initial record mirrors H shape at part-002:463 with caller supplied now and no saved field yet")
+	expect(game._horse_initial_v195("bad").is_empty() and game._horse_initial_v195(null).is_empty(), "horse initial record fails closed empty for invalid now value")
+	var savedok195: Dictionary = {"owned": ["hbay"], "pos": {"hbay": [1.0, 2.0, 3.0]}, "active": "hbay"}
+	var loaded195: Dictionary = game._horse_load_save_v195(savedok195)
+	expect((loaded195.get("owned", []) as Array).size() == 1 and String((loaded195.get("owned", []) as Array)[0]) == "hbay" and String(loaded195.get("active", "")) == "hbay", "horse loadSave returns the caller supplied record when owned is an array at part-002:466")
+	var loadedfb195: Dictionary = game._horse_load_save_v195(null)
+	expect((loadedfb195.get("owned", null) as Array).is_empty() and (loadedfb195.get("pos", null) as Dictionary).is_empty() and loadedfb195.get("active", "x") == null and (game._horse_load_save_v195("bad").get("owned", []) as Array).is_empty() and (game._horse_load_save_v195({}).get("owned", []) as Array).is_empty() and (game._horse_load_save_v195({"owned": "no"}).get("owned", []) as Array).is_empty() and (game._horse_load_save_v195({"pos": {}}).get("owned", []) as Array).is_empty(), "horse loadSave falls back to empty owned pos and null active for invalid caller records")
+	var hrec195: Dictionary = game._horse_initial_v195(7.0)
+	var attach195: Dictionary = game._horse_attach_saved_v195(hrec195, {"owned": ["hgrey"], "pos": {}, "active": null})
+	expect(bool(attach195.get("applied", false)) == true and String((hrec195.get("saved", {}) as Dictionary).get("owned", [])[0]) == "hgrey", "horse saved assignment at part-002:470 stores the loadSave result on the caller record only")
+	var hrecfb195: Dictionary = game._horse_initial_v195(8.0)
+	var attachfb195: Dictionary = game._horse_attach_saved_v195(hrecfb195, null)
+	expect(bool(attachfb195.get("applied", false)) == true and (hrecfb195.get("saved", {}) as Dictionary).get("owned", []) == [] and game._horse_attach_saved_v195(null, savedok195).is_empty(), "horse saved assignment falls back for invalid saved data and fails closed for an invalid record")
+	var hlist195: Array = [{"kind": "hbay", "owned": true, "x": 12.34, "z": -5.67, "h": 1.234}, {"kind": "hgrey", "owned": false, "x": 0.0, "z": 0.0, "h": 0.0}, {"kind": "hblack", "owned": 1, "x": -2.24, "z": 3.06, "h": 1.999}]
+	var payload195: Dictionary = game._horse_save_payload_v195(hlist195, {"kind": "hblack"})
+	var ppos195: Dictionary = payload195.get("pos", {})
+	var phb195: Array = ppos195.get("hbay", [])
+	var phk195: Array = ppos195.get("hblack", [])
+	expect(int(payload195.get("v", -1)) == 1 and (payload195.get("owned", []) as Array) == ["hbay", "hblack"] and String(payload195.get("active", "")) == "hblack" and phb195.size() == 2 + 1 and is_equal_approx(float(phb195[0]), 12.3) and is_equal_approx(float(phb195[1]), -5.7) and is_equal_approx(float(phb195[2]), 1.23) and is_equal_approx(float(phk195[0]), -2.2) and is_equal_approx(float(phk195[1]), 3.1) and is_equal_approx(float(phk195[2]), 2.0) and not ppos195.has("hgrey"), "horse save payload at part-002:467-469 collects owned kinds with rounded positions and the active kind")
+	var payloadnone195: Dictionary = game._horse_save_payload_v195([], null)
+	var payloadbadact195: Dictionary = game._horse_save_payload_v195([], "hbay")
+	expect(int(payloadnone195.get("v", -1)) == 1 and (payloadnone195.get("owned", null) as Array).is_empty() and payloadnone195.get("active", "x") == null and payloadbadact195.get("active", "x") == null, "horse save payload with no caller active record keeps active null")
+	expect(game._horse_save_payload_v195(null, null).is_empty() and game._horse_save_payload_v195([{"owned": true, "x": 1.0, "z": 2.0, "h": 3.0}], null).is_empty() and game._horse_save_payload_v195([{"kind": "hbay", "owned": true, "x": "bad", "z": 2.0, "h": 3.0}], null).is_empty() and game._horse_save_payload_v195([{"kind": "hbay", "owned": true, "x": 1.0, "z": 2.0, "h": "bad"}], null).is_empty(), "horse save payload fails closed empty for invalid list kind and coordinates")
+	var sbase195: Dictionary = game._horse_stable_base_v195({"x": 100.0, "z": -28.0})
+	expect(is_equal_approx(float(sbase195.get("x", -999.0)), 60.0) and is_equal_approx(float(sbase195.get("z", -999.0)), 100.0) and game._horse_stable_base_v195(null).is_empty() and game._horse_stable_base_v195({"x": 1.0}).is_empty(), "horse stable base at part-002:472 offsets caller city by minus 40 and plus 128 and fails closed for invalid city")
+	var slots195: Array = game._horse_slots_v195()
+	var slot0195: Array = slots195[0]
+	var slot3195: Array = slots195[3]
+	var own195: Array = game._horse_owned_spot_v195()
+	var sale195: Array = game._horse_sale_v195()
+	expect(slots195.size() == 4 and is_equal_approx(float(slot0195[0]), -35.4) and is_equal_approx(float(slot0195[1]), 118.8) and is_equal_approx(float(slot3195[0]), -35.6) and is_equal_approx(float(slot3195[1]), 133.4) and own195.size() == 2 and is_equal_approx(float(own195[0]), -31.3) and is_equal_approx(float(own195[1]), 121.3) and sale195 == [["hbay", false], ["hgrey", false], ["hblack", false]], "horse slots owned spot and sale rows mirror part-002:473-475")
+	slots195.append([0.0, 0.0])
+	expect(game._horse_slots_v195().size() == 4 and game._horse_sale_v195().size() == 3, "horse slots and sale return fresh caller owned arrays each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst195: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin195: Dictionary = game._gear_equip_item_v182(finst195, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin195.get("dmg", -1.0)), 42.0), "horse pure pieces exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
