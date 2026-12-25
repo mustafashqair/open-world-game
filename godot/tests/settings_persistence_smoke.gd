@@ -9023,6 +9023,120 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and bool(rfin179.get("applied", false)) == true, "gear constants exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 180 (#11 slice 72): source
+	# GEAR32_K, gearSave32, its load try,
+	# gearSanitize, recalcDmg, gearArm and
+	# gearRed at :5284-5302 over caller
+	# records. localStorage and GOLD20
+	# persistence are not reproduced. losClear
+	# and gearCur onward are following
+	# slices. Production shop UI untouched.
+	var st180: Dictionary = game._gear_initial_state_v179()
+	var owned180: Dictionary = st180.get("owned", {})
+	owned180["swTwo"] = true
+	owned180["swLight"] = true
+	owned180["bowMedium"] = true
+	st180["weapon"] = "swTwo"
+	st180["gold"] = 123.7
+	var gold20_180: Dictionary = {"init": true}
+	var saved180: Dictionary = game._gear_save32_v180(st180, gold20_180)
+	var payload180: Dictionary = saved180.get("payload", {})
+	var w_saved180: Array = payload180.get("w", [])
+	expect(bool(saved180.get("applied", false)) == true and String(saved180.get("branch", "")) == "gear_save32" and String(saved180.get("key", "")) == "ow_gear_v32" and int(payload180.get("v", -1)) == 1 and w_saved180.size() == 2 and String(w_saved180[0]) == "swLight" and String(w_saved180[1]) == "swTwo" and String(payload180.get("cur", "")) == "swTwo" and String(saved180.get("gold_saved", "")) == "123" and is_equal_approx(float(saved180.get("gold_last", -1.0)), 123.7) and is_equal_approx(float(gold20_180.get("last", -1.0)), 123.7), "gear save32 payload lists owned weapons in source order with current weapon and the gold string a caller would write")
+	var gold20_off180: Dictionary = {"init": false}
+	var saved_off180: Dictionary = game._gear_save32_v180(st180, gold20_off180)
+	var st_badgold180: Dictionary = game._gear_initial_state_v179()
+	st_badgold180["gold"] = "x"
+	var gold20_bad180: Dictionary = {"init": true}
+	var saved_badgold180: Dictionary = game._gear_save32_v180(st_badgold180, gold20_bad180)
+	var save_null180: Dictionary = game._gear_save32_v180(null, gold20_180)
+	var payload_null180: Dictionary = game._gear_save_payload_v180(null)
+	var payload_arr180: Dictionary = game._gear_save_payload_v180([])
+	expect(saved_off180.get("gold_saved", "missing") == null and not gold20_off180.has("last") and saved_badgold180.get("gold_saved", "missing") == null and save_null180.is_empty() and payload_null180.is_empty() and payload_arr180.is_empty(), "gear save32 writes no gold when gold20 init is false or gold is not numeric and returns empty for invalid records")
+	var lst180: Dictionary = game._gear_initial_state_v179()
+	var lres180: Dictionary = game._gear_load32_v180(lst180, {"w": ["swKnight", "bogus", "swLight", 5], "cur": "swKnight"})
+	var lowned180: Dictionary = lst180.get("owned", {})
+	expect(bool(lres180.get("applied", false)) == true and int(lres180.get("loaded", -1)) == 2 and bool(lowned180.get("swKnight", false)) == true and bool(lowned180.get("swLight", false)) == true and String(lst180.get("weapon", "")) == "swKnight", "gear load32 applies owned weapons from the saved list and keeps a valid owned current weapon")
+	var lst2_180: Dictionary = game._gear_initial_state_v179()
+	var lres2_180: Dictionary = game._gear_load32_v180(lst2_180, {"w": ["swLong"], "cur": "swTwo"})
+	expect(bool(lres2_180.get("applied", false)) == true and int(lres2_180.get("loaded", -1)) == 1 and String(lst2_180.get("weapon", "")) == "swLong", "gear load32 falls back to the first owned weapon when the saved current weapon is not owned")
+	var lst3_180: Dictionary = game._gear_initial_state_v179()
+	var lres3_180: Dictionary = game._gear_load32_v180(lst3_180, {"w": [], "cur": "swTwo"})
+	var lnull180: Dictionary = game._gear_load32_v180(lst3_180, null)
+	var lbad180: Dictionary = game._gear_load32_v180(lst3_180, {"w": "swLight"})
+	var lnoown180: Dictionary = game._gear_load32_v180({"weapon": "swLight"}, {"w": ["swLight"], "cur": "swLight"})
+	var lnullst180: Dictionary = game._gear_load32_v180(null, {"w": [], "cur": null})
+	expect(bool(lres3_180.get("applied", false)) == true and int(lres3_180.get("loaded", -1)) == 0 and String(lst3_180.get("weapon", "")) == "swLight" and bool(lnull180.get("applied", true)) == false and bool(lbad180.get("applied", true)) == false and bool(lnoown180.get("applied", true)) == false and lnullst180.is_empty(), "gear load32 keeps the weapon with no owned weapons and refuses invalid saved data or records without owned")
+	var sst180: Dictionary = game._gear_initial_state_v179()
+	var sown180: Dictionary = sst180.get("owned", {})
+	sown180["swCombat"] = true
+	sown180["sword"] = true
+	sown180["bdLeather"] = true
+	sown180["bogus"] = true
+	sst180["weapon"] = "sword"
+	sst180["ranged"] = "bogus"
+	sst180["shieldT"] = "shStrong"
+	var sres180: Dictionary = game._gear_sanitize_v180(sst180)
+	var snow180: Dictionary = sst180.get("owned", {})
+	expect(bool(sres180.get("applied", false)) == true and int(sres180.get("owned_count", -1)) == 3 and bool(snow180.get("swLight", false)) == true and bool(snow180.get("swCombat", false)) == true and bool(snow180.get("bdLight", false)) == true and not snow180.has("sword") and not snow180.has("bogus") and String(sst180.get("weapon", "")) == "swLight" and sst180.get("ranged", "missing") == null and sst180.get("shieldT", "missing") == null, "gear sanitize rebuilds owned from the slot table maps legacy owned ids drops unknowns and fixes slots")
+	var sst2_180: Dictionary = game._gear_initial_state_v179()
+	var sown2_180: Dictionary = sst2_180.get("owned", {})
+	sown2_180["hmMedium"] = true
+	sown2_180["swTwo"] = true
+	sown2_180["stHeavy"] = true
+	sown2_180["bdLight"] = true
+	sown2_180["shRound"] = true
+	sst2_180["helmet"] = true
+	sst2_180["weapon"] = "swTwo"
+	sst2_180["shieldT"] = "shRound"
+	sst2_180["bodyT"] = "bdLight"
+	sst2_180["setT"] = "stHeavy"
+	var sres2_180: Dictionary = game._gear_sanitize_v180(sst2_180)
+	expect(bool(sres2_180.get("applied", false)) == true and sst2_180.get("helmet", "missing") == "missing" and sst2_180.get("helmT", "missing") == null and sst2_180.get("bodyT", "missing") == null and String(sst2_180.get("setT", "")) == "stHeavy" and sst2_180.get("shieldT", "missing") == null and String(sst2_180.get("weapon", "")) == "swTwo", "gear sanitize erases the legacy helmet flag clears helm and body under a set and drops the shield for a two handed weapon")
+	var sst3_180: Dictionary = game._gear_initial_state_v179()
+	var sown3_180: Dictionary = sst3_180.get("owned", {})
+	sown3_180["swCurved"] = true
+	sst3_180["weapon"] = "bogus"
+	var sres3_180: Dictionary = game._gear_sanitize_v180(sst3_180)
+	var sst4_180: Dictionary = {"weapon": "bogus"}
+	var sres4_180: Dictionary = game._gear_sanitize_v180(sst4_180)
+	expect(String(sst3_180.get("weapon", "")) == "swCurved" and String(sst4_180.get("weapon", "")) == "swLight" and (sst4_180.get("owned", {}) as Dictionary).size() == 37 and int(sres4_180.get("owned_count", -1)) == 0 and int(sres3_180.get("owned_count", -1)) == 1, "gear sanitize falls back to the first owned weapon or the start weapon when the equipped weapon is invalid")
+	expect(game._gear_sanitize_v180(null).is_empty() and game._gear_sanitize_v180([]).is_empty() and game._gear_sanitize_v180("x").is_empty() and game._gear_recalc_dmg_v180(null).is_empty() and game._gear_recalc_dmg_v180([]).is_empty(), "gear sanitize and recalc return empty for invalid records")
+	var rst180: Dictionary = game._gear_initial_state_v179()
+	var rown180: Dictionary = rst180.get("owned", {})
+	rown180["swKnight"] = true
+	rst180["weapon"] = "swKnight"
+	rst180["blades"] = 3
+	rst180["ranged"] = "bogus"
+	var rres180: Dictionary = game._gear_recalc_dmg_v180(rst180)
+	expect(bool(rres180.get("applied", false)) == true and is_equal_approx(float(rres180.get("dmg", -1.0)), 66.0) and is_equal_approx(float(rst180.get("dmg", -1.0)), 66.0) and rst180.get("ranged", "missing") == null, "gear recalc runs sanitize then sets damage to weapon damage plus eight per blade")
+	var rst2_180: Dictionary = game._gear_initial_state_v179()
+	rst2_180["blades"] = "x"
+	var rres2_180: Dictionary = game._gear_recalc_dmg_v180(rst2_180)
+	expect(is_equal_approx(float(rres2_180.get("dmg", -1.0)), 26.0) and String(rst2_180.get("weapon", "")) == "swLight", "gear recalc treats a non numeric blades count as zero")
+	var ast180: Dictionary = {"setT": "stHeavy", "bodyT": "bdHeavy", "helmT": "hmRoyal"}
+	var a_set180: Array = game._gear_armor_v180(ast180)
+	var bst180: Dictionary = {"bodyT": "bdHeavy", "helmT": "hmRoyal"}
+	var a_pair180: Array = game._gear_armor_v180(bst180)
+	var a_empty180: Array = game._gear_armor_v180({})
+	var a_null180: Array = game._gear_armor_v180(null)
+	expect(a_set180.size() == 2 and is_equal_approx(float(a_set180[0]), 0.34) and is_equal_approx(float(a_set180[1]), 0.0) and a_pair180.size() == 2 and is_equal_approx(float(a_pair180[0]), 0.23) and is_equal_approx(float(a_pair180[1]), 0.17) and is_equal_approx(float(a_empty180[0]), 0.0) and is_equal_approx(float(a_empty180[1]), 0.0) and is_equal_approx(float(a_null180[0]), 0.0) and is_equal_approx(float(a_null180[1]), 0.0), "gear armor returns the set reduction alone or body plus helm reductions and zeros for empty or invalid records")
+	var red180: Dictionary = {"shieldT": "shLegend", "bodyT": "bdHeavy", "helmT": "hmRoyal"}
+	var red_set180: Dictionary = {"setT": "stRoyal"}
+	expect(is_equal_approx(game._gear_reduction_v180(red180), 0.409024) and is_equal_approx(game._gear_reduction_v180(red_set180), 0.6) and is_equal_approx(game._gear_reduction_v180({}), 1.0) and is_equal_approx(game._gear_reduction_v180(null), 1.0), "gear reduction multiplies one minus shield body and helm reductions with the set replacing body and helm")
+	var freshw180: Array = game._gear_save_payload_v180(st180).get("w", [])
+	freshw180.append("swKnight")
+	var freshw2_180: Array = game._gear_save_payload_v180(st180).get("w", [])
+	expect(freshw2_180.size() == 2 and not freshw2_180.has("swKnight"), "gear save payload returns a fresh weapon list on every call")
+	expect(game._gear_truthy_v180(true) == true and game._gear_truthy_v180(false) == false and game._gear_truthy_v180(2) == true and game._gear_truthy_v180(0) == false and game._gear_truthy_v180(0.5) == true and game._gear_truthy_v180("") == false and game._gear_truthy_v180("x") == true and game._gear_truthy_v180(null) == false and game._gear_truthy_v180([]) == false and game._gear_truthy_v180([1]) == true and game._gear_truthy_v180({}) == false, "gear truthy mirrors javascript truthiness for the record values used here")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var rfin180: Dictionary = game._gear_recalc_dmg_v180(rst180)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and bool(rfin180.get("applied", false)) == true, "gear recalc exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

@@ -10979,13 +10979,11 @@ func _guards_crowd_v178(villages178, player_x178, player_z178) -> Dictionary:
 # rendering into ICONS and storage are
 # not migrated; no production caller and
 # no switch is consulted or lifted.
-# gearSave32 (:5285, localStorage and
-# GOLD20), its load try (:5286),
-# gearSanitize (:5287-5298), recalcDmg
-# (:5299-5300), gearArm (:5301), gearRed
-# (:5302) and gearCur, gearOn and
-# arrowDmgOf (:5303-5305) onward are the
+# gearCur, gearOn and arrowDmgOf
+# (:5303-5305) onward are the
 # following slices in source order.
+# Batch 180 below migrates
+# gearSave32 through gearRed.
 func _gear_tables_v179() -> Dictionary:
  return {"weapons": {"swLight": {"name": "سيف خفيف", "dmg": 26, "r": 1, "f": "sword-light"}, "swCombat": {"name": "سيف قتالي", "dmg": 29, "r": 1, "f": "sword-combat"}, "swCurved": {"name": "سيف منحني", "dmg": 32, "r": 2, "f": "sword-curved"}, "swLong": {"name": "سيف طويل", "dmg": 35, "r": 2, "f": "sword-long"}, "swBroad": {"name": "سيف عريض", "dmg": 38, "r": 3, "f": "sword-broad"}, "swKnight": {"name": "سيف فارس", "dmg": 42, "r": 4, "f": "sword-knight"}, "swTwo": {"name": "سيف مزدوج اليد", "dmg": 50, "r": 5, "f": "sword-two-handed", "two": true}}, "ranged": {"bowMedium": {"name": "قوس متوسط", "dmg": 24, "cd": 0.45, "ammo": "arrow", "r": 1, "f": "bow-medium"}, "bowLong": {"name": "قوس طويل", "dmg": 30, "cd": 0.55, "ammo": "arrow", "r": 2, "f": "bow-long"}, "xbowLight": {"name": "نبال خفيف", "dmg": 34, "cd": 0.75, "ammo": "bolt", "r": 3, "f": "crossbow-light"}, "xbow": {"name": "قوس نبل", "dmg": 42, "cd": 0.95, "ammo": "bolt", "r": 4, "f": "crossbow"}}, "quivers": {"quArrows": {"name": "سهام", "bonus": 6, "ammo": "arrow", "r": 1, "f": "quiver-arrows"}, "quBolts": {"name": "سهام النبال", "bonus": 8, "ammo": "bolt", "r": 2, "f": "quiver-bolts"}}, "shields": {"shRound": {"name": "درع دائري", "red": 0.12, "r": 1, "f": "shield-round"}, "shWooden": {"name": "درع خشبي", "red": 0.15, "r": 1, "f": "shield-wooden"}, "shOval": {"name": "درع بيضاوي", "red": 0.19, "r": 2, "f": "shield-oval"}, "shMetal": {"name": "درع معدني", "red": 0.23, "r": 2, "f": "shield-metal"}, "shHeater": {"name": "درع كبير", "red": 0.27, "r": 3, "f": "shield-heater-lion"}, "shTower": {"name": "درع مستطيل", "red": 0.31, "r": 4, "f": "shield-tower"}, "shLegend": {"name": "درع أسطوري", "red": 0.36, "r": 5, "f": "shield-legendary"}}, "helms": {"hmLight": {"name": "خوذة خفيفة", "red": 0.05, "r": 1, "f": "helmet-light", "d": "armour"}, "hmHood": {"name": "خوذة بغطاء قماش", "red": 0.06, "r": 1, "f": "helmet-hood", "d": "armour"}, "hmMedium": {"name": "خوذة متوسطة", "red": 0.08, "r": 2, "f": "helmet-medium", "d": "armour"}, "hmFace": {"name": "خوذة بغطاء وجه", "red": 0.10, "r": 2, "f": "helmet-facecover", "d": "armour"}, "hmHeavy": {"name": "خوذة ثقيلة", "red": 0.12, "r": 3, "f": "helmet-heavy", "d": "armour"}, "hmKnight": {"name": "خوذة فارس", "red": 0.14, "r": 4, "f": "helmet-knight", "d": "armour"}, "hmRoyal": {"name": "خوذة ملكية", "red": 0.17, "r": 5, "f": "helmet-royal", "d": "armour"}}, "bodys": {"bdLight": {"name": "درع خفيف", "red": 0.10, "r": 1, "f": "armour-light", "d": "armour"}, "bdHidden": {"name": "درع مخفي", "red": 0.12, "r": 2, "f": "armour-hidden", "d": "armour"}, "bdMedium": {"name": "درع متوسط", "red": 0.16, "r": 2, "f": "armour-medium", "d": "armour"}, "bdHeavy": {"name": "درع ثقيل", "red": 0.23, "r": 4, "f": "armour-heavy", "d": "armour"}, "bdRoyal": {"name": "درع ملكي", "red": 0.27, "r": 5, "f": "armour-royal", "d": "armour"}}, "sets": {"stLight": {"name": "طقم خفيف", "red": 0.16, "r": 2, "f": "set-light", "d": "armour"}, "stDesert": {"name": "طقم صحراوي", "red": 0.22, "r": 3, "f": "set-desert", "d": "armour"}, "stMedium": {"name": "طقم متوسط", "red": 0.26, "r": 3, "f": "set-medium", "d": "armour"}, "stHeavy": {"name": "طقم ثقيل", "red": 0.34, "r": 4, "f": "set-heavy", "d": "armour"}, "stRoyal": {"name": "طقم ملكي", "red": 0.40, "r": 5, "f": "set-royal", "d": "armour"}}}
 func _gear_slots_v179() -> Dictionary:
@@ -11052,6 +11050,197 @@ func _gear_apply_initial_v179(st_value179) -> Dictionary:
   else:
    st179[k179] = init179[k179]
  return {"applied": true, "branch": "gear_initial", "weapon": "swLight", "blades": 0, "owned_count": 37}
+# Batch 180 (slice 72): GEAR32_K,
+# gearSave32, its load try (:5286),
+# gearSanitize (:5287-5298), recalcDmg
+# (:5299-5300, the immediate call
+# represented by the explicit helper),
+# gearArm (:5301) and gearRed (:5302)
+# at v50g3/code/part-001.txt:5284-5302,
+# over caller-owned records only. The
+# localStorage sink and the GOLD20
+# persistence key are not reproduced:
+# helpers return the payload and gold
+# values a caller would write, and set
+# last on a caller supplied gold20
+# record. No production caller and no
+# switch is consulted or lifted.
+# gearCur, gearOn and arrowDmgOf
+# (:5303-5305) onward are the next
+# slices in source order.
+func _gear_truthy_v180(v180) -> bool:
+ if typeof(v180) == TYPE_BOOL:
+  return bool(v180)
+ if typeof(v180) == TYPE_INT or typeof(v180) == TYPE_FLOAT:
+  return float(v180) != 0.0
+ if typeof(v180) == TYPE_STRING:
+  return not String(v180).is_empty()
+ if typeof(v180) == TYPE_ARRAY:
+  return (v180 as Array).size() > 0
+ if typeof(v180) == TYPE_DICTIONARY:
+  return (v180 as Dictionary).size() > 0
+ return false
+func _gear_own_dict_v180(st180: Dictionary) -> Dictionary:
+ var own_raw180 = st180.get("owned", null)
+ if typeof(own_raw180) == TYPE_DICTIONARY:
+  return own_raw180
+ return {}
+func _gear_save_payload_v180(st_value180) -> Dictionary:
+ if typeof(st_value180) != TYPE_DICTIONARY:
+  return {}
+ var st180: Dictionary = st_value180
+ var own180: Dictionary = _gear_own_dict_v180(st180)
+ var w180: Array = []
+ for k180 in _gear_tables_v179()["weapons"]:
+  if _gear_truthy_v180(own180.get(String(k180), false)):
+   w180.append(String(k180))
+ return {"v": 1, "w": w180, "cur": st180.get("weapon", null)}
+func _gear_save32_v180(st_value180, gold20_value180) -> Dictionary:
+ if typeof(st_value180) != TYPE_DICTIONARY:
+  return {}
+ var st180: Dictionary = st_value180
+ var payload180: Dictionary = _gear_save_payload_v180(st180)
+ var gold_saved180 = null
+ var gold_last180 = null
+ if typeof(gold20_value180) == TYPE_DICTIONARY:
+  var gold20_180: Dictionary = gold20_value180
+  if bool(gold20_180.get("init", false)) == true:
+   var gold_raw180 = st180.get("gold", null)
+   if typeof(gold_raw180) == TYPE_INT or typeof(gold_raw180) == TYPE_FLOAT:
+    gold_saved180 = str(int(floor(float(gold_raw180))))
+    gold20_180["last"] = gold_raw180
+    gold_last180 = gold_raw180
+ return {"applied": true, "branch": "gear_save32", "key": "ow_gear_v32", "payload": payload180, "gold_saved": gold_saved180, "gold_last": gold_last180}
+func _gear_load32_v180(st_value180, saved_value180) -> Dictionary:
+ if typeof(st_value180) != TYPE_DICTIONARY:
+  return {}
+ var st180: Dictionary = st_value180
+ var weapon_now180 = st180.get("weapon", null)
+ if typeof(saved_value180) != TYPE_DICTIONARY:
+  return {"applied": false, "branch": "gear_load32", "loaded": 0, "weapon": weapon_now180}
+ var saved180: Dictionary = saved_value180
+ var w_raw180 = saved180.get("w", null)
+ if typeof(w_raw180) != TYPE_ARRAY:
+  return {"applied": false, "branch": "gear_load32", "loaded": 0, "weapon": weapon_now180}
+ var owned_raw180 = st180.get("owned", null)
+ if typeof(owned_raw180) != TYPE_DICTIONARY:
+  return {"applied": false, "branch": "gear_load32", "loaded": 0, "weapon": weapon_now180}
+ var owned180: Dictionary = owned_raw180
+ var weapons180: Dictionary = _gear_tables_v179()["weapons"]
+ var loaded180: int = 0
+ for k180 in (w_raw180 as Array):
+  if typeof(k180) == TYPE_STRING and weapons180.has(String(k180)):
+   owned180[String(k180)] = true
+   loaded180 = loaded180 + 1
+ var cur180 = saved180.get("cur", null)
+ if typeof(cur180) == TYPE_STRING and weapons180.has(String(cur180)) and _gear_truthy_v180(owned180.get(String(cur180), false)):
+  st180["weapon"] = String(cur180)
+ else:
+  for k180 in weapons180:
+   if _gear_truthy_v180(owned180.get(String(k180), false)):
+    st180["weapon"] = String(k180)
+    break
+ return {"applied": true, "branch": "gear_load32", "loaded": loaded180, "weapon": st180.get("weapon", null)}
+func _gear_fix_slot_v180(st180: Dictionary, no180: Dictionary, key180: String, slot180: String) -> void:
+ var slots180: Dictionary = _gear_slots_v179()
+ var old180: Dictionary = _gear_old_v179()
+ var v180 = st180.get(key180, null)
+ if _gear_truthy_v180(v180) and typeof(v180) == TYPE_STRING and String(slots180.get(String(v180), "")) != slot180:
+  var mapped180 = old180.get(String(v180), null)
+  if typeof(mapped180) == TYPE_STRING and String(slots180.get(String(mapped180), "")) == slot180:
+   v180 = String(mapped180)
+  else:
+   v180 = null
+ if _gear_truthy_v180(v180) and typeof(v180) == TYPE_STRING and bool(no180.get(String(v180), false)) == true:
+  st180[key180] = String(v180)
+ else:
+  st180[key180] = null
+func _gear_sanitize_v180(st_value180) -> Dictionary:
+ if typeof(st_value180) != TYPE_DICTIONARY:
+  return {}
+ var st180: Dictionary = st_value180
+ var slots180: Dictionary = _gear_slots_v179()
+ var old180: Dictionary = _gear_old_v179()
+ var weapons180: Dictionary = _gear_tables_v179()["weapons"]
+ var own180: Dictionary = _gear_own_dict_v180(st180)
+ var no180: Dictionary = {}
+ for k180 in slots180:
+  no180[String(k180)] = _gear_truthy_v180(own180.get(String(k180), false))
+ for k180 in own180:
+  if _gear_truthy_v180(own180[k180]) and not slots180.has(String(k180)) and old180.has(String(k180)):
+   no180[String(old180[String(k180)])] = true
+ st180["owned"] = no180
+ if st180.get("helmet", null) == true and not _gear_truthy_v180(st180.get("helmT", null)):
+  st180["helmT"] = "helmet"
+ st180.erase("helmet")
+ _gear_fix_slot_v180(st180, no180, "weapon", "w")
+ if not _gear_truthy_v180(st180.get("weapon", null)):
+  var first180: String = "swLight"
+  for k180 in weapons180:
+   if bool(no180.get(String(k180), false)) == true:
+    first180 = String(k180)
+    break
+  st180["weapon"] = first180
+ _gear_fix_slot_v180(st180, no180, "ranged", "r")
+ _gear_fix_slot_v180(st180, no180, "quiver", "q")
+ _gear_fix_slot_v180(st180, no180, "shieldT", "s")
+ _gear_fix_slot_v180(st180, no180, "helmT", "h")
+ _gear_fix_slot_v180(st180, no180, "bodyT", "b")
+ _gear_fix_slot_v180(st180, no180, "setT", "set")
+ if _gear_truthy_v180(st180.get("setT", null)):
+  st180["helmT"] = null
+  st180["bodyT"] = null
+ var weapon180: String = String(st180.get("weapon", "swLight"))
+ if bool((weapons180.get(weapon180, {}) as Dictionary).get("two", false)) == true:
+  st180["shieldT"] = null
+ var owned_count180: int = 0
+ for k180 in no180:
+  if bool(no180[k180]) == true:
+   owned_count180 = owned_count180 + 1
+ return {"applied": true, "branch": "gear_sanitize", "weapon": st180.get("weapon", null), "owned_count": owned_count180}
+func _gear_recalc_dmg_v180(st_value180) -> Dictionary:
+ if typeof(st_value180) != TYPE_DICTIONARY:
+  return {}
+ var st180: Dictionary = st_value180
+ _gear_sanitize_v180(st180)
+ var weapons180: Dictionary = _gear_tables_v179()["weapons"]
+ var weapon180: String = String(st180.get("weapon", "swLight"))
+ var dmg_base180: float = float((weapons180.get(weapon180, {}) as Dictionary).get("dmg", 0))
+ var blades_raw180 = st180.get("blades", 0)
+ var blades180: float = 0.0
+ if typeof(blades_raw180) == TYPE_INT or typeof(blades_raw180) == TYPE_FLOAT:
+  blades180 = float(blades_raw180)
+ var dmg180: float = dmg_base180 + 8.0 * blades180
+ st180["dmg"] = dmg180
+ return {"applied": true, "branch": "gear_recalc_dmg", "weapon": weapon180, "dmg": dmg180}
+func _gear_armor_v180(st_value180) -> Array:
+ if typeof(st_value180) != TYPE_DICTIONARY:
+  return [0.0, 0.0]
+ var st180: Dictionary = st_value180
+ var tables180: Dictionary = _gear_tables_v179()
+ var set180 = st180.get("setT", null)
+ if _gear_truthy_v180(set180) and typeof(set180) == TYPE_STRING and (tables180["sets"] as Dictionary).has(String(set180)):
+  return [float(((tables180["sets"] as Dictionary)[String(set180)] as Dictionary).get("red", 0.0)), 0.0]
+ var body_red180: float = 0.0
+ var body180 = st180.get("bodyT", null)
+ if _gear_truthy_v180(body180) and typeof(body180) == TYPE_STRING and (tables180["bodys"] as Dictionary).has(String(body180)):
+  body_red180 = float(((tables180["bodys"] as Dictionary)[String(body180)] as Dictionary).get("red", 0.0))
+ var helm_red180: float = 0.0
+ var helm180 = st180.get("helmT", null)
+ if _gear_truthy_v180(helm180) and typeof(helm180) == TYPE_STRING and (tables180["helms"] as Dictionary).has(String(helm180)):
+  helm_red180 = float(((tables180["helms"] as Dictionary)[String(helm180)] as Dictionary).get("red", 0.0))
+ return [body_red180, helm_red180]
+func _gear_reduction_v180(st_value180) -> float:
+ if typeof(st_value180) != TYPE_DICTIONARY:
+  return 1.0
+ var st180: Dictionary = st_value180
+ var a180: Array = _gear_armor_v180(st180)
+ var shield_red180: float = 0.0
+ var shield180 = st180.get("shieldT", null)
+ var shields180: Dictionary = _gear_tables_v179()["shields"]
+ if _gear_truthy_v180(shield180) and typeof(shield180) == TYPE_STRING and shields180.has(String(shield180)):
+  shield_red180 = float((shields180[String(shield180)] as Dictionary).get("red", 0.0))
+ return (1.0 - shield_red180) * (1.0 - float(a180[0])) * (1.0 - float(a180[1]))
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
