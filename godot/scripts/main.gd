@@ -3052,6 +3052,73 @@ func _npc_update_consumption_v130(records: Array, g2n: bool, npc4_lw: bool, in_c
   branch130[br130] = int(branch130.get(br130, 0)) + 1
  return {"applied": true, "count": records.size(), "update_count": updates130, "skip_count": skips130, "hide_count": hides130, "branch_update_counts": branch130}
 
+# Source city stall loop (part-001:3326, right after
+# the must/nOpen declarations at :3325 in the city
+# build). Actual consumption (batch 131) over
+# caller-owned stall record dictionaries only:
+# pottery deg 198 (hm) always opens and a Dictionary
+# return gets job horse trader, matching hm && n0;
+# pottery at any other deg (hx) is skipped with no
+# call; must types smith, fruit, pharm and general
+# always open; other stalls open only while
+# opened < nOpen - 4, and opened increments
+# before the call for non-must non-hm stalls.
+# n_open comes from _city_open_shop_count_v122.
+# make_npc is the caller makeNPC analogue, called
+# as make_npc(record) only on eligible stalls.
+# All records are validated before any call: an
+# invalid record, callable or non-finite s_pop
+# returns {} with no calls. The random house pick,
+# makeNPC itself, production L.stalls/L.houses,
+# guards after :3326 and NPCK rehome are not
+# migrated here, no production caller exists and
+# no switch is consulted or lifted.
+func _city_stall_loop_v131(stalls: Array, s_pop: float, make_npc: Callable) -> Dictionary:
+ if not make_npc.is_valid() or not is_finite(s_pop):
+  return {}
+ for rec131 in stalls:
+  if typeof(rec131) != TYPE_DICTIONARY:
+   return {}
+  if not rec131.has("type") or typeof(rec131["type"]) != TYPE_STRING or String(rec131["type"]).is_empty():
+   return {}
+  if rec131.has("deg") and not (rec131["deg"] is int or rec131["deg"] is float) or rec131.has("deg") and not is_finite(float(rec131["deg"])):
+   return {}
+  if String(rec131["type"]) == "pottery" and not rec131.has("deg"):
+   return {}
+ var n_open131: int = _city_open_shop_count_v122(s_pop)
+ var opened131: int = 0
+ var eligible131: int = 0
+ var created131: int = 0
+ var horse131: int = 0
+ var must131: int = 0
+ var hx131: int = 0
+ var gated131: int = 0
+ for recw131 in stalls:
+  var dict131: Dictionary = recw131
+  var stype131: String = String(dict131["type"])
+  var is_pot131: bool = stype131 == "pottery"
+  var hm131: bool = is_pot131 and dict131.has("deg") and float(dict131["deg"]) == 198.0
+  if is_pot131 and not hm131:
+   hx131 += 1
+   continue
+  var is_must131: bool = stype131 == "smith" or stype131 == "fruit" or stype131 == "pharm" or stype131 == "general"
+  if not (hm131 or is_must131 or opened131 < n_open131 - 4):
+   gated131 += 1
+   continue
+  if not is_must131 and not hm131:
+   opened131 += 1
+  if is_must131:
+   must131 += 1
+  eligible131 += 1
+  var made131 = make_npc.call(dict131)
+  if typeof(made131) == TYPE_DICTIONARY:
+   created131 += 1
+   if hm131:
+    var md131: Dictionary = made131
+    md131["job"] = "تاجر الخيل"
+    horse131 += 1
+ return {"applied": true, "count": stalls.size(), "n_open": n_open131, "opened_count": opened131, "eligible_count": eligible131, "created_count": created131, "horse_trader_count": horse131, "must_count": must131, "hx_count": hx131, "gated_count": gated131}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

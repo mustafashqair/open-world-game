@@ -1074,6 +1074,59 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42 and game._near_collection_v128(cand128)["near"].size() == 3 and int(res130.get("update_count", -1)) == 6, "npc update consumption restoration leaves switch OFF preset pop medium 0.7")
 
+	# Batch 131 (#11 city stall loop slice): source
+	# part-001:3325-3326 stall loop consuming nOpen.
+	# Actual-consumption helper _city_stall_loop_v131
+	# after batch 130; caller-owned stall records
+	# fully validated before any call, n_open from
+	# batch 122, mk131 is the caller makeNPC analogue.
+	# Random house pick, makeNPC itself, production
+	# L.stalls/L.houses, guards after :3326 and NPCK
+	# rehome not migrated, no production caller, no
+	# switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "city stall loop preset ultra sets preset pop 1.0")
+	expect(game._city_open_shop_count_v122(game.preset_pop) == 16, "city stall loop ultra pop shop count 16")
+	var calls131: Array = []
+	var created131: Array = []
+	var mk131 := func(stall131: Dictionary):
+		calls131.append(String(stall131.get("id", "")))
+		var made131: Dictionary = {"id": String(stall131.get("id", "")), "type": String(stall131.get("type", ""))}
+		created131.append(made131)
+		return made131
+	var mknull131 := func(stall131n: Dictionary):
+		calls131.append(String(stall131n.get("id", "")))
+		return null
+	var stalls131: Array = [{"id": "s0", "type": "pottery", "deg": 342}, {"id": "s1", "type": "pottery", "deg": 198}, {"id": "s2", "type": "smith", "deg": 30}, {"id": "s3", "type": "cloth", "deg": 35}, {"id": "s4", "type": "spice", "deg": 33}, {"id": "s5", "type": "tools", "deg": 10}, {"id": "s6", "type": "fruit", "deg": 16}, {"id": "s7", "type": "general", "deg": 19}, {"id": "s8", "type": "bakery", "deg": 12}, {"id": "s9", "type": "pharm", "deg": 13}]
+	var res131: Dictionary = game._city_stall_loop_v131(stalls131, 0.35, mk131)
+	expect(bool(res131.get("applied", false)) and int(res131.get("count", -1)) == 10 and int(res131.get("n_open", -1)) == 6 and int(res131.get("opened_count", -1)) == 2 and int(res131.get("eligible_count", -1)) == 7 and int(res131.get("created_count", -1)) == 7, "city stall loop applied count 10 n_open 6 opened 2 eligible 7 created 7")
+	expect(int(res131.get("must_count", -1)) == 4 and int(res131.get("hx_count", -1)) == 1 and int(res131.get("gated_count", -1)) == 2 and int(res131.get("horse_trader_count", -1)) == 1, "city stall loop must 4 hx 1 gated 2 horse trader 1")
+	expect(calls131.size() == 7 and String(calls131[0]) == "s1" and String(calls131[6]) == "s9", "city stall loop calls size 7 first s1 last s9")
+	expect(String(created131[0].get("id", "")) == "s1" and String(created131[0].get("job", "")) == "تاجر الخيل", "city stall loop hm pottery return gets horse trader job")
+	expect(String(created131[1].get("id", "")) == "s2" and not created131[1].has("job"), "city stall loop smith return has no job")
+	expect(not calls131.has("s0") and not calls131.has("s5") and not calls131.has("s8"), "city stall loop hx and gated stalls never called")
+	var resempty131: Dictionary = game._city_stall_loop_v131([], 1.0, mk131)
+	expect(bool(resempty131.get("applied", false)) and int(resempty131.get("count", -1)) == 0 and int(resempty131.get("n_open", -1)) == 16 and int(resempty131.get("opened_count", -1)) == 0 and int(resempty131.get("eligible_count", -1)) == 0 and int(resempty131.get("created_count", -1)) == 0 and int(resempty131.get("horse_trader_count", -1)) == 0 and calls131.size() == 7, "city stall loop empty list applied zero counts n_open 16")
+	var resnull131: Dictionary = game._city_stall_loop_v131([{"id": "hn", "type": "pottery", "deg": 198}], 0.35, mknull131)
+	expect(int(resnull131.get("eligible_count", -1)) == 1 and int(resnull131.get("created_count", -1)) == 0 and int(resnull131.get("horse_trader_count", -1)) == 0 and int(resnull131.get("opened_count", -1)) == 0 and calls131.size() == 8, "city stall loop hm null return eligible 1 created 0 horse 0 opened 0")
+	var reshigh131: Dictionary = game._city_stall_loop_v131([{"id": "h0", "type": "tools", "deg": 10}, {"id": "h1", "type": "bakery", "deg": 12}], 1.0, mk131)
+	expect(int(reshigh131.get("opened_count", -1)) == 2 and int(reshigh131.get("created_count", -1)) == 2 and calls131.size() == 10, "city stall loop high pop two non-must stalls both created opened 2")
+	var resbad131: Dictionary = game._city_stall_loop_v131([{"id": "a", "type": "smith", "deg": 30}, {"id": "bad", "deg": 10}], 0.35, mk131)
+	expect(resbad131.is_empty() and calls131.size() == 10, "city stall loop record without type returns empty and calls nothing")
+	var resinv131: Dictionary = game._city_stall_loop_v131([{"id": "a", "type": "smith", "deg": 30}], 0.35, Callable())
+	expect(resinv131.is_empty() and calls131.size() == 10, "city stall loop invalid callable returns empty and calls nothing")
+	var resinf131: Dictionary = game._city_stall_loop_v131([{"id": "a", "type": "smith", "deg": 30}], INF, mk131)
+	expect(resinf131.is_empty() and calls131.size() == 10, "city stall loop non-finite pop returns empty and calls nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var reson131: Dictionary = game._city_stall_loop_v131([{"id": "on0", "type": "smith", "deg": 30}], 0.35, mk131)
+	expect(is_equal_approx(game.preset_pop, 0.35) and int(reson131.get("created_count", -1)) == 1 and calls131.size() == 11 and game._city_open_shop_count_v122(0.35) == 6, "city stall loop ON applicator leaves preset pop and creates one")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._city_open_shop_count_v122(game.preset_pop) == 11 and int(res131.get("created_count", -1)) == 7, "city stall loop restoration leaves switch OFF preset pop medium 0.7 shop count 11")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
