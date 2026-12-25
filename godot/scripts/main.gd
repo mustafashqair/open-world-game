@@ -10086,6 +10086,117 @@ func _update_npc_default_a_v175(n175, dt175, gl175, rest175, rain175, night175, 
    nrec175["sleeping"] = true
  return {"applied": true, "branch": branch175, "rest": rest_b175, "guard": guard175, "fk37": fk37175, "sleeping": bool(nrec175.get("sleeping", false)), "sleeping_reset": sleeping_reset175, "has_chat": has_chat175, "chat_started": chat_started175, "chat_index": chat_index175, "chat_t": chat_t175, "partner_x": partner_x175, "partner_z": partner_z175, "chat_cd": chat_cd175, "still_t": still_t175, "gl_x": gl_x175, "gl_z": gl_z175, "gl_kind": gl_kind175, "speed": speed175, "walk_x": walk_x175, "walk_z": walk_z175, "walked": walked175, "arrived": arrived175, "rain": rain_f175, "night": night_f175, "walk_calls": walk_calls175, "rng_calls": rng_calls175}
 
+func _update_npc_default_b_num_v176(value176) -> bool:
+ if typeof(value176) == TYPE_INT or typeof(value176) == TYPE_FLOAT:
+  return is_finite(float(value176))
+ return false
+func _update_npc_default_b_v176(n176, dt176, gl176, arrived176, rng_cb176, say_cb176) -> Dictionary:
+ if typeof(n176) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt176) != TYPE_INT and typeof(dt176) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_default_b_num_v176(dt176):
+  return {}
+ var dtf176: float = float(dt176)
+ if 0.0 > dtf176:
+  return {}
+ if typeof(gl176) != TYPE_ARRAY:
+  return {}
+ var gl_arr176: Array = gl176
+ if 3 > gl_arr176.size():
+  return {}
+ if not _update_npc_default_b_num_v176(gl_arr176[0]) or not _update_npc_default_b_num_v176(gl_arr176[1]):
+  return {}
+ if typeof(gl_arr176[2]) != TYPE_STRING:
+  return {}
+ var has_gl3_176: bool = gl_arr176.size() > 3
+ if has_gl3_176 and not _update_npc_default_b_num_v176(gl_arr176[3]):
+  return {}
+ if typeof(arrived176) != TYPE_BOOL:
+  return {}
+ if typeof(rng_cb176) != TYPE_CALLABLE or not rng_cb176.is_valid():
+  return {}
+ if typeof(say_cb176) != TYPE_CALLABLE or not say_cb176.is_valid():
+  return {}
+ var nrec176: Dictionary = n176
+ if nrec176.has("face") and not _update_npc_default_b_num_v176(nrec176["face"]):
+  return {}
+ if nrec176.has("atP") and typeof(nrec176["atP"]) != TYPE_BOOL:
+  return {}
+ if nrec176.has("dwell") and not _update_npc_default_b_num_v176(nrec176["dwell"]):
+  return {}
+ if nrec176.has("poi") and nrec176["poi"] != null and typeof(nrec176["poi"]) != TYPE_DICTIONARY:
+  return {}
+ if nrec176.has("poi") and nrec176["poi"] != null:
+  var poicheck176: Dictionary = nrec176["poi"]
+  if poicheck176.has("type") and poicheck176["type"] != null and typeof(poicheck176["type"]) != TYPE_STRING:
+   return {}
+ if nrec176.has("st") and nrec176["st"] != null and typeof(nrec176["st"]) != TYPE_STRING:
+  return {}
+ var arrived176b: bool = bool(arrived176)
+ var gl_x176: float = float(gl_arr176[0])
+ var gl_z176: float = float(gl_arr176[1])
+ var gl_kind176: String = String(gl_arr176[2])
+ var face_target176 = null
+ if has_gl3_176:
+  face_target176 = float(gl_arr176[3])
+ var face_before176: float = float(nrec176.get("face", 0.0))
+ var face_out176: float = face_before176
+ var at_p176: bool = bool(nrec176.get("atP", false))
+ var dwell_before176: float = float(nrec176.get("dwell", 0.0))
+ var dwell_out176: float = dwell_before176
+ var dwell_started176: bool = false
+ var dwell_expired176: bool = false
+ var face_changed176: bool = false
+ var rng_calls176: int = 0
+ var say_calls176: int = 0
+ if gl_kind176 == "poi":
+  if arrived176b:
+   if not at_p176:
+    var draw176 = rng_cb176.call()
+    rng_calls176 = 1
+    if not _update_npc_default_b_num_v176(draw176):
+     return {}
+    var drawf176: float = float(draw176)
+    if 0.0 > drawf176 or drawf176 >= 1.0:
+     return {}
+    at_p176 = true
+    nrec176["atP"] = true
+    dwell_out176 = 2.0 + drawf176 * 3.5
+    dwell_started176 = true
+   dwell_out176 = dwell_out176 - dtf176
+   nrec176["dwell"] = dwell_out176
+   if 0.0 >= dwell_out176:
+    nrec176["poi"] = null
+    nrec176["atP"] = false
+    at_p176 = false
+    dwell_expired176 = true
+  else:
+   at_p176 = false
+   nrec176["atP"] = false
+ if arrived176b and has_gl3_176:
+  face_out176 = _bandit_angle_lerp(face_before176, float(face_target176), minf(1.0, dtf176 * 5.0))
+  nrec176["face"] = face_out176
+  face_changed176 = true
+ var poi_present176: bool = nrec176.has("poi") and nrec176["poi"] != null
+ var poi_type176: String = ""
+ if poi_present176:
+  var poirec176: Dictionary = nrec176["poi"]
+  if poirec176.has("type") and typeof(poirec176["type"]) == TYPE_STRING:
+   poi_type176 = String(poirec176["type"])
+ var st_out176: String = "wander"
+ if arrived176b:
+  st_out176 = "idle"
+  if gl_kind176 == "poi" and poi_present176 and (poi_type176 == "field" or poi_type176 == "wood"):
+   st_out176 = "work"
+ nrec176["st"] = st_out176
+ var say_key176 = null
+ if arrived176b and gl_kind176 == "poi" and poi_present176 and poi_type176 == "stall":
+  say_key176 = "cart"
+ say_cb176.call(nrec176, say_key176)
+ say_calls176 = 1
+ return {"applied": true, "branch": "default_b", "gl_x": gl_x176, "gl_z": gl_z176, "gl_kind": gl_kind176, "arrived": arrived176b, "has_face_target": has_gl3_176, "face_target": face_target176, "face_before": face_before176, "face": face_out176, "face_changed": face_changed176, "at_p": at_p176, "dwell_before": dwell_before176, "dwell": dwell_out176, "dwell_started": dwell_started176, "dwell_expired": dwell_expired176, "poi_present": poi_present176, "poi_type": poi_type176, "st": st_out176, "say_key": say_key176, "rng_calls": rng_calls176, "say_calls": say_calls176}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

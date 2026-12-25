@@ -8335,6 +8335,172 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r17_175.get("branch", "")) == "awake" and is_equal_approx(float(r17_175.get("speed", -1.0)), 2.2) and log175 == [["walk", 10.0, 0.0, 2.2, 0.25]], "updateNPC default part A exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 176 (#11 slice 68): source
+	# part-001:3822-3824 default else part B
+	# poi dwell, facing toward gl3 and
+	# arrived work idle wander state with
+	# cart say over caller records with
+	# caller rng and say counterparts.
+	# Stuck epilogue from :3827, later
+	# branches, production reads and wiring
+	# not migrated, no caller.
+	var log176: Array = []
+	var rngq176: Array = []
+	var say176 := func(n176l, key176l):
+		log176.append(["say", key176l])
+	var rng176 := func():
+		if rngq176.is_empty():
+			return null
+		return rngq176.pop_front()
+	var mk176 := func():
+		var v176: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "st": "wander", "atP": false, "dwell": 0.0, "poi": null}
+		return v176
+	var v1_176: Dictionary = mk176.call()
+	v1_176["poi"] = {"type": "field"}
+	log176.clear()
+	rngq176.assign([0.5])
+	var r1_176: Dictionary = game._update_npc_default_b_v176(v1_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(String(r1_176.get("branch", "")) == "default_b" and String(r1_176.get("gl_kind", "")) == "poi" and bool(r1_176.get("arrived", false)) == true and bool(r1_176.get("dwell_started", false)) == true and bool(r1_176.get("dwell_expired", true)) == false and is_equal_approx(float(r1_176.get("dwell_before", -1.0)), 0.0) and is_equal_approx(float(r1_176.get("dwell", -1.0)), 3.5) and is_equal_approx(float(v1_176.get("dwell", -1.0)), 3.5) and bool(r1_176.get("at_p", false)) == true and bool(v1_176.get("atP", false)) == true and bool(r1_176.get("poi_present", false)) == true and String(r1_176.get("poi_type", "")) == "field" and String(r1_176.get("st", "")) == "work" and String(v1_176.get("st", "")) == "work" and r1_176.get("say_key", "missing") == null and int(r1_176.get("rng_calls", -1)) == 1 and int(r1_176.get("say_calls", -1)) == 1 and bool(r1_176.get("has_face_target", true)) == false and r1_176.get("face_target", "missing") == null and bool(r1_176.get("face_changed", true)) == false and is_equal_approx(float(r1_176.get("face", 99.0)), 0.0) and log176 == [["say", null]], "updateNPC default part B arrived poi starts dwell at 2 plus draw times 3.5 decrements it works a field poi and says null with no face target")
+	var v2_176: Dictionary = mk176.call()
+	v2_176["poi"] = {"type": "wood"}
+	v2_176["atP"] = true
+	v2_176["dwell"] = 1.0
+	log176.clear()
+	rngq176.assign([])
+	var r2_176: Dictionary = game._update_npc_default_b_v176(v2_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(bool(r2_176.get("dwell_started", true)) == false and bool(r2_176.get("dwell_expired", true)) == false and is_equal_approx(float(r2_176.get("dwell_before", -1.0)), 1.0) and is_equal_approx(float(r2_176.get("dwell", -1.0)), 0.75) and bool(v2_176.get("atP", false)) == true and String(r2_176.get("poi_type", "")) == "wood" and String(r2_176.get("st", "")) == "work" and int(r2_176.get("rng_calls", -1)) == 0 and log176 == [["say", null]], "updateNPC default part B arrived poi already at the point decrements dwell with no draw and stays work on wood")
+	var v3_176: Dictionary = mk176.call()
+	v3_176["poi"] = {"type": "field"}
+	v3_176["atP"] = true
+	v3_176["dwell"] = 0.25
+	log176.clear()
+	rngq176.assign([])
+	var r3_176: Dictionary = game._update_npc_default_b_v176(v3_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(is_equal_approx(float(r3_176.get("dwell", -1.0)), 0.0) and bool(r3_176.get("dwell_expired", false)) == true and bool(r3_176.get("at_p", true)) == false and bool(v3_176.get("atP", true)) == false and bool(r3_176.get("poi_present", true)) == false and String(r3_176.get("poi_type", "missing")) == "" and v3_176.get("poi", null) == null and String(r3_176.get("st", "")) == "idle" and r3_176.get("say_key", "missing") == null and log176 == [["say", null]], "updateNPC default part B dwell reaching zero clears poi and atP before the state so a field poi ends idle not work")
+	var v4_176: Dictionary = mk176.call()
+	v4_176["poi"] = {"type": "stall"}
+	log176.clear()
+	rngq176.assign([0.0])
+	var r4_176: Dictionary = game._update_npc_default_b_v176(v4_176, 2.5, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(bool(r4_176.get("dwell_started", false)) == true and is_equal_approx(float(r4_176.get("dwell", -1.0)), -0.5) and bool(r4_176.get("dwell_expired", false)) == true and bool(r4_176.get("poi_present", true)) == false and v4_176.get("poi", null) == null and String(r4_176.get("st", "")) == "idle" and r4_176.get("say_key", "missing") == null and int(r4_176.get("rng_calls", -1)) == 1 and log176 == [["say", null]], "updateNPC default part B a fresh dwell expiring in the same call clears the stall poi before the say so no cart is said")
+	var v5_176: Dictionary = mk176.call()
+	v5_176["poi"] = {"type": "field"}
+	v5_176["atP"] = true
+	v5_176["dwell"] = 2.0
+	v5_176["face"] = 0.7
+	log176.clear()
+	rngq176.assign([0.5])
+	var r5_176: Dictionary = game._update_npc_default_b_v176(v5_176, 0.25, [10.0, 0.0, "poi", 1.0], false, rng176, say176)
+	expect(bool(r5_176.get("arrived", true)) == false and bool(r5_176.get("at_p", true)) == false and bool(v5_176.get("atP", true)) == false and is_equal_approx(float(r5_176.get("dwell", -1.0)), 2.0) and is_equal_approx(float(v5_176.get("dwell", -1.0)), 2.0) and bool(r5_176.get("poi_present", false)) == true and String(r5_176.get("poi_type", "")) == "field" and bool(r5_176.get("face_changed", true)) == false and is_equal_approx(float(r5_176.get("face", 99.0)), 0.7) and is_equal_approx(float(v5_176.get("face", 99.0)), 0.7) and String(r5_176.get("st", "")) == "wander" and int(r5_176.get("rng_calls", -1)) == 0 and log176 == [["say", null]], "updateNPC default part B poi without arrival clears atP only keeps dwell and poi does not face and wanders")
+	var v6_176: Dictionary = mk176.call()
+	v6_176["poi"] = {"type": "stall"}
+	v6_176["atP"] = true
+	v6_176["dwell"] = 1.0
+	log176.clear()
+	rngq176.assign([])
+	var r6_176: Dictionary = game._update_npc_default_b_v176(v6_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(is_equal_approx(float(r6_176.get("dwell", -1.0)), 0.75) and bool(r6_176.get("poi_present", false)) == true and String(r6_176.get("poi_type", "")) == "stall" and String(r6_176.get("st", "")) == "idle" and String(r6_176.get("say_key", "")) == "cart" and log176 == [["say", "cart"]], "updateNPC default part B arrived stall poi still dwelling is idle and says cart")
+	var v7_176: Dictionary = mk176.call()
+	v7_176["poi"] = {"type": "field"}
+	v7_176["atP"] = true
+	v7_176["dwell"] = 9.0
+	log176.clear()
+	rngq176.assign([])
+	var r7_176: Dictionary = game._update_npc_default_b_v176(v7_176, 0.1, [10.0, 0.0, "wander", 1.0], true, rng176, say176)
+	expect(String(r7_176.get("gl_kind", "")) == "wander" and bool(r7_176.get("has_face_target", false)) == true and is_equal_approx(float(r7_176.get("face_target", -1.0)), 1.0) and is_equal_approx(float(r7_176.get("face_before", -1.0)), 0.0) and bool(r7_176.get("face_changed", false)) == true and is_equal_approx(float(r7_176.get("face", 99.0)), 0.5) and is_equal_approx(float(v7_176.get("face", 99.0)), 0.5) and String(r7_176.get("st", "")) == "idle" and r7_176.get("say_key", "missing") == null and is_equal_approx(float(r7_176.get("dwell", -1.0)), 9.0) and bool(v7_176.get("atP", false)) == true and String(r7_176.get("poi_type", "")) == "field" and int(r7_176.get("rng_calls", -1)) == 0 and log176 == [["say", null]], "updateNPC default part B non poi arrival faces gl3 at dt times 5 partial factor goes idle and leaves poi dwell untouched")
+	var v8_176: Dictionary = mk176.call()
+	v8_176["face"] = 0.7
+	log176.clear()
+	rngq176.assign([])
+	var r8_176: Dictionary = game._update_npc_default_b_v176(v8_176, 0.25, [10.0, 0.0, "wander", 1.0], false, rng176, say176)
+	expect(bool(r8_176.get("face_changed", true)) == false and is_equal_approx(float(r8_176.get("face", 99.0)), 0.7) and is_equal_approx(float(v8_176.get("face", 99.0)), 0.7) and String(r8_176.get("st", "")) == "wander" and r8_176.get("say_key", "missing") == null and log176 == [["say", null]], "updateNPC default part B non poi without arrival does not face gl3 and wanders")
+	var v9_176: Dictionary = mk176.call()
+	v9_176["face"] = 3.0
+	log176.clear()
+	rngq176.assign([])
+	var r9_176: Dictionary = game._update_npc_default_b_v176(v9_176, 0.25, [10.0, 0.0, "wander", -3.0], true, rng176, say176)
+	expect(bool(r9_176.get("face_changed", false)) == true and is_equal_approx(float(r9_176.get("face", 99.0)), 3.283185307179586) and is_equal_approx(float(v9_176.get("face", 99.0)), 3.283185307179586), "updateNPC default part B facing at full factor takes the shortest arc across the wrap through the angle lerp twin")
+	var v10_176: Dictionary = mk176.call()
+	v10_176["poi"] = {"type": "wood"}
+	v10_176["face"] = 0.7
+	log176.clear()
+	rngq176.assign([0.25])
+	var r10_176: Dictionary = game._update_npc_default_b_v176(v10_176, 0.0, [10.0, 0.0, "poi", 1.0], true, rng176, say176)
+	expect(bool(r10_176.get("dwell_started", false)) == true and is_equal_approx(float(r10_176.get("dwell", -1.0)), 2.875) and bool(r10_176.get("dwell_expired", true)) == false and bool(r10_176.get("face_changed", false)) == true and is_equal_approx(float(r10_176.get("face", 99.0)), 0.7) and is_equal_approx(float(v10_176.get("face", 99.0)), 0.7) and String(r10_176.get("st", "")) == "work", "updateNPC default part B zero dt still starts the dwell and runs the facing step with the face value unchanged")
+	var v11_176: Dictionary = mk176.call()
+	log176.clear()
+	rngq176.assign([0.5])
+	var r11_176: Dictionary = game._update_npc_default_b_v176(v11_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(bool(r11_176.get("dwell_started", false)) == true and is_equal_approx(float(r11_176.get("dwell", -1.0)), 3.5) and bool(r11_176.get("poi_present", true)) == false and String(r11_176.get("poi_type", "missing")) == "" and v11_176.get("poi", null) == null and String(r11_176.get("st", "")) == "idle" and r11_176.get("say_key", "missing") == null and log176 == [["say", null]], "updateNPC default part B arrived poi with no poi record still starts and decrements dwell and ends idle saying null")
+	var sbad176: Dictionary = mk176.call()
+	sbad176["poi"] = {"type": "field"}
+	log176.clear()
+	rngq176.assign([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5])
+	var bad1_176: Dictionary = game._update_npc_default_b_v176(sbad176, -0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	var bad2_176: Dictionary = game._update_npc_default_b_v176(sbad176, "bad", [10.0, 0.0, "poi"], true, rng176, say176)
+	var bad3_176: Dictionary = game._update_npc_default_b_v176(sbad176, 0.25, [10.0, "poi"], true, rng176, say176)
+	var bad4_176: Dictionary = game._update_npc_default_b_v176(sbad176, 0.25, [10.0, 0.0, 5], true, rng176, say176)
+	var bad5_176: Dictionary = game._update_npc_default_b_v176(sbad176, 0.25, [10.0, 0.0, "poi", "bad"], true, rng176, say176)
+	var bad6_176: Dictionary = game._update_npc_default_b_v176(sbad176, 0.25, [10.0, 0.0, "poi"], 1, rng176, say176)
+	var bad7_176: Dictionary = game._update_npc_default_b_v176(sbad176, 0.25, [10.0, 0.0, "poi"], true, Callable(), say176)
+	var bad8_176: Dictionary = game._update_npc_default_b_v176(sbad176, 0.25, [10.0, 0.0, "poi"], true, rng176, Callable())
+	expect(bad1_176.is_empty() and bad2_176.is_empty() and bad3_176.is_empty() and bad4_176.is_empty() and bad5_176.is_empty() and bad6_176.is_empty() and bad7_176.is_empty() and bad8_176.is_empty() and String(sbad176.get("st", "")) == "wander" and bool(sbad176.get("atP", true)) == false and is_equal_approx(float(sbad176.get("dwell", -1.0)), 0.0) and log176.is_empty(), "updateNPC default part B invalid dt gl goal kind gl3 arrived rng and say return empty with no writes or calls")
+	var nb1_176: Dictionary = mk176.call()
+	nb1_176["face"] = "bad"
+	var nb2_176: Dictionary = mk176.call()
+	nb2_176["atP"] = 1
+	var nb3_176: Dictionary = mk176.call()
+	nb3_176["dwell"] = "bad"
+	var nb4_176: Dictionary = mk176.call()
+	nb4_176["poi"] = "bad"
+	var nb5_176: Dictionary = mk176.call()
+	nb5_176["poi"] = {"type": 5}
+	var nb6_176: Dictionary = mk176.call()
+	nb6_176["st"] = 5
+	log176.clear()
+	rngq176.assign([0.5, 0.5, 0.5, 0.5, 0.5, 0.5])
+	var bad9_176: Dictionary = game._update_npc_default_b_v176(nb1_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	var bad10_176: Dictionary = game._update_npc_default_b_v176(nb2_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	var bad11_176: Dictionary = game._update_npc_default_b_v176(nb3_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	var bad12_176: Dictionary = game._update_npc_default_b_v176(nb4_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	var bad13_176: Dictionary = game._update_npc_default_b_v176(nb5_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	var bad14_176: Dictionary = game._update_npc_default_b_v176(nb6_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(bad9_176.is_empty() and bad10_176.is_empty() and bad11_176.is_empty() and bad12_176.is_empty() and bad13_176.is_empty() and bad14_176.is_empty() and nb1_176.get("face", "") == "bad" and nb4_176.get("poi", "") == "bad" and log176.is_empty(), "updateNPC default part B invalid face atP dwell poi poi type and st return empty with no writes or calls")
+	var v15a_176: Dictionary = mk176.call()
+	v15a_176["poi"] = {"type": "field"}
+	log176.clear()
+	rngq176.assign([1.0])
+	var r15a_176: Dictionary = game._update_npc_default_b_v176(v15a_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	var v15b_176: Dictionary = mk176.call()
+	v15b_176["poi"] = {"type": "field"}
+	log176.clear()
+	rngq176.assign([-0.1])
+	var r15b_176: Dictionary = game._update_npc_default_b_v176(v15b_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	expect(r15a_176.is_empty() and r15b_176.is_empty() and bool(v15a_176.get("atP", true)) == false and is_equal_approx(float(v15a_176.get("dwell", -1.0)), 0.0) and String(v15a_176.get("st", "")) == "wander" and bool(v15b_176.get("atP", true)) == false and is_equal_approx(float(v15b_176.get("dwell", -1.0)), 0.0) and String(v15b_176.get("st", "")) == "wander" and log176.is_empty(), "updateNPC default part B out of range rng draws return empty at the draw with atP dwell and st unwritten and no say call")
+	var v16_176: Dictionary = {}
+	log176.clear()
+	rngq176.assign([])
+	var r16_176: Dictionary = game._update_npc_default_b_v176(v16_176, 0.25, [10.0, 0.0, "wander"], false, rng176, say176)
+	expect(String(r16_176.get("branch", "")) == "default_b" and is_equal_approx(float(r16_176.get("face_before", -1.0)), 0.0) and is_equal_approx(float(r16_176.get("dwell_before", -1.0)), 0.0) and is_equal_approx(float(r16_176.get("dwell", -1.0)), 0.0) and bool(r16_176.get("at_p", true)) == false and bool(r16_176.get("poi_present", true)) == false and String(r16_176.get("poi_type", "missing")) == "" and String(r16_176.get("st", "")) == "wander" and v16_176.get("atP", "missing") == "missing" and String(v16_176.get("st", "")) == "wander" and v16_176.get("face", "missing") == "missing" and v16_176.get("dwell", "missing") == "missing" and v16_176.get("poi", "missing") == "missing" and log176 == [["say", null]], "updateNPC default part B minimal empty record reads absent face dwell atP poi and st as defaults and writes only st on a non poi non arrival keeping face dwell atP and poi missing")
+	var v17_176: Dictionary = {}
+	log176.clear()
+	rngq176.assign([])
+	var r17_176: Dictionary = game._update_npc_default_b_v176(v17_176, 0.1, [10.0, 0.0, "wander", 1.0], true, rng176, say176)
+	expect(is_equal_approx(float(r17_176.get("face_before", -1.0)), 0.0) and is_equal_approx(float(r17_176.get("face", -1.0)), 0.5) and is_equal_approx(float(v17_176.get("face", -1.0)), 0.5) and String(r17_176.get("st", "")) == "idle", "updateNPC default part B minimal record with absent face reads zero and writes the faced angle on arrival")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v18_176: Dictionary = mk176.call()
+	v18_176["poi"] = {"type": "stall"}
+	v18_176["atP"] = true
+	v18_176["dwell"] = 1.0
+	log176.clear()
+	rngq176.assign([])
+	var r18_176: Dictionary = game._update_npc_default_b_v176(v18_176, 0.25, [10.0, 0.0, "poi"], true, rng176, say176)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r18_176.get("say_key", "")) == "cart" and is_equal_approx(float(r18_176.get("dwell", -1.0)), 0.75) and log176 == [["say", "cart"]], "updateNPC default part B exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
