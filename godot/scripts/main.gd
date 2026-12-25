@@ -2977,6 +2977,81 @@ func _near_scan_stamp_writes_v129(near_records: Array, maxa: int, g2n: bool, npc
    stamp_count129 += 1
  return {"applied": true, "count": near_records.size(), "skel_true_count": skel_count129, "stamped_count": stamp_count129}
 
+# Source per-village NPC update consumption
+# (part-001:4335-4338, inside updateVillages right
+# after the near-scan at :4331-4332): the g2n
+# throttling branch at :4335, then npc4 at :4336,
+# city at :4337 and default at :4338. Actual
+# consumption on caller-owned live-list records
+# only (batch 130): every record is validated
+# before any update call or visibility write, the
+# g2n decision comes from
+# _g2n_throttle_decision_v126 and downstream from
+# _npc_downstream_decision_v127, and update_npc is
+# the caller updateNPC analogue called as
+# update_npc(record, dt * dt_factor) only on
+# update actions. Records carry caller dist,
+# angry/talking, __g2f and visible analogues; a
+# missing __g2f is unstamped and a missing visible
+# is false. Hides set visible false only when it
+# was true, matching :4335 guards. Evaluating
+# G2V/FRAME4/V4ON, computing dd, production
+# NPCS/L.npcs, cityTick, qO npcN at :4338 and the
+# stall loop at :3326 are not migrated here, no
+# production caller exists and no switch is lifted.
+func _npc_update_consumption_v130(records: Array, g2n: bool, npc4_lw: bool, in_city: bool, npcf: int, dt: float, update_npc: Callable) -> Dictionary:
+ if not update_npc.is_valid() or not is_finite(dt) or not (dt >= 0.0):
+  return {}
+ for rec130 in records:
+  if typeof(rec130) != TYPE_DICTIONARY:
+   return {}
+  if not rec130.has("dist") or not (rec130["dist"] is int or rec130["dist"] is float) or not is_finite(float(rec130["dist"])):
+   return {}
+  if rec130.has("angry") and typeof(rec130["angry"]) != TYPE_BOOL:
+   return {}
+  if rec130.has("talking") and typeof(rec130["talking"]) != TYPE_BOOL:
+   return {}
+  if rec130.has("visible") and typeof(rec130["visible"]) != TYPE_BOOL:
+   return {}
+  if rec130.has("__g2f") and not (rec130["__g2f"] is int or rec130["__g2f"] is float):
+   return {}
+ var updates130: int = 0
+ var skips130: int = 0
+ var hides130: int = 0
+ var branch130: Dictionary = {"g2n": 0, "npc4": 0, "city": 0, "default": 0}
+ for i130 in range(records.size()):
+  var recw130: Dictionary = records[i130]
+  var dist130: float = float(recw130["dist"])
+  var angry130: bool = bool(recw130.get("angry", false))
+  var talking130: bool = bool(recw130.get("talking", false))
+  var stamped130: bool = recw130.has("__g2f") and int(recw130["__g2f"]) == npcf
+  var dec130: Dictionary = _g2n_throttle_decision_v126(g2n, angry130, talking130, stamped130, dist130, npcf, i130)
+  if bool(dec130["applies"]):
+   if String(dec130["action"]) == "hide_continue":
+    if bool(recw130.get("visible", false)):
+     recw130["visible"] = false
+     hides130 += 1
+    continue
+   if String(dec130["action"]) == "skip_continue":
+    skips130 += 1
+    continue
+   update_npc.call(recw130, dt * float(dec130["dt_factor"]))
+   updates130 += 1
+   branch130["g2n"] = int(branch130["g2n"]) + 1
+   if bool(dec130["hide_after_update"]) and bool(recw130.get("visible", false)):
+    recw130["visible"] = false
+    hides130 += 1
+   continue
+  var down130: Dictionary = _npc_downstream_decision_v127(npc4_lw, angry130, talking130, in_city, dist130, npcf, i130)
+  if String(down130["action"]) == "skip_continue":
+   skips130 += 1
+   continue
+  update_npc.call(recw130, dt * float(down130["dt_factor"]))
+  updates130 += 1
+  var br130: String = String(down130["branch"])
+  branch130[br130] = int(branch130.get(br130, 0)) + 1
+ return {"applied": true, "count": records.size(), "update_count": updates130, "skip_count": skips130, "hide_count": hides130, "branch_update_counts": branch130}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

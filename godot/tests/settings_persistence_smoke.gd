@@ -1009,6 +1009,71 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42 and game._near_collection_v128(cand128)["near"].size() == 3, "near stamp writes restoration leaves switch OFF preset pop medium 0.7")
 
+	# Batch 130 (#11 near-scan updateNPC consumption slice):
+	# per-village NPC branches at source part-001:4335-4338
+	# after the near-scan: g2n throttling, then npc4, city
+	# and default updateNPC calls. Actual-consumption helper
+	# _npc_update_consumption_v130 after batch 129; records
+	# fully validated before any call or hide, decisions from
+	# batches 126/127, upd130 is the caller updateNPC analogue.
+	# G2V/FRAME4 evaluation, dd, production NPCS/L.npcs,
+	# cityTick, qO counter and stall loop :3326 not migrated,
+	# no production caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "npc update consumption preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "npc update consumption budget ultra pop 1.0 without npc4 gives 14")
+	var calls130: Array = []
+	var upd130 := func(rec130: Dictionary, scaled130: float):
+		calls130.append([String(rec130.get("id", "")), scaled130])
+	var recs130: Array = [
+	{"id": "r0", "dist": 20.0, "__g2f": -1, "angry": false, "talking": false, "visible": true},
+	{"id": "r1", "dist": 20.0, "__g2f": -1, "angry": false, "talking": false, "visible": true},
+	{"id": "r2", "dist": 90.0, "__g2f": -1, "angry": false, "talking": false, "visible": true},
+	{"id": "r3", "dist": 100.0, "__g2f": 42, "angry": false, "talking": false, "visible": true},
+	{"id": "r4", "dist": 40.0, "__g2f": 42, "angry": false, "talking": false, "visible": true},
+	{"id": "r5", "dist": 100.0, "__g2f": 42, "angry": false, "talking": false, "visible": true},
+	{"id": "r6", "dist": 80.0, "__g2f": 42, "angry": true, "talking": false, "visible": true},
+	{"id": "r7", "dist": 20.0, "__g2f": 42, "angry": false, "talking": false, "visible": true},
+	{"id": "r8", "dist": 60.0, "__g2f": -1, "angry": false, "talking": false, "visible": true},
+	{"id": "r9", "dist": 40.0, "__g2f": 42, "angry": false, "talking": false, "visible": true},
+	{"id": "r10", "dist": 60.0, "__g2f": -1, "angry": false, "talking": false, "visible": true},
+	{"id": "r11", "dist": 60.0, "__g2f": -1, "angry": false, "talking": false, "visible": true},
+	{"id": "r12", "dist": 60.0, "__g2f": -1, "angry": false, "talking": false, "visible": true}]
+	var res130: Dictionary = game._npc_update_consumption_v130(recs130, true, true, true, game._npcf_next_v126(41), 0.25, upd130)
+	var branch130: Dictionary = res130.get("branch_update_counts", {})
+	expect(bool(res130.get("applied", false)) and int(res130.get("count", -1)) == 13 and int(res130.get("update_count", -1)) == 6 and int(res130.get("skip_count", -1)) == 6 and int(res130.get("hide_count", -1)) == 2, "npc update consumption applied count 13 updates 6 skips 6 hides 2 at npcf 42")
+	expect(int(branch130.get("g2n", -1)) == 2 and int(branch130.get("npc4", -1)) == 2 and int(branch130.get("city", -1)) == 1 and int(branch130.get("default", -1)) == 1, "npc update consumption branch updates g2n 2 npc4 2 city 1 default 1")
+	expect(calls130.size() == 6 and String(calls130[0][0]) == "r0" and is_equal_approx(float(calls130[0][1]), 0.5) and String(calls130[5][0]) == "r12" and is_equal_approx(float(calls130[5][1]), 1.5), "npc update consumption calls order first r0 scaled 0.5 last r12 scaled 1.5")
+	expect(bool(recs130[2]["visible"]) == false and bool(recs130[1]["visible"]), "npc update consumption far unstamped record hidden and no visible change on skip")
+	expect(bool(recs130[12]["visible"]) == false and bool(recs130[0]["visible"]), "npc update consumption updated far record hidden after update and near record stays visible")
+	expect(String(calls130[1][0]) == "r3" and is_equal_approx(float(calls130[1][1]), 1.25) and String(calls130[2][0]) == "r6" and is_equal_approx(float(calls130[2][1]), 0.75), "npc update consumption npc4 k5 scaled 1.25 and city k3 scaled 0.75 calls")
+	expect(String(calls130[3][0]) == "r7" and is_equal_approx(float(calls130[3][1]), 0.25) and String(calls130[4][0]) == "r9" and is_equal_approx(float(calls130[4][1]), 0.75), "npc update consumption default scaled 0.25 and npc4 k3 scaled 0.75 calls")
+	var resempty130: Dictionary = game._npc_update_consumption_v130([], true, true, true, 42, 0.25, upd130)
+	var branche130: Dictionary = resempty130.get("branch_update_counts", {})
+	expect(bool(resempty130.get("applied", false)) and int(resempty130.get("count", -1)) == 0 and int(resempty130.get("update_count", -1)) == 0 and int(resempty130.get("skip_count", -1)) == 0 and int(resempty130.get("hide_count", -1)) == 0 and int(branche130.get("default", -1)) == 0, "npc update consumption empty list applied zero counts")
+	var recsg130: Array = [{"id": "g0", "dist": 20.0, "__g2f": -1, "visible": true}, {"id": "g1", "dist": 20.0, "__g2f": -1, "visible": true}]
+	var resg130: Dictionary = game._npc_update_consumption_v130(recsg130, false, false, false, 42, 0.25, upd130)
+	expect(int(resg130.get("update_count", -1)) == 2 and calls130.size() == 8 and String(calls130[6][0]) == "g0" and is_equal_approx(float(calls130[6][1]), 0.25) and String(calls130[7][0]) == "g1" and is_equal_approx(float(calls130[7][1]), 0.25) and bool(recsg130[0]["visible"]), "npc update consumption g2n false falls through to two default updates scaled 0.25")
+	var recsbad130: Array = [{"id": "a", "dist": 20.0, "__g2f": -1, "visible": true}, {"id": "bad", "visible": true}]
+	var resbad130: Dictionary = game._npc_update_consumption_v130(recsbad130, true, true, true, 42, 0.25, upd130)
+	expect(resbad130.is_empty() and calls130.size() == 8 and bool(recsbad130[0]["visible"]), "npc update consumption record without dist returns empty and calls nothing before it")
+	var recsinv130: Array = [{"id": "a", "dist": 20.0, "__g2f": -1, "visible": true}]
+	var resinv130: Dictionary = game._npc_update_consumption_v130(recsinv130, true, true, true, 42, 0.25, Callable())
+	expect(resinv130.is_empty() and calls130.size() == 8 and bool(recsinv130[0]["visible"]), "npc update consumption invalid callable returns empty and touches nothing")
+	var recsneg130: Array = [{"id": "a", "dist": 20.0, "__g2f": -1, "visible": true}]
+	var resneg130: Dictionary = game._npc_update_consumption_v130(recsneg130, true, true, true, 42, -0.25, upd130)
+	expect(resneg130.is_empty() and calls130.size() == 8 and bool(recsneg130[0]["visible"]), "npc update consumption negative dt returns empty and calls nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var recson130: Array = [{"id": "on0", "dist": 20.0, "__g2f": 42, "visible": true}]
+	var reson130: Dictionary = game._npc_update_consumption_v130(recson130, true, true, true, 42, 0.25, upd130)
+	expect(is_equal_approx(game.preset_pop, 0.35) and int(reson130.get("update_count", -1)) == 1 and calls130.size() == 9 and String(calls130[8][0]) == "on0" and is_equal_approx(float(calls130[8][1]), 0.25), "npc update consumption ON applicator leaves preset pop and default update unchanged")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42 and game._near_collection_v128(cand128)["near"].size() == 3 and int(res130.get("update_count", -1)) == 6, "npc update consumption restoration leaves switch OFF preset pop medium 0.7")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
