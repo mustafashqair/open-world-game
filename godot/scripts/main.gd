@@ -9406,6 +9406,72 @@ func _update_npc_inv_v170(n170, dt170, say_cb170, walk_cb170) -> Dictionary:
  if has_inv170 and not arrived170:
   inv_out170 = inv_copy170
  return {"applied": true, "branch": branch170, "guard": guard170, "has_inv": has_inv170, "inv_x": invx170 if has_inv170 else null, "inv_z": invz170 if has_inv170 else null, "inv": inv_out170, "st": nrec170.get("st", null), "search_t": search_out170, "last_seen": last_seen_out170, "arrived": arrived170, "walk_x": invx170 if (guard170 and has_inv170) else 0.0, "walk_z": invz170 if (guard170 and has_inv170) else 0.0, "walk_speed": 6.0 if (guard170 and has_inv170) else 0.0, "say_calls": say_calls170, "walk_calls": walk_calls170}
+func _update_npc_heard_num_v171(value171) -> bool:
+ if typeof(value171) == TYPE_INT or typeof(value171) == TYPE_FLOAT:
+  return is_finite(float(value171))
+ return false
+func _update_npc_heard_v171(n171, dt171, hostile171, say_cb171) -> Dictionary:
+ if typeof(n171) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt171) != TYPE_INT and typeof(dt171) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_heard_num_v171(dt171):
+  return {}
+ var dtf171: float = float(dt171)
+ if 0.0 > dtf171:
+  return {}
+ if typeof(hostile171) != TYPE_BOOL:
+  return {}
+ if typeof(say_cb171) != TYPE_CALLABLE or not say_cb171.is_valid():
+  return {}
+ var nrec171: Dictionary = n171
+ for xzk171 in ["x", "z", "face"]:
+  if not nrec171.has(xzk171) or not _update_npc_heard_num_v171(nrec171[xzk171]):
+   return {}
+ for bok171 in ["guard", "sleeping"]:
+  if nrec171.has(bok171) and typeof(nrec171[bok171]) != TYPE_BOOL:
+   return {}
+ if nrec171.has("alertT") and not _update_npc_heard_num_v171(nrec171["alertT"]):
+  return {}
+ if nrec171.has("st") and nrec171["st"] != null and typeof(nrec171["st"]) != TYPE_STRING:
+  return {}
+ var x0_171: float = float(nrec171["x"])
+ var z0_171: float = float(nrec171["z"])
+ var face0_171: float = float(nrec171["face"])
+ var guard171: bool = bool(nrec171.get("guard", false))
+ var hostile171b: bool = bool(hostile171)
+ var alert_out171: float = float(nrec171.get("alertT", 0.0))
+ var has_heard171: bool = false
+ var hx171: float = 0.0
+ var hz171: float = 0.0
+ var heard_copy171 = null
+ if nrec171.has("heard") and nrec171["heard"] != null:
+  if typeof(nrec171["heard"]) != TYPE_ARRAY:
+   return {}
+  var heard_arr171: Array = nrec171["heard"]
+  if 2 > heard_arr171.size():
+   return {}
+  if not _update_npc_heard_num_v171(heard_arr171[0]) or not _update_npc_heard_num_v171(heard_arr171[1]):
+   return {}
+  has_heard171 = true
+  hx171 = float(heard_arr171[0])
+  hz171 = float(heard_arr171[1])
+  heard_copy171 = heard_arr171.duplicate()
+ var branch171: String = "none"
+ var face_out171: float = face0_171
+ var say_calls171: int = 0
+ var face_to_calls171: int = 0
+ if guard171 and not hostile171b and alert_out171 > 0.0 and has_heard171:
+  nrec171["st"] = "idle"
+  say_cb171.call(nrec171, "alert")
+  say_calls171 = 1
+  face_out171 = _bandit_angle_lerp(face0_171, atan2(-(hx171 - x0_171), -(hz171 - z0_171)), minf(1.0, dtf171 * 8.0))
+  nrec171["face"] = face_out171
+  face_to_calls171 = 1
+  nrec171["heard"] = null
+  heard_copy171 = null
+  branch171 = "heard"
+ return {"applied": true, "branch": branch171, "guard": guard171, "hostile": hostile171b, "alert_t": alert_out171, "has_heard": has_heard171, "heard_x": hx171 if has_heard171 else null, "heard_z": hz171 if has_heard171 else null, "heard": heard_copy171, "face": face_out171, "st": nrec171.get("st", null), "sleeping": bool(nrec171.get("sleeping", false)), "say_calls": say_calls171, "face_to_calls": face_to_calls171}
 
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up

@@ -7461,6 +7461,131 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r15_170.get("branch", "")) == "inv_arrived" and v15_170.get("lastSeen", null) == [10.0, -4.0] and log170 == [["say", "alert"], ["walk", 10.0, -4.0, 6.0, 0.1]], "updateNPC inv guard exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 171 (#11 slice 63): source
+	# part-001:3794 heard branch
+	# of updateNPC over caller records
+	# with caller hostile and say counterpart.
+	# LastSeen branch from :3795, later
+	# branches, production reads and
+	# wiring not migrated, no caller.
+	var log171: Array = []
+	var say171 := func(n171l, ch171l):
+		log171.append(["say", ch171l])
+	var mk171 := func():
+		var v171: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": true, "sleeping": true, "st": null, "alertT": 2.0, "heard": [5.0, 0.0]}
+		return v171
+	var v1_171: Dictionary = mk171.call()
+	log171.clear()
+	var r1_171: Dictionary = game._update_npc_heard_v171(v1_171, 0.1, false, say171)
+	expect(String(r1_171.get("branch", "")) == "heard" and String(r1_171.get("st", "")) == "idle" and bool(r1_171.get("guard", false)) == true and bool(r1_171.get("hostile", true)) == false and is_equal_approx(float(r1_171.get("alert_t", -1.0)), 2.0) and bool(r1_171.get("has_heard", false)) == true and is_equal_approx(float(r1_171.get("heard_x", 99.0)), 5.0) and is_equal_approx(float(r1_171.get("heard_z", 99.0)), 0.0) and r1_171.get("heard", "missing") == null and is_equal_approx(float(r1_171.get("face", 99.0)), -1.2566370614359172) and bool(r1_171.get("sleeping", false)) == true and int(r1_171.get("say_calls", -1)) == 1 and int(r1_171.get("face_to_calls", -1)) == 1 and v1_171.get("heard", "missing") == null and is_equal_approx(float(v1_171.get("face", 99.0)), -1.2566370614359172) and log171 == [["say", "alert"]], "updateNPC heard guard alerted by a heard point faces it says alert and clears heard leaving sleeping untouched")
+	log171.clear()
+	var r2_171: Dictionary = game._update_npc_heard_v171(v1_171, 0.1, false, say171)
+	expect(String(r2_171.get("branch", "")) == "none" and bool(r2_171.get("has_heard", true)) == false and r2_171.get("heard_x", "missing") == null and String(r2_171.get("st", "")) == "idle" and is_equal_approx(float(r2_171.get("face", 99.0)), -1.2566370614359172) and int(r2_171.get("say_calls", -1)) == 0 and int(r2_171.get("face_to_calls", -1)) == 0 and log171.is_empty(), "updateNPC heard second call after clearing takes no branch and keeps the faced direction")
+	var v3_171: Dictionary = mk171.call()
+	log171.clear()
+	var r3_171: Dictionary = game._update_npc_heard_v171(v3_171, 0.1, true, say171)
+	expect(String(r3_171.get("branch", "")) == "none" and bool(r3_171.get("hostile", false)) == true and v3_171.get("heard", null) == [5.0, 0.0] and r3_171.get("heard", null) == [5.0, 0.0] and v3_171.get("st", "missing") == null and is_equal_approx(float(v3_171.get("face", 99.0)), 0.0) and log171.is_empty(), "updateNPC heard hostile guard takes no branch and preserves heard")
+	var v4_171: Dictionary = mk171.call()
+	v4_171["alertT"] = 0.0
+	log171.clear()
+	var r4_171: Dictionary = game._update_npc_heard_v171(v4_171, 0.1, false, say171)
+	expect(String(r4_171.get("branch", "")) == "none" and is_equal_approx(float(r4_171.get("alert_t", -1.0)), 0.0) and v4_171.get("heard", null) == [5.0, 0.0] and v4_171.get("st", "missing") == null and log171.is_empty(), "updateNPC heard guard with alert timer exactly zero takes no branch")
+	var v5_171: Dictionary = mk171.call()
+	v5_171["heard"] = null
+	log171.clear()
+	var r5_171: Dictionary = game._update_npc_heard_v171(v5_171, 0.1, false, say171)
+	expect(String(r5_171.get("branch", "")) == "none" and bool(r5_171.get("has_heard", true)) == false and r5_171.get("heard_x", "missing") == null and r5_171.get("heard_z", "missing") == null and r5_171.get("heard", "missing") == null and v5_171.get("st", "missing") == null and log171.is_empty(), "updateNPC heard guard with null heard takes no branch")
+	var v6_171: Dictionary = mk171.call()
+	v6_171.erase("heard")
+	log171.clear()
+	var r6_171: Dictionary = game._update_npc_heard_v171(v6_171, 0.1, false, say171)
+	expect(String(r6_171.get("branch", "")) == "none" and bool(r6_171.get("has_heard", true)) == false and v6_171.get("st", "missing") == null and log171.is_empty(), "updateNPC heard guard with absent heard takes no branch")
+	var v7_171: Dictionary = mk171.call()
+	v7_171["guard"] = false
+	log171.clear()
+	var r7_171: Dictionary = game._update_npc_heard_v171(v7_171, 0.1, false, say171)
+	expect(String(r7_171.get("branch", "")) == "none" and bool(r7_171.get("guard", true)) == false and v7_171.get("heard", null) == [5.0, 0.0] and v7_171.get("st", "missing") == null and int(r7_171.get("say_calls", -1)) == 0 and int(r7_171.get("face_to_calls", -1)) == 0 and log171.is_empty(), "updateNPC heard non-guard takes no branch and writes nothing")
+	var sbad171: Dictionary = mk171.call()
+	log171.clear()
+	var bad1_171: Dictionary = game._update_npc_heard_v171(sbad171, -0.1, false, say171)
+	var bad2_171: Dictionary = game._update_npc_heard_v171(sbad171, 0.1, "bad", say171)
+	var bad3_171: Dictionary = game._update_npc_heard_v171(sbad171, 0.1, false, Callable())
+	var n4_171: Dictionary = mk171.call()
+	n4_171["guard"] = "bad"
+	var bad4_171: Dictionary = game._update_npc_heard_v171(n4_171, 0.1, false, say171)
+	var n5_171: Dictionary = mk171.call()
+	n5_171["alertT"] = "bad"
+	var bad5_171: Dictionary = game._update_npc_heard_v171(n5_171, 0.1, false, say171)
+	var n6_171: Dictionary = mk171.call()
+	n6_171["sleeping"] = "bad"
+	var bad6_171: Dictionary = game._update_npc_heard_v171(n6_171, 0.1, false, say171)
+	var n7_171: Dictionary = mk171.call()
+	n7_171["st"] = 5
+	var bad7_171: Dictionary = game._update_npc_heard_v171(n7_171, 0.1, false, say171)
+	var n8_171: Dictionary = mk171.call()
+	n8_171["heard"] = "bad"
+	var bad8_171: Dictionary = game._update_npc_heard_v171(n8_171, 0.1, false, say171)
+	var n9_171: Dictionary = mk171.call()
+	n9_171["heard"] = [1.0]
+	var bad9_171: Dictionary = game._update_npc_heard_v171(n9_171, 0.1, false, say171)
+	var n10_171: Dictionary = mk171.call()
+	n10_171["heard"] = ["bad", 2.0]
+	var bad10_171: Dictionary = game._update_npc_heard_v171(n10_171, 0.1, false, say171)
+	var n11_171: Dictionary = mk171.call()
+	n11_171.erase("face")
+	var bad11_171: Dictionary = game._update_npc_heard_v171(n11_171, 0.1, false, say171)
+	var n12_171: Dictionary = mk171.call()
+	n12_171["x"] = "bad"
+	var bad12_171: Dictionary = game._update_npc_heard_v171(n12_171, 0.1, false, say171)
+	expect(bad1_171.is_empty() and bad2_171.is_empty() and bad3_171.is_empty() and bad4_171.is_empty() and bad5_171.is_empty() and bad6_171.is_empty() and bad7_171.is_empty() and bad8_171.is_empty() and bad9_171.is_empty() and bad10_171.is_empty() and bad11_171.is_empty() and bad12_171.is_empty() and sbad171.get("st", "missing") == null and sbad171.get("heard", null) == [5.0, 0.0] and log171.is_empty(), "updateNPC heard invalid dt hostile say guard alert sleeping st heard face and x return empty with no writes or calls")
+	var v9_171: Dictionary = mk171.call()
+	v9_171.erase("guard")
+	v9_171.erase("alertT")
+	v9_171.erase("sleeping")
+	v9_171.erase("heard")
+	log171.clear()
+	var r9_171: Dictionary = game._update_npc_heard_v171(v9_171, 0.1, false, say171)
+	expect(String(r9_171.get("branch", "")) == "none" and bool(r9_171.get("guard", true)) == false and is_equal_approx(float(r9_171.get("alert_t", -1.0)), 0.0) and bool(r9_171.get("sleeping", true)) == false and bool(r9_171.get("has_heard", true)) == false and log171.is_empty(), "updateNPC heard absent guard alert sleeping and heard read false and zero and take no branch")
+	var v10_171: Dictionary = mk171.call()
+	v10_171.erase("st")
+	v10_171.erase("sleeping")
+	log171.clear()
+	var r10_171: Dictionary = game._update_npc_heard_v171(v10_171, 0.1, false, say171)
+	expect(String(r10_171.get("branch", "")) == "heard" and String(r10_171.get("st", "")) == "idle" and bool(r10_171.get("sleeping", true)) == false and v10_171.get("heard", "missing") == null and is_equal_approx(float(r10_171.get("face", 99.0)), -1.2566370614359172) and log171 == [["say", "alert"]], "updateNPC heard guard with absent st and sleeping writes idle and reads sleeping false")
+	var v11_171: Dictionary = mk171.call()
+	v11_171["heard"] = [3, 7]
+	log171.clear()
+	var r11_171: Dictionary = game._update_npc_heard_v171(v11_171, 0.25, false, say171)
+	expect(String(r11_171.get("branch", "")) == "heard" and is_equal_approx(float(r11_171.get("heard_x", 99.0)), 3.0) and is_equal_approx(float(r11_171.get("heard_z", 99.0)), 7.0) and is_equal_approx(float(r11_171.get("face", 99.0)), -2.7367008673047097) and log171 == [["say", "alert"]], "updateNPC heard guard with a two element integer heard faces the exact point at full factor")
+	var v12_171: Dictionary = mk171.call()
+	log171.clear()
+	var r12_171: Dictionary = game._update_npc_heard_v171(v12_171, 0.0, false, say171)
+	expect(String(r12_171.get("branch", "")) == "heard" and is_equal_approx(float(r12_171.get("face", 99.0)), 0.0) and int(r12_171.get("say_calls", -1)) == 1 and int(r12_171.get("face_to_calls", -1)) == 1 and v12_171.get("heard", "missing") == null and log171 == [["say", "alert"]], "updateNPC heard guard with zero dt still says alert faces at zero factor and clears heard")
+	var v13_171: Dictionary = mk171.call()
+	v13_171["heard"] = [-5.0, 0.0]
+	log171.clear()
+	var r13_171: Dictionary = game._update_npc_heard_v171(v13_171, 0.1, false, say171)
+	expect(String(r13_171.get("branch", "")) == "heard" and is_equal_approx(float(r13_171.get("face", 99.0)), 1.2566370614359172) and log171 == [["say", "alert"]], "updateNPC heard guard facing a heard point to the other side turns positive")
+	var v14_171: Dictionary = mk171.call()
+	v14_171["alertT"] = -1.0
+	log171.clear()
+	var r14_171: Dictionary = game._update_npc_heard_v171(v14_171, 0.1, false, say171)
+	expect(String(r14_171.get("branch", "")) == "none" and is_equal_approx(float(r14_171.get("alert_t", 99.0)), -1.0) and v14_171.get("heard", null) == [5.0, 0.0] and v14_171.get("st", "missing") == null and log171.is_empty(), "updateNPC heard guard with negative alert timer takes no branch")
+	var v15_171: Dictionary = mk171.call()
+	v15_171["heard"] = [10.0, -4.0, 20]
+	log171.clear()
+	var r15_171: Dictionary = game._update_npc_heard_v171(v15_171, 0.1, true, say171)
+	expect(String(r15_171.get("branch", "")) == "none" and v15_171.get("heard", null) == [10.0, -4.0, 20] and r15_171.get("heard", null) == [10.0, -4.0, 20] and is_equal_approx(float(r15_171.get("heard_x", 99.0)), 10.0) and is_equal_approx(float(r15_171.get("heard_z", 99.0)), -4.0) and log171.is_empty(), "updateNPC heard hostile guard preserves a three element heard exactly")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_171: Dictionary = mk171.call()
+	log171.clear()
+	var r16_171: Dictionary = game._update_npc_heard_v171(v16_171, 0.1, false, say171)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_171.get("branch", "")) == "heard" and v16_171.get("heard", "missing") == null and is_equal_approx(float(r16_171.get("face", 99.0)), -1.2566370614359172) and log171 == [["say", "alert"]], "updateNPC heard guard exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
