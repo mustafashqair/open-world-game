@@ -6736,6 +6736,163 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_165.get("branch", "")) == "perception" and bool(r16_165.get("sees", false)) == true and log165.is_empty(), "updateNPC perception exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 166 (#11 slice 58): source
+	# part-001:3763-3769 CZ/inChase plus
+	# talking and castle/pal responder
+	# branches of updateNPC over caller
+	# records with caller say/walk/strike
+	# counterparts and injected rng01.
+	# faceTo :3756 turns through the
+	# proven _bandit_angle_lerp twin.
+	# Hostile guard branch from :3770,
+	# later branches, production reads
+	# and wiring not migrated, no caller.
+	var log166: Array = []
+	var say166 := func(n166l, ch166l):
+		log166.append(["say", ch166l])
+	var walk166 := func(n166l, tx166l, tz166l, sp166l, dt166l):
+		log166.append(["walk", tx166l, tz166l, sp166l, dt166l])
+	var strike166 := func(n166l, dmg166l):
+		log166.append(["strike", dmg166l])
+	var rng_half166 := func():
+		log166.append(["rng"])
+		return 0.5
+	var rng_quarter166 := func():
+		log166.append(["rng"])
+		return 0.25
+	var rng_bad166 := func():
+		log166.append(["rng"])
+		return 1.5
+	var mk166 := func():
+		var v166: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "talking": false, "castleG": false, "palR": false, "royal16": false, "sleeping": true, "cool": 0.0, "st": null, "L": {"castle": null}}
+		return v166
+	var v1_166: Dictionary = mk166.call()
+	v1_166["talking"] = true
+	log166.clear()
+	var r1_166: Dictionary = game._update_npc_branches_v166(v1_166, 0.1, {"x": 3.0, "z": 0.0}, -1, say166, walk166, strike166, rng_half166)
+	expect(String(r1_166.get("branch", "")) == "talk" and String(r1_166.get("st", "")) == "talk" and is_equal_approx(float(r1_166.get("face", 99.0)), -1.2566370614359172) and int(r1_166.get("say_calls", -1)) == 1 and int(r1_166.get("walk_calls", -1)) == 0 and int(r1_166.get("strike_calls", -1)) == 0 and int(r1_166.get("rng_calls", -1)) == 0 and int(r1_166.get("face_to_calls", -1)) == 1 and bool(r1_166.get("has_castle", true)) == false and log166 == [["say", "chat"]], "updateNPC branches talking sets talk says chat and turns face toward the player")
+	var v2_166: Dictionary = mk166.call()
+	v2_166["talking"] = true
+	v2_166["castleG"] = true
+	(v2_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v2_166]}
+	log166.clear()
+	var r2_166: Dictionary = game._update_npc_branches_v166(v2_166, 0.1, {"x": 0.0, "z": -3.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r2_166.get("branch", "")) == "talk" and bool(r2_166.get("in_chase", false)) == true and int(r2_166.get("say_calls", -1)) == 1 and int(r2_166.get("walk_calls", -1)) == 0 and int(r2_166.get("strike_calls", -1)) == 0 and log166 == [["say", "chat"]], "updateNPC branches talking wins over the castle responder branch when both match")
+	var v3_166: Dictionary = mk166.call()
+	v3_166["castleG"] = true
+	v3_166["face"] = 1.5707963267948966
+	(v3_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [{"x": 9.0}, v3_166]}
+	log166.clear()
+	var r3_166: Dictionary = game._update_npc_branches_v166(v3_166, 0.1, {"x": 0.0, "z": -3.0}, 1, say166, walk166, strike166, rng_half166)
+	var etx3_166: float = 0.0 + cos(float(r3_166.get("angle", 0.0))) * 1.7
+	var etz3_166: float = -3.0 + sin(float(r3_166.get("angle", 0.0))) * 1.7
+	expect(String(r3_166.get("branch", "")) == "castle_walk" and bool(r3_166.get("in_chase", false)) == true and int(r3_166.get("castle_index", -9)) == 1 and int(r3_166.get("resp_size", -1)) == 2 and is_equal_approx(float(r3_166.get("rr", -1.0)), 1.7) and is_equal_approx(float(r3_166.get("walk_x", 99.0)), etx3_166) and is_equal_approx(float(r3_166.get("walk_z", 99.0)), etz3_166) and is_equal_approx(float(r3_166.get("walk_speed", -1.0)), 6.2) and is_equal_approx(float(r3_166.get("face", 99.0)), 0.3141592653589793) and String(r3_166.get("st", "")) == "fight" and bool(r3_166.get("sleeping", true)) == false and int(r3_166.get("say_calls", -1)) == 1 and int(r3_166.get("walk_calls", -1)) == 0 + 1 and int(r3_166.get("strike_calls", -1)) == 0 and int(r3_166.get("rng_calls", -1)) == 0 and log166.size() == 2 and String(log166[0][1]) == "sword" and String(log166[1][0]) == "walk", "updateNPC branches castle responder beyond 2.2 walks to the formation point around the player and turns face")
+	var v4_166: Dictionary = mk166.call()
+	v4_166["castleG"] = true
+	(v4_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v4_166]}
+	log166.clear()
+	var r4_166: Dictionary = game._update_npc_branches_v166(v4_166, 0.1, {"x": 0.0, "z": -2.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r4_166.get("branch", "")) == "castle_strike" and int(r4_166.get("strike_dmg", -1)) == 21 and is_equal_approx(float(r4_166.get("cool", -1.0)), 1.1) and is_equal_approx(float(v4_166.get("cool", -1.0)), 1.1) and int(r4_166.get("walk_calls", -1)) == 0 and int(r4_166.get("rng_calls", -1)) == 1 and int(r4_166.get("strike_calls", -1)) == 1 and log166 == [["say", "sword"], ["rng"], ["strike", 21]], "updateNPC branches castle guard within 2.2 with cool ready strikes for 21 after the injected random draw")
+	var v5_166: Dictionary = mk166.call()
+	v5_166["palR"] = true
+	(v5_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v5_166]}
+	log166.clear()
+	var r5_166: Dictionary = game._update_npc_branches_v166(v5_166, 0.1, {"x": 0.0, "z": -2.0}, 0, say166, walk166, strike166, rng_quarter166)
+	expect(String(r5_166.get("branch", "")) == "castle_strike" and int(r5_166.get("strike_dmg", -1)) == 14 and is_equal_approx(float(r5_166.get("cool", -1.0)), 1.0) and log166 == [["say", "sword"], ["rng"], ["strike", 14]], "updateNPC branches palace responder who is neither castle guard nor royal16 strikes for 14")
+	var v6_166: Dictionary = mk166.call()
+	v6_166["castleG"] = true
+	v6_166["cool"] = 0.5
+	(v6_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v6_166]}
+	log166.clear()
+	var r6_166: Dictionary = game._update_npc_branches_v166(v6_166, 0.1, {"x": 0.0, "z": -2.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r6_166.get("branch", "")) == "castle_hold" and String(r6_166.get("st", "")) == "fight" and bool(r6_166.get("sleeping", true)) == false and is_equal_approx(float(r6_166.get("cool", -1.0)), 0.5) and int(r6_166.get("walk_calls", -1)) == 0 and int(r6_166.get("strike_calls", -1)) == 0 and int(r6_166.get("rng_calls", -1)) == 0 and log166 == [["say", "sword"]], "updateNPC branches castle responder within 2.2 on cooldown holds fight stance with no walk strike or random draw")
+	var v7_166: Dictionary = mk166.call()
+	v7_166["castleG"] = true
+	(v7_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v7_166]}
+	log166.clear()
+	var r7_166: Dictionary = game._update_npc_branches_v166(v7_166, 0.1, {"x": 0.0, "z": -3.0}, -1, say166, walk166, strike166, rng_half166)
+	expect(bool(r7_166.get("applied", false)) == true and String(r7_166.get("branch", "")) == "none" and bool(r7_166.get("in_chase", false)) == true and int(r7_166.get("castle_index", 9)) == -1 and int(r7_166.get("say_calls", -1)) == 0 and v7_166.get("st", "missing") == null and bool(v7_166.get("sleeping", false)) == true and log166.is_empty(), "updateNPC branches castle guard outside resp takes no branch and writes nothing")
+	var v8_166: Dictionary = mk166.call()
+	v8_166["castleG"] = true
+	(v8_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -100.0, "chaseR": 20.0, "resp": [v8_166]}
+	log166.clear()
+	var r8_166: Dictionary = game._update_npc_branches_v166(v8_166, 0.1, {"x": 0.0, "z": -3.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r8_166.get("branch", "")) == "none" and bool(r8_166.get("in_chase", true)) == false and int(r8_166.get("resp_size", -1)) == 1 and log166.is_empty() and v8_166.get("st", "missing") == null, "updateNPC branches castle responder with the player outside chaseR takes no branch")
+	var v9_166: Dictionary = mk166.call()
+	v9_166["castleG"] = true
+	log166.clear()
+	var r9_166: Dictionary = game._update_npc_branches_v166(v9_166, 0.1, {"x": 0.0, "z": -3.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r9_166.get("branch", "")) == "none" and bool(r9_166.get("has_castle", true)) == false and bool(r9_166.get("in_chase", true)) == false and int(r9_166.get("resp_size", -1)) == 0 and log166.is_empty(), "updateNPC branches castle guard with no castle record takes no branch")
+	var v10_166: Dictionary = mk166.call()
+	(v10_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v10_166]}
+	log166.clear()
+	var r10_166: Dictionary = game._update_npc_branches_v166(v10_166, 0.1, {"x": 0.0, "z": -3.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r10_166.get("branch", "")) == "none" and bool(r10_166.get("in_chase", false)) == true and int(r10_166.get("resp_size", -1)) == 1 and log166.is_empty() and v10_166.get("st", "missing") == null, "updateNPC branches a responder who is neither castleG nor palR takes no branch even in chase")
+	var v11_166: Dictionary = mk166.call()
+	v11_166["castleG"] = true
+	(v11_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v11_166]}
+	log166.clear()
+	var r11_166: Dictionary = game._update_npc_branches_v166(v11_166, 0.1, {"x": 0.0, "z": -7.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r11_166.get("branch", "")) == "castle_walk" and is_equal_approx(float(r11_166.get("d", -1.0)), 7.0) and is_equal_approx(float(r11_166.get("angle", 99.0)), -1.5707963267948966) and is_equal_approx(float(r11_166.get("rr", -1.0)), 0.0) and is_equal_approx(float(r11_166.get("walk_x", 99.0)), 0.0) and is_equal_approx(float(r11_166.get("walk_z", 99.0)), -7.0), "updateNPC branches castle responder beyond six walks straight to the player because rr is zero")
+	var v12_166: Dictionary = mk166.call()
+	v12_166["castleG"] = true
+	(v12_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v12_166]}
+	log166.clear()
+	var r12_166: Dictionary = game._update_npc_branches_v166(v12_166, 0.1, {"x": 0.0, "z": -3.0}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(r12_166.get("branch", "")) == "castle_walk" and int(r12_166.get("rng_calls", -1)) == 1 - 1 and int(r12_166.get("strike_calls", -1)) == 0 and is_equal_approx(float(r12_166.get("cool", -1.0)), 0.0) and int(r12_166.get("walk_calls", -1)) == 1, "updateNPC branches castle walk beyond 2.2 ignores a ready cool and draws no random number")
+	var va13_166: Dictionary = mk166.call()
+	va13_166["castleG"] = true
+	(va13_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [va13_166]}
+	var ra13_166: Dictionary = game._update_npc_branches_v166(va13_166, 0.1, {"x": 0.0, "z": -2.19}, 0, say166, walk166, strike166, rng_half166)
+	var vb13_166: Dictionary = mk166.call()
+	vb13_166["castleG"] = true
+	(vb13_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [vb13_166]}
+	var rb13_166: Dictionary = game._update_npc_branches_v166(vb13_166, 0.1, {"x": 0.0, "z": -2.21}, 0, say166, walk166, strike166, rng_half166)
+	expect(String(ra13_166.get("branch", "")) == "castle_strike" and String(rb13_166.get("branch", "")) == "castle_walk", "updateNPC branches castle strike and walk split around the 2.2 distance boundary")
+	var sbad166: Dictionary = mk166.call()
+	sbad166["castleG"] = true
+	(sbad166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [sbad166]}
+	var plbad166: Dictionary = {"x": 0.0, "z": -3.0}
+	log166.clear()
+	var bad1_166: Dictionary = game._update_npc_branches_v166(sbad166, -0.1, plbad166, 0, say166, walk166, strike166, rng_half166)
+	var n2_166: Dictionary = mk166.call()
+	n2_166.erase("face")
+	var bad2_166: Dictionary = game._update_npc_branches_v166(n2_166, 0.1, plbad166, -1, say166, walk166, strike166, rng_half166)
+	var bad3_166: Dictionary = game._update_npc_branches_v166(sbad166, 0.1, {"x": 0.0}, 0, say166, walk166, strike166, rng_half166)
+	sbad166["talking"] = "bad"
+	var bad4_166: Dictionary = game._update_npc_branches_v166(sbad166, 0.1, plbad166, 0, say166, walk166, strike166, rng_half166)
+	sbad166["talking"] = false
+	var n5_166: Dictionary = mk166.call()
+	n5_166["cool"] = "bad"
+	var bad5_166: Dictionary = game._update_npc_branches_v166(n5_166, 0.1, plbad166, -1, say166, walk166, strike166, rng_half166)
+	var n6_166: Dictionary = mk166.call()
+	n6_166["castleG"] = true
+	(n6_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "resp": [n6_166]}
+	var bad6_166: Dictionary = game._update_npc_branches_v166(n6_166, 0.1, plbad166, 0, say166, walk166, strike166, rng_half166)
+	var n7_166: Dictionary = mk166.call()
+	n7_166["castleG"] = true
+	(n7_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0}
+	var bad7_166: Dictionary = game._update_npc_branches_v166(n7_166, 0.1, plbad166, 0, say166, walk166, strike166, rng_half166)
+	var bad8_166: Dictionary = game._update_npc_branches_v166(sbad166, 0.1, plbad166, 5, say166, walk166, strike166, rng_half166)
+	var bad9_166: Dictionary = game._update_npc_branches_v166(sbad166, 0.1, plbad166, 0, say166, Callable(), strike166, rng_half166)
+	expect(bad1_166.is_empty() and bad2_166.is_empty() and bad3_166.is_empty() and bad4_166.is_empty() and bad5_166.is_empty() and bad6_166.is_empty() and bad7_166.is_empty() and bad8_166.is_empty() and bad9_166.is_empty() and sbad166.get("st", "missing") == null and bool(sbad166.get("sleeping", false)) == true and is_equal_approx(float(sbad166.get("cool", -1.0)), 0.0) and log166.is_empty(), "updateNPC branches invalid dt player talking cool chaseR resp self_index and walk callable return empty with no writes or calls")
+	var v15_166: Dictionary = mk166.call()
+	v15_166["castleG"] = true
+	(v15_166["L"] as Dictionary)["castle"] = {"x": 0.0, "z": -10.0, "chaseR": 20.0, "resp": [v15_166]}
+	log166.clear()
+	var r15_166: Dictionary = game._update_npc_branches_v166(v15_166, 0.1, {"x": 0.0, "z": -2.0}, 0, say166, walk166, strike166, rng_bad166)
+	expect(r15_166.is_empty() and String(v15_166.get("st", "")) == "fight" and bool(v15_166.get("sleeping", true)) == false and is_equal_approx(float(v15_166.get("cool", -1.0)), 0.0) and log166 == [["say", "sword"], ["rng"]], "updateNPC branches an out-of-range random draw returns empty at the strike call point after the say and facing writes")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_166: Dictionary = mk166.call()
+	v16_166["talking"] = true
+	log166.clear()
+	var r16_166: Dictionary = game._update_npc_branches_v166(v16_166, 0.1, {"x": 3.0, "z": 0.0}, -1, say166, walk166, strike166, rng_half166)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_166.get("branch", "")) == "talk" and is_equal_approx(float(r16_166.get("face", 99.0)), -1.2566370614359172) and log166 == [["say", "chat"]], "updateNPC branches exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

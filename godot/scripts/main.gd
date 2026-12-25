@@ -8767,6 +8767,152 @@ func _update_npc_perception_v165(n165, dt165, pl165, player_dead165, u_night165,
   nrec165["heard"] = null
   heard_inv_set165 = true
  return {"applied": true, "branch": "perception", "fx": fx165, "fz": fz165, "sight_d": sight_d165, "d": d165, "dx": dx165, "dz": dz165, "los_ok": los_ok_local165, "sees": sees165, "hostile": hostile165, "los_t": los_t_out165, "los_ok_stored": los_ok_stored165, "los_refreshed": los_refreshed165, "los_calls": los_calls165, "wolf_found": wolf_found165, "wolf_index": wolf_index165, "wolf_x": wolf_x165, "wolf_z": wolf_z165, "wolf_d": wolf_d165, "sus_set": sus_set165, "sus_from": sus_from165, "last_seen_set": last_seen_set165, "greet_set": greet_set165, "gossip_done": gossip_done165, "heard_inv_set": heard_inv_set165, "alert_t": alert_t165, "angry": angry165, "guard": guard165, "search_t": search_t_out165, "search_done": search_done_out165, "last_seen": nrec165.get("lastSeen", null), "sus_out": lrec165.get("sus", null), "greet_t": greet_t_out165, "greet": greet_out165}
+func _update_npc_branches_num_v166(value166) -> bool:
+ if typeof(value166) == TYPE_INT or typeof(value166) == TYPE_FLOAT:
+  return is_finite(float(value166))
+ return false
+func _update_npc_branches_v166(n166, dt166, pl166, self_index166, say_cb166, walk_cb166, strike_cb166, rng_cb166) -> Dictionary:
+ if typeof(n166) != TYPE_DICTIONARY:
+  return {}
+ if typeof(pl166) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt166) != TYPE_INT and typeof(dt166) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_branches_num_v166(dt166):
+  return {}
+ var dtf166: float = float(dt166)
+ if 0.0 > dtf166:
+  return {}
+ if typeof(self_index166) != TYPE_INT:
+  return {}
+ if -1 > int(self_index166):
+  return {}
+ if typeof(say_cb166) != TYPE_CALLABLE or not say_cb166.is_valid():
+  return {}
+ if typeof(walk_cb166) != TYPE_CALLABLE or not walk_cb166.is_valid():
+  return {}
+ if typeof(strike_cb166) != TYPE_CALLABLE or not strike_cb166.is_valid():
+  return {}
+ if typeof(rng_cb166) != TYPE_CALLABLE or not rng_cb166.is_valid():
+  return {}
+ var nrec166: Dictionary = n166
+ var plrec166: Dictionary = pl166
+ for xzk166 in ["x", "z", "face"]:
+  if not nrec166.has(xzk166) or not _update_npc_branches_num_v166(nrec166[xzk166]):
+   return {}
+ for pxk166 in ["x", "z"]:
+  if not plrec166.has(pxk166) or not _update_npc_branches_num_v166(plrec166[pxk166]):
+   return {}
+ for bok166 in ["talking", "castleG", "palR", "royal16", "sleeping"]:
+  if nrec166.has(bok166) and typeof(nrec166[bok166]) != TYPE_BOOL:
+   return {}
+ if nrec166.has("cool") and not _update_npc_branches_num_v166(nrec166["cool"]):
+  return {}
+ if nrec166.has("st") and nrec166["st"] != null and typeof(nrec166["st"]) != TYPE_STRING:
+  return {}
+ if not nrec166.has("L") or typeof(nrec166["L"]) != TYPE_DICTIONARY:
+  return {}
+ var lrec166: Dictionary = nrec166["L"]
+ var has_castle166: bool = lrec166.has("castle") and lrec166["castle"] != null
+ var czrec166: Dictionary = {}
+ var resp166: Array = []
+ var has_resp166: bool = false
+ if has_castle166:
+  if typeof(lrec166["castle"]) != TYPE_DICTIONARY:
+   return {}
+  czrec166 = lrec166["castle"]
+  for czk166 in ["x", "z", "chaseR"]:
+   if not czrec166.has(czk166) or not _update_npc_branches_num_v166(czrec166[czk166]):
+    return {}
+  if czrec166.has("resp"):
+   if typeof(czrec166["resp"]) != TYPE_ARRAY:
+    return {}
+   resp166 = czrec166["resp"]
+   has_resp166 = true
+ var x0_166: float = float(nrec166["x"])
+ var z0_166: float = float(nrec166["z"])
+ var face0_166: float = float(nrec166["face"])
+ var plx166: float = float(plrec166["x"])
+ var plz166: float = float(plrec166["z"])
+ var dx166: float = plx166 - x0_166
+ var dz166: float = plz166 - z0_166
+ var d166v: float = sqrt(dx166 * dx166 + dz166 * dz166)
+ var talking166: bool = bool(nrec166.get("talking", false))
+ var castle_g166: bool = bool(nrec166.get("castleG", false))
+ var pal_r166: bool = bool(nrec166.get("palR", false))
+ var royal166: bool = bool(nrec166.get("royal16", false))
+ var cool0_166: float = float(nrec166.get("cool", 0.0))
+ var in_chase166: bool = false
+ if has_castle166:
+  var czdx166: float = plx166 - float(czrec166["x"])
+  var czdz166: float = plz166 - float(czrec166["z"])
+  var czd166: float = sqrt(czdx166 * czdx166 + czdz166 * czdz166)
+  in_chase166 = float(czrec166["chaseR"]) > czd166
+ var candidate166: bool = (castle_g166 or pal_r166) and has_castle166 and in_chase166 and not talking166
+ var member166: bool = false
+ if candidate166:
+  if not has_resp166:
+   return {}
+  if int(self_index166) >= 0 and int(self_index166) >= resp166.size():
+   return {}
+  member166 = int(self_index166) >= 0
+ var branch166: String = "none"
+ var face_out166: float = face0_166
+ var say_calls166: int = 0
+ var walk_calls166: int = 0
+ var strike_calls166: int = 0
+ var rng_calls166: int = 0
+ var face_to_calls166: int = 0
+ var ri_out166: int = -1
+ var angle_out166: float = 0.0
+ var rr_out166: float = 0.0
+ var walk_x166: float = 0.0
+ var walk_z166: float = 0.0
+ var walk_speed166: float = 0.0
+ var strike_dmg166: int = 0
+ if talking166:
+  nrec166["st"] = "talk"
+  say_cb166.call(nrec166, "chat")
+  say_calls166 = 1
+  face_out166 = _bandit_angle_lerp(face0_166, atan2(-(plx166 - x0_166), -(plz166 - z0_166)), minf(1.0, dtf166 * 8.0))
+  nrec166["face"] = face_out166
+  face_to_calls166 = 1
+  branch166 = "talk"
+ elif candidate166 and member166:
+  nrec166["st"] = "fight"
+  say_cb166.call(nrec166, "sword")
+  say_calls166 = 1
+  nrec166["sleeping"] = false
+  face_out166 = _bandit_angle_lerp(face0_166, atan2(-(plx166 - x0_166), -(plz166 - z0_166)), minf(1.0, dtf166 * 8.0))
+  nrec166["face"] = face_out166
+  face_to_calls166 = 1
+  ri_out166 = int(self_index166)
+  angle_out166 = atan2(float(czrec166["z"]) - plz166, float(czrec166["x"]) - plx166) + (float(ri_out166) - (float(resp166.size()) - 1.0) / 2.0) * 1.5
+  rr_out166 = 0.0 if d166v > 6.0 else 1.7
+  if d166v > 2.2:
+   walk_x166 = plx166 + cos(angle_out166) * rr_out166
+   walk_z166 = plz166 + sin(angle_out166) * rr_out166
+   walk_speed166 = 6.2
+   walk_cb166.call(nrec166, walk_x166, walk_z166, walk_speed166, dtf166)
+   walk_calls166 = 1
+   branch166 = "castle_walk"
+  elif 0.0 >= cool0_166:
+   var rngv166 = rng_cb166.call()
+   rng_calls166 = 1
+   if typeof(rngv166) != TYPE_INT and typeof(rngv166) != TYPE_FLOAT:
+    return {}
+   var rngf166: float = float(rngv166)
+   if not is_finite(rngf166) or 0.0 > rngf166 or rngf166 >= 1.0:
+    return {}
+   nrec166["cool"] = 0.9 + rngf166 * 0.4
+   strike_dmg166 = 21 if (castle_g166 or royal166) else 14
+   strike_cb166.call(nrec166, strike_dmg166)
+   strike_calls166 = 1
+   branch166 = "castle_strike"
+  else:
+   branch166 = "castle_hold"
+ return {"applied": true, "branch": branch166, "in_chase": in_chase166, "has_castle": has_castle166, "d": d166v, "dx": dx166, "dz": dz166, "face": face_out166, "st": nrec166.get("st", null), "sleeping": bool(nrec166.get("sleeping", false)), "cool": float(nrec166.get("cool", 0.0)), "castle_index": ri_out166, "angle": angle_out166, "rr": rr_out166, "walk_x": walk_x166, "walk_z": walk_z166, "walk_speed": walk_speed166, "strike_dmg": strike_dmg166, "say_calls": say_calls166, "walk_calls": walk_calls166, "strike_calls": strike_calls166, "rng_calls": rng_calls166, "face_to_calls": face_to_calls166, "resp_size": resp166.size() if has_resp166 else 0}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
