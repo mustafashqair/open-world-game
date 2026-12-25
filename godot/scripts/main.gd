@@ -10197,6 +10197,618 @@ func _update_npc_default_b_v176(n176, dt176, gl176, arrived176, rng_cb176, say_c
  say_calls176 = 1
  return {"applied": true, "branch": "default_b", "gl_x": gl_x176, "gl_z": gl_z176, "gl_kind": gl_kind176, "arrived": arrived176b, "has_face_target": has_gl3_176, "face_target": face_target176, "face_before": face_before176, "face": face_out176, "face_changed": face_changed176, "at_p": at_p176, "dwell_before": dwell_before176, "dwell": dwell_out176, "dwell_started": dwell_started176, "dwell_expired": dwell_expired176, "poi_present": poi_present176, "poi_type": poi_type176, "st": st_out176, "say_key": say_key176, "rng_calls": rng_calls176, "say_calls": say_calls176}
 
+# Batch 177 (#11 slice 69): source
+# part-001:3827-3859 updateNPC closing
+# over caller records: the stuck epilogue,
+# the lx and lz update, then the literal gap
+# after lx and lz (NPC separation, player
+# pushout, chkT stumble reset, village wall
+# clamp, tree and solid pushOut with castle
+# keepout, the fk37 counter fixed path and
+# the bs38 logical shopkeeper snap), then
+# NPCK must and final and the final visible
+# write with animNPC call, with caller rng,
+# gather, push, keepout, npck and anim
+# counterparts. Production L reads and
+# production wiring not migrated, no
+# production caller, no switch lifted.
+func _update_npc_closing_num_v177(value177) -> bool:
+ if typeof(value177) == TYPE_INT or typeof(value177) == TYPE_FLOAT:
+  return is_finite(float(value177))
+ return false
+func _update_npc_closing_v177(n177, dt177, d177, dx177, dz177, v177, time177, player_dead177, solid177, castle177, rng_cb177, gather_cb177, push_cb177, keepout_cb177, npck_must_cb177, npck_final_cb177, anim_cb177) -> Dictionary:
+ if typeof(n177) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt177) != TYPE_INT and typeof(dt177) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_closing_num_v177(dt177):
+  return {}
+ var dtf177: float = float(dt177)
+ if 0.0 > dtf177:
+  return {}
+ for ddd177 in [d177, dx177, dz177]:
+  if not _update_npc_closing_num_v177(ddd177):
+   return {}
+ var df177: float = float(d177)
+ if 0.0 > df177:
+  return {}
+ var dxf177: float = float(dx177)
+ var dzf177: float = float(dz177)
+ if typeof(v177) != TYPE_DICTIONARY:
+  return {}
+ var vrec177: Dictionary = v177
+ if not vrec177.has("x") or not _update_npc_closing_num_v177(vrec177["x"]):
+  return {}
+ if not vrec177.has("z") or not _update_npc_closing_num_v177(vrec177["z"]):
+  return {}
+ if vrec177.has("R") and vrec177["R"] != null and not _update_npc_closing_num_v177(vrec177["R"]):
+  return {}
+ if not _update_npc_closing_num_v177(time177):
+  return {}
+ var timef177: float = float(time177)
+ if typeof(player_dead177) != TYPE_BOOL:
+  return {}
+ if typeof(solid177) != TYPE_ARRAY:
+  return {}
+ var solid_arr177: Array = solid177
+ if castle177 != null and typeof(castle177) != TYPE_DICTIONARY:
+  return {}
+ if typeof(rng_cb177) != TYPE_CALLABLE or not rng_cb177.is_valid():
+  return {}
+ if typeof(gather_cb177) != TYPE_CALLABLE or not gather_cb177.is_valid():
+  return {}
+ if typeof(push_cb177) != TYPE_CALLABLE or not push_cb177.is_valid():
+  return {}
+ if typeof(keepout_cb177) != TYPE_CALLABLE or not keepout_cb177.is_valid():
+  return {}
+ if typeof(npck_must_cb177) != TYPE_CALLABLE or not npck_must_cb177.is_valid():
+  return {}
+ if typeof(npck_final_cb177) != TYPE_CALLABLE or not npck_final_cb177.is_valid():
+  return {}
+ if typeof(anim_cb177) != TYPE_CALLABLE or not anim_cb177.is_valid():
+  return {}
+ var nrec177: Dictionary = n177
+ for xzk177 in ["x", "z"]:
+  if not nrec177.has(xzk177) or not _update_npc_closing_num_v177(nrec177[xzk177]):
+   return {}
+ for bok177 in ["mv", "sleeping", "dead", "talking", "guard", "farmer", "lock37", "atP"]:
+  if nrec177.has(bok177) and typeof(nrec177[bok177]) != TYPE_BOOL:
+   return {}
+ for nok177 in ["lx", "lz", "stuckT", "chkT", "chkX", "chkZ", "sd", "face", "spd", "stT", "greet", "fk37"]:
+  if nrec177.has(nok177) and not _update_npc_closing_num_v177(nrec177[nok177]):
+   return {}
+ if nrec177.has("st") and nrec177["st"] != null and typeof(nrec177["st"]) != TYPE_STRING:
+  return {}
+ if nrec177.has("poi") and nrec177["poi"] != null and typeof(nrec177["poi"]) != TYPE_DICTIONARY:
+  return {}
+ if nrec177.has("chat") and nrec177["chat"] != null and typeof(nrec177["chat"]) != TYPE_DICTIONARY:
+  return {}
+ if nrec177.has("g") and typeof(nrec177["g"]) != TYPE_DICTIONARY:
+  return {}
+ var has_shop177: bool = nrec177.has("shop") and nrec177["shop"] != null
+ var shoprec177: Dictionary = {}
+ if has_shop177:
+  if typeof(nrec177["shop"]) != TYPE_DICTIONARY:
+   return {}
+  shoprec177 = nrec177["shop"]
+  if shoprec177.has("keeper"):
+   var keepchk177 = shoprec177["keeper"]
+   if typeof(keepchk177) != TYPE_ARRAY:
+    return {}
+   var keep_arr177: Array = keepchk177
+   if 2 > keep_arr177.size():
+    return {}
+   if not _update_npc_closing_num_v177(keep_arr177[0]) or not _update_npc_closing_num_v177(keep_arr177[1]):
+    return {}
+  if shoprec177.has("bs38") and typeof(shoprec177["bs38"]) != TYPE_BOOL:
+   return {}
+  if shoprec177.has("face") and not _update_npc_closing_num_v177(shoprec177["face"]):
+   return {}
+  if shoprec177.has("nf") and shoprec177["nf"] != null and not _update_npc_closing_num_v177(shoprec177["nf"]):
+   return {}
+  if shoprec177.has("r37") and shoprec177["r37"] != null:
+   if typeof(shoprec177["r37"]) != TYPE_ARRAY:
+    return {}
+   var r37chk177: Array = shoprec177["r37"]
+   var r37i177: int = 0
+   while r37chk177.size() > r37i177:
+    var r37pt177 = r37chk177[r37i177]
+    if typeof(r37pt177) != TYPE_ARRAY:
+     return {}
+    var r37parr177: Array = r37pt177
+    if 2 > r37parr177.size():
+     return {}
+    if not _update_npc_closing_num_v177(r37parr177[0]) or not _update_npc_closing_num_v177(r37parr177[1]):
+     return {}
+    r37i177 = r37i177 + 1
+ if nrec177.has("rt37") and nrec177["rt37"] != null:
+  if typeof(nrec177["rt37"]) != TYPE_DICTIONARY:
+   return {}
+  var rtchk177: Dictionary = nrec177["rt37"]
+  if not rtchk177.has("pts") or typeof(rtchk177["pts"]) != TYPE_ARRAY:
+   return {}
+  if not rtchk177.has("i") or not _update_npc_closing_num_v177(rtchk177["i"]):
+   return {}
+  if not rtchk177.has("p"):
+   return {}
+  var rpchk177 = rtchk177["p"]
+  if typeof(rpchk177) != TYPE_ARRAY:
+   return {}
+  var rparr177: Array = rpchk177
+  if 2 > rparr177.size():
+   return {}
+  if not _update_npc_closing_num_v177(rparr177[0]) or not _update_npc_closing_num_v177(rparr177[1]):
+   return {}
+  var ptschk177: Array = rtchk177["pts"]
+  var ptsi177: int = 0
+  while ptschk177.size() > ptsi177:
+   var ptspt177 = ptschk177[ptsi177]
+   if typeof(ptspt177) != TYPE_ARRAY:
+    return {}
+   var ptsparr177: Array = ptspt177
+   if 2 > ptsparr177.size():
+    return {}
+   if not _update_npc_closing_num_v177(ptsparr177[0]) or not _update_npc_closing_num_v177(ptsparr177[1]):
+    return {}
+   ptsi177 = ptsi177 + 1
+  if rtchk177.has("f") and not _update_npc_closing_num_v177(rtchk177["f"]):
+   return {}
+  if rtchk177.has("end") and typeof(rtchk177["end"]) != TYPE_BOOL:
+   return {}
+ var npcs177: Array = []
+ if nrec177.has("L") and nrec177["L"] != null:
+  if typeof(nrec177["L"]) != TYPE_DICTIONARY:
+   return {}
+  var lrec177: Dictionary = nrec177["L"]
+  if lrec177.has("npcs"):
+   if typeof(lrec177["npcs"]) != TYPE_ARRAY:
+    return {}
+   npcs177 = lrec177["npcs"]
+   var qi177: int = 0
+   while npcs177.size() > qi177:
+    var qrec177 = npcs177[qi177]
+    if typeof(qrec177) != TYPE_DICTIONARY:
+     return {}
+    var qd177: Dictionary = qrec177
+    for qbk177 in ["dead", "sleeping", "talking"]:
+     if qd177.has(qbk177) and typeof(qd177[qbk177]) != TYPE_BOOL:
+      return {}
+    for qnk177 in ["x", "z", "sd"]:
+     if qd177.has(qnk177) and not _update_npc_closing_num_v177(qd177[qnk177]):
+      return {}
+    qi177 = qi177 + 1
+ var fk37c177: Dictionary = _fk37_constants_v154()
+ var fk37_r177: float = float(fk37c177["R"])
+ var fk37_v177: float = float(fk37c177["V"])
+ var x177: float = float(nrec177["x"])
+ var z177: float = float(nrec177["z"])
+ var face177: float = float(nrec177.get("face", 0.0))
+ var st177: String = ""
+ if nrec177.has("st") and nrec177["st"] != null:
+  st177 = String(nrec177["st"])
+ var sleeping177: bool = bool(nrec177.get("sleeping", false))
+ var dead177: bool = bool(nrec177.get("dead", false))
+ var talking177: bool = bool(nrec177.get("talking", false))
+ var guard177: bool = bool(nrec177.get("guard", false))
+ var farmer177: bool = bool(nrec177.get("farmer", false))
+ var mv177: bool = bool(nrec177.get("mv", false))
+ var spd177: float = float(nrec177.get("spd", 0.0))
+ var stuck_t177: float = float(nrec177.get("stuckT", 0.0))
+ var rng_calls177: int = 0
+ var moved177 = null
+ var stuck_reset177: bool = false
+ if mv177:
+  var lx0_177: float = float(nrec177.get("lx", 0.0))
+  var lz0_177: float = float(nrec177.get("lz", 0.0))
+  var mdx177: float = x177 - lx0_177
+  var mdz177: float = z177 - lz0_177
+  var moved_val177: float = sqrt(mdx177 * mdx177 + mdz177 * mdz177)
+  moved177 = moved_val177
+  if 0.02 > moved_val177:
+   stuck_t177 = stuck_t177 + dtf177
+   nrec177["stuckT"] = stuck_t177
+   if stuck_t177 > 1.1:
+    var sdraw1_177 = rng_cb177.call()
+    rng_calls177 = rng_calls177 + 1
+    if not _update_npc_closing_num_v177(sdraw1_177):
+     return {}
+    var sdraw1f177: float = float(sdraw1_177)
+    if 0.0 > sdraw1f177 or sdraw1f177 >= 1.0:
+     return {}
+    var sdraw2_177 = rng_cb177.call()
+    rng_calls177 = rng_calls177 + 1
+    if not _update_npc_closing_num_v177(sdraw2_177):
+     return {}
+    var sdraw2f177: float = float(sdraw2_177)
+    if 0.0 > sdraw2f177 or sdraw2f177 >= 1.0:
+     return {}
+    stuck_t177 = 0.0
+    nrec177["stuckT"] = 0.0
+    nrec177["path"] = null
+    nrec177["poi"] = null
+    nrec177["atP"] = false
+    nrec177["stT"] = 0.0
+    x177 = x177 + (sdraw1f177 - 0.5) * 1.8
+    z177 = z177 + (sdraw2f177 - 0.5) * 1.8
+    nrec177["x"] = x177
+    nrec177["z"] = z177
+    stuck_reset177 = true
+  else:
+   stuck_t177 = 0.0
+   nrec177["stuckT"] = 0.0
+ nrec177["lx"] = x177
+ nrec177["lz"] = z177
+ var sep_pushes177: int = 0
+ var si177: int = 0
+ while npcs177.size() > si177:
+  var srec177 = npcs177[si177]
+  var sdrec177: Dictionary = srec177
+  var skip177: bool = false
+  if sdrec177 == nrec177:
+   skip177 = true
+  elif bool(sdrec177.get("dead", false)):
+   skip177 = true
+  elif bool(sdrec177.get("sleeping", false)):
+   skip177 = true
+  if not skip177 and sdrec177.has("x") and sdrec177.has("z"):
+   var mx177: float = float(sdrec177["x"])
+   var mz177: float = float(sdrec177["z"])
+   var sx177: float = x177 - mx177
+   var sz177: float = z177 - mz177
+   if not (sx177 > 1.1 or -1.1 > sx177 or sz177 > 1.1 or -1.1 > sz177):
+    var sdd177: float = sqrt(sx177 * sx177 + sz177 * sz177)
+    if 1.1 > sdd177:
+     sep_pushes177 = sep_pushes177 + 1
+     if 1e-3 > sdd177:
+      x177 = x177 + float(nrec177.get("sd", 0.0)) * 0.05
+      nrec177["x"] = x177
+     else:
+      var kk177: float = minf((1.1 - sdd177) * 0.5, dtf177 * 3.5)
+      x177 = x177 + sx177 / sdd177 * kk177
+      z177 = z177 + sz177 / sdd177 * kk177
+      nrec177["x"] = x177
+      nrec177["z"] = z177
+  si177 = si177 + 1
+ var player_pushed177: bool = false
+ if 0.71 > df177 and df177 > 1e-3 and not player_dead177:
+  var pk177: float = 0.71 - df177
+  x177 = x177 - dxf177 / df177 * pk177
+  z177 = z177 - dzf177 / df177 * pk177
+  nrec177["x"] = x177
+  nrec177["z"] = z177
+  player_pushed177 = true
+ var chk_t177: float = float(nrec177.get("chkT", 0.0)) + dtf177
+ nrec177["chkT"] = chk_t177
+ var chk_fired177: bool = false
+ var chk_jittered177: bool = false
+ if chk_t177 >= 8.0:
+  chk_t177 = 0.0
+  nrec177["chkT"] = 0.0
+  chk_fired177 = true
+  var chkx0_177: float = float(nrec177.get("chkX", 0.0))
+  var chkz0_177: float = float(nrec177.get("chkZ", 0.0))
+  var cdx177: float = x177 - chkx0_177
+  var cdz177: float = z177 - chkz0_177
+  var cdist177: float = sqrt(cdx177 * cdx177 + cdz177 * cdz177)
+  if not sleeping177 and not talking177 and 1.0 > cdist177:
+   var cdraw1_177 = rng_cb177.call()
+   rng_calls177 = rng_calls177 + 1
+   if not _update_npc_closing_num_v177(cdraw1_177):
+    return {}
+   var cdraw1f177: float = float(cdraw1_177)
+   if 0.0 > cdraw1f177 or cdraw1f177 >= 1.0:
+    return {}
+   var cdraw2_177 = rng_cb177.call()
+   rng_calls177 = rng_calls177 + 1
+   if not _update_npc_closing_num_v177(cdraw2_177):
+    return {}
+   var cdraw2f177: float = float(cdraw2_177)
+   if 0.0 > cdraw2f177 or cdraw2f177 >= 1.0:
+    return {}
+   nrec177["poi"] = null
+   nrec177["path"] = null
+   nrec177["atP"] = false
+   nrec177["stT"] = 0.0
+   nrec177["chat"] = null
+   x177 = x177 + (cdraw1f177 - 0.5) * 2.0
+   z177 = z177 + (cdraw2f177 - 0.5) * 2.0
+   nrec177["x"] = x177
+   nrec177["z"] = z177
+   chk_jittered177 = true
+  nrec177["chkX"] = x177
+  nrec177["chkZ"] = z177
+ var vx177: float = float(vrec177["x"])
+ var vz177: float = float(vrec177["z"])
+ var vr177: float = 62.0
+ if vrec177.has("R") and vrec177["R"] != null and float(vrec177["R"]) != 0.0:
+  vr177 = float(vrec177["R"])
+ var thr177: float = vr177 - 4.5
+ var wx177: float = x177 - vx177
+ var wz177: float = z177 - vz177
+ var wr177: float = sqrt(wx177 * wx177 + wz177 * wz177)
+ var farmer_window177: bool = farmer177 and timef177 >= 6.5 and 19.5 > timef177
+ var wall_clamped177: bool = false
+ if wr177 > thr177 and not farmer_window177 and wr177 > 0.0:
+  x177 = vx177 + wx177 / wr177 * (thr177 - 0.5)
+  z177 = vz177 + wz177 / wr177 * (thr177 - 0.5)
+  nrec177["x"] = x177
+  nrec177["z"] = z177
+  nrec177["path"] = null
+  if not guard177:
+   nrec177["poi"] = null
+   nrec177["atP"] = false
+  wall_clamped177 = true
+ var tree_ret177 = gather_cb177.call(x177, z177, 2)
+ var gather_calls177: int = 1
+ if typeof(tree_ret177) != TYPE_ARRAY:
+  return {}
+ var tree_arr177: Array = tree_ret177
+ push_cb177.call(nrec177, 0.35, tree_arr177, 2)
+ var push_calls177: int = 1
+ push_cb177.call(nrec177, 0.35, solid_arr177, 3)
+ push_calls177 = 2
+ var keepout_calls177: int = 0
+ if not guard177 and castle177 != null:
+  keepout_cb177.call(nrec177, castle177, 0.5)
+  keepout_calls177 = 1
+ var fk37f177: float = float(nrec177.get("fk37", 0.0))
+ var lock37177: bool = bool(nrec177.get("lock37", false))
+ var rt_present177: bool = nrec177.has("rt37") and nrec177["rt37"] != null
+ var fk37_active177: bool = false
+ var fk37_walked177: bool = false
+ var fk37_branch177: String = "off"
+ if fk37f177 != 0.0 and not dead177:
+  fk37_active177 = true
+  if not shoprec177.has("keeper"):
+   return {}
+  var keep_arr177b: Array = shoprec177["keeper"]
+  var kx177: float = float(keep_arr177b[0])
+  var kz177: float = float(keep_arr177b[1])
+  var qq0_177: float = kx177 - x177
+  var qz0_177: float = kz177 - z177
+  var qdist177: float = sqrt(qq0_177 * qq0_177 + qz0_177 * qz0_177)
+  var has_r37177: bool = shoprec177.has("r37") and shoprec177["r37"] != null
+  if fk37f177 == 1.0:
+   if not lock37177 and not rt_present177:
+    fk37_branch177 = "counter_idle"
+    if 0.6 > qdist177:
+     lock37177 = true
+     nrec177["lock37"] = true
+     fk37_branch177 = "counter_lock"
+    elif has_r37177:
+     var r37arr177: Array = shoprec177["r37"]
+     if 0 == r37arr177.size():
+      fk37_branch177 = "counter_no_r"
+     else:
+      var r0arr177: Array = r37arr177[0]
+      var r0dx177: float = float(r0arr177[0]) - x177
+      var r0dz177: float = float(r0arr177[1]) - z177
+      var r0dist177: float = sqrt(r0dx177 * r0dx177 + r0dz177 * r0dz177)
+      if fk37_r177 > r0dist177:
+       var parr177: Array = r37arr177.duplicate()
+       parr177.append([kx177, kz177])
+       var bi177: int = 0
+       var bd177: float = 1e9
+       var jj177: int = 0
+       while parr177.size() - 1 > jj177:
+        var pa177: Array = parr177[jj177]
+        var pb177: Array = parr177[jj177 + 1]
+        var pax177: float = float(pa177[0])
+        var paz177: float = float(pa177[1])
+        var psx177: float = float(pb177[0]) - pax177
+        var psz177: float = float(pb177[1]) - paz177
+        var pll177: float = psx177 * psx177 + psz177 * psz177
+        if pll177 == 0.0:
+         pll177 = 1.0
+        var pu177: float = maxf(0.0, minf(1.0, ((x177 - pax177) * psx177 + (z177 - paz177) * psz177) / pll177))
+        var pdx177: float = pax177 + psx177 * pu177 - x177
+        var pdz177: float = paz177 + psz177 * pu177 - z177
+        var pdd177: float = sqrt(pdx177 * pdx177 + pdz177 * pdz177)
+        if bd177 - 1e-3 > pdd177:
+         bd177 = pdd177
+         bi177 = jj177
+        jj177 = jj177 + 1
+       var new_rt177: Dictionary = {"pts": parr177.slice(bi177 + 1), "i": 0, "p": [x177, z177], "end": true}
+       nrec177["rt37"] = new_rt177
+       rt_present177 = true
+       fk37_branch177 = "counter_path"
+    if fk37_branch177 == "counter_idle" and not has_r37177 and fk37_r177 > qdist177:
+     var new_rt2_177: Dictionary = {"pts": [[kx177, kz177]], "i": 0, "p": [x177, z177], "end": true}
+     nrec177["rt37"] = new_rt2_177
+     rt_present177 = true
+     fk37_branch177 = "counter_direct"
+  else:
+   if lock37177 and not rt_present177:
+    lock37177 = false
+    nrec177["lock37"] = false
+    var home_pts177: Array = []
+    if has_r37177:
+     home_pts177 = shoprec177["r37"].duplicate()
+     home_pts177.reverse()
+    var new_rt3_177: Dictionary = {"pts": home_pts177, "i": 0, "p": [x177, z177], "end": false}
+    nrec177["rt37"] = new_rt3_177
+    rt_present177 = true
+    fk37_branch177 = "home_path"
+   else:
+    fk37_branch177 = "home_idle"
+  if rt_present177:
+   fk37_walked177 = true
+   var arm177: Dictionary = nrec177["rt37"]
+   var pts177: Array = arm177["pts"]
+   var ai177: int = int(float(arm177["i"]))
+   var parr_p177: Array = arm177["p"]
+   x177 = float(parr_p177[0])
+   z177 = float(parr_p177[1])
+   nrec177["x"] = x177
+   nrec177["z"] = z177
+   var step177: float = fk37_v177 * dtf177
+   var x38177: float = x177
+   var z38177: float = z177
+   while step177 > 0.0 and pts177.size() > ai177:
+    var tpt177: Array = pts177[ai177]
+    var qx177: float = float(tpt177[0]) - x177
+    var qz177: float = float(tpt177[1]) - z177
+    var qq177: float = sqrt(qx177 * qx177 + qz177 * qz177)
+    if not arm177.has("f"):
+     arm177["f"] = face177
+    var af177: float = float(arm177["f"])
+    var tf177: float = atan2(-qx177, -qz177)
+    var dfang177: float = absf(atan2(sin(tf177 - af177), cos(tf177 - af177)))
+    var dd177: float = atan2(sin(tf177 - af177), cos(tf177 - af177))
+    var mx177: float = absf(dd177) * minf(1.0, dtf177 * 10.0)
+    if absf(dd177) > 0.3:
+     mx177 = 4.5 * dtf177
+    af177 = af177 + signf(dd177) * minf(absf(dd177), mx177)
+    arm177["f"] = af177
+    face177 = af177
+    nrec177["face"] = face177
+    var stp177: float = step177 * (0.0 if dfang177 >= 1.3 else cos(dfang177))
+    if stp177 >= qq177:
+     x177 = float(tpt177[0])
+     z177 = float(tpt177[1])
+     step177 = step177 - qq177
+     ai177 = ai177 + 1
+     arm177["i"] = ai177
+     nrec177["x"] = x177
+     nrec177["z"] = z177
+    else:
+     x177 = x177 + qx177 / qq177 * stp177
+     z177 = z177 + qz177 / qq177 * stp177
+     step177 = 0.0
+     nrec177["x"] = x177
+     nrec177["z"] = z177
+   if arm177.has("f"):
+    face177 = float(arm177["f"])
+    nrec177["face"] = face177
+   arm177["p"] = [x177, z177]
+   nrec177["mv"] = true
+   mv177 = true
+   var spd_walk177: float = fk37_v177
+   if dtf177 > 0.0:
+    var wdx177: float = x177 - x38177
+    var wdz177: float = z177 - z38177
+    var wdist177: float = sqrt(wdx177 * wdx177 + wdz177 * wdz177)
+    spd_walk177 = minf(fk37_v177, maxf(0.3, wdist177 / dtf177))
+   spd177 = spd_walk177
+   nrec177["spd"] = spd177
+   st177 = "wander"
+   nrec177["st"] = "wander"
+   nrec177["path"] = null
+   sleeping177 = false
+   nrec177["sleeping"] = false
+   nrec177["lx"] = x177
+   nrec177["chkX"] = x177
+   nrec177["lz"] = z177
+   nrec177["chkZ"] = z177
+   nrec177["stuckT"] = 0.0
+   stuck_t177 = 0.0
+   nrec177["chat"] = null
+   if pts177.size() > ai177:
+    pass
+   else:
+    nrec177["rt37"] = null
+    rt_present177 = false
+    if bool(arm177.get("end", false)):
+     lock37177 = true
+     nrec177["lock37"] = true
+  elif lock37177:
+   x177 = kx177
+   z177 = kz177
+   nrec177["x"] = x177
+   nrec177["z"] = z177
+   nrec177["lx"] = x177
+   nrec177["chkX"] = x177
+   nrec177["lz"] = z177
+   nrec177["chkZ"] = z177
+   nrec177["mv"] = false
+   mv177 = false
+   spd177 = 0.0
+   nrec177["spd"] = 0.0
+   nrec177["path"] = null
+   sleeping177 = false
+   nrec177["sleeping"] = false
+   nrec177["stuckT"] = 0.0
+   stuck_t177 = 0.0
+   nrec177["chat"] = null
+   nrec177["poi"] = null
+   if st177 == "wander" or st177 == "flee":
+    st177 = "idle"
+    nrec177["st"] = "idle"
+   var greet_val177: float = float(nrec177.get("greet", 0.0))
+   if not talking177 and not (greet_val177 > 0.0):
+    var face_tgt177: float = 0.0
+    if shoprec177.has("nf") and shoprec177["nf"] != null:
+     face_tgt177 = float(shoprec177["nf"])
+    elif shoprec177.has("face"):
+     face_tgt177 = float(shoprec177["face"])
+    face177 = _bandit_angle_lerp(face177, face_tgt177, minf(1.0, dtf177 * 5.0))
+    nrec177["face"] = face177
+   fk37_branch177 = "locked"
+ else:
+  lock37177 = false
+  nrec177["lock37"] = false
+  nrec177["rt37"] = null
+  rt_present177 = false
+ var bs38_now177: bool = has_shop177 and shoprec177.has("bs38") and bool(shoprec177["bs38"])
+ var bs38_applied177: bool = false
+ if bs38_now177 and not dead177:
+  if not shoprec177.has("keeper"):
+   return {}
+  var bs_keep177: Array = shoprec177["keeper"]
+  x177 = float(bs_keep177[0])
+  z177 = float(bs_keep177[1])
+  nrec177["x"] = x177
+  nrec177["z"] = z177
+  nrec177["lx"] = x177
+  nrec177["chkX"] = x177
+  nrec177["lz"] = z177
+  nrec177["chkZ"] = z177
+  nrec177["path"] = null
+  nrec177["mv"] = false
+  mv177 = false
+  spd177 = 0.0
+  nrec177["spd"] = 0.0
+  nrec177["stuckT"] = 0.0
+  stuck_t177 = 0.0
+  nrec177["chat"] = null
+  bs38_applied177 = true
+ var must_res177 = npck_must_cb177.call(nrec177)
+ var must_calls177: int = 1
+ var must_truthy177: bool = false
+ if typeof(must_res177) == TYPE_BOOL:
+  must_truthy177 = bool(must_res177)
+ elif must_res177 != null:
+  if _update_npc_closing_num_v177(must_res177):
+   must_truthy177 = float(must_res177) != 0.0
+  elif typeof(must_res177) == TYPE_STRING:
+   must_truthy177 = String(must_res177) != ""
+  elif typeof(must_res177) == TYPE_ARRAY:
+   must_truthy177 = not must_res177.is_empty()
+  elif typeof(must_res177) == TYPE_DICTIONARY:
+   must_truthy177 = not must_res177.is_empty()
+ var final_calls177: int = 0
+ if must_truthy177:
+  npck_final_cb177.call(nrec177, dtf177)
+  final_calls177 = 1
+ var visible177: bool = (not sleeping177) and (70.0 > df177) and (not bs38_now177)
+ var had_g177: bool = nrec177.has("g")
+ var grec177: Dictionary = {}
+ if had_g177:
+  grec177 = nrec177["g"]
+ grec177["visible"] = visible177
+ if not had_g177:
+  nrec177["g"] = grec177
+ var anim_calls177: int = 0
+ if not sleeping177:
+  anim_cb177.call(nrec177, dtf177, df177)
+  anim_calls177 = 1
+ var rt_i177: int = -1
+ if rt_present177:
+  var rtd177: Dictionary = nrec177["rt37"]
+  if rtd177.has("i"):
+   rt_i177 = int(float(rtd177["i"]))
+ return {"applied": true, "branch": "closing", "x": x177, "z": z177, "lx": float(nrec177.get("lx", 0.0)), "lz": float(nrec177.get("lz", 0.0)), "mv": mv177, "spd": spd177, "st": st177, "face": face177, "sleeping": sleeping177, "d": df177, "moved": moved177, "stuck_t": stuck_t177, "stuck_reset": stuck_reset177, "chk_t": chk_t177, "chk_fired": chk_fired177, "chk_jittered": chk_jittered177, "chk_x": float(nrec177.get("chkX", 0.0)), "chk_z": float(nrec177.get("chkZ", 0.0)), "sep_pushes": sep_pushes177, "player_pushed": player_pushed177, "wall_clamped": wall_clamped177, "wall_r": wr177, "thr": thr177, "fk37": fk37f177, "fk37_active": fk37_active177, "fk37_branch": fk37_branch177, "fk37_walked": fk37_walked177, "lock37": lock37177, "has_rt37": rt_present177, "rt_i": rt_i177, "bs38": bs38_now177, "bs38_applied": bs38_applied177, "visible": visible177, "rng_calls": rng_calls177, "gather_calls": gather_calls177, "push_calls": push_calls177, "keepout_calls": keepout_calls177, "must_calls": must_calls177, "must_truthy": must_truthy177, "final_calls": final_calls177, "anim_calls": anim_calls177}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

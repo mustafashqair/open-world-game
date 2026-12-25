@@ -8501,6 +8501,280 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r18_176.get("say_key", "")) == "cart" and is_equal_approx(float(r18_176.get("dwell", -1.0)), 0.75) and log176 == [["say", "cart"]], "updateNPC default part B exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 177 (#11 slice 69): source
+	# part-001:3827-3859 updateNPC closing:
+	# stuck epilogue, lx and lz update, the
+	# literal gap after lx and lz, NPCK must
+	# and final, final visible and animNPC
+	# over caller records with caller rng,
+	# gather, push, keepout, npck and anim
+	# counterparts. Later functions,
+	# production reads and wiring not
+	# migrated, no caller.
+	var log177: Array = []
+	var rngq177: Array = []
+	var mustret177: Array = [false]
+	var treearr177: Array = [[]]
+	var rng177 := func():
+		if rngq177.is_empty():
+			return null
+		return rngq177.pop_front()
+	var gather177 := func(xl177, zl177, rl177):
+		log177.append(["gather", xl177, zl177, rl177])
+		return treearr177[0]
+	var push177 := func(nl177, amt177, solidl177, stepsl177):
+		log177.append(["push", amt177, (solidl177 as Array).size(), stepsl177])
+	var keepout177 := func(nl177, castlel177, amtl177):
+		log177.append(["keepout", amtl177])
+	var must177 := func(nl177):
+		return mustret177[0]
+	var final177 := func(nl177, dtl177):
+		log177.append(["final", dtl177])
+	var anim177 := func(nl177, dtl177, dl177):
+		log177.append(["anim", dtl177, dl177])
+	var mk177 := func():
+		var v177: Dictionary = {"x": 0.0, "z": 0.0, "lx": 0.0, "lz": 0.0, "mv": false, "stuckT": 0.0, "chkT": 0.0, "chkX": 0.0, "chkZ": 0.0, "face": 0.0, "st": "wander", "sleeping": false, "dead": false, "talking": false, "guard": false, "farmer": false, "lock37": false, "fk37": 0.0, "sd": 1.0, "greet": 0.0, "spd": 0.0, "stT": 0.0, "atP": false, "poi": null, "path": null, "chat": null, "g": {}, "shop": null, "L": {"npcs": []}}
+		return v177
+	var vil177: Dictionary = {"x": 0.0, "z": 0.0}
+	var v1_177: Dictionary = mk177.call()
+	v1_177["x"] = 5.0
+	v1_177["z"] = 5.0
+	v1_177["lx"] = 5.0
+	v1_177["lz"] = 5.0
+	v1_177["mv"] = true
+	v1_177["stuckT"] = 0.5
+	v1_177["poi"] = {"type": "field"}
+	log177.clear()
+	rngq177.assign([])
+	mustret177[0] = 0
+	treearr177[0] = []
+	var r1_177: Dictionary = game._update_npc_closing_v177(v1_177, 0.25, 10.0, 5.0, 5.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(String(r1_177.get("branch", "")) == "closing" and is_equal_approx(float(r1_177.get("moved", -1.0)), 0.0) and is_equal_approx(float(r1_177.get("stuck_t", -1.0)), 0.75) and bool(r1_177.get("stuck_reset", true)) == false and is_equal_approx(float(v1_177.get("stuckT", -1.0)), 0.75) and is_equal_approx(float(r1_177.get("lx", -1.0)), 5.0) and is_equal_approx(float(r1_177.get("lz", -1.0)), 5.0) and (v1_177.get("poi", null) as Dictionary).get("type", "") == "field" and int(r1_177.get("rng_calls", -1)) == 0 and int(r1_177.get("gather_calls", -1)) == 1 and int(r1_177.get("push_calls", -1)) == 2 and int(r1_177.get("keepout_calls", -1)) == 0 and int(r1_177.get("must_calls", -1)) == 1 and bool(r1_177.get("must_truthy", true)) == false and int(r1_177.get("final_calls", -1)) == 0 and bool(r1_177.get("visible", false)) == true and bool((v1_177.get("g", {}) as Dictionary).get("visible", false)) == true and int(r1_177.get("anim_calls", -1)) == 1 and bool(v1_177.get("lock37", true)) == false and v1_177.get("rt37", "missing") == null and log177 == [["gather", 5.0, 5.0, 2], ["push", 0.35, 0, 2], ["push", 0.35, 0, 3], ["anim", 0.25, 10.0]], "updateNPC closing moving npc barely moved accumulates stuckT without reset then updates lx lz and finishes visible with anim and falsy numeric must")
+	var v2_177: Dictionary = mk177.call()
+	v2_177["x"] = 5.0
+	v2_177["lx"] = 0.0
+	v2_177["mv"] = true
+	v2_177["stuckT"] = 0.9
+	log177.clear()
+	rngq177.assign([])
+	mustret177[0] = false
+	var r2_177: Dictionary = game._update_npc_closing_v177(v2_177, 0.25, 10.0, 5.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(is_equal_approx(float(r2_177.get("moved", -1.0)), 5.0) and is_equal_approx(float(r2_177.get("stuck_t", -1.0)), 0.0) and bool(r2_177.get("stuck_reset", true)) == false and int(r2_177.get("rng_calls", -1)) == 0, "updateNPC closing moving npc that moved resets stuckT with no jitter draws")
+	var v3_177: Dictionary = mk177.call()
+	v3_177["x"] = 5.0
+	v3_177["z"] = 5.0
+	v3_177["lx"] = 5.0
+	v3_177["lz"] = 5.0
+	v3_177["mv"] = true
+	v3_177["stuckT"] = 1.0
+	v3_177["poi"] = {"type": "field"}
+	v3_177["path"] = [1.0]
+	v3_177["atP"] = true
+	v3_177["stT"] = 3.0
+	log177.clear()
+	rngq177.assign([0.75, 0.25])
+	var r3_177: Dictionary = game._update_npc_closing_v177(v3_177, 0.25, 10.0, 5.0, 5.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bool(r3_177.get("stuck_reset", false)) == true and is_equal_approx(float(r3_177.get("stuck_t", -1.0)), 0.0) and is_equal_approx(float(r3_177.get("x", -1.0)), 5.45) and is_equal_approx(float(r3_177.get("z", -1.0)), 4.55) and is_equal_approx(float(v3_177.get("x", -1.0)), 5.45) and v3_177.get("poi", "missing") == null and v3_177.get("path", "missing") == null and bool(v3_177.get("atP", true)) == false and is_equal_approx(float(v3_177.get("stT", -1.0)), 0.0) and int(r3_177.get("rng_calls", -1)) == 2, "updateNPC closing stuck beyond 1.1 seconds clears path poi atP and stT and jitters by the two draws times 1.8")
+	var v4_177: Dictionary = mk177.call()
+	v4_177["x"] = 1.0
+	v4_177["z"] = 2.0
+	v4_177["lx"] = 99.0
+	v4_177["lz"] = 99.0
+	v4_177["mv"] = false
+	v4_177["stuckT"] = 0.9
+	log177.clear()
+	rngq177.assign([])
+	var r4_177: Dictionary = game._update_npc_closing_v177(v4_177, 0.25, 10.0, 1.0, 2.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(r4_177.get("moved", "missing") == null and is_equal_approx(float(r4_177.get("stuck_t", -1.0)), 0.9) and is_equal_approx(float(v4_177.get("stuckT", -1.0)), 0.9) and is_equal_approx(float(r4_177.get("lx", -1.0)), 1.0) and is_equal_approx(float(r4_177.get("lz", -1.0)), 2.0), "updateNPC closing non moving npc leaves stuckT untouched reports no moved distance and still updates lx lz")
+	var v5_177: Dictionary = mk177.call()
+	var o5a_177: Dictionary = {"x": 0.5, "z": 0.0}
+	var o5b_177: Dictionary = {"x": 0.2, "z": 0.0, "dead": true}
+	var o5c_177: Dictionary = {"x": -0.2, "z": 0.0, "sleeping": true}
+	var o5d_177: Dictionary = {"x": 5.0, "z": 0.0}
+	v5_177["L"] = {"npcs": [v5_177, o5a_177, o5b_177, o5c_177, o5d_177]}
+	log177.clear()
+	rngq177.assign([])
+	var r5_177: Dictionary = game._update_npc_closing_v177(v5_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(int(r5_177.get("sep_pushes", -1)) == 1 and is_equal_approx(float(r5_177.get("x", 99.0)), -0.3) and is_equal_approx(float(r5_177.get("z", 99.0)), 0.0), "updateNPC closing separation skips self dead and sleeping others and pushes away from the one close other by the capped share")
+	var v6_177: Dictionary = mk177.call()
+	v6_177["sd"] = 2.0
+	var o6_177: Dictionary = {"x": 0.0, "z": 0.0}
+	v6_177["L"] = {"npcs": [o6_177]}
+	log177.clear()
+	rngq177.assign([])
+	var r6_177: Dictionary = game._update_npc_closing_v177(v6_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(int(r6_177.get("sep_pushes", -1)) == 1 and is_equal_approx(float(r6_177.get("x", 99.0)), 0.1) and is_equal_approx(float(r6_177.get("z", 99.0)), 0.0), "updateNPC closing coincident other separates along x only by sd times 0.05")
+	var v7_177: Dictionary = mk177.call()
+	log177.clear()
+	rngq177.assign([])
+	var r7_177: Dictionary = game._update_npc_closing_v177(v7_177, 0.25, 0.36, 0.36, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var v7b_177: Dictionary = mk177.call()
+	log177.clear()
+	var r7b_177: Dictionary = game._update_npc_closing_v177(v7b_177, 0.25, 0.36, 0.36, 0.0, vil177, 12.0, true, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bool(r7_177.get("player_pushed", false)) == true and is_equal_approx(float(r7_177.get("x", 99.0)), -0.35) and bool(r7b_177.get("player_pushed", true)) == false and is_equal_approx(float(r7b_177.get("x", 99.0)), 0.0), "updateNPC closing player pushout moves the npc outside the combined radius unless the player is dead")
+	var v8_177: Dictionary = mk177.call()
+	v8_177["x"] = 1.0
+	v8_177["z"] = 1.0
+	v8_177["chkT"] = 7.9
+	v8_177["chkX"] = 1.0
+	v8_177["chkZ"] = 1.0
+	v8_177["poi"] = {"type": "field"}
+	v8_177["path"] = [1.0]
+	v8_177["atP"] = true
+	v8_177["stT"] = 2.0
+	v8_177["chat"] = {"t": 1.0}
+	log177.clear()
+	rngq177.assign([0.5, 0.5])
+	var r8_177: Dictionary = game._update_npc_closing_v177(v8_177, 0.25, 10.0, 1.0, 1.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bool(r8_177.get("chk_fired", false)) == true and bool(r8_177.get("chk_jittered", false)) == true and is_equal_approx(float(r8_177.get("chk_t", -1.0)), 0.0) and is_equal_approx(float(r8_177.get("x", -1.0)), 1.0) and v8_177.get("poi", "missing") == null and v8_177.get("path", "missing") == null and bool(v8_177.get("atP", true)) == false and is_equal_approx(float(v8_177.get("stT", -1.0)), 0.0) and v8_177.get("chat", "missing") == null and is_equal_approx(float(r8_177.get("chk_x", -1.0)), 1.0) and int(r8_177.get("rng_calls", -1)) == 2, "updateNPC closing checkpoint after eight seconds without a metre of travel clears poi path atP stT and chat and jitters by the two draws times 2")
+	var v9_177: Dictionary = mk177.call()
+	v9_177["x"] = 1.0
+	v9_177["z"] = 1.0
+	v9_177["chkT"] = 7.9
+	v9_177["chkX"] = 1.0
+	v9_177["chkZ"] = 1.0
+	v9_177["talking"] = true
+	v9_177["poi"] = {"type": "field"}
+	log177.clear()
+	rngq177.assign([])
+	var r9_177: Dictionary = game._update_npc_closing_v177(v9_177, 0.25, 10.0, 1.0, 1.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bool(r9_177.get("chk_fired", false)) == true and bool(r9_177.get("chk_jittered", true)) == false and (v9_177.get("poi", null) as Dictionary).get("type", "") == "field" and is_equal_approx(float(r9_177.get("chk_x", -1.0)), 1.0) and is_equal_approx(float(r9_177.get("chk_t", -1.0)), 0.0) and int(r9_177.get("rng_calls", -1)) == 0, "updateNPC closing checkpoint firing while talking keeps poi and draws nothing but still restamps the checkpoint")
+	var v10_177: Dictionary = mk177.call()
+	v10_177["x"] = 100.0
+	v10_177["poi"] = {"type": "field"}
+	v10_177["path"] = [1.0]
+	v10_177["atP"] = true
+	log177.clear()
+	rngq177.assign([])
+	var r10_177: Dictionary = game._update_npc_closing_v177(v10_177, 0.25, 10.0, 100.0, 0.0, {"x": 0.0, "z": 0.0, "R": 62.0}, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bool(r10_177.get("wall_clamped", false)) == true and is_equal_approx(float(r10_177.get("thr", -1.0)), 57.5) and is_equal_approx(float(r10_177.get("wall_r", -1.0)), 100.0) and is_equal_approx(float(r10_177.get("x", -1.0)), 57.0) and v10_177.get("poi", "missing") == null and v10_177.get("path", "missing") == null and bool(v10_177.get("atP", true)) == false, "updateNPC closing villagers outside the wall radius clamp to thr minus 0.5 clearing path poi and atP")
+	var v11a_177: Dictionary = mk177.call()
+	v11a_177["x"] = 100.0
+	v11a_177["farmer"] = true
+	v11a_177["poi"] = {"type": "field"}
+	log177.clear()
+	rngq177.assign([])
+	var r11a_177: Dictionary = game._update_npc_closing_v177(v11a_177, 0.25, 10.0, 100.0, 0.0, {"x": 0.0, "z": 0.0, "R": 62.0}, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var v11b_177: Dictionary = mk177.call()
+	v11b_177["x"] = 100.0
+	v11b_177["farmer"] = true
+	log177.clear()
+	var r11b_177: Dictionary = game._update_npc_closing_v177(v11b_177, 0.25, 10.0, 100.0, 0.0, {"x": 0.0, "z": 0.0, "R": 62.0}, 20.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bool(r11a_177.get("wall_clamped", true)) == false and is_equal_approx(float(r11a_177.get("x", -1.0)), 100.0) and (v11a_177.get("poi", null) as Dictionary).get("type", "") == "field" and bool(r11b_177.get("wall_clamped", false)) == true and is_equal_approx(float(r11b_177.get("x", -1.0)), 57.0), "updateNPC closing farmer inside the daytime window is exempt from the wall clamp and clamped outside it")
+	var v12_177: Dictionary = mk177.call()
+	v12_177["fk37"] = 1.0
+	v12_177["shop"] = {"keeper": [0.3, 0.0]}
+	log177.clear()
+	rngq177.assign([])
+	var r12_177: Dictionary = game._update_npc_closing_v177(v12_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bool(r12_177.get("fk37_active", false)) == true and String(r12_177.get("fk37_branch", "")) == "locked" and bool(r12_177.get("lock37", false)) == true and bool(v12_177.get("lock37", false)) == true and is_equal_approx(float(r12_177.get("x", -1.0)), 0.3) and bool(r12_177.get("mv", true)) == false and is_equal_approx(float(r12_177.get("spd", -1.0)), 0.0) and String(r12_177.get("st", "")) == "idle" and bool(r12_177.get("has_rt37", true)) == false and bool(r12_177.get("fk37_walked", true)) == false, "updateNPC closing fk37 counter keeper within 0.6 locks and snaps to the keeper point in the same call")
+	var v13_177: Dictionary = mk177.call()
+	v13_177["x"] = 1.0
+	v13_177["fk37"] = 1.0
+	v13_177["shop"] = {"keeper": [10.0, 0.0], "r37": [[2.0, 0.0], [6.0, 0.0]]}
+	log177.clear()
+	rngq177.assign([])
+	var r13_177: Dictionary = game._update_npc_closing_v177(v13_177, 0.25, 10.0, 1.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var rt13_177: Dictionary = v13_177.get("rt37", {})
+	expect(String(r13_177.get("fk37_branch", "")) == "counter_path" and bool(r13_177.get("fk37_walked", false)) == true and bool(r13_177.get("has_rt37", false)) == true and int(r13_177.get("rt_i", -1)) == 0 and ((rt13_177.get("pts", []) as Array).size()) == 2 and is_equal_approx(float(r13_177.get("x", -1.0)), 1.0) and is_equal_approx(float(r13_177.get("face", 99.0)), -1.125) and bool(r13_177.get("mv", false)) == true and is_equal_approx(float(r13_177.get("spd", -1.0)), 0.3) and String(r13_177.get("st", "")) == "wander" and is_equal_approx(float(r13_177.get("lx", -1.0)), 1.0) and bool(r13_177.get("lock37", true)) == false, "updateNPC closing fk37 counter builds the fixed path from the nearest segment and its first walk step only turns in place at the capped rate")
+	var v14_177: Dictionary = mk177.call()
+	v14_177["fk37"] = 2.0
+	v14_177["lock37"] = true
+	v14_177["face"] = -1.5707963267948966
+	v14_177["shop"] = {"keeper": [0.0, 0.0], "r37": [[0.2, 0.0]]}
+	log177.clear()
+	rngq177.assign([])
+	var r14_177: Dictionary = game._update_npc_closing_v177(v14_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(String(r14_177.get("fk37_branch", "")) == "home_path" and bool(r14_177.get("fk37_walked", false)) == true and is_equal_approx(float(r14_177.get("x", -1.0)), 0.2) and bool(r14_177.get("has_rt37", true)) == false and v14_177.get("rt37", "missing") == null and bool(r14_177.get("lock37", true)) == false and is_equal_approx(float(r14_177.get("spd", -1.0)), 0.8) and bool(r14_177.get("mv", false)) == true and is_equal_approx(float(r14_177.get("face", 99.0)), -1.5707963267948966) and is_equal_approx(float(r14_177.get("chk_x", -1.0)), 0.2), "updateNPC closing fk37 home path reversed walks to its only point arriving clears rt37 without locking and stamps checkpoint and speed")
+	var v15_177: Dictionary = mk177.call()
+	v15_177["shop"] = {"keeper": [3.0, 4.0], "bs38": true}
+	log177.clear()
+	rngq177.assign([])
+	mustret177[0] = true
+	var r15_177: Dictionary = game._update_npc_closing_v177(v15_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], {"k": 1}, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	mustret177[0] = false
+	expect(bool(r15_177.get("bs38", false)) == true and bool(r15_177.get("bs38_applied", false)) == true and is_equal_approx(float(r15_177.get("x", -1.0)), 3.0) and is_equal_approx(float(r15_177.get("z", -1.0)), 4.0) and is_equal_approx(float(r15_177.get("lx", -1.0)), 3.0) and bool(r15_177.get("mv", true)) == false and bool(r15_177.get("visible", true)) == false and bool((v15_177.get("g", {}) as Dictionary).get("visible", true)) == false and int(r15_177.get("keepout_calls", -1)) == 1 and int(r15_177.get("final_calls", -1)) == 1 and int(r15_177.get("anim_calls", -1)) == 1 and log177 == [["gather", 0.0, 0.0, 2], ["push", 0.35, 0, 2], ["push", 0.35, 0, 3], ["keepout", 0.5], ["final", 0.25], ["anim", 0.25, 10.0]], "updateNPC closing bs38 logical shopkeeper snaps to the keeper hides the mesh still runs npck final and anim in source order with castle keepout")
+	var sbad177: Dictionary = mk177.call()
+	log177.clear()
+	rngq177.assign([])
+	var bad1_177: Dictionary = game._update_npc_closing_v177(sbad177, -0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad2_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, -1.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad3_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, "bad", 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad4_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, [], 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad5_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, "bad", false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad6_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, 1, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad7_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, {}, null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad8_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], 5, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad9_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, Callable(), gather177, push177, keepout177, must177, final177, anim177)
+	var bad10_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, Callable(), push177, keepout177, must177, final177, anim177)
+	var bad11_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, Callable(), keepout177, must177, final177, anim177)
+	var bad12_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, Callable(), must177, final177, anim177)
+	var bad13_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, Callable(), final177, anim177)
+	var bad14_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, Callable(), anim177)
+	var bad15_177: Dictionary = game._update_npc_closing_v177(sbad177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, Callable())
+	expect(bad1_177.is_empty() and bad2_177.is_empty() and bad3_177.is_empty() and bad4_177.is_empty() and bad5_177.is_empty() and bad6_177.is_empty() and bad7_177.is_empty() and bad8_177.is_empty() and bad9_177.is_empty() and bad10_177.is_empty() and bad11_177.is_empty() and bad12_177.is_empty() and bad13_177.is_empty() and bad14_177.is_empty() and bad15_177.is_empty() and String(sbad177.get("st", "")) == "wander" and log177.is_empty(), "updateNPC closing invalid dt d dx village time player dead solid castle and every counterpart return empty with no writes or calls")
+	var nb1_177: Dictionary = mk177.call()
+	nb1_177["mv"] = 1
+	var nb2_177: Dictionary = mk177.call()
+	nb2_177["shop"] = {"keeper": [0.0]}
+	var nb3_177: Dictionary = mk177.call()
+	nb3_177["shop"] = {"bs38": 1}
+	var nb4_177: Dictionary = mk177.call()
+	nb4_177["rt37"] = {"pts": [], "i": 0}
+	var nb5_177: Dictionary = mk177.call()
+	nb5_177["g"] = 5
+	var nb6_177: Dictionary = mk177.call()
+	nb6_177["L"] = {"npcs": [5]}
+	var nb7_177: Dictionary = mk177.call()
+	nb7_177.erase("x")
+	var nb8_177: Dictionary = mk177.call()
+	nb8_177["fk37"] = "bad"
+	log177.clear()
+	rngq177.assign([])
+	var bad16_177: Dictionary = game._update_npc_closing_v177(nb1_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad17_177: Dictionary = game._update_npc_closing_v177(nb2_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad18_177: Dictionary = game._update_npc_closing_v177(nb3_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad19_177: Dictionary = game._update_npc_closing_v177(nb4_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad20_177: Dictionary = game._update_npc_closing_v177(nb5_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad21_177: Dictionary = game._update_npc_closing_v177(nb6_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad22_177: Dictionary = game._update_npc_closing_v177(nb7_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var bad23_177: Dictionary = game._update_npc_closing_v177(nb8_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(bad16_177.is_empty() and bad17_177.is_empty() and bad18_177.is_empty() and bad19_177.is_empty() and bad20_177.is_empty() and bad21_177.is_empty() and bad22_177.is_empty() and bad23_177.is_empty() and int(nb1_177.get("mv", -1)) == 1 and log177.is_empty(), "updateNPC closing invalid record mv keeper bs38 rt37 g npcs x and fk37 return empty with no writes or calls")
+	var v18a_177: Dictionary = mk177.call()
+	v18a_177["x"] = 5.0
+	v18a_177["z"] = 5.0
+	v18a_177["lx"] = 5.0
+	v18a_177["lz"] = 5.0
+	v18a_177["mv"] = true
+	v18a_177["stuckT"] = 1.0
+	log177.clear()
+	rngq177.assign([1.0, 0.5])
+	var r18a_177: Dictionary = game._update_npc_closing_v177(v18a_177, 0.25, 10.0, 5.0, 5.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	var v18b_177: Dictionary = mk177.call()
+	v18b_177["x"] = 5.0
+	v18b_177["z"] = 5.0
+	log177.clear()
+	rngq177.assign([])
+	treearr177[0] = "bad"
+	var r18b_177: Dictionary = game._update_npc_closing_v177(v18b_177, 0.25, 10.0, 5.0, 5.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	treearr177[0] = []
+	expect(r18a_177.is_empty() and is_equal_approx(float(v18a_177.get("stuckT", -1.0)), 1.25) and is_equal_approx(float(v18a_177.get("lx", -1.0)), 5.0) and r18b_177.is_empty() and is_equal_approx(float(v18b_177.get("lx", -1.0)), 5.0) and log177.size() == 1 and (log177[0] as Array)[0] == "gather", "updateNPC closing out of range stuck draw and non array gather return empty at their call positions after the writes already applied there")
+	var v19_177: Dictionary = {"x": 1.0, "z": 2.0}
+	log177.clear()
+	rngq177.assign([])
+	var r19_177: Dictionary = game._update_npc_closing_v177(v19_177, 0.25, 80.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	expect(String(r19_177.get("branch", "")) == "closing" and is_equal_approx(float(r19_177.get("x", -1.0)), 1.0) and is_equal_approx(float(r19_177.get("z", -1.0)), 2.0) and is_equal_approx(float(r19_177.get("lx", -1.0)), 1.0) and is_equal_approx(float(r19_177.get("lz", -1.0)), 2.0) and is_equal_approx(float(r19_177.get("chk_t", -1.0)), 0.25) and bool(v19_177.get("lock37", true)) == false and v19_177.get("rt37", "missing") == null and bool((v19_177.get("g", {}) as Dictionary).get("visible", true)) == false and bool(r19_177.get("visible", true)) == false and int(r19_177.get("anim_calls", -1)) == 1 and int(r19_177.get("push_calls", -1)) == 2, "updateNPC closing minimal record reads absent fields as defaults writes lx lz chkT lock37 rt37 and a created g with visible false at distance eighty")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v20_177: Dictionary = mk177.call()
+	log177.clear()
+	rngq177.assign([])
+	var r20_177: Dictionary = game._update_npc_closing_v177(v20_177, 0.25, 10.0, 0.0, 0.0, vil177, 12.0, false, [], null, rng177, gather177, push177, keepout177, must177, final177, anim177)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r20_177.get("branch", "")) == "closing" and int(r20_177.get("anim_calls", -1)) == 1, "updateNPC closing exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
