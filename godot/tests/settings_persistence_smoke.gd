@@ -7195,6 +7195,137 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_168.get("branch", "")) == "wolf_walk" and is_equal_approx(float(r16_168.get("face", 99.0)), -1.2566370614359172) and log168.size() == 3 and String(log168[0][1]) == "sword" and String(log168[2][0]) == "walk", "updateNPC wolf guard exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 169 (#11 slice 61): source
+	# part-001:3787-3791 warning branch
+	# of updateNPC over caller records
+	# with caller hostile/sees/draw_t
+	# inputs, caller say/toast
+	# counterparts. faceTo :3756 turns
+	# through the proven _bandit_angle_lerp
+	# twin. Inv branch from :3792, later
+	# branches, production reads and
+	# wiring not migrated, no caller.
+	var log169: Array = []
+	var say169 := func(n169l, ch169l):
+		log169.append(["say", ch169l])
+	var toast169 := func(txt169l):
+		log169.append(["toast", txt169l])
+	var mk169 := func():
+		var v169: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": true, "angry": false, "sleeping": true, "susp": 0.0, "warnT": 0.0, "name": "حارس", "st": null}
+		return v169
+	var v1_169: Dictionary = mk169.call()
+	v1_169["susp"] = 0.65
+	log169.clear()
+	var r1_169: Dictionary = game._update_npc_warn_v169(v1_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r1_169.get("branch", "")) == "warn_shield" and String(r1_169.get("st", "")) == "idle" and bool(r1_169.get("sleeping", false)) == true and is_equal_approx(float(r1_169.get("susp", -1.0)), 0.75) and is_equal_approx(float(r1_169.get("warn_t", -1.0)), 6.0) and bool(r1_169.get("warn_fired", false)) == true and bool(r1_169.get("angry", true)) == false and bool(r1_169.get("angry_set", true)) == false and int(r1_169.get("say_calls", -1)) == 1 and int(r1_169.get("toast_calls", -1)) == 1 and int(r1_169.get("face_to_calls", -1)) == 1 and is_equal_approx(float(r1_169.get("face", 99.0)), -1.2566370614359172) and log169 == [["say", "shield"], ["toast", "حارس: اخفض سلاحك فوراً!"]], "updateNPC warning guard past the suspicion threshold says shield and toasts the exact warning")
+	var v2_169: Dictionary = mk169.call()
+	log169.clear()
+	var r2_169: Dictionary = game._update_npc_warn_v169(v2_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r2_169.get("branch", "")) == "warn_idle" and String(r2_169.get("st", "")) == "idle" and is_equal_approx(float(r2_169.get("susp", -1.0)), 0.1) and is_equal_approx(float(r2_169.get("warn_t", -1.0)), 0.0) and bool(r2_169.get("warn_fired", true)) == false and int(r2_169.get("say_calls", -1)) == 0 and int(r2_169.get("toast_calls", -1)) == 0 and int(r2_169.get("face_to_calls", -1)) == 1 and log169.is_empty(), "updateNPC warning guard under the threshold only turns idle and accumulates suspicion")
+	var v3_169: Dictionary = mk169.call()
+	v3_169["warnT"] = 2.0
+	v3_169["susp"] = 1.0
+	log169.clear()
+	var r3_169: Dictionary = game._update_npc_warn_v169(v3_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r3_169.get("branch", "")) == "warn_idle" and is_equal_approx(float(r3_169.get("susp", -1.0)), 1.1) and is_equal_approx(float(r3_169.get("warn_t", -1.0)), 2.0) and bool(r3_169.get("warn_fired", true)) == false and log169.is_empty(), "updateNPC warning guard with the warn timer still running accumulates suspicion without warning")
+	var v4_169: Dictionary = mk169.call()
+	v4_169["susp"] = 5.5
+	log169.clear()
+	var r4_169: Dictionary = game._update_npc_warn_v169(v4_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r4_169.get("branch", "")) == "warn_angry" and bool(r4_169.get("angry", false)) == true and bool(r4_169.get("angry_set", false)) == true and bool(v4_169.get("angry", false)) == true and is_equal_approx(float(r4_169.get("susp", -1.0)), 5.6) and is_equal_approx(float(r4_169.get("warn_t", -1.0)), 6.0) and int(r4_169.get("say_calls", -1)) == 0 and int(r4_169.get("toast_calls", -1)) == 1 and log169 == [["toast", "فقد الحارس حارس صبره!"]], "updateNPC warning guard past five and a half suspicion turns angry and toasts the exact patience text with no say")
+	var v5_169: Dictionary = mk169.call()
+	v5_169["susp"] = 5.4
+	log169.clear()
+	var r5_169: Dictionary = game._update_npc_warn_v169(v5_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r5_169.get("branch", "")) == "warn_shield" and is_equal_approx(float(r5_169.get("susp", -1.0)), 5.5) and bool(r5_169.get("angry", true)) == false and bool(r5_169.get("angry_set", true)) == false and log169.size() == 2 and String(log169[0][1]) == "shield", "updateNPC warning guard at exactly five and a half suspicion still warns with shield")
+	var v6_169: Dictionary = mk169.call()
+	v6_169["susp"] = 0.7
+	log169.clear()
+	var r6_169: Dictionary = game._update_npc_warn_v169(v6_169, 0.0, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r6_169.get("branch", "")) == "warn_idle" and is_equal_approx(float(r6_169.get("susp", -1.0)), 0.7) and bool(r6_169.get("warn_fired", true)) == false and log169.is_empty(), "updateNPC warning guard at exactly the threshold suspicion does not warn yet")
+	var v7_169: Dictionary = mk169.call()
+	v7_169["susp"] = 0.7
+	log169.clear()
+	var r7_169: Dictionary = game._update_npc_warn_v169(v7_169, 0.1, {"x": 14.9, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r7_169.get("branch", "")) == "warn_shield" and is_equal_approx(float(r7_169.get("d", -1.0)), 14.9) and int(r7_169.get("toast_calls", -1)) == 1 and log169.size() == 2, "updateNPC warning guard just inside fifteen warns")
+	var v8_169: Dictionary = mk169.call()
+	v8_169["warnT"] = -1.0
+	v8_169["susp"] = 0.7
+	log169.clear()
+	var r8_169: Dictionary = game._update_npc_warn_v169(v8_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r8_169.get("branch", "")) == "warn_shield" and is_equal_approx(float(r8_169.get("warn_t", -1.0)), 6.0) and log169.size() == 2 and String(log169[1][0]) == "toast", "updateNPC warning guard with a negative warn timer warns and resets it to six")
+	var g1_169: Dictionary = mk169.call()
+	g1_169["guard"] = false
+	log169.clear()
+	var gr1_169: Dictionary = game._update_npc_warn_v169(g1_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	var g2_169: Dictionary = mk169.call()
+	var gr2_169: Dictionary = game._update_npc_warn_v169(g2_169, 0.1, {"x": 3.0, "z": 0.0}, true, true, 1.0, say169, toast169)
+	var g3_169: Dictionary = mk169.call()
+	var gr3_169: Dictionary = game._update_npc_warn_v169(g3_169, 0.1, {"x": 3.0, "z": 0.0}, false, false, 1.0, say169, toast169)
+	var g4_169: Dictionary = mk169.call()
+	var gr4_169: Dictionary = game._update_npc_warn_v169(g4_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 0.0, say169, toast169)
+	var g5_169: Dictionary = mk169.call()
+	var gr5_169: Dictionary = game._update_npc_warn_v169(g5_169, 0.1, {"x": 15.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(gr1_169.get("branch", "")) == "none" and String(gr2_169.get("branch", "")) == "none" and String(gr3_169.get("branch", "")) == "none" and String(gr4_169.get("branch", "")) == "none" and String(gr5_169.get("branch", "")) == "none" and is_equal_approx(float(gr5_169.get("d", -1.0)), 15.0) and g1_169.get("st", "missing") == null and is_equal_approx(float(g1_169.get("susp", -1.0)), 0.0) and log169.is_empty(), "updateNPC warning gate failures for guard hostile sight draw and distance fifteen take no branch and write nothing")
+	var sbad169: Dictionary = mk169.call()
+	var plbad169: Dictionary = {"x": 3.0, "z": 0.0}
+	log169.clear()
+	var bad1_169: Dictionary = game._update_npc_warn_v169(sbad169, -0.1, plbad169, false, true, 1.0, say169, toast169)
+	var bad2_169: Dictionary = game._update_npc_warn_v169(sbad169, 0.1, plbad169, "bad", true, 1.0, say169, toast169)
+	var bad3_169: Dictionary = game._update_npc_warn_v169(sbad169, 0.1, plbad169, false, "bad", 1.0, say169, toast169)
+	var bad4_169: Dictionary = game._update_npc_warn_v169(sbad169, 0.1, plbad169, false, true, "bad", say169, toast169)
+	var bad5_169: Dictionary = game._update_npc_warn_v169(sbad169, 0.1, {"x": 3.0}, false, true, 1.0, say169, toast169)
+	var n6_169: Dictionary = mk169.call()
+	n6_169.erase("face")
+	var bad6_169: Dictionary = game._update_npc_warn_v169(n6_169, 0.1, plbad169, false, true, 1.0, say169, toast169)
+	var n7_169: Dictionary = mk169.call()
+	n7_169["guard"] = "bad"
+	var bad7_169: Dictionary = game._update_npc_warn_v169(n7_169, 0.1, plbad169, false, true, 1.0, say169, toast169)
+	var n8_169: Dictionary = mk169.call()
+	n8_169["susp"] = "bad"
+	var bad8_169: Dictionary = game._update_npc_warn_v169(n8_169, 0.1, plbad169, false, true, 1.0, say169, toast169)
+	var bad9_169: Dictionary = game._update_npc_warn_v169(sbad169, 0.1, plbad169, false, true, 1.0, Callable(), toast169)
+	var bad10_169: Dictionary = game._update_npc_warn_v169(sbad169, 0.1, plbad169, false, true, 1.0, say169, Callable())
+	expect(bad1_169.is_empty() and bad2_169.is_empty() and bad3_169.is_empty() and bad4_169.is_empty() and bad5_169.is_empty() and bad6_169.is_empty() and bad7_169.is_empty() and bad8_169.is_empty() and bad9_169.is_empty() and bad10_169.is_empty() and sbad169.get("st", "missing") == null and bool(sbad169.get("sleeping", false)) == true and log169.is_empty(), "updateNPC warning invalid dt hostile sees draw player face guard susp and callables return empty with no writes or calls")
+	var n11_169: Dictionary = mk169.call()
+	n11_169.erase("name")
+	n11_169["susp"] = 0.7
+	log169.clear()
+	var r11_169: Dictionary = game._update_npc_warn_v169(n11_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(r11_169.is_empty() and n11_169.get("st", "missing") == null and is_equal_approx(float(n11_169.get("susp", -1.0)), 0.7) and log169.is_empty(), "updateNPC warning trigger without a string name returns empty before any write")
+	var v12_169: Dictionary = mk169.call()
+	v12_169.erase("susp")
+	v12_169.erase("warnT")
+	log169.clear()
+	var r12_169: Dictionary = game._update_npc_warn_v169(v12_169, 0.8, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r12_169.get("branch", "")) == "warn_shield" and is_equal_approx(float(r12_169.get("susp", -1.0)), 0.8) and is_equal_approx(float(r12_169.get("warn_t", -1.0)), 6.0) and log169.size() == 2, "updateNPC warning guard with absent suspicion and warn timer reads both as zero and warns")
+	var v13_169: Dictionary = mk169.call()
+	v13_169["angry"] = true
+	v13_169["susp"] = 0.7
+	log169.clear()
+	var r13_169: Dictionary = game._update_npc_warn_v169(v13_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r13_169.get("branch", "")) == "warn_shield" and bool(r13_169.get("angry", false)) == true and bool(r13_169.get("angry_set", true)) == false and int(r13_169.get("say_calls", -1)) == 1 and log169.size() == 2, "updateNPC warning guard already angry stays angry through the shield warning without setting it again")
+	var v14_169: Dictionary = mk169.call()
+	v14_169["name"] = "ابو وائل"
+	log169.clear()
+	var r14a_169: Dictionary = game._update_npc_warn_v169(v14_169, 0.4, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	var r14b_169: Dictionary = game._update_npc_warn_v169(v14_169, 0.4, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	expect(String(r14a_169.get("branch", "")) == "warn_idle" and is_equal_approx(float(r14a_169.get("susp", -1.0)), 0.4) and String(r14b_169.get("branch", "")) == "warn_shield" and is_equal_approx(float(r14b_169.get("susp", -1.0)), 0.8) and log169 == [["say", "shield"], ["toast", "ابو وائل: اخفض سلاحك فوراً!"]], "updateNPC warning guard accumulates suspicion across calls and warns on the second with the caller name")
+	var v15_169: Dictionary = mk169.call()
+	log169.clear()
+	var r15_169: Dictionary = game._update_npc_warn_v169(v15_169, 0.1, {"x": 0.0, "z": 5.0}, false, true, 1.0, say169, toast169)
+	expect(String(r15_169.get("branch", "")) == "warn_idle" and is_equal_approx(float(r15_169.get("face", 99.0)), -2.5132741228718345) and int(r15_169.get("face_to_calls", -1)) == 1 and log169.is_empty(), "updateNPC warning guard turns toward the player below through the negative pi arc")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_169: Dictionary = mk169.call()
+	v16_169["susp"] = 0.65
+	log169.clear()
+	var r16_169: Dictionary = game._update_npc_warn_v169(v16_169, 0.1, {"x": 3.0, "z": 0.0}, false, true, 1.0, say169, toast169)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_169.get("branch", "")) == "warn_shield" and is_equal_approx(float(r16_169.get("face", 99.0)), -1.2566370614359172) and log169.size() == 2 and String(log169[0][1]) == "shield" and String(log169[1][0]) == "toast", "updateNPC warning guard exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

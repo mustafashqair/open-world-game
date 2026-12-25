@@ -9226,6 +9226,106 @@ func _update_npc_wolf_guard_v168(n168, dt168, wolf168, wd168, say_cb168, walk_cb
    branch168 = "wolf_hold"
  return {"applied": true, "branch": branch168, "guard": guard168, "has_wolf": has_wolf168, "wd": wdf168, "wolf_x": wolf_x168, "wolf_z": wolf_z168, "wolf_dx": wolf_dx168, "wolf_dz": wolf_dz168, "village_d": village_d168, "village_r": village_r168, "face": face_out168, "st": nrec168.get("st", null), "sleeping": bool(nrec168.get("sleeping", false)), "shout_t": shout_out168, "shout_fired": shout_fired168, "cool": cool_out168, "atk_t": atk_out168, "walk_x": walk_x168, "walk_z": walk_z168, "walk_speed": walk_speed168, "hit_dmg": hit_dmg168, "hit_dir_x": hit_dir_x168, "hit_dir_z": hit_dir_z168, "say_calls": say_calls168, "walk_calls": walk_calls168, "shout_calls": shout_calls168, "hit_calls": hit_calls168, "face_to_calls": face_to_calls168}
 
+func _update_npc_warn_num_v169(value169) -> bool:
+ if typeof(value169) == TYPE_INT or typeof(value169) == TYPE_FLOAT:
+  return is_finite(float(value169))
+ return false
+func _update_npc_warn_v169(n169, dt169, pl169, hostile169, sees169, draw_t169, say_cb169, toast_cb169) -> Dictionary:
+ if typeof(n169) != TYPE_DICTIONARY:
+  return {}
+ if typeof(pl169) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt169) != TYPE_INT and typeof(dt169) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_warn_num_v169(dt169):
+  return {}
+ var dtf169: float = float(dt169)
+ if 0.0 > dtf169:
+  return {}
+ if typeof(hostile169) != TYPE_BOOL or typeof(sees169) != TYPE_BOOL:
+  return {}
+ if typeof(draw_t169) != TYPE_INT and typeof(draw_t169) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_warn_num_v169(draw_t169):
+  return {}
+ var drawf169: float = float(draw_t169)
+ if typeof(say_cb169) != TYPE_CALLABLE or not say_cb169.is_valid():
+  return {}
+ if typeof(toast_cb169) != TYPE_CALLABLE or not toast_cb169.is_valid():
+  return {}
+ var nrec169: Dictionary = n169
+ var plrec169: Dictionary = pl169
+ for xzk169 in ["x", "z", "face"]:
+  if not nrec169.has(xzk169) or not _update_npc_warn_num_v169(nrec169[xzk169]):
+   return {}
+ for pxk169 in ["x", "z"]:
+  if not plrec169.has(pxk169) or not _update_npc_warn_num_v169(plrec169[pxk169]):
+   return {}
+ for bok169 in ["guard", "angry", "sleeping"]:
+  if nrec169.has(bok169) and typeof(nrec169[bok169]) != TYPE_BOOL:
+   return {}
+ for nuk169 in ["susp", "warnT"]:
+  if nrec169.has(nuk169) and not _update_npc_warn_num_v169(nrec169[nuk169]):
+   return {}
+ if nrec169.has("st") and nrec169["st"] != null and typeof(nrec169["st"]) != TYPE_STRING:
+  return {}
+ if nrec169.has("name") and typeof(nrec169["name"]) != TYPE_STRING:
+  return {}
+ var x0_169: float = float(nrec169["x"])
+ var z0_169: float = float(nrec169["z"])
+ var face0_169: float = float(nrec169["face"])
+ var plx169: float = float(plrec169["x"])
+ var plz169: float = float(plrec169["z"])
+ var dx169: float = plx169 - x0_169
+ var dz169: float = plz169 - z0_169
+ var d169v: float = sqrt(dx169 * dx169 + dz169 * dz169)
+ var guard169: bool = bool(nrec169.get("guard", false))
+ var hostile_b169: bool = bool(hostile169)
+ var sees_b169: bool = bool(sees169)
+ var susp_out169: float = float(nrec169.get("susp", 0.0))
+ var warn_out169: float = float(nrec169.get("warnT", 0.0))
+ var angry_out169: bool = bool(nrec169.get("angry", false))
+ var name169: String = String(nrec169.get("name", ""))
+ var gate169: bool = guard169 and (not hostile_b169) and sees_b169 and (0.0 < drawf169) and (15.0 > d169v)
+ var susp_after169: float = susp_out169 + dtf169
+ var trigger169: bool = gate169 and (0.0 >= warn_out169) and (susp_after169 > 0.7)
+ if trigger169 and (not nrec169.has("name") or typeof(nrec169["name"]) != TYPE_STRING):
+  return {}
+ var branch169: String = "none"
+ var face_out169: float = face0_169
+ var warn_fired169: bool = false
+ var angry_set169: bool = false
+ var say_calls169: int = 0
+ var toast_calls169: int = 0
+ var face_to_calls169: int = 0
+ if gate169:
+  nrec169["st"] = "idle"
+  face_out169 = _bandit_angle_lerp(face0_169, atan2(-(plx169 - x0_169), -(plz169 - z0_169)), minf(1.0, dtf169 * 8.0))
+  nrec169["face"] = face_out169
+  face_to_calls169 = 1
+  susp_out169 = susp_after169
+  nrec169["susp"] = susp_out169
+  if trigger169:
+   warn_out169 = 6.0
+   nrec169["warnT"] = 6.0
+   warn_fired169 = true
+   if susp_out169 > 5.5:
+    angry_out169 = true
+    nrec169["angry"] = true
+    angry_set169 = true
+    toast_cb169.call("فقد الحارس " + name169 + " صبره!")
+    toast_calls169 = 1
+    branch169 = "warn_angry"
+   else:
+    say_cb169.call(nrec169, "shield")
+    say_calls169 = 1
+    toast_cb169.call(name169 + ": اخفض سلاحك فوراً!")
+    toast_calls169 = 1
+    branch169 = "warn_shield"
+  else:
+   branch169 = "warn_idle"
+ return {"applied": true, "branch": branch169, "guard": guard169, "hostile": hostile_b169, "sees": sees_b169, "draw_t": drawf169, "d": d169v, "dx": dx169, "dz": dz169, "face": face_out169, "st": nrec169.get("st", null), "sleeping": bool(nrec169.get("sleeping", false)), "susp": susp_out169, "warn_t": warn_out169, "angry": angry_out169, "warn_fired": warn_fired169, "angry_set": angry_set169, "say_calls": say_calls169, "toast_calls": toast_calls169, "face_to_calls": face_to_calls169}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
