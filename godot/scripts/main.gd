@@ -12331,6 +12331,336 @@ func _shop_card_v186(id186, name186, price186, qty186, tables186, bag186, st186,
    card186["note"] = "ينقصك " + str(total186 - gold186)
  card186["tags"] = tags186
  return card186
+# Batch 187 (slice 79): shopCardHTML
+# (:103-112), shopStats (:114-133)
+# and shopStatHTML (:135-142) at
+# v50g3/code/part-002.txt:103-142,
+# read literally and grouped as one
+# coherent formatting slice. shopCardHTML
+# only formats a caller card dict from
+# batch 186 (the caller may add qty);
+# shopStats builds comparison rows and
+# a head from the card id over caller
+# tables/BAG/ST and the migrated v179,
+# v180 and v181 gear helpers (the caller
+# may add unit for sell rows); shopStatHTML
+# only formats those rows with caller
+# ic svg bodies. No DOM search, no click
+# wiring and no window read in this
+# range. Explicitly excluded: shopDetailHTML
+# at :144-163 (batch 188), shopMode at
+# :164-168 (DOM), shopSellP at :169 and
+# sellItem at :170-175 (later sell slice),
+# openShopDlg at :176-252 (DOM), SHOP_ART
+# embedded data at part-001:5407-5408
+# (caller supplied here as art/coin/ic
+# bodies), and losClear at part-001:
+# 5200-5216. No production caller and no
+# switch is consulted or lifted; the
+# production shop UI is untouched.
+func _shop_js_number_v187(value187) -> String:
+ if typeof(value187) == TYPE_INT:
+  return str(int(value187))
+ if typeof(value187) == TYPE_FLOAT:
+  var f187: float = float(value187)
+  if f187 == float(int(f187)):
+   return str(int(f187))
+  return str(f187)
+ if typeof(value187) == TYPE_STRING:
+  return String(value187)
+ return "0"
+func _shop_fixed1_v187(value187) -> String:
+ return "%.1f" % float(value187)
+func _shop_stat_row_v187(icn187, lb187, v187, cur187, max187, suf187, no_cmp187) -> Dictionary:
+ return {"icn": String(icn187) if typeof(icn187) == TYPE_STRING else "", "lb": String(lb187) if typeof(lb187) == TYPE_STRING else "", "v": v187, "cur": cur187, "max": max187, "suf": String(suf187) if typeof(suf187) == TYPE_STRING else "", "noCmp": _gear_truthy_v180(no_cmp187)}
+func _shop_protection_v187(pid187, st187) -> int:
+ var st_d187: Dictionary = st187 if typeof(st187) == TYPE_DICTIONARY else {}
+ var shields187: Dictionary = _gear_tables_v179()["shields"]
+ var sh187: float = 0.0
+ var shield_cur187 = st_d187.get("shieldT", null)
+ if _gear_truthy_v180(shield_cur187) and typeof(shield_cur187) == TYPE_STRING and shields187.has(String(shield_cur187)):
+  sh187 = float((shields187[String(shield_cur187)] as Dictionary).get("red", 0.0))
+ var armor187: Array = _gear_armor_v180(st_d187)
+ var bd187: float = float(armor187[0]) if armor187.size() > 0 else 0.0
+ var hm187: float = float(armor187[1]) if armor187.size() > 1 else 0.0
+ if _gear_truthy_v180(pid187) and typeof(pid187) == TYPE_STRING:
+  var slot_pid187 = _gear_slots_v179().get(String(pid187), null)
+  var rr187: float = float(_gear_def_v179(pid187).get("red", 0.0))
+  if slot_pid187 == "s":
+   sh187 = rr187
+  elif slot_pid187 == "set":
+   bd187 = rr187
+   hm187 = 0.0
+  elif slot_pid187 == "b":
+   bd187 = rr187
+   if _gear_truthy_v180(st_d187.get("setT", null)):
+    hm187 = 0.0
+  elif slot_pid187 == "h":
+   hm187 = rr187
+   if _gear_truthy_v180(st_d187.get("setT", null)):
+    bd187 = 0.0
+ return int(round((1.0 - (1.0 - sh187) * (1.0 - bd187) * (1.0 - hm187)) * 100.0))
+func _shop_card_html_v187(card187, index187, mode187, ui187, mount_def187, art187, coin187) -> String:
+ var lt187: String = char(60)
+ var gt187: String = char(62)
+ var card_d187: Dictionary = card187 if typeof(card187) == TYPE_DICTIONARY else {}
+ var id_s187: String = String(card_d187.get("id", "")) if typeof(card_d187.get("id", null)) == TYPE_STRING else ""
+ var nm187: String = String(card_d187.get("nm", "")) if typeof(card_d187.get("nm", null)) == TYPE_STRING else ""
+ var tier187: String = String(card_d187.get("tier", "")) if typeof(card_d187.get("tier", null)) == TYPE_STRING else ""
+ var st187: String = String(card_d187.get("st", "")) if typeof(card_d187.get("st", null)) == TYPE_STRING else ""
+ var note187: String = String(card_d187.get("note", "")) if typeof(card_d187.get("note", null)) == TYPE_STRING else ""
+ var r_raw187 = card_d187.get("r", 0)
+ var r187: String = _shop_js_number_v187(r_raw187) if _gear_truthy_v180(r_raw187) else "0"
+ var qty_num187 = _shop_card_number_v186(card_d187.get("qty", 1))
+ var total187 = _shop_card_number_v186(card_d187.get("total", 0))
+ var index_num187 = _shop_card_number_v186(index187)
+ var ui_d187: Dictionary = ui187 if typeof(ui187) == TYPE_DICTIONARY else {}
+ var sel_raw187 = ui_d187.get("sel", null)
+ var sel187: bool = typeof(sel_raw187) == TYPE_STRING and String(sel_raw187) == id_s187
+ var flash187 = ui_d187.get("flash", null)
+ var fail187 = ui_d187.get("fail", null)
+ var is_flash187: bool = (typeof(flash187) == TYPE_INT or typeof(flash187) == TYPE_FLOAT) and float(flash187) == float(index_num187)
+ var is_fail187: bool = (typeof(fail187) == TYPE_INT or typeof(fail187) == TYPE_FLOAT) and float(fail187) == float(index_num187)
+ var off187: bool = st187 == "poor" or st187 == "max"
+ var own187: bool = st187 == "own" or st187 == "eq"
+ var cls187: String = "sc r" + r187
+ if sel187:
+  cls187 = cls187 + " sel"
+ if off187:
+  cls187 = cls187 + " off"
+ if own187:
+  cls187 = cls187 + " own"
+ if st187 == "eq":
+  cls187 = cls187 + " eq"
+ if is_flash187:
+  cls187 = cls187 + " ok"
+ if is_fail187:
+  cls187 = cls187 + " no"
+ var badge187: String = ""
+ if st187 == "eq":
+  badge187 = lt187 + "i class=\"scBadge eqd\"" + gt187 + "مُجهَّز" + lt187 + "/i" + gt187
+ elif own187:
+  badge187 = lt187 + "i class=\"scBadge\"" + gt187 + "تملكه" + lt187 + "/i" + gt187
+ elif st187 == "max":
+  badge187 = lt187 + "i class=\"scBadge mx\"" + gt187 + "الحد الأقصى" + lt187 + "/i" + gt187
+ var sell187: bool = typeof(mode187) == TYPE_STRING and String(mode187) == "sell"
+ var lbl187: String = ("بيع " if sell187 else "") + nm187
+ if float(qty_num187) > 1.0:
+  lbl187 = lbl187 + " ×" + _shop_js_number_v187(qty_num187)
+ lbl187 = lbl187 + "، " + tier187
+ if not own187:
+  lbl187 = lbl187 + "، " + _shop_js_number_v187(total187) + " ذهب"
+ if not note187.is_empty():
+  lbl187 = lbl187 + "، " + note187
+ var mount_d187: Dictionary = mount_def187 if typeof(mount_def187) == TYPE_DICTIONARY else {}
+ var is_mount187: bool = _gear_truthy_v180(mount_d187.get(id_s187, null))
+ var art_s187: String = String(art187) if typeof(art187) == TYPE_STRING else ""
+ var coin_s187: String = String(coin187) if typeof(coin187) == TYPE_STRING else ""
+ var price187: String = ""
+ if own187:
+  var own_text187: String = "تجهيز مجاني"
+  if is_mount187:
+   own_text187 = "في إسطبلك"
+  elif st187 == "eq":
+   own_text187 = "✓ مُجهَّز"
+  price187 = lt187 + "span class=\"scOwn\"" + gt187 + own_text187 + lt187 + "/span" + gt187
+ else:
+  price187 = ("+" if sell187 else "") + coin_s187 + _shop_js_number_v187(total187)
+ var note_html187: String = ""
+ if not note187.is_empty():
+  note_html187 = lt187 + "small" + gt187 + note187 + lt187 + "/small" + gt187
+ var delay187: float = float(index_num187)
+ if delay187 > 12.0:
+  delay187 = 12.0
+ var qty_small187: String = ""
+ if float(qty_num187) > 1.0:
+  qty_small187 = " " + lt187 + "small" + gt187 + "×" + _shop_js_number_v187(qty_num187) + lt187 + "/small" + gt187
+ return lt187 + "button class=\"" + cls187 + "\" data-i=\"" + _shop_js_number_v187(index_num187) + "\" data-id=\"" + id_s187 + "\" style=\"animation-delay:" + _shop_js_number_v187(delay187 * 18.0) + "ms\" aria-pressed=\"" + ("true" if sel187 else "false") + "\" aria-label=\"" + lbl187 + "\"" + gt187 + badge187 + lt187 + "span class=\"scI\"" + gt187 + art_s187 + lt187 + "/span" + gt187 + lt187 + "b class=\"scN\"" + gt187 + nm187 + qty_small187 + lt187 + "/b" + gt187 + lt187 + "span class=\"scR\"" + gt187 + tier187 + lt187 + "/span" + gt187 + lt187 + "span class=\"scP\"" + gt187 + price187 + note_html187 + lt187 + "/span" + gt187 + lt187 + "/button" + gt187
+func _shop_stats_v187(card187, sell187, tables187, bag187, st187) -> Dictionary:
+ var card_d187: Dictionary = card187 if typeof(card187) == TYPE_DICTIONARY else {}
+ var id_s187: String = String(card_d187.get("id", "")) if typeof(card_d187.get("id", null)) == TYPE_STRING else ""
+ var gear_tables187: Dictionary = _gear_tables_v179()
+ var weapons187: Dictionary = gear_tables187["weapons"]
+ var ranged187: Dictionary = gear_tables187["ranged"]
+ var quivers187: Dictionary = gear_tables187["quivers"]
+ var shields187: Dictionary = gear_tables187["shields"]
+ var helms187: Dictionary = gear_tables187["helms"]
+ var bodys187: Dictionary = gear_tables187["bodys"]
+ var sets187: Dictionary = gear_tables187["sets"]
+ var items187: Dictionary = _shop_table_v185(tables187, "items", {})
+ var mount187: Dictionary = _shop_table_v185(tables187, "mount_def", {})
+ var bag_d187: Dictionary = bag187 if typeof(bag187) == TYPE_DICTIONARY else {}
+ var st_d187: Dictionary = st187 if typeof(st187) == TYPE_DICTIONARY else {}
+ var owned187: Dictionary = _gear_own_dict_v180(st_d187)
+ var rows187: Array = []
+ var head187: String = ""
+ var bag_count187 = _shop_card_number_v186(bag_d187.get(id_s187, 0))
+ var qty187 = _shop_card_number_v186(card_d187.get("qty", 1))
+ var unit187 = _shop_card_number_v186(card_d187.get("unit", 0))
+ var blades187 = _shop_card_number_v186(st_d187.get("blades", 0))
+ var dmg187 = _shop_card_number_v186(st_d187.get("dmg", 0))
+ var armor187 = _shop_card_number_v186(st_d187.get("armor", 0))
+ if _gear_truthy_v180(sell187):
+  rows187.append(_shop_stat_row_v187("coin", "سعر الواحدة", unit187, null, maxf(10.0, float(unit187)), "", true))
+  rows187.append(_shop_stat_row_v187("bag", "في حقيبتك", bag_count187, null, maxf(10.0, float(bag_count187)), "", true))
+  head187 = "التاجر يشتري بنصف السعر"
+ elif _gear_truthy_v180(items187.get(id_s187, null)):
+  var item187: Dictionary = items187[id_s187] if typeof(items187.get(id_s187, null)) == TYPE_DICTIONARY else {}
+  rows187.append(_shop_stat_row_v187("heart", "الصحة", _shop_card_number_v186(item187.get("heal", 0)), null, 50, "", true))
+  rows187.append(_shop_stat_row_v187("bag", "في حقيبتك", bag_count187, null, maxf(10.0, float(bag_count187) + float(qty187)), "", true))
+  head187 = "يُستهلك من شريط المخزون"
+ elif _gear_truthy_v180(weapons187.get(id_s187, null)):
+  var wdef187: Dictionary = weapons187[id_s187] if typeof(weapons187.get(id_s187, null)) == TYPE_DICTIONARY else {}
+  var wv187 = _shop_card_number_v186(wdef187.get("dmg", 0)) + 8 * blades187
+  rows187.append(_shop_stat_row_v187("sword", "الضرر", wv187, dmg187, 60, "", false))
+  var weapon_cur187 = st_d187.get("weapon", null)
+  var weapon_owned187: bool = false
+  if typeof(weapon_cur187) == TYPE_STRING and _gear_truthy_v180(owned187.get(String(weapon_cur187), false)):
+   weapon_owned187 = true
+  if weapon_cur187 == id_s187 and _gear_truthy_v180(owned187.get(id_s187, false)):
+   head187 = "سلاحك المُجهَّز"
+  elif weapon_owned187:
+   var weapon_name187: String = ""
+   if weapons187.has(String(weapon_cur187)):
+    weapon_name187 = String((weapons187[String(weapon_cur187)] as Dictionary).get("name", ""))
+   head187 = "مقارنة بـ" + weapon_name187
+  else:
+   head187 = "مقارنة بالقبضة"
+  if _gear_truthy_v180(blades187):
+   rows187.append(_shop_stat_row_v187("zap", "صقل النصل", blades187, null, 3, "/٣", true))
+ elif _gear_truthy_v180(shields187.get(id_s187, null)) or _gear_truthy_v180(helms187.get(id_s187, null)) or _gear_truthy_v180(bodys187.get(id_s187, null)) or _gear_truthy_v180(sets187.get(id_s187, null)):
+  var slot187 = _gear_slots_v179().get(id_s187, null)
+  var tdef187: Dictionary = _gear_def_v179(id_s187)
+  var cur_k187 = _gear_current_v181(st_d187, slot187)
+  var on187: bool = cur_k187 == id_s187
+  var cur_red187 = 0
+  if _gear_truthy_v180(cur_k187):
+   cur_red187 = int(round(float(_gear_def_v179(cur_k187).get("red", 0.0)) * 100.0))
+  rows187.append(_shop_stat_row_v187("shield", "تخفيف القطعة", int(round(float(tdef187.get("red", 0.0)) * 100.0)), cur_red187, 40, "٪", false))
+  var prot_cur187: int = _shop_protection_v187(null, st_d187)
+  var prot_v187: int = prot_cur187 if on187 else _shop_protection_v187(id_s187, st_d187)
+  rows187.append(_shop_stat_row_v187("heart", "حمايتك الكلية", prot_v187, prot_cur187, 75, "٪", false))
+  if on187:
+   head187 = "ترتديه الآن"
+  else:
+   var cur_name187: String = ""
+   if _gear_truthy_v180(cur_k187):
+    var names_raw187 = _gear_constants_v179().get("names", null)
+    if typeof(names_raw187) == TYPE_DICTIONARY and typeof(cur_k187) == TYPE_STRING and (names_raw187 as Dictionary).has(String(cur_k187)):
+     cur_name187 = String((names_raw187 as Dictionary)[String(cur_k187)])
+    head187 = "مقارنة بـ" + cur_name187
+   elif slot187 == "s":
+    head187 = "مقارنة بـبلا درع يدوي"
+   elif slot187 == "h":
+    head187 = "مقارنة بـبلا خوذة"
+   elif slot187 == "set":
+    head187 = "مقارنة بـبلا طقم"
+   else:
+    head187 = "مقارنة بـبلا درع"
+ elif _gear_truthy_v180(ranged187.get(id_s187, null)):
+  var rdef187: Dictionary = ranged187[id_s187] if typeof(ranged187.get(id_s187, null)) == TYPE_DICTIONARY else {}
+  var rv187: float = _gear_arrow_damage_of_v181(id_s187, st_d187.get("quiver", null))
+  rows187.append(_shop_stat_row_v187("sword", "ضرر السهم", rv187, _gear_arrow_damage_v181(st_d187), 60, "", false))
+  var cd187: float = float(rdef187.get("cd", 0.45))
+  var shots187: float = 0.0
+  if cd187 != 0.0:
+   shots187 = float(int(round(10.0 / cd187))) / 10.0
+  var cd_cur187: float = _gear_shoot_cd_v181(st_d187)
+  var shots_cur187: float = 0.0
+  if cd_cur187 != 0.0:
+   shots_cur187 = float(int(round(10.0 / cd_cur187))) / 10.0
+  rows187.append(_shop_stat_row_v187("zap", "رميات بالثانية", shots187, shots_cur187, 2.5, "", false))
+  var ranged_cur187 = st_d187.get("ranged", null)
+  if ranged_cur187 == id_s187:
+   head187 = "سلاح الرمي المُجهَّز"
+  else:
+   var ranged_name187: String = ""
+   if _gear_truthy_v180(ranged_cur187) and typeof(ranged_cur187) == TYPE_STRING and ranged187.has(String(ranged_cur187)):
+    ranged_name187 = String((ranged187[String(ranged_cur187)] as Dictionary).get("name", ""))
+   head187 = "مقارنة بـ" + (ranged_name187 if _gear_truthy_v180(ranged_cur187) else "الرمي باليد")
+ elif _gear_truthy_v180(quivers187.get(id_s187, null)):
+  var qdef187: Dictionary = quivers187[id_s187] if typeof(quivers187.get(id_s187, null)) == TYPE_DICTIONARY else {}
+  rows187.append(_shop_stat_row_v187("sword", "زيادة ضرر السهم", _shop_card_number_v186(qdef187.get("bonus", 0)), null, 10, "", true))
+  head187 = "تعمل مع النبال" if String(qdef187.get("ammo", "")) == "bolt" else "تعمل مع الأقواس"
+ elif id_s187 == "blade":
+  var mx_blade187: bool = float(blades187) >= 3.0
+  rows187.append(_shop_stat_row_v187("sword", "الضرر", dmg187 if mx_blade187 else dmg187 + 8, dmg187, 60, "", false))
+  rows187.append(_shop_stat_row_v187("zap", "الصقل", 3 if mx_blade187 else blades187 + 1, blades187, 3, "/٣", false))
+  head187 = "مقارنة بسلاحك الحالي"
+ elif id_s187 == "armor":
+  var mx_armor187: bool = float(armor187) >= 3.0
+  var armor_next187 = 3 if mx_armor187 else armor187 + 1
+  rows187.append(_shop_stat_row_v187("up", "المستوى", armor_next187, armor187, 3, "/٣", false))
+  rows187.append(_shop_stat_row_v187("shield", "التخفيف", armor_next187 * 20, armor187 * 20, 60, "٪", false))
+  head187 = "مقارنة بدرعك الحالي"
+ elif _gear_truthy_v180(mount187.get(id_s187, null)):
+  var mdef187: Dictionary = mount187[id_s187] if typeof(mount187.get(id_s187, null)) == TYPE_DICTIONARY else {}
+  rows187.append(_shop_stat_row_v187("activity", "الخبب", _shop_card_number_v186(mdef187.get("walk", 0)), null, 9, "", true))
+  rows187.append(_shop_stat_row_v187("wind", "العدو", _shop_card_number_v186(mdef187.get("run", 0)), null, 14, "", true))
+  head187 = "السرعة (م/ث)"
+ return {"head": head187, "rows": rows187}
+func _shop_stat_html_v187(stats187, ic_bodies187) -> String:
+ var lt187: String = char(60)
+ var gt187: String = char(62)
+ var stats_d187: Dictionary = stats187 if typeof(stats187) == TYPE_DICTIONARY else {}
+ var head187: String = String(stats_d187.get("head", "")) if typeof(stats_d187.get("head", null)) == TYPE_STRING else ""
+ var rows_raw187 = stats_d187.get("rows", null)
+ var rows187: Array = rows_raw187 if typeof(rows_raw187) == TYPE_ARRAY else []
+ var html187: String = lt187 + "div class=\"sdCmp\"" + gt187 + lt187 + "div class=\"sdCh\"" + gt187 + head187 + lt187 + "/div" + gt187
+ var ri187: int = 0
+ while rows187.size() > ri187:
+  var row187: Dictionary = rows187[ri187] if typeof(rows187[ri187]) == TYPE_DICTIONARY else {}
+  ri187 = ri187 + 1
+  var v187: float = float(_shop_card_number_v186(row187.get("v", 0)))
+  var cur_raw187 = row187.get("cur", null)
+  var has_cur187: bool = cur_raw187 != null
+  var cur187: float = 0.0
+  if has_cur187:
+   cur187 = float(_shop_card_number_v186(cur_raw187))
+  var max187: float = float(_shop_card_number_v186(row187.get("max", 0)))
+  var no_cmp187: bool = _gear_truthy_v180(row187.get("noCmp", false))
+  var d187: float = 0.0
+  if has_cur187:
+   d187 = v187 - cur187
+  var k187: String = ""
+  if not no_cmp187 and d187 != 0.0:
+   k187 = " up" if d187 > 0.0 else " dn"
+  var em187: String = ""
+  if not no_cmp187:
+   if d187 == 0.0:
+    em187 = lt187 + "em class=\"z\"" + gt187 + "=" + lt187 + "/em" + gt187
+   else:
+    var sign187: String = "+" if d187 > 0.0 else "−"
+    var arrow187: String = " ▲" if d187 > 0.0 else " ▼"
+    em187 = lt187 + "em class=\"\"" + gt187 + sign187 + _shop_js_number_v187(absf(d187)) + arrow187 + lt187 + "/em" + gt187
+  var icn187: String = String(row187.get("icn", "")) if typeof(row187.get("icn", null)) == TYPE_STRING else ""
+  var ic_body187: String = ""
+  if typeof(ic_bodies187) == TYPE_DICTIONARY:
+   var ic_raw187 = (ic_bodies187 as Dictionary).get(icn187, null)
+   if typeof(ic_raw187) == TYPE_STRING:
+    ic_body187 = String(ic_raw187)
+   elif ic_raw187 != null:
+    ic_body187 = str(ic_raw187)
+  var ic187: String = lt187 + "svg class=\"ic \" viewBox=\"0 0 24 24\"" + gt187 + ic_body187 + lt187 + "/svg" + gt187
+  var lb187: String = String(row187.get("lb", "")) if typeof(row187.get("lb", null)) == TYPE_STRING else ""
+  var width_pct187: float = 0.0
+  if max187 != 0.0:
+   width_pct187 = v187 / max187 * 100.0
+   if width_pct187 > 100.0:
+    width_pct187 = 100.0
+  var marker187: String = ""
+  if has_cur187 and not no_cmp187 and d187 != 0.0:
+   var inset187: float = 0.0
+   if max187 != 0.0:
+    inset187 = cur187 / max187 * 100.0
+    if inset187 > 99.0:
+     inset187 = 99.0
+   marker187 = lt187 + "b style=\"inset-inline-start:" + _shop_fixed1_v187(inset187) + "%\"" + gt187 + lt187 + "/b" + gt187
+  var suf187: String = String(row187.get("suf", "")) if typeof(row187.get("suf", null)) == TYPE_STRING else ""
+  var suf_out187: String = suf187.replace("٪", "%").replace("/٣", "/3")
+  html187 = html187 + lt187 + "div class=\"sdRow" + k187 + "\"" + gt187 + ic187 + lt187 + "span" + gt187 + lb187 + lt187 + "/span" + gt187 + lt187 + "span class=\"sdBar\"" + gt187 + lt187 + "i style=\"width:" + _shop_fixed1_v187(width_pct187) + "%\"" + gt187 + lt187 + "/i" + gt187 + marker187 + lt187 + "/span" + gt187 + lt187 + "span class=\"sdV\"" + gt187 + _shop_js_number_v187(v187) + suf_out187 + em187 + lt187 + "/span" + gt187 + lt187 + "/div" + gt187
+ html187 = html187 + lt187 + "/div" + gt187
+ return html187
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

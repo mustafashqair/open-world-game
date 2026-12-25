@@ -9467,6 +9467,104 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin186.get("dmg", -1.0)), 42.0), "shop card exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 187: shopCardHTML, shopStats
+	# and shopStatHTML over the v186 card
+	# records plus caller qty/unit, ui,
+	# tables, BAG, ST and ic bodies below.
+	# No DOM, no window read and no click
+	# wiring; shopDetailHTML is batch 188.
+	var lt187t: String = char(60)
+	var gt187t: String = char(62)
+	var coin187t: String = lt187t + "COIN" + gt187t
+	var art187t: String = lt187t + "ART" + gt187t
+	var ui187none: Dictionary = {"sel": null, "flash": -1, "fail": -1}
+	var mountdef187t: Dictionary = shoptab186.get("mount_def", {})
+	var card187poor: Dictionary = game._shop_card_v186("toolX", "أداة (تلمع)", 100, 1, shoptab186, shopbag186, shopst186p, [], [])
+	var html187poor: String = game._shop_card_html_v187(card187poor, 3, "buy", ui187none, mountdef187t, art187t, coin187t)
+	expect(html187poor.find("class=\"sc r2 off\"") > -1 and html187poor.find("data-i=\"3\"") > -1 and html187poor.find("animation-delay:54ms") > -1 and html187poor.find("aria-pressed=\"false\"") > -1 and html187poor.find("scBadge") == -1 and html187poor.find(coin187t + "100") > -1 and html187poor.find(lt187t + "small" + gt187t + "ينقصك 90" + lt187t + "/small" + gt187t) > -1 and html187poor.find("aria-label=\"أداة، متقن، 100 ذهب، ينقصك 90\"") > -1, "shop card html poor buy card carries off class delay coin total note and label")
+	var card187eq: Dictionary = game._shop_card_v186("swLight", "سيف خفيف", 100, 1, shoptab186, shopbag186, shopst186, [], [])
+	var ui187sel: Dictionary = {"sel": "swLight", "flash": 0, "fail": -1}
+	var html187eq: String = game._shop_card_html_v187(card187eq, 0, "buy", ui187sel, mountdef187t, art187t, coin187t)
+	expect(html187eq.find("class=\"sc r1 sel own eq ok\"") > -1 and html187eq.find(lt187t + "i class=\"scBadge eqd\"" + gt187t + "مُجهَّز" + lt187t + "/i" + gt187t) > -1 and html187eq.find("aria-pressed=\"true\"") > -1 and html187eq.find(lt187t + "span class=\"scOwn\"" + gt187t + "✓ مُجهَّز" + lt187t + "/span" + gt187t) > -1 and html187eq.find(coin187t) == -1 and html187eq.find("ذهب") == -1, "shop card html equipped selected flash card carries sel own eq ok classes badge and equipped own text without gold")
+	var ui187fail: Dictionary = {"sel": null, "flash": -1, "fail": 1}
+	var html187fail: String = game._shop_card_html_v187(card187eq, 1, "buy", ui187fail, mountdef187t, art187t, coin187t)
+	expect(html187fail.find("class=\"sc r1 own eq no\"") > -1 and html187fail.find("aria-pressed=\"false\"") > -1, "shop card html fail index carries no class without selection")
+	var card187mount: Dictionary = game._shop_card_v186("hbay", "حصان عربي", 700, 1, shoptab186, shopbag186, shopst186, [], [{"kind": "hbay", "owned": true}])
+	var html187mount: String = game._shop_card_html_v187(card187mount, 2, "buy", ui187none, mountdef187t, art187t, coin187t)
+	expect(html187mount.find("class=\"sc r0 own\"") > -1 and html187mount.find("تملكه") > -1 and html187mount.find(lt187t + "span class=\"scOwn\"" + gt187t + "في إسطبلك" + lt187t + "/span" + gt187t) > -1 and html187mount.find("ذهب") == -1, "shop card html owned mount carries own badge and stable own text without gold")
+	var card187sell: Dictionary = game._shop_card_v186("potion", "جرعة (شفاء)", 30, 2, shoptab186, shopbag186, shopst186, [], [])
+	card187sell["qty"] = 3
+	card187sell["unit"] = 15
+	var html187sell: String = game._shop_card_html_v187(card187sell, 2, "sell", ui187none, mountdef187t, art187t, coin187t)
+	expect(html187sell.find("aria-label=\"بيع جرعة ×3، مؤونة، 60 ذهب\"") > -1 and html187sell.find(lt187t + "b class=\"scN\"" + gt187t + "جرعة " + lt187t + "small" + gt187t + "×3" + lt187t + "/small" + gt187t) > -1 and html187sell.find(lt187t + "span class=\"scP\"" + gt187t + "+" + coin187t + "60" + lt187t + "/span" + gt187t) > -1, "shop card html sell mode with qty carries sell label qty small and plus coin total")
+	var stats187sell: Dictionary = game._shop_stats_v187(card187sell, true, shoptab186, shopbag186, shopst186)
+	var rows187sell: Array = stats187sell.get("rows", [])
+	expect(String(stats187sell.get("head", "")) == "التاجر يشتري بنصف السعر" and rows187sell.size() == 2 and String((rows187sell[0] as Dictionary).get("icn", "")) == "coin" and float((rows187sell[0] as Dictionary).get("v", 0)) == 15.0 and (rows187sell[0] as Dictionary).get("cur", 0) == null and float((rows187sell[0] as Dictionary).get("max", 0)) == 15.0 and bool((rows187sell[0] as Dictionary).get("noCmp", false)) == true and String((rows187sell[1] as Dictionary).get("lb", "")) == "في حقيبتك" and float((rows187sell[1] as Dictionary).get("v", 0)) == 2.0 and float((rows187sell[1] as Dictionary).get("max", 0)) == 10.0, "shop stats sell carries coin unit and bag rows with half price head")
+	var card187item: Dictionary = game._shop_card_v186("potion", "جرعة (شفاء)", 30, 9, shoptab186, shopbag186, shopst186, [], [])
+	card187item["qty"] = 9
+	var stats187item: Dictionary = game._shop_stats_v187(card187item, false, shoptab186, shopbag186, shopst186)
+	var rows187item: Array = stats187item.get("rows", [])
+	expect(String(stats187item.get("head", "")) == "يُستهلك من شريط المخزون" and rows187item.size() == 2 and String((rows187item[0] as Dictionary).get("icn", "")) == "heart" and float((rows187item[0] as Dictionary).get("v", 0)) == 15.0 and float((rows187item[0] as Dictionary).get("max", 0)) == 50.0 and float((rows187item[1] as Dictionary).get("v", 0)) == 2.0 and float((rows187item[1] as Dictionary).get("max", 0)) == 11.0, "shop stats item carries heal and bag quantity rows with stock head")
+	var stats187weapon: Dictionary = game._shop_stats_v187(card186b, false, shoptab186, shopbag186, shopst186)
+	var rows187weapon: Array = stats187weapon.get("rows", [])
+	expect(String(stats187weapon.get("head", "")) == "مقارنة بـسيف خفيف" and rows187weapon.size() == 2 and float((rows187weapon[0] as Dictionary).get("v", 0)) == 50.0 and float((rows187weapon[0] as Dictionary).get("cur", 0)) == 26.0 and float((rows187weapon[0] as Dictionary).get("max", 0)) == 60.0 and String((rows187weapon[1] as Dictionary).get("icn", "")) == "zap" and float((rows187weapon[1] as Dictionary).get("v", 0)) == 1.0 and String((rows187weapon[1] as Dictionary).get("suf", "")) == "/٣" and bool((rows187weapon[1] as Dictionary).get("noCmp", false)) == true, "shop stats weapon carries damage versus equipped sword plus blades row")
+	var stats187eqw: Dictionary = game._shop_stats_v187(card187eq, false, shoptab186, shopbag186, shopst186)
+	var rows187eqw: Array = stats187eqw.get("rows", [])
+	expect(String(stats187eqw.get("head", "")) == "سلاحك المُجهَّز" and float((rows187eqw[0] as Dictionary).get("v", 0)) == 34.0 and float((rows187eqw[0] as Dictionary).get("cur", 0)) == 26.0, "shop stats equipped weapon carries equipped head and sharpened damage")
+	var shopst187fist: Dictionary = shopst186.duplicate(true)
+	shopst187fist["weapon"] = null
+	var stats187fist: Dictionary = game._shop_stats_v187(card186b, false, shoptab186, shopbag186, shopst187fist)
+	expect(String(stats187fist.get("head", "")) == "مقارنة بالقبضة", "shop stats weapon versus fist carries fist head")
+	var card187shield: Dictionary = game._shop_card_v186("shLegend", "درع أسطوري", 800, 1, shoptab186, shopbag186, shopst186, [], [])
+	var stats187shield: Dictionary = game._shop_stats_v187(card187shield, false, shoptab186, shopbag186, shopst186)
+	var rows187shield: Array = stats187shield.get("rows", [])
+	expect(String(stats187shield.get("head", "")) == "مقارنة بـدرع دائري" and rows187shield.size() == 2 and float((rows187shield[0] as Dictionary).get("v", 0)) == 36.0 and float((rows187shield[0] as Dictionary).get("cur", 0)) == 12.0 and float((rows187shield[0] as Dictionary).get("max", 0)) == 40.0 and String((rows187shield[0] as Dictionary).get("suf", "")) == "٪" and float((rows187shield[1] as Dictionary).get("v", 0)) == 36.0 and float((rows187shield[1] as Dictionary).get("cur", 0)) == 12.0 and float((rows187shield[1] as Dictionary).get("max", 0)) == 75.0, "shop stats shield carries piece reduction and total protection versus current shield")
+	var card187sheq: Dictionary = game._shop_card_v186("shRound", "درع دائري", 100, 1, shoptab186, shopbag186, shopst186, [], [])
+	var stats187sheq: Dictionary = game._shop_stats_v187(card187sheq, false, shoptab186, shopbag186, shopst186)
+	var rows187sheq: Array = stats187sheq.get("rows", [])
+	var card187set: Dictionary = game._shop_card_v186("stLight", "طقم خفيف", 400, 1, shoptab186, shopbag186, shopst186, [], [])
+	var stats187set: Dictionary = game._shop_stats_v187(card187set, false, shoptab186, shopbag186, shopst186)
+	var rows187set: Array = stats187set.get("rows", [])
+	expect(String(stats187sheq.get("head", "")) == "ترتديه الآن" and float((rows187sheq[0] as Dictionary).get("v", 0)) == 12.0 and float((rows187sheq[1] as Dictionary).get("v", 0)) == 12.0 and String(stats187set.get("head", "")) == "مقارنة بـبلا طقم" and float((rows187set[0] as Dictionary).get("v", 0)) == 16.0 and float((rows187set[0] as Dictionary).get("cur", 0)) == 0.0 and float((rows187set[1] as Dictionary).get("v", 0)) == 26.0 and float((rows187set[1] as Dictionary).get("cur", 0)) == 12.0, "shop stats equipped shield and unequipped set carry worn head and set protection adjustment")
+	var stats187ranged: Dictionary = game._shop_stats_v187(card186e, false, shoptab186, shopbag186, shopst186)
+	var rows187ranged: Array = stats187ranged.get("rows", [])
+	expect(String(stats187ranged.get("head", "")) == "مقارنة بـقوس متوسط" and rows187ranged.size() == 2 and float((rows187ranged[0] as Dictionary).get("v", 0)) == 36.0 and float((rows187ranged[0] as Dictionary).get("cur", 0)) == 30.0 and is_equal_approx(float((rows187ranged[1] as Dictionary).get("v", 0)), 1.8) and is_equal_approx(float((rows187ranged[1] as Dictionary).get("cur", 0)), 2.2) and is_equal_approx(float((rows187ranged[1] as Dictionary).get("max", 0)), 2.5), "shop stats ranged carries arrow damage and shots per second versus equipped bow")
+	var card187bow: Dictionary = game._shop_card_v186("bowMedium", "قوس متوسط", 100, 1, shoptab186, shopbag186, shopst186, [], [])
+	var stats187bow: Dictionary = game._shop_stats_v187(card187bow, false, shoptab186, shopbag186, shopst186)
+	var rows187bow: Array = stats187bow.get("rows", [])
+	expect(String(stats187bow.get("head", "")) == "سلاح الرمي المُجهَّز" and float((rows187bow[0] as Dictionary).get("v", 0)) == 30.0 and is_equal_approx(float((rows187bow[1] as Dictionary).get("v", 0)), 2.2), "shop stats equipped ranged carries equipped head")
+	var stats187quiver: Dictionary = game._shop_stats_v187(card186f, false, shoptab186, shopbag186, shopst186)
+	var rows187quiver: Array = stats187quiver.get("rows", [])
+	var card187quarrows: Dictionary = game._shop_card_v186("quArrows", "سهام", 100, 1, shoptab186, shopbag186, shopst186, [], [])
+	var stats187quarrows: Dictionary = game._shop_stats_v187(card187quarrows, false, shoptab186, shopbag186, shopst186)
+	expect(String(stats187quiver.get("head", "")) == "تعمل مع النبال" and rows187quiver.size() == 1 and float((rows187quiver[0] as Dictionary).get("v", 0)) == 8.0 and (rows187quiver[0] as Dictionary).get("cur", 0) == null and bool((rows187quiver[0] as Dictionary).get("noCmp", false)) == true and String(stats187quarrows.get("head", "")) == "تعمل مع الأقواس", "shop stats quivers carry bonus row and ammo heads")
+	var stats187blade: Dictionary = game._shop_stats_v187(card186j, false, shoptab186, shopbag186, shopst186)
+	var rows187blade: Array = stats187blade.get("rows", [])
+	var stats187blademax: Dictionary = game._shop_stats_v187(card186o, false, shoptab186, shopbag186, shopst186max)
+	var rows187blademax: Array = stats187blademax.get("rows", [])
+	expect(String(stats187blade.get("head", "")) == "مقارنة بسلاحك الحالي" and float((rows187blade[0] as Dictionary).get("v", 0)) == 34.0 and float((rows187blade[0] as Dictionary).get("cur", 0)) == 26.0 and float((rows187blade[1] as Dictionary).get("v", 0)) == 2.0 and float((rows187blade[1] as Dictionary).get("cur", 0)) == 1.0 and float((rows187blademax[0] as Dictionary).get("v", 0)) == 26.0 and float((rows187blademax[1] as Dictionary).get("v", 0)) == 3.0 and float((rows187blademax[1] as Dictionary).get("cur", 0)) == 3.0, "shop stats blade carries sharpening rows including max level")
+	var stats187armor: Dictionary = game._shop_stats_v187(card186k, false, shoptab186, shopbag186, shopst186)
+	var rows187armor: Array = stats187armor.get("rows", [])
+	var stats187armormax: Dictionary = game._shop_stats_v187(card186p, false, shoptab186, shopbag186, shopst186max)
+	var rows187armormax: Array = stats187armormax.get("rows", [])
+	expect(String(stats187armor.get("head", "")) == "مقارنة بدرعك الحالي" and float((rows187armor[0] as Dictionary).get("v", 0)) == 2.0 and float((rows187armor[0] as Dictionary).get("cur", 0)) == 1.0 and float((rows187armor[1] as Dictionary).get("v", 0)) == 40.0 and float((rows187armor[1] as Dictionary).get("cur", 0)) == 20.0 and float((rows187armormax[0] as Dictionary).get("v", 0)) == 3.0 and float((rows187armormax[1] as Dictionary).get("v", 0)) == 60.0 and float((rows187armormax[1] as Dictionary).get("cur", 0)) == 60.0, "shop stats armor upgrade carries level and reduction rows including max level")
+	var stats187mount: Dictionary = game._shop_stats_v187(card187mount, false, shoptab186, shopbag186, shopst186)
+	var rows187mount: Array = stats187mount.get("rows", [])
+	expect(String(stats187mount.get("head", "")) == "السرعة (م/ث)" and rows187mount.size() == 2 and String((rows187mount[0] as Dictionary).get("icn", "")) == "activity" and float((rows187mount[0] as Dictionary).get("v", 0)) == 6.0 and float((rows187mount[0] as Dictionary).get("max", 0)) == 9.0 and String((rows187mount[1] as Dictionary).get("icn", "")) == "wind" and float((rows187mount[1] as Dictionary).get("v", 0)) == 11.0 and float((rows187mount[1] as Dictionary).get("max", 0)) == 14.0 and bool((rows187mount[0] as Dictionary).get("noCmp", false)) == true and bool((rows187mount[1] as Dictionary).get("noCmp", false)) == true, "shop stats mount carries walk and run speed rows")
+	var icbodies187: Dictionary = {"sword": "SW", "zap": "ZAP", "heart": "H", "shield": "SH", "coin": "C", "bag": "B", "activity": "A", "wind": "W", "up": "U"}
+	var html187stats: String = game._shop_stat_html_v187(stats187weapon, icbodies187)
+	expect(html187stats.find(lt187t + "div class=\"sdCmp\"" + gt187t + lt187t + "div class=\"sdCh\"" + gt187t + "مقارنة بـسيف خفيف") > -1 and html187stats.find(lt187t + "svg class=\"ic \" viewBox=\"0 0 24 24\"" + gt187t + "SW" + lt187t + "/svg" + gt187t) > -1 and html187stats.find("sdRow up") > -1 and html187stats.find(lt187t + "em class=\"\"" + gt187t + "+24 ▲" + lt187t + "/em" + gt187t) > -1 and html187stats.find("width:83.3%") > -1 and html187stats.find("inset-inline-start:43.3%") > -1 and html187stats.find(lt187t + "span class=\"sdV\"" + gt187t + "1/3" + lt187t + "/span" + gt187t) > -1, "shop stat html weapon stats carry wrapper ic up delta bar current marker and replaced suffix")
+	var stats187custom: Dictionary = {"head": "H", "rows": [{"icn": "sword", "lb": "UP", "v": 80, "cur": 50, "max": 100, "suf": "٪", "noCmp": false}, {"icn": "heart", "lb": "DN", "v": 40, "cur": 50, "max": 100, "suf": "/٣", "noCmp": false}, {"icn": "zap", "lb": "EQ", "v": 10, "cur": 10, "max": 10, "suf": "", "noCmp": false}, {"icn": "bag", "lb": "NC", "v": 10, "cur": null, "max": 10, "suf": "", "noCmp": true}, {"icn": "ghost", "lb": "GH", "v": 1, "cur": 1, "max": 1, "suf": "", "noCmp": false}]}
+	var html187custom: String = game._shop_stat_html_v187(stats187custom, icbodies187)
+	expect(html187custom.find("sdRow up") > -1 and html187custom.find("80%" + lt187t + "em class=\"\"" + gt187t + "+30 ▲") > -1 and html187custom.find("width:80.0%") > -1 and html187custom.find("sdRow dn") > -1 and html187custom.find("−10 ▼") > -1 and html187custom.find("40/3" + lt187t + "em class=\"\"" + gt187t) > -1 and html187custom.find("width:40.0%") > -1, "shop stat html custom rows carry up and down deltas replaced suffixes and bar widths")
+	expect(html187custom.find(lt187t + "em class=\"z\"" + gt187t + "=" + lt187t + "/em" + gt187t) > -1 and html187custom.find("width:100.0%") > -1 and html187custom.find("inset-inline-start:99.0%") == -1 and html187custom.find(lt187t + "i style=\"width:100.0%\"" + gt187t + lt187t + "/i" + gt187t + lt187t + "/span" + gt187t + lt187t + "span class=\"sdV\"" + gt187t + "10" + lt187t + "/span" + gt187t) > -1 and html187custom.find(lt187t + "svg class=\"ic \" viewBox=\"0 0 24 24\"" + gt187t + lt187t + "/svg" + gt187t) > -1, "shop stat html custom rows carry equal zero delta no marker no compare row and missing ic body")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst187: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin187: Dictionary = game._gear_equip_item_v182(finst187, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin187.get("dmg", -1.0)), 42.0), "shop card html and stats exercised with preset_pop on and off restores renderer off and preset_pop 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
