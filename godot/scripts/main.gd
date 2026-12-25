@@ -9763,6 +9763,136 @@ func _update_npc_civilian_flee_v173(n173, dt173, pl173, hostile173, sees173, wol
    nrec173["sleeping"] = false
  return {"applied": true, "branch": branch173, "guard": guard173b, "hostile": hostile173b, "sees": sees173b, "d": d173, "dx": dx173, "dz": dz173, "has_wolf": has_wolf173, "wolf_close": wolf_close173, "wd": wdf173, "wolf_x": wolf_x173, "wolf_z": wolf_z173, "threat_x": thx173, "threat_z": thz173, "td": td_out173, "door_x": door_x173, "door_z": door_z173, "home_d": home_d173, "guard_found": guard_found173, "guard_index": guard_index173, "guard_x": guard_x173, "guard_z": guard_z173, "guard_d": guard_d173, "st": nrec173.get("st", null), "sleeping": bool(nrec173.get("sleeping", false)), "shout_t": shout_out173, "shout_fired": shout_fired173, "walk_x": walk_x173, "walk_z": walk_z173, "walk_speed": walk_speed173, "say_calls": say_calls173, "walk_calls": walk_calls173, "shout_calls": shout_calls173}
 
+func _update_npc_alert_greet_chat_num_v174(value174) -> bool:
+ if typeof(value174) == TYPE_INT or typeof(value174) == TYPE_FLOAT:
+  return is_finite(float(value174))
+ return false
+func _update_npc_alert_greet_chat_v174(n174, dt174, pl174, say_cb174) -> Dictionary:
+ if typeof(n174) != TYPE_DICTIONARY:
+  return {}
+ if typeof(pl174) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt174) != TYPE_INT and typeof(dt174) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_alert_greet_chat_num_v174(dt174):
+  return {}
+ var dtf174: float = float(dt174)
+ if 0.0 > dtf174:
+  return {}
+ if typeof(say_cb174) != TYPE_CALLABLE or not say_cb174.is_valid():
+  return {}
+ var nrec174: Dictionary = n174
+ var plrec174: Dictionary = pl174
+ for xzk174 in ["x", "z", "face"]:
+  if not nrec174.has(xzk174) or not _update_npc_alert_greet_chat_num_v174(nrec174[xzk174]):
+   return {}
+ for pxk174 in ["x", "z"]:
+  if not plrec174.has(pxk174) or not _update_npc_alert_greet_chat_num_v174(plrec174[pxk174]):
+   return {}
+ for bok174 in ["guard", "sleeping"]:
+  if nrec174.has(bok174) and typeof(nrec174[bok174]) != TYPE_BOOL:
+   return {}
+ for nok174 in ["alertT", "greet"]:
+  if nrec174.has(nok174) and not _update_npc_alert_greet_chat_num_v174(nrec174[nok174]):
+   return {}
+ if nrec174.has("st") and nrec174["st"] != null and typeof(nrec174["st"]) != TYPE_STRING:
+  return {}
+ var x0_174: float = float(nrec174["x"])
+ var z0_174: float = float(nrec174["z"])
+ var face0_174: float = float(nrec174["face"])
+ var plx174: float = float(plrec174["x"])
+ var plz174: float = float(plrec174["z"])
+ var dx174: float = plx174 - x0_174
+ var dz174: float = plz174 - z0_174
+ var d174: float = sqrt(dx174 * dx174 + dz174 * dz174)
+ var guard174: bool = bool(nrec174.get("guard", false))
+ var sleeping174: bool = bool(nrec174.get("sleeping", false))
+ var alert_out174: float = float(nrec174.get("alertT", 0.0))
+ var greet_out174: float = float(nrec174.get("greet", 0.0))
+ var has_heard174: bool = false
+ var hx174: float = 0.0
+ var hz174: float = 0.0
+ if nrec174.has("heard") and nrec174["heard"] != null:
+  if typeof(nrec174["heard"]) != TYPE_ARRAY:
+   return {}
+  var heard_arr174: Array = nrec174["heard"]
+  if 2 > heard_arr174.size():
+   return {}
+  if not _update_npc_alert_greet_chat_num_v174(heard_arr174[0]) or not _update_npc_alert_greet_chat_num_v174(heard_arr174[1]):
+   return {}
+  has_heard174 = true
+  hx174 = float(heard_arr174[0])
+  hz174 = float(heard_arr174[1])
+ var has_chat174: bool = false
+ var chat_t_out174: float = 0.0
+ var chat_wx174: float = 0.0
+ var chat_wz174: float = 0.0
+ var chat_w_dead174: bool = false
+ var chat_rec174 = null
+ if nrec174.has("chat") and nrec174["chat"] != null:
+  if typeof(nrec174["chat"]) != TYPE_DICTIONARY:
+   return {}
+  var chatd174: Dictionary = nrec174["chat"]
+  if not chatd174.has("t") or not _update_npc_alert_greet_chat_num_v174(chatd174["t"]):
+   return {}
+  if not chatd174.has("w") or typeof(chatd174["w"]) != TYPE_DICTIONARY:
+   return {}
+  var wrec174: Dictionary = chatd174["w"]
+  for wk174 in ["x", "z"]:
+   if not wrec174.has(wk174) or not _update_npc_alert_greet_chat_num_v174(wrec174[wk174]):
+    return {}
+  if wrec174.has("dead") and typeof(wrec174["dead"]) != TYPE_BOOL:
+   return {}
+  has_chat174 = true
+  chat_t_out174 = float(chatd174["t"])
+  chat_wx174 = float(wrec174["x"])
+  chat_wz174 = float(wrec174["z"])
+  chat_w_dead174 = bool(wrec174.get("dead", false))
+  chat_rec174 = chatd174
+ var branch174: String = "none"
+ var face_out174: float = face0_174
+ var face_tx174: float = plx174
+ var face_tz174: float = plz174
+ var say_calls174: int = 0
+ var face_to_calls174: int = 0
+ var chat_cleared174: bool = false
+ if guard174 and alert_out174 > 0.0 and not sleeping174:
+  branch174 = "guard_alert"
+  face_tx174 = hx174 if has_heard174 else plx174
+  face_tz174 = hz174 if has_heard174 else plz174
+  nrec174["st"] = "idle"
+  say_cb174.call(nrec174, "alert")
+  say_calls174 = 1
+  face_out174 = _bandit_angle_lerp(face0_174, atan2(-(face_tx174 - x0_174), -(face_tz174 - z0_174)), minf(1.0, dtf174 * 8.0))
+  nrec174["face"] = face_out174
+  face_to_calls174 = 1
+ elif greet_out174 > 0.0 and not sleeping174:
+  branch174 = "greet"
+  greet_out174 = greet_out174 - dtf174
+  nrec174["greet"] = greet_out174
+  nrec174["st"] = "idle"
+  say_cb174.call(nrec174, "chat")
+  say_calls174 = 1
+  face_out174 = _bandit_angle_lerp(face0_174, atan2(-(plx174 - x0_174), -(plz174 - z0_174)), minf(1.0, dtf174 * 8.0))
+  nrec174["face"] = face_out174
+  face_to_calls174 = 1
+ elif has_chat174 and chat_t_out174 > 0.0 and not sleeping174:
+  branch174 = "chat"
+  chat_t_out174 = chat_t_out174 - dtf174
+  var chatd2_174: Dictionary = chat_rec174
+  chatd2_174["t"] = chat_t_out174
+  nrec174["chat"] = chatd2_174
+  nrec174["st"] = "idle"
+  say_cb174.call(nrec174, "chat")
+  say_calls174 = 1
+  face_out174 = _bandit_angle_lerp(face0_174, atan2(-(chat_wx174 - x0_174), -(chat_wz174 - z0_174)), minf(1.0, dtf174 * 8.0))
+  nrec174["face"] = face_out174
+  face_to_calls174 = 1
+  if chat_w_dead174:
+   nrec174["chat"] = null
+   chat_cleared174 = true
+ return {"applied": true, "branch": branch174, "guard": guard174, "sleeping": bool(nrec174.get("sleeping", false)), "alert_t": alert_out174, "greet": greet_out174, "has_heard": has_heard174, "heard_x": hx174 if has_heard174 else null, "heard_z": hz174 if has_heard174 else null, "has_chat": has_chat174, "chat_t": chat_t_out174 if has_chat174 else null, "chat_w_x": chat_wx174 if has_chat174 else null, "chat_w_z": chat_wz174 if has_chat174 else null, "chat_w_dead": chat_w_dead174, "chat_cleared": chat_cleared174, "face": face_out174, "face_x": face_tx174 if branch174 == "guard_alert" else (plx174 if branch174 == "greet" else (chat_wx174 if branch174 == "chat" else plx174)), "face_z": face_tz174 if branch174 == "guard_alert" else (plz174 if branch174 == "greet" else (chat_wz174 if branch174 == "chat" else plz174)), "st": nrec174.get("st", null), "d": d174, "dx": dx174, "dz": dz174, "say_calls": say_calls174, "face_to_calls": face_to_calls174}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

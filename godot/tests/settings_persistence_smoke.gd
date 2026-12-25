@@ -7912,6 +7912,164 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_173.get("branch", "")) == "flee_home" and is_equal_approx(float(v16_173.get("shoutT", -1.0)), 8.0) and log173 == [["say", "fear"], ["shout", -6.0, 0.0], ["walk", 20.0, 0.0, 5.5, 0.25]], "updateNPC civilian flee exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 174 (#11 slice 66): source
+	# part-001:3811-3813 grouped
+	# guard-alert, greet and active chat
+	# branches of updateNPC over caller
+	# records with caller say counterpart.
+	# Default else from :3814, later
+	# branches, production reads and wiring
+	# not migrated, no caller.
+	var log174: Array = []
+	var say174 := func(n174l, ch174l):
+		log174.append(["say", ch174l])
+	var mk174 := func():
+		var v174: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0, "guard": false, "sleeping": false, "st": "wander", "alertT": 0.0, "greet": 0.0, "heard": null, "chat": {"t": 1.0, "w": {"x": 0.0, "z": -5.0, "dead": false}}}
+		return v174
+	var v1_174: Dictionary = mk174.call()
+	v1_174["guard"] = true
+	v1_174["alertT"] = 2.0
+	v1_174["greet"] = 3.0
+	v1_174["heard"] = [0.0, 10.0]
+	log174.clear()
+	var r1_174: Dictionary = game._update_npc_alert_greet_chat_v174(v1_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r1_174.get("branch", "")) == "guard_alert" and String(r1_174.get("st", "")) == "idle" and String(v1_174.get("st", "")) == "idle" and is_equal_approx(float(r1_174.get("face", 99.0)), -3.14159265358979) and is_equal_approx(float(r1_174.get("face_x", 99.0)), 0.0) and is_equal_approx(float(r1_174.get("face_z", 99.0)), 10.0) and is_equal_approx(float(r1_174.get("alert_t", -1.0)), 2.0) and is_equal_approx(float(r1_174.get("greet", -1.0)), 3.0) and is_equal_approx(float(r1_174.get("chat_t", -1.0)), 1.0) and bool(r1_174.get("chat_cleared", true)) == false and v1_174.get("heard", null) == [0.0, 10.0] and int(r1_174.get("say_calls", -1)) == 1 and int(r1_174.get("face_to_calls", -1)) == 1 and log174 == [["say", "alert"]], "updateNPC guard alert with a heard point takes priority over greet and chat faces the heard point without clearing heard or decrementing any timer")
+	var v2_174: Dictionary = mk174.call()
+	v2_174["guard"] = true
+	v2_174["alertT"] = 2.0
+	log174.clear()
+	var r2_174: Dictionary = game._update_npc_alert_greet_chat_v174(v2_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r2_174.get("branch", "")) == "guard_alert" and bool(r2_174.get("has_heard", true)) == false and r2_174.get("heard_x", "missing") == null and is_equal_approx(float(r2_174.get("face", 99.0)), -1.5707963267948966) and is_equal_approx(float(r2_174.get("face_x", 99.0)), 10.0) and is_equal_approx(float(r2_174.get("face_z", 99.0)), 0.0) and log174 == [["say", "alert"]], "updateNPC guard alert without a heard point faces the player")
+	var v3_174: Dictionary = mk174.call()
+	v3_174["greet"] = 1.0
+	log174.clear()
+	var r3_174: Dictionary = game._update_npc_alert_greet_chat_v174(v3_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r3_174.get("branch", "")) == "greet" and String(r3_174.get("st", "")) == "idle" and is_equal_approx(float(r3_174.get("greet", 99.0)), 0.75) and is_equal_approx(float(v3_174.get("greet", 99.0)), 0.75) and is_equal_approx(float(r3_174.get("chat_t", -1.0)), 1.0) and bool(r3_174.get("chat_cleared", true)) == false and is_equal_approx(float(r3_174.get("face", 99.0)), -1.5707963267948966) and log174 == [["say", "chat"]], "updateNPC greet decrements greet by dt faces the player and takes priority over an active chat")
+	var v4_174: Dictionary = mk174.call()
+	v4_174["face"] = 1.5707963267948966
+	log174.clear()
+	var r4_174: Dictionary = game._update_npc_alert_greet_chat_v174(v4_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r4_174.get("branch", "")) == "chat" and String(r4_174.get("st", "")) == "idle" and is_equal_approx(float(r4_174.get("chat_t", 99.0)), 0.75) and is_equal_approx(float(r4_174.get("face", 99.0)), 0.0) and is_equal_approx(float(r4_174.get("face_x", 99.0)), 0.0) and is_equal_approx(float(r4_174.get("face_z", 99.0)), -5.0) and bool(r4_174.get("chat_cleared", true)) == false and v4_174.get("chat", null) != null and log174 == [["say", "chat"]], "updateNPC active chat decrements chat t by dt faces the living partner and keeps the chat")
+	var v5_174: Dictionary = mk174.call()
+	v5_174["face"] = 1.5707963267948966
+	v5_174["chat"] = {"t": 0.5, "w": {"x": 0.0, "z": -5.0, "dead": true}}
+	log174.clear()
+	var r5_174: Dictionary = game._update_npc_alert_greet_chat_v174(v5_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r5_174.get("branch", "")) == "chat" and is_equal_approx(float(r5_174.get("chat_t", 99.0)), 0.25) and bool(r5_174.get("has_chat", false)) == true and bool(r5_174.get("chat_w_dead", false)) == true and bool(r5_174.get("chat_cleared", false)) == true and is_equal_approx(float(r5_174.get("face", 99.0)), 0.0) and v5_174.has("chat") and v5_174["chat"] == null and log174 == [["say", "chat"]], "updateNPC active chat with a dead partner decrements and faces the partner then clears the chat")
+	var v6_174: Dictionary = mk174.call()
+	v6_174["guard"] = true
+	v6_174["alertT"] = 2.0
+	v6_174["greet"] = 3.0
+	v6_174["sleeping"] = true
+	v6_174["heard"] = [0.0, 10.0]
+	log174.clear()
+	var r6_174: Dictionary = game._update_npc_alert_greet_chat_v174(v6_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r6_174.get("branch", "")) == "none" and String(v6_174.get("st", "")) == "wander" and is_equal_approx(float(v6_174.get("greet", -1.0)), 3.0) and is_equal_approx(float(r6_174.get("chat_t", -1.0)), 1.0) and is_equal_approx(float(r6_174.get("face", 99.0)), 0.0) and int(r6_174.get("say_calls", -1)) == 0 and int(r6_174.get("face_to_calls", -1)) == 0 and log174.is_empty(), "updateNPC sleeping blocks guard alert greet and chat together with no writes or calls")
+	var v7a_174: Dictionary = mk174.call()
+	v7a_174["alertT"] = 2.0
+	v7a_174["chat"] = null
+	var v7b_174: Dictionary = mk174.call()
+	v7b_174["guard"] = true
+	v7b_174["chat"] = null
+	var v7c_174: Dictionary = mk174.call()
+	v7c_174["chat"] = {"t": 0.0, "w": {"x": 0.0, "z": -5.0, "dead": false}}
+	var v7d_174: Dictionary = mk174.call()
+	v7d_174.erase("chat")
+	log174.clear()
+	var r7a_174: Dictionary = game._update_npc_alert_greet_chat_v174(v7a_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var r7b_174: Dictionary = game._update_npc_alert_greet_chat_v174(v7b_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var r7c_174: Dictionary = game._update_npc_alert_greet_chat_v174(v7c_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var r7d_174: Dictionary = game._update_npc_alert_greet_chat_v174(v7d_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r7a_174.get("branch", "")) == "none" and String(r7b_174.get("branch", "")) == "none" and String(r7c_174.get("branch", "")) == "none" and String(r7d_174.get("branch", "")) == "none" and String(v7a_174.get("st", "")) == "wander" and String(v7b_174.get("st", "")) == "wander" and String(v7c_174.get("st", "")) == "wander" and String(v7d_174.get("st", "")) == "wander" and is_equal_approx(float(r7a_174.get("alert_t", -1.0)), 2.0) and log174.is_empty(), "updateNPC non guard alert guard with zero alert zero greet chat at zero and absent chat all take no branch")
+	var sbad174: Dictionary = mk174.call()
+	log174.clear()
+	var bad1_174: Dictionary = game._update_npc_alert_greet_chat_v174(sbad174, -0.25, {"x": 10.0, "z": 0.0}, say174)
+	var bad2_174: Dictionary = game._update_npc_alert_greet_chat_v174(sbad174, 0.25, {"x": 10.0, "z": 0.0}, Callable())
+	var nbad3_174: Dictionary = mk174.call()
+	nbad3_174.erase("face")
+	var bad3_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad3_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad4_174: Dictionary = mk174.call()
+	nbad4_174["alertT"] = "bad"
+	var bad4_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad4_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad5_174: Dictionary = mk174.call()
+	nbad5_174["greet"] = "bad"
+	var bad5_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad5_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var bad6_174: Dictionary = game._update_npc_alert_greet_chat_v174(sbad174, 0.25, {"x": 10.0}, say174)
+	expect(bad1_174.is_empty() and bad2_174.is_empty() and bad3_174.is_empty() and bad4_174.is_empty() and bad5_174.is_empty() and bad6_174.is_empty() and String(sbad174.get("st", "")) == "wander" and is_equal_approx(float(sbad174.get("alertT", 99.0)), 0.0) and log174.is_empty(), "updateNPC grouped invalid dt say missing face alertT greet and player z return empty with no writes or calls")
+	var nbad7_174: Dictionary = mk174.call()
+	nbad7_174["heard"] = "bad"
+	var bad7_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad7_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad8_174: Dictionary = mk174.call()
+	nbad8_174["heard"] = [1.0]
+	var bad8_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad8_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad9_174: Dictionary = mk174.call()
+	nbad9_174["heard"] = ["bad", 0.0]
+	var bad9_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad9_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	log174.clear()
+	expect(bad7_174.is_empty() and bad8_174.is_empty() and bad9_174.is_empty() and String(nbad7_174.get("st", "")) == "wander" and String(nbad8_174.get("st", "")) == "wander" and log174.is_empty(), "updateNPC grouped bad heard shape short heard and bad heard element return empty with no writes or calls")
+	var nbad10_174: Dictionary = mk174.call()
+	nbad10_174["chat"] = "bad"
+	var bad10_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad10_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad11_174: Dictionary = mk174.call()
+	nbad11_174["chat"] = {"t": "bad", "w": {"x": 0.0, "z": -5.0, "dead": false}}
+	var bad11_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad11_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad12_174: Dictionary = mk174.call()
+	nbad12_174["chat"] = {"t": 1.0}
+	var bad12_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad12_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad13_174: Dictionary = mk174.call()
+	nbad13_174["chat"] = {"t": 1.0, "w": {"z": -5.0, "dead": false}}
+	var bad13_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad13_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad14_174: Dictionary = mk174.call()
+	nbad14_174["chat"] = {"t": 1.0, "w": {"x": 0.0, "z": -5.0, "dead": "bad"}}
+	var bad14_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad14_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	log174.clear()
+	expect(bad10_174.is_empty() and bad11_174.is_empty() and bad12_174.is_empty() and bad13_174.is_empty() and bad14_174.is_empty() and String(nbad10_174.get("st", "")) == "wander" and log174.is_empty(), "updateNPC grouped bad chat bad chat t missing partner partner missing x and bad partner dead return empty with no writes or calls")
+	var nbad15_174: Dictionary = mk174.call()
+	nbad15_174["guard"] = "bad"
+	var bad15_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad15_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad16_174: Dictionary = mk174.call()
+	nbad16_174["sleeping"] = 1
+	var bad16_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad16_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	var nbad17_174: Dictionary = mk174.call()
+	nbad17_174["st"] = 5
+	var bad17_174: Dictionary = game._update_npc_alert_greet_chat_v174(nbad17_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	log174.clear()
+	expect(bad15_174.is_empty() and bad16_174.is_empty() and bad17_174.is_empty() and log174.is_empty(), "updateNPC grouped bad guard sleeping and st return empty with no writes or calls")
+	var v12_174: Dictionary = {"x": 0.0, "z": 0.0, "face": 0.0}
+	log174.clear()
+	var r12_174: Dictionary = game._update_npc_alert_greet_chat_v174(v12_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r12_174.get("branch", "")) == "none" and bool(r12_174.get("guard", true)) == false and bool(r12_174.get("sleeping", true)) == false and is_equal_approx(float(r12_174.get("alert_t", 99.0)), 0.0) and is_equal_approx(float(r12_174.get("greet", 99.0)), 0.0) and bool(r12_174.get("has_heard", true)) == false and r12_174.get("heard_x", "missing") == null and bool(r12_174.get("has_chat", true)) == false and r12_174.get("chat_t", "missing") == null and bool(r12_174.get("chat_cleared", true)) == false and r12_174.get("st", "missing") == null and v12_174.get("st", "missing") == "missing" and is_equal_approx(float(r12_174.get("d", -1.0)), 10.0) and log174.is_empty(), "updateNPC grouped minimal record with absent guard sleeping timers heard chat and st reads defaults and takes no branch")
+	var v13_174: Dictionary = mk174.call()
+	v13_174["greet"] = 0.1
+	v13_174["chat"] = null
+	log174.clear()
+	var r13_174: Dictionary = game._update_npc_alert_greet_chat_v174(v13_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r13_174.get("branch", "")) == "greet" and is_equal_approx(float(r13_174.get("greet", 99.0)), -0.15) and is_equal_approx(float(v13_174.get("greet", 99.0)), -0.15) and log174 == [["say", "chat"]], "updateNPC greet below dt still takes the branch and decrements past zero with no floor")
+	var v14_174: Dictionary = mk174.call()
+	v14_174["face"] = 1.5707963267948966
+	v14_174["chat"] = {"t": 0.1, "w": {"x": 0.0, "z": -5.0, "dead": false}}
+	log174.clear()
+	var r14_174: Dictionary = game._update_npc_alert_greet_chat_v174(v14_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r14_174.get("branch", "")) == "chat" and is_equal_approx(float(r14_174.get("chat_t", 99.0)), -0.15) and bool(r14_174.get("chat_cleared", true)) == false and v14_174.get("chat", null) != null and log174 == [["say", "chat"]], "updateNPC active chat below dt still takes the branch decrements past zero and keeps a living partner chat")
+	var v15_174: Dictionary = mk174.call()
+	v15_174["guard"] = true
+	v15_174["alertT"] = 2.0
+	v15_174["face"] = 0.7
+	v15_174["heard"] = [0.0, 10.0]
+	log174.clear()
+	var r15_174: Dictionary = game._update_npc_alert_greet_chat_v174(v15_174, 0.0, {"x": 10.0, "z": 0.0}, say174)
+	expect(String(r15_174.get("branch", "")) == "guard_alert" and String(r15_174.get("st", "")) == "idle" and is_equal_approx(float(r15_174.get("face", 99.0)), 0.7) and is_equal_approx(float(v15_174.get("face", 99.0)), 0.7) and int(r15_174.get("face_to_calls", -1)) == 1 and log174 == [["say", "alert"]], "updateNPC guard alert at zero dt still says alert and sets idle with the face unchanged")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v16_174: Dictionary = mk174.call()
+	v16_174["greet"] = 1.0
+	log174.clear()
+	var r16_174: Dictionary = game._update_npc_alert_greet_chat_v174(v16_174, 0.25, {"x": 10.0, "z": 0.0}, say174)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_174.get("branch", "")) == "greet" and is_equal_approx(float(v16_174.get("greet", 99.0)), 0.75) and log174 == [["say", "chat"]], "updateNPC grouped exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
