@@ -11241,6 +11241,96 @@ func _gear_reduction_v180(st_value180) -> float:
  if _gear_truthy_v180(shield180) and typeof(shield180) == TYPE_STRING and shields180.has(String(shield180)):
   shield_red180 = float((shields180[String(shield180)] as Dictionary).get("red", 0.0))
  return (1.0 - shield_red180) * (1.0 - float(a180[0])) * (1.0 - float(a180[1]))
+# Batch 181 (slice 73): gearCur
+# (:5303), gearOn (:5304), arrowDmgOf
+# (:5305), arrowDmg (:5306) and
+# shootCdV (:5307) at
+# v50g3/code/part-001.txt:5303-5307,
+# over caller-owned records only.
+# gearImg (:5308) onward is DOM and
+# toast coupled (equipItem,
+# renderEqList) and is not migrated
+# here. losClear (:5200-5216) stays
+# excluded. No production caller and
+# no switch is consulted or lifted;
+# the production EQUIPMENT dictionary
+# and shop UI are untouched.
+func _gear_current_v181(st_value181, slot_value181):
+ if typeof(st_value181) != TYPE_DICTIONARY:
+  return null
+ if typeof(slot_value181) != TYPE_STRING:
+  return null
+ var st181: Dictionary = st_value181
+ var slot181: String = String(slot_value181)
+ if slot181 == "w":
+  return st181.get("weapon", null)
+ if slot181 == "r":
+  return st181.get("ranged", null)
+ if slot181 == "q":
+  return st181.get("quiver", null)
+ if slot181 == "s":
+  return st181.get("shieldT", null)
+ if slot181 == "h":
+  return st181.get("helmT", null)
+ if slot181 == "b":
+  return st181.get("bodyT", null)
+ if slot181 == "set":
+  return st181.get("setT", null)
+ return null
+func _gear_on_v181(st_value181, id_value181) -> bool:
+ if typeof(st_value181) != TYPE_DICTIONARY:
+  return false
+ if not _gear_truthy_v180(id_value181):
+  return false
+ if typeof(id_value181) != TYPE_STRING:
+  return false
+ var st181: Dictionary = st_value181
+ var id181: String = String(id_value181)
+ var slots181: Dictionary = _gear_slots_v179()
+ if not slots181.has(id181):
+  return false
+ var slot181: String = String(slots181[id181])
+ if slot181 == "w":
+  var own181: Dictionary = _gear_own_dict_v180(st181)
+  if st181.get("hand", null) == "fist" or not _gear_truthy_v180(own181.get(id181, false)):
+   return false
+ var cur181 = _gear_current_v181(st181, slot181)
+ return cur181 == id181
+func _gear_arrow_damage_of_v181(rid181, qid181) -> float:
+ var tables181: Dictionary = _gear_tables_v179()
+ var ranged181: Dictionary = tables181["ranged"]
+ var quivers181: Dictionary = tables181["quivers"]
+ var r181: Dictionary = {}
+ if typeof(rid181) == TYPE_STRING and ranged181.has(String(rid181)):
+  r181 = (ranged181[String(rid181)] as Dictionary)
+ var q181: Dictionary = {}
+ if typeof(qid181) == TYPE_STRING and quivers181.has(String(qid181)):
+  q181 = (quivers181[String(qid181)] as Dictionary)
+ var base181: float = 18.0
+ if not r181.is_empty():
+  base181 = float(r181.get("dmg", 18.0))
+ var bonus181: float = 0.0
+ if not r181.is_empty() and not q181.is_empty():
+  var r_ammo181 = r181.get("ammo", null)
+  var q_ammo181 = q181.get("ammo", null)
+  if typeof(r_ammo181) == TYPE_STRING and typeof(q_ammo181) == TYPE_STRING and String(r_ammo181) == String(q_ammo181):
+   bonus181 = float(q181.get("bonus", 0.0))
+ return base181 + bonus181
+func _gear_arrow_damage_v181(st_value181) -> float:
+ if typeof(st_value181) != TYPE_DICTIONARY:
+  return 18.0
+ var st181: Dictionary = st_value181
+ return _gear_arrow_damage_of_v181(st181.get("ranged", null), st181.get("quiver", null))
+func _gear_shoot_cd_v181(st_value181) -> float:
+ if typeof(st_value181) != TYPE_DICTIONARY:
+  return 0.45
+ var st181: Dictionary = st_value181
+ var rid181 = st181.get("ranged", null)
+ var ranged181: Dictionary = _gear_tables_v179()["ranged"]
+ if typeof(rid181) == TYPE_STRING and ranged181.has(String(rid181)):
+  var r181: Dictionary = (ranged181[String(rid181)] as Dictionary)
+  return float(r181.get("cd", 0.45))
+ return 0.45
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

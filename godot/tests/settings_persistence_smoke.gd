@@ -9137,6 +9137,40 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and bool(rfin180.get("applied", false)) == true, "gear recalc exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 181 (#11 slice 73): source
+	# gearCur, gearOn, arrowDmgOf,
+	# arrowDmg and shootCdV at
+	# :5303-5307 over caller records.
+	# gearImg onward is DOM/toast coupled
+	# and losClear stays excluded.
+	# Production shop UI untouched.
+	var cur181: Dictionary = {"weapon": "swKnight", "ranged": "bowLong", "quiver": "quArrows", "shieldT": "shRound", "helmT": "hmLight", "bodyT": "bdLight", "setT": "stLight", "hand": "sword", "owned": {"swKnight": true}}
+	expect(String(game._gear_current_v181(cur181, "w")) == "swKnight" and String(game._gear_current_v181(cur181, "r")) == "bowLong" and String(game._gear_current_v181(cur181, "q")) == "quArrows" and String(game._gear_current_v181(cur181, "s")) == "shRound" and String(game._gear_current_v181(cur181, "h")) == "hmLight" and String(game._gear_current_v181(cur181, "b")) == "bdLight" and String(game._gear_current_v181(cur181, "set")) == "stLight", "gear current returns the equipped id for every source slot")
+	expect(game._gear_current_v181(cur181, "bogus") == null and game._gear_current_v181(cur181, null) == null and game._gear_current_v181(cur181, 5) == null and game._gear_current_v181({}, "w") == null and game._gear_current_v181({}, "set") == null, "gear current returns null for unknown slots and missing fields")
+	expect(game._gear_current_v181(null, "w") == null and game._gear_current_v181([], "w") == null and game._gear_current_v181("x", "w") == null, "gear current returns null for invalid records")
+	expect(game._gear_on_v181(cur181, "swKnight") == true and game._gear_on_v181(cur181, "hmLight") == true and game._gear_on_v181(cur181, "bowLong") == true, "gear on is true for the equipped weapon and for equipped non weapon pieces")
+	var fist181: Dictionary = {"weapon": "swKnight", "hand": "fist", "owned": {"swKnight": true}}
+	expect(game._gear_on_v181(fist181, "swKnight") == false, "gear on is false for an equipped weapon while the hand is a fist")
+	var unowned181: Dictionary = {"weapon": "swKnight", "hand": "sword", "owned": {}}
+	expect(game._gear_on_v181(unowned181, "swKnight") == false and game._gear_on_v181({"weapon": "swKnight", "hand": "sword"}, "swKnight") == false, "gear on is false for a weapon that is not owned")
+	expect(game._gear_on_v181(cur181, "swLight") == false and game._gear_on_v181(cur181, "bowMedium") == false and game._gear_on_v181(cur181, "bogus") == false and game._gear_on_v181(cur181, "") == false and game._gear_on_v181(cur181, null) == false and game._gear_on_v181(cur181, 5) == false, "gear on is false for mismatched unknown empty and non string ids")
+	expect(game._gear_on_v181(null, "swKnight") == false and game._gear_on_v181([], "swKnight") == false and game._gear_on_v181("x", "swKnight") == false, "gear on is false for invalid records")
+	expect(is_equal_approx(game._gear_arrow_damage_of_v181("bowMedium", "quArrows"), 30.0) and is_equal_approx(game._gear_arrow_damage_of_v181("xbow", "quBolts"), 50.0), "arrow damage of adds the quiver bonus when ranged and quiver ammo match")
+	expect(is_equal_approx(game._gear_arrow_damage_of_v181("bowMedium", "quBolts"), 24.0) and is_equal_approx(game._gear_arrow_damage_of_v181("xbow", "quArrows"), 42.0), "arrow damage of adds no bonus when the ammo types differ")
+	expect(is_equal_approx(game._gear_arrow_damage_of_v181(null, "quArrows"), 18.0) and is_equal_approx(game._gear_arrow_damage_of_v181("bogus", "quArrows"), 18.0) and is_equal_approx(game._gear_arrow_damage_of_v181("", null), 18.0), "arrow damage of falls back to eighteen with no known ranged weapon")
+	expect(is_equal_approx(game._gear_arrow_damage_of_v181("bowLong", null), 30.0) and is_equal_approx(game._gear_arrow_damage_of_v181("bowLong", "bogus"), 30.0) and is_equal_approx(game._gear_arrow_damage_of_v181(5, "quArrows"), 18.0), "arrow damage of uses the ranged damage alone without a known quiver")
+	expect(is_equal_approx(game._gear_arrow_damage_v181(cur181), 36.0) and is_equal_approx(game._gear_arrow_damage_v181({"ranged": "xbowLight", "quiver": "quBolts"}), 42.0), "arrow damage reads the equipped ranged weapon and quiver from the caller record")
+	expect(is_equal_approx(game._gear_arrow_damage_v181({}), 18.0) and is_equal_approx(game._gear_arrow_damage_v181(null), 18.0) and is_equal_approx(game._gear_arrow_damage_v181([]), 18.0), "arrow damage falls back to eighteen for empty or invalid records")
+	expect(is_equal_approx(game._gear_shoot_cd_v181(cur181), 0.55) and is_equal_approx(game._gear_shoot_cd_v181({"ranged": "xbow"}), 0.95) and is_equal_approx(game._gear_shoot_cd_v181({"ranged": "bowMedium"}), 0.45), "shoot cooldown returns the equipped ranged weapon cooldown")
+	expect(is_equal_approx(game._gear_shoot_cd_v181({}), 0.45) and is_equal_approx(game._gear_shoot_cd_v181({"ranged": "bogus"}), 0.45) and is_equal_approx(game._gear_shoot_cd_v181({"ranged": 5}), 0.45) and is_equal_approx(game._gear_shoot_cd_v181(null), 0.45) and is_equal_approx(game._gear_shoot_cd_v181([]), 0.45), "shoot cooldown defaults to 0.45 for missing unknown or invalid ranged values")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var cdfin181: float = game._gear_shoot_cd_v181(cur181)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(cdfin181, 0.55), "shoot cooldown exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
