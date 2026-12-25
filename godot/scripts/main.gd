@@ -5249,6 +5249,339 @@ func _castle_tick_v146(l_value, c_value, player_value, dt_value, u_night_value, 
   resp_now146 = c146["resp"]
  return {"applied": true, "pd": pd146, "in_zone": in_zone146, "night": night146, "view_r": vr146, "seen": seen146, "spotter": has_spotter146, "alarm_called": alarm_called146, "calmed": calmed146, "stop_toast": stop_toast146, "warn_toast": warn_toast146, "mark_count": mark_count146, "toast_count": toast_count146, "resp_size": resp_now146.size(), "alarm": alarm_fin146, "lost": lost_fin146, "threatT": threat_fin146, "warned": warned_fin146, "said": said_fin146, "clock": clock_fin146}
 
+# Batch 147 (palace security facade, source part-001:3522
+# onward, slice :3522-3531): __palaceSec accessor surface
+# over caller CITYV/live/castle records with caller palAlarmOn
+# and palCalm counterparts. makeNPC onward (:3532) excluded.
+# No production caller exists and no switch is lifted.
+func _palace_sec_live_v147(cityv_value) -> Dictionary:
+ if cityv_value == null:
+  return {"present": false}
+ if typeof(cityv_value) != TYPE_DICTIONARY:
+  return {}
+ var cityv147: Dictionary = cityv_value
+ if not cityv147.has("live") or cityv147["live"] == null:
+  return {"present": false}
+ if typeof(cityv147["live"]) != TYPE_DICTIONARY:
+  return {}
+ var live147: Dictionary = cityv147["live"]
+ if not live147.has("castle") or live147["castle"] == null:
+  return {"present": false}
+ if typeof(live147["castle"]) != TYPE_DICTIONARY:
+  return {}
+ return {"present": true, "live": live147, "castle": live147["castle"]}
+func _palace_sec_zone_v147(cityv_value) -> Dictionary:
+ var sec147: Dictionary = _palace_sec_live_v147(cityv_value)
+ if sec147.is_empty():
+  return {}
+ if not bool(sec147.get("present", false)):
+  return {"applied": true, "present": false, "zone": null}
+ var c147: Dictionary = sec147["castle"]
+ for k147 in ["x", "z", "R", "warnR", "chaseR"]:
+  if not c147.has(k147):
+   return {}
+  var zv147 = c147[k147]
+  if typeof(zv147) != TYPE_INT and typeof(zv147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(zv147)):
+   return {}
+ return {"applied": true, "present": true, "zone": {"x": float(c147["x"]), "z": float(c147["z"]), "R": float(c147["R"]), "warnR": float(c147["warnR"]), "chaseR": float(c147["chaseR"])}}
+func _palace_sec_alarm_v147(cityv_value, alarm_cb: Callable) -> Dictionary:
+ if not alarm_cb.is_valid():
+  return {}
+ var sec147: Dictionary = _palace_sec_live_v147(cityv_value)
+ if sec147.is_empty():
+  return {}
+ if not bool(sec147.get("present", false)):
+  return {"applied": true, "present": false, "alarm_called": false, "returned": false}
+ var live147: Dictionary = sec147["live"]
+ var c147: Dictionary = sec147["castle"]
+ if not live147.has("npcs") or typeof(live147["npcs"]) != TYPE_ARRAY:
+  return {}
+ if not c147.has("resp") or typeof(c147["resp"]) != TYPE_ARRAY:
+  return {}
+ var npcs147: Array = live147["npcs"]
+ var resp147: Array = c147["resp"]
+ for ri147 in range(resp147.size()):
+  if typeof(resp147[ri147]) != TYPE_DICTIONARY:
+   return {}
+  var r147: Dictionary = resp147[ri147]
+  if r147.has("alertT"):
+   var rat147 = r147["alertT"]
+   if typeof(rat147) != TYPE_INT and typeof(rat147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(rat147)):
+    return {}
+  if r147.has("palR") and typeof(r147["palR"]) != TYPE_BOOL:
+   return {}
+  if r147.has("st") and typeof(r147["st"]) != TYPE_STRING:
+   return {}
+ if c147.has("alarm") and c147["alarm"] != null:
+  var cav147 = c147["alarm"]
+  if typeof(cav147) != TYPE_INT and typeof(cav147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(cav147)):
+   return {}
+ if c147.has("alarms") and c147["alarms"] != null:
+  var cal147 = c147["alarms"]
+  if typeof(cal147) != TYPE_INT and typeof(cal147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(cal147)) or -float(cal147) > 0.0:
+   return {}
+ for ni147 in range(npcs147.size()):
+  if typeof(npcs147[ni147]) != TYPE_DICTIONARY:
+   return {}
+  var n147: Dictionary = npcs147[ni147]
+  for bk147 in ["guard", "castleG", "dead", "sleeping", "talking", "palR"]:
+   if n147.has(bk147) and typeof(n147[bk147]) != TYPE_BOOL:
+    return {}
+  if n147.has("gsusp") and n147["gsusp"] != null:
+   var gs147 = n147["gsusp"]
+   if typeof(gs147) != TYPE_INT and typeof(gs147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(gs147)):
+    return {}
+  if n147.has("alertT") and n147["alertT"] != null:
+   var at147 = n147["alertT"]
+   if typeof(at147) != TYPE_INT and typeof(at147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(at147)):
+    return {}
+  if n147.has("palCh") and n147["palCh"] != null and typeof(n147["palCh"]) != TYPE_STRING:
+   return {}
+ var res147 = alarm_cb.call(live147, c147, null)
+ if typeof(res147) != TYPE_DICTIONARY or res147.is_empty():
+  return {}
+ return {"applied": true, "present": true, "alarm_called": true, "returned": true}
+func _palace_sec_calm_v147(cityv_value, calm_cb: Callable) -> Dictionary:
+ if not calm_cb.is_valid():
+  return {}
+ var sec147: Dictionary = _palace_sec_live_v147(cityv_value)
+ if sec147.is_empty():
+  return {}
+ if not bool(sec147.get("present", false)):
+  return {"applied": true, "present": false, "calm_called": false}
+ var live147: Dictionary = sec147["live"]
+ var c147: Dictionary = sec147["castle"]
+ if not live147.has("npcs") or typeof(live147["npcs"]) != TYPE_ARRAY:
+  return {}
+ if not c147.has("resp") or typeof(c147["resp"]) != TYPE_ARRAY:
+  return {}
+ var npcs147: Array = live147["npcs"]
+ var resp147: Array = c147["resp"]
+ for ri147 in range(resp147.size()):
+  if typeof(resp147[ri147]) != TYPE_DICTIONARY:
+   return {}
+  var r147: Dictionary = resp147[ri147]
+  if r147.has("alertT"):
+   var rat147 = r147["alertT"]
+   if typeof(rat147) != TYPE_INT and typeof(rat147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(rat147)):
+    return {}
+  if r147.has("palR") and typeof(r147["palR"]) != TYPE_BOOL:
+   return {}
+  if r147.has("st") and typeof(r147["st"]) != TYPE_STRING:
+   return {}
+ for ck147 in ["alarm", "lost", "threatT"]:
+  if c147.has(ck147) and c147[ck147] != null:
+   var cv147 = c147[ck147]
+   if typeof(cv147) != TYPE_INT and typeof(cv147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(cv147)):
+    return {}
+ for ni147 in range(npcs147.size()):
+  if typeof(npcs147[ni147]) != TYPE_DICTIONARY:
+   return {}
+  var n147: Dictionary = npcs147[ni147]
+  if n147.has("guard") and typeof(n147["guard"]) != TYPE_BOOL:
+   return {}
+  if n147.has("castleG") and typeof(n147["castleG"]) != TYPE_BOOL:
+   return {}
+  if n147.has("gsusp"):
+   var gs147 = n147["gsusp"]
+   if typeof(gs147) != TYPE_INT and typeof(gs147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(gs147)):
+    return {}
+  if n147.has("alertT"):
+   var at147 = n147["alertT"]
+   if typeof(at147) != TYPE_INT and typeof(at147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(at147)):
+    return {}
+ var res147 = calm_cb.call(live147, c147)
+ if typeof(res147) != TYPE_DICTIONARY or res147.is_empty():
+  return {}
+ return {"applied": true, "present": true, "calm_called": true}
+func _palace_sec_state_v147(cityv_value, player_value, u_night_value, riders_value) -> Dictionary:
+ var sec147: Dictionary = _palace_sec_live_v147(cityv_value)
+ if sec147.is_empty():
+  return {}
+ if not bool(sec147.get("present", false)):
+  return {"applied": true, "present": false, "state": null}
+ var live147: Dictionary = sec147["live"]
+ var c147: Dictionary = sec147["castle"]
+ if typeof(player_value) != TYPE_DICTIONARY:
+  return {}
+ var pl147: Dictionary = player_value
+ if not pl147.has("x") or not pl147.has("z"):
+  return {}
+ for pk147 in ["x", "z"]:
+  var pv147 = pl147[pk147]
+  if typeof(pv147) != TYPE_INT and typeof(pv147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(pv147)):
+   return {}
+ if typeof(u_night_value) != TYPE_INT and typeof(u_night_value) != TYPE_FLOAT:
+  return {}
+ if not is_finite(float(u_night_value)):
+  return {}
+ var riders147: int = 0
+ if riders_value != null:
+  if typeof(riders_value) != TYPE_INT and typeof(riders_value) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(riders_value)) or -float(riders_value) > 0.0:
+   return {}
+  riders147 = int(round(float(riders_value)))
+ for ck147 in ["x", "z", "R"]:
+  if not c147.has(ck147):
+   return {}
+  var cv147 = c147[ck147]
+  if typeof(cv147) != TYPE_INT and typeof(cv147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(cv147)):
+   return {}
+ var alarm_v147: float = 0.0
+ if c147.has("alarm") and c147["alarm"] != null:
+  var avv147 = c147["alarm"]
+  if typeof(avv147) != TYPE_INT and typeof(avv147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(avv147)):
+   return {}
+  alarm_v147 = float(avv147)
+ var lost_v147: float = 0.0
+ if c147.has("lost") and c147["lost"] != null:
+  var lov147 = c147["lost"]
+  if typeof(lov147) != TYPE_INT and typeof(lov147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(lov147)):
+   return {}
+  lost_v147 = float(lov147)
+ var alarms147: int = 0
+ if c147.has("alarms") and c147["alarms"] != null:
+  var alv147 = c147["alarms"]
+  if typeof(alv147) != TYPE_INT and typeof(alv147) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(alv147)) or -float(alv147) > 0.0:
+   return {}
+  alarms147 = int(round(float(alv147)))
+ if not c147.has("resp") or typeof(c147["resp"]) != TYPE_ARRAY:
+  return {}
+ if not live147.has("npcs") or typeof(live147["npcs"]) != TYPE_ARRAY:
+  return {}
+ var resp147: Array = c147["resp"]
+ var npcs147: Array = live147["npcs"]
+ for ri147 in range(resp147.size()):
+  if typeof(resp147[ri147]) != TYPE_DICTIONARY:
+   return {}
+ for ni147 in range(npcs147.size()):
+  if typeof(npcs147[ni147]) != TYPE_DICTIONARY:
+   return {}
+  var n147: Dictionary = npcs147[ni147]
+  for bk147 in ["guard", "castleG", "palR", "dead"]:
+   if n147.has(bk147) and typeof(n147[bk147]) != TYPE_BOOL:
+    return {}
+  for nk147 in ["x", "z", "face"]:
+   if n147.has(nk147):
+    var nv147 = n147[nk147]
+    if typeof(nv147) != TYPE_INT and typeof(nv147) != TYPE_FLOAT:
+     return {}
+    if not is_finite(float(nv147)):
+     return {}
+  if n147.has("gsusp") and n147["gsusp"] != null:
+   var gs147 = n147["gsusp"]
+   if typeof(gs147) != TYPE_INT and typeof(gs147) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(gs147)):
+    return {}
+  if n147.has("palCh") and n147["palCh"] != null and typeof(n147["palCh"]) != TYPE_STRING:
+   return {}
+  if n147.has("post") and n147["post"] != null:
+   var po147 = n147["post"]
+   if typeof(po147) != TYPE_ARRAY or po147.size() != 2:
+    return {}
+   for pi147 in range(2):
+    var pvv147 = po147[pi147]
+    if typeof(pvv147) != TYPE_INT and typeof(pvv147) != TYPE_FLOAT:
+     return {}
+    if not is_finite(float(pvv147)):
+     return {}
+  if n147.has("st") and n147["st"] != null and typeof(n147["st"]) != TYPE_STRING:
+   return {}
+  if n147.has("gm") and n147["gm"] != null:
+   if typeof(n147["gm"]) != TYPE_DICTIONARY:
+    return {}
+   var gm147: Dictionary = n147["gm"]
+   if gm147.has("grd") and typeof(gm147["grd"]) != TYPE_BOOL:
+    return {}
+   if bool(gm147.get("grd", false)):
+    if not gm147.has("key") or typeof(gm147["key"]) != TYPE_STRING:
+     return {}
+   if gm147.has("cur") and gm147["cur"] != null and typeof(gm147["cur"]) != TYPE_STRING:
+    return {}
+  if n147.has("rb") and n147["rb"] != null and typeof(n147["rb"]) != TYPE_DICTIONARY and typeof(n147["rb"]) != TYPE_BOOL:
+   return {}
+ var night147: bool = float(u_night_value) > 0.5
+ var dx147: float = float(pl147["x"]) - float(c147["x"])
+ var dz147: float = float(pl147["z"]) - float(c147["z"])
+ var hypot147: float = sqrt(dx147 * dx147 + dz147 * dz147)
+ var in_zone147: bool = float(c147["R"]) - hypot147 > 0.0
+ var guards147: Array = []
+ for ni2_147 in range(npcs147.size()):
+  var n2_147: Dictionary = npcs147[ni2_147]
+  var mapped147: bool = bool(n2_147.get("guard", false)) and (bool(n2_147.get("castleG", false)) or bool(n2_147.get("palR", false)))
+  if not mapped147:
+   continue
+  if not n2_147.has("x") or not n2_147.has("z") or not n2_147.has("face"):
+   return {}
+  var susp147: float = 0.0
+  if n2_147.has("gsusp") and n2_147["gsusp"] != null:
+   susp147 = float(round(float(n2_147["gsusp"]) * 100.0)) / 100.0
+  var post_out147 = null
+  if n2_147.has("post") and n2_147["post"] != null:
+   var po2_147: Array = n2_147["post"]
+   post_out147 = [float(po2_147[0]), float(po2_147[1])]
+  var mark147 = null
+  if n2_147.has("palCh") and typeof(n2_147["palCh"]) == TYPE_STRING and String(n2_147["palCh"]) != "":
+   mark147 = String(n2_147["palCh"])
+  var st_out147 = null
+  if n2_147.has("st") and typeof(n2_147["st"]) == TYPE_STRING:
+   st_out147 = String(n2_147["st"])
+  var rb2_147 = n2_147.get("rb", null)
+  var rb_on147: bool = false
+  if typeof(rb2_147) == TYPE_DICTIONARY:
+   rb_on147 = true
+  elif typeof(rb2_147) == TYPE_BOOL:
+   rb_on147 = bool(rb2_147)
+  var model147: String = "static"
+  var clip147 = null
+  if n2_147.has("gm") and n2_147["gm"] != null:
+   var gm2_147: Dictionary = n2_147["gm"]
+   if gm2_147.has("cur") and typeof(gm2_147["cur"]) == TYPE_STRING and String(gm2_147["cur"]) != "":
+    clip147 = String(gm2_147["cur"])
+   if bool(gm2_147.get("grd", false)):
+    model147 = String(gm2_147["key"])
+   elif rb_on147:
+    model147 = "rig"
+  elif rb_on147:
+   model147 = "rig"
+  guards147.append({"x": float(round(float(n2_147["x"]) * 10.0)) / 10.0, "z": float(round(float(n2_147["z"]) * 10.0)) / 10.0, "post": post_out147, "face": float(round(float(n2_147["face"]) * 100.0)) / 100.0, "dead": bool(n2_147.get("dead", false)), "susp": susp147, "mark": mark147, "st": st_out147, "model": model147, "clip": clip147})
+ var state147: Dictionary = {"riders": riders147, "alarm": alarm_v147 > 0.0, "alarm_t": float(round(alarm_v147 * 100.0)) / 100.0, "lost_t": float(round(lost_v147 * 100.0)) / 100.0, "alarms": alarms147, "responders": resp147.size(), "night": night147, "view_r": 12.0 if night147 else 22.0, "in_zone": in_zone147, "guards": guards147}
+ return {"applied": true, "present": true, "state": state147}
+func _palace_sec_cfg_v147() -> Dictionary:
+ return {"applied": true, "cfg": {"FOV": cos(deg_to_rad(55.0)), "RD": 22, "RN": 12, "ALARM_R": 38, "CALM_T": 17, "SUSP_T": 1.0}}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

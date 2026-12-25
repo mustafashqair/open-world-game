@@ -2701,6 +2701,135 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res146on.get("applied", false)) and is_equal_approx(float(c146on.get("clock", -1.0)), 0.5) and is_equal_approx(float(onG146.get("gface", -1.0)), 0.7 + 0.75 * sin(0.5 * 0.33)), "castle tick run restoration OFF preset_pop 0.7 tick exercise unchanged")
+	# Batch 147 (#11 slice 39): source
+	# part-001:3522-3531 __palaceSec facade
+	# zone/alarm/calm/state/cfg over caller
+	# CITYV/live/castle records with caller
+	# palAlarmOn/palCalm counterparts.
+	# makeNPC onward, production CITYV/PL/U/
+	# PAL/grdRider and production wiring not
+	# migrated, no production caller, no
+	# switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "palace sec preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var calls147: Array = []
+	var alarm147cb := func(lx147, cx147, spx147):
+		calls147.append("null" if spx147 == null else (String(spx147.get("id", "")) if typeof(spx147) == TYPE_DICTIONARY else "bad"))
+		if typeof(cx147) == TYPE_DICTIONARY:
+			cx147["alarm"] = maxf(float(cx147.get("alarm", 0.0)), 0.001)
+		return {"ok": true}
+	var calm147cb := func(lx147b, cx147b):
+		calls147.append("calm")
+		if typeof(cx147b) == TYPE_DICTIONARY:
+			cx147b["alarm"] = 0
+			cx147b["lost"] = 0
+			var rr147 = cx147b.get("resp", null)
+			if typeof(rr147) == TYPE_ARRAY:
+				rr147.clear()
+		return {"ok": true}
+	var cz147: Dictionary = {"x": 10, "z": -20, "R": 30, "warnR": 45, "chaseR": 60, "resp": []}
+	var cv147: Dictionary = {"live": {"castle": cz147, "npcs": []}}
+	var z147: Dictionary = game._palace_sec_zone_v147(cv147)
+	var zd147: Dictionary = z147.get("zone", {})
+	expect(bool(z147.get("applied", false)) and bool(z147.get("present", false)) and typeof(zd147) == TYPE_DICTIONARY and is_equal_approx(float(zd147.get("x", -1.0)), 10.0) and is_equal_approx(float(zd147.get("z", 1.0)), -20.0) and is_equal_approx(float(zd147.get("R", -1.0)), 30.0) and is_equal_approx(float(zd147.get("warnR", -1.0)), 45.0) and is_equal_approx(float(zd147.get("chaseR", -1.0)), 60.0) and int(cz147.get("x", -1)) == 10 and int(cz147.get("R", -1)) == 30, "palace sec zone present exact floats castle unmutated")
+	var za147: Dictionary = game._palace_sec_zone_v147(null)
+	var zb147: Dictionary = game._palace_sec_zone_v147({})
+	var zc147: Dictionary = game._palace_sec_zone_v147({"live": null})
+	var zd2_147: Dictionary = game._palace_sec_zone_v147({"live": {}})
+	var ze147: Dictionary = game._palace_sec_zone_v147({"live": {"castle": null}})
+	expect(bool(za147.get("applied", false)) and not bool(za147.get("present", true)) and za147.get("zone", "x") == null and bool(zb147.get("applied", false)) and not bool(zb147.get("present", true)) and zb147.get("zone", "x") == null and bool(zc147.get("applied", false)) and not bool(zc147.get("present", true)) and zc147.get("zone", "x") == null and bool(zd2_147.get("applied", false)) and not bool(zd2_147.get("present", true)) and zd2_147.get("zone", "x") == null and bool(ze147.get("applied", false)) and not bool(ze147.get("present", true)) and ze147.get("zone", "x") == null, "palace sec zone absent variants present false zone null")
+	var sentz147: Dictionary = {"x": 1, "z": 2, "R": "bad", "warnR": 4, "chaseR": 5}
+	var iz147a: Dictionary = game._palace_sec_zone_v147([])
+	var iz147b: Dictionary = game._palace_sec_zone_v147({"live": 5})
+	var iz147c: Dictionary = game._palace_sec_zone_v147({"live": {"castle": []}})
+	var iz147d: Dictionary = game._palace_sec_zone_v147({"live": {"castle": sentz147}})
+	var iz147e: Dictionary = game._palace_sec_zone_v147({"live": {"castle": {"x": 1, "z": 2, "warnR": 4, "chaseR": 5}}})
+	var iz147f: Dictionary = game._palace_sec_zone_v147({"live": {"castle": {"x": INF, "z": 2, "R": 3, "warnR": 4, "chaseR": 5}}})
+	expect(iz147a.is_empty() and iz147b.is_empty() and iz147c.is_empty() and iz147d.is_empty() and iz147e.is_empty() and iz147f.is_empty() and String(sentz147.get("R", "")) == "bad" and sentz147.size() == 5, "palace sec zone invalid shapes empty sentinel untouched")
+	var ac147: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "alarm": 0.0, "alarms": 0, "resp": []}
+	var al147: Dictionary = {"live": {"castle": ac147, "npcs": []}}
+	calls147.clear()
+	var ra147: Dictionary = game._palace_sec_alarm_v147(al147, alarm147cb)
+	expect(bool(ra147.get("applied", false)) and bool(ra147.get("present", false)) and bool(ra147.get("alarm_called", false)) and bool(ra147.get("returned", false)) and calls147.size() == 1 and String(calls147[0]) == "null" and is_equal_approx(float(ac147.get("alarm", -1.0)), 0.001), "palace sec alarm present calls counterpart once with null spotter")
+	calls147.clear()
+	var ra147b: Dictionary = game._palace_sec_alarm_v147({"live": {}}, alarm147cb)
+	expect(bool(ra147b.get("applied", false)) and not bool(ra147b.get("present", true)) and not bool(ra147b.get("alarm_called", true)) and not bool(ra147b.get("returned", true)) and calls147.is_empty(), "palace sec alarm absent returned false counterpart not called")
+	var bc147a: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "alarm": 0.0, "alarms": 0, "resp": []}
+	calls147.clear()
+	var ia147a: Dictionary = game._palace_sec_alarm_v147({"live": {"castle": {"resp": "no", "alarm": 0}, "npcs": []}}, alarm147cb)
+	var ia147b: Dictionary = game._palace_sec_alarm_v147({"live": {"castle": bc147a, "npcs": []}}, Callable())
+	var ia147c: Dictionary = game._palace_sec_alarm_v147({"live": {"castle": bc147a, "npcs": [{"guard": "yes"}]}}, alarm147cb)
+	expect(ia147a.is_empty() and ia147b.is_empty() and ia147c.is_empty() and calls147.is_empty() and is_equal_approx(float(bc147a.get("alarm", -1.0)), 0.0) and (bc147a.get("resp", []) as Array).is_empty(), "palace sec alarm invalid preamble empty counterpart not called sentinel untouched")
+	var empty147cb := func(lx147e, cx147e, spx147e):
+		return {}
+	var five147cb := func(lx147f, cx147f, spx147f):
+		return 5
+	var ra147e: Dictionary = game._palace_sec_alarm_v147(al147, empty147cb)
+	var ra147f: Dictionary = game._palace_sec_alarm_v147(al147, five147cb)
+	expect(ra147e.is_empty() and ra147f.is_empty(), "palace sec alarm counterpart empty or nondict result propagates empty")
+	var cc147: Dictionary = {"alarm": 2.0, "lost": 1.0, "threatT": 4, "resp": [{"id": "r1"}]}
+	var cl147: Dictionary = {"live": {"castle": cc147, "npcs": []}}
+	calls147.clear()
+	var rc147: Dictionary = game._palace_sec_calm_v147(cl147, calm147cb)
+	expect(bool(rc147.get("applied", false)) and bool(rc147.get("present", false)) and bool(rc147.get("calm_called", false)) and calls147.size() == 1 and String(calls147[0]) == "calm" and int(cc147.get("alarm", -1)) == 0 and (cc147.get("resp", [1]) as Array).is_empty(), "palace sec calm present calls counterpart once clearing resp and alarm")
+	calls147.clear()
+	var rc147b: Dictionary = game._palace_sec_calm_v147({"live": {}}, calm147cb)
+	expect(bool(rc147b.get("applied", false)) and not bool(rc147b.get("present", true)) and not bool(rc147b.get("calm_called", true)) and calls147.is_empty(), "palace sec calm absent calm_called false counterpart not called")
+	var scc147: Dictionary = {"alarm": 1.0, "resp": [{"id": "x"}]}
+	calls147.clear()
+	var ic147a: Dictionary = game._palace_sec_calm_v147({"live": {"castle": scc147, "npcs": []}}, Callable())
+	var ic147b: Dictionary = game._palace_sec_calm_v147({"live": {"castle": {"resp": [5]}, "npcs": []}}, calm147cb)
+	var ic147c: Dictionary = game._palace_sec_calm_v147({"live": {"castle": scc147, "npcs": [{"alertT": "soon"}]}}, calm147cb)
+	expect(ic147a.is_empty() and ic147b.is_empty() and ic147c.is_empty() and calls147.is_empty() and is_equal_approx(float(scc147.get("alarm", -1.0)), 1.0) and (scc147.get("resp", []) as Array).size() == 1, "palace sec calm invalid preamble empty counterpart not called sentinel untouched")
+	var stc147: Dictionary = {"x": 10.0, "z": -20.0, "R": 30.0, "warnR": 45.0, "chaseR": 60.0, "alarm": 1.234, "lost": 2.346, "alarms": 3, "resp": [{}, {}]}
+	var sg1src147: Dictionary = {"id": "g1", "guard": true, "castleG": true, "x": 10.26, "z": -5.24, "face": 1.234, "post": [1, 2], "gsusp": 0.456, "palCh": "!", "st": "idle", "dead": false, "gm": {"grd": true, "key": "guard_elite", "cur": "Idle"}}
+	var sg2src147: Dictionary = {"id": "g2", "guard": true, "palR": true, "x": 20.04, "z": 30.06, "face": 3.14159, "dead": true, "st": "patrol", "palCh": "", "rb": {"rig": 1}}
+	var sg3src147: Dictionary = {"id": "g3", "guard": true, "castleG": true, "x": -1.26, "z": 2.26, "face": -0.456, "dead": false}
+	var scv147: Dictionary = {"live": {"castle": stc147, "npcs": [sg1src147, sg2src147, sg3src147, {"guard": false, "castleG": true, "x": 0.0, "z": 0.0, "face": 0.0}, {"guard": true, "x": 0.0, "z": 0.0, "face": 0.0}]}}
+	var stenv147: Dictionary = game._palace_sec_state_v147(scv147, {"x": 12.0, "z": -16.0}, 0.2, 7)
+	var st147: Dictionary = stenv147.get("state", {})
+	var sguards147: Array = st147.get("guards", [])
+	var sg1_147: Dictionary = sguards147[0] if sguards147.size() == 3 else {}
+	var sg2_147: Dictionary = sguards147[1] if sguards147.size() == 3 else {}
+	var sg3_147: Dictionary = sguards147[2] if sguards147.size() == 3 else {}
+	var sg1post147 = sg1_147.get("post", null)
+	expect(bool(stenv147.get("applied", false)) and bool(stenv147.get("present", false)) and int(st147.get("riders", -1)) == 7 and bool(st147.get("alarm", false)) and is_equal_approx(float(st147.get("alarm_t", -1.0)), 1.23) and is_equal_approx(float(st147.get("lost_t", -1.0)), 2.35) and int(st147.get("alarms", -1)) == 3 and int(st147.get("responders", -1)) == 2 and not bool(st147.get("night", true)) and is_equal_approx(float(st147.get("view_r", -1.0)), 22.0) and bool(st147.get("in_zone", false)) and sguards147.size() == 3 and is_equal_approx(float(sg1_147.get("x", 0.0)), 10.3) and is_equal_approx(float(sg1_147.get("z", 0.0)), -5.2) and is_equal_approx(float(sg1_147.get("face", 0.0)), 1.23) and typeof(sg1post147) == TYPE_ARRAY and sg1post147.size() == 2 and is_equal_approx(float(sg1post147[0]), 1.0) and is_equal_approx(float(sg1post147[1]), 2.0) and is_equal_approx(float(sg1_147.get("susp", -1.0)), 0.46) and String(sg1_147.get("mark", "")) == "!" and String(sg1_147.get("st", "")) == "idle" and String(sg1_147.get("model", "")) == "guard_elite" and String(sg1_147.get("clip", "")) == "Idle" and not bool(sg1_147.get("dead", true)) and is_equal_approx(float(sg2_147.get("x", 0.0)), 20.0) and is_equal_approx(float(sg2_147.get("z", 0.0)), 30.1) and is_equal_approx(float(sg2_147.get("face", 0.0)), 3.14) and is_equal_approx(float(sg2_147.get("susp", -1.0)), 0.0) and sg2_147.get("mark", "x") == null and sg2_147.get("post", "x") == null and String(sg2_147.get("st", "")) == "patrol" and String(sg2_147.get("model", "")) == "rig" and sg2_147.get("clip", "x") == null and bool(sg2_147.get("dead", false)) and is_equal_approx(float(sg3_147.get("x", 0.0)), -1.3) and is_equal_approx(float(sg3_147.get("z", 0.0)), 2.3) and is_equal_approx(float(sg3_147.get("face", 0.0)), -0.46) and is_equal_approx(float(sg3_147.get("susp", -1.0)), 0.0) and sg3_147.get("mark", "x") == null and sg3_147.get("st", "x") == null and String(sg3_147.get("model", "")) == "static" and sg3_147.get("clip", "x") == null and not bool(sg3_147.get("dead", true)), "palace sec state day rich guards alarm timers riders and zone exact")
+	var ncv147: Dictionary = {"live": {"castle": {"x": 100.0, "z": 100.0, "R": 10.0, "resp": []}, "npcs": [{"guard": true, "castleG": true, "x": 1.0, "z": 2.0, "face": 0.5}]}}
+	var nenv147: Dictionary = game._palace_sec_state_v147(ncv147, {"x": 0.0, "z": 0.0}, 0.9, null)
+	var nst147: Dictionary = nenv147.get("state", {})
+	var nguards147: Array = nst147.get("guards", [])
+	var ng1_147: Dictionary = nguards147[0] if nguards147.size() == 1 else {}
+	expect(bool(nenv147.get("applied", false)) and bool(nenv147.get("present", false)) and int(nst147.get("riders", -1)) == 0 and not bool(nst147.get("alarm", true)) and is_equal_approx(float(nst147.get("alarm_t", -1.0)), 0.0) and is_equal_approx(float(nst147.get("lost_t", -1.0)), 0.0) and int(nst147.get("alarms", -1)) == 0 and int(nst147.get("responders", -1)) == 0 and bool(nst147.get("night", false)) and is_equal_approx(float(nst147.get("view_r", -1.0)), 12.0) and not bool(nst147.get("in_zone", true)) and nguards147.size() == 1 and is_equal_approx(float(ng1_147.get("susp", -1.0)), 0.0) and ng1_147.get("mark", "x") == null and ng1_147.get("st", "x") == null and ng1_147.get("post", "x") == null and String(ng1_147.get("model", "")) == "static" and ng1_147.get("clip", "x") == null and not bool(ng1_147.get("dead", true)), "palace sec state night minimal defaults riders zero view radius 12 outside zone")
+	var vcs147: Dictionary = {"x": 0.0, "z": 0.0, "R": 10.0, "resp": []}
+	var vcv147: Dictionary = {"live": {"castle": vcs147, "npcs": []}}
+	var vps147: Dictionary = {"x": 1.0, "z": 1.0}
+	var sb147a: Dictionary = game._palace_sec_state_v147(vcv147, [], 0.0, 0)
+	var sb147b: Dictionary = game._palace_sec_state_v147(vcv147, {"x": 1.0}, 0.0, 0)
+	var sb147c: Dictionary = game._palace_sec_state_v147(vcv147, vps147, INF, 0)
+	var sb147d: Dictionary = game._palace_sec_state_v147(vcv147, vps147, 0.0, "7")
+	var sb147e: Dictionary = game._palace_sec_state_v147(vcv147, vps147, 0.0, -1)
+	var sb147f: Dictionary = game._palace_sec_state_v147({"live": {"castle": {"x": 0.0, "z": 0.0, "resp": []}, "npcs": []}}, vps147, 0.0, 0)
+	var sb147g: Dictionary = game._palace_sec_state_v147({"live": {"castle": {"x": 0.0, "z": 0.0, "R": 10.0}, "npcs": []}}, vps147, 0.0, 0)
+	var sb147h: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147}}, vps147, 0.0, 0)
+	var sb147i: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147, "npcs": [{"guard": true, "castleG": true, "x": "a", "z": 0.0, "face": 0.0}]}}, vps147, 0.0, 0)
+	var sb147j: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147, "npcs": [{"guard": true, "castleG": true, "x": 0.0, "z": 0.0}]}}, vps147, 0.0, 0)
+	var sb147k: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147, "npcs": [{"guard": true, "castleG": true, "x": 0.0, "z": 0.0, "face": 0.0, "gsusp": "hi"}]}}, vps147, 0.0, 0)
+	var sb147l: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147, "npcs": [{"guard": true, "castleG": true, "x": 0.0, "z": 0.0, "face": 0.0, "palCh": 7}]}}, vps147, 0.0, 0)
+	var sb147m: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147, "npcs": [{"guard": true, "castleG": true, "x": 0.0, "z": 0.0, "face": 0.0, "post": ["a", 1]}]}}, vps147, 0.0, 0)
+	var sb147n: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147, "npcs": [{"guard": true, "castleG": true, "x": 0.0, "z": 0.0, "face": 0.0, "gm": {"grd": true, "cur": "Idle"}}]}}, vps147, 0.0, 0)
+	var sb147o: Dictionary = game._palace_sec_state_v147({"live": {"castle": vcs147, "npcs": [{"guard": true, "castleG": true, "x": 0.0, "z": 0.0, "face": 0.0, "st": 5}]}}, vps147, 0.0, 0)
+	expect(sb147a.is_empty() and sb147b.is_empty() and sb147c.is_empty() and sb147d.is_empty() and sb147e.is_empty() and sb147f.is_empty() and sb147g.is_empty() and sb147h.is_empty() and sb147i.is_empty() and sb147j.is_empty() and sb147k.is_empty() and sb147l.is_empty() and sb147m.is_empty() and sb147n.is_empty() and sb147o.is_empty() and is_equal_approx(float(vps147.get("x", -1.0)), 1.0) and is_equal_approx(float(vcs147.get("R", -1.0)), 10.0), "palace sec state invalid matrix empty inputs untouched")
+	var cfg147: Dictionary = game._palace_sec_cfg_v147()
+	var cfgd147: Dictionary = cfg147.get("cfg", {})
+	expect(bool(cfg147.get("applied", false)) and is_equal_approx(float(cfgd147.get("FOV", -1.0)), cos(deg_to_rad(55.0))) and int(cfgd147.get("RD", -1)) == 22 and int(cfgd147.get("RN", -1)) == 12 and int(cfgd147.get("ALARM_R", -1)) == 38 and int(cfgd147.get("CALM_T", -1)) == 17 and is_equal_approx(float(cfgd147.get("SUSP_T", -1.0)), 1.0), "palace sec cfg exact PAL literals")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var onz147: Dictionary = game._palace_sec_zone_v147(cv147)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(onz147.get("applied", false)) and bool(onz147.get("present", false)), "palace sec run restoration OFF preset_pop 0.7 zone exercise unchanged")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
