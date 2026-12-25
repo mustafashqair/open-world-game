@@ -8775,6 +8775,181 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r20_177.get("branch", "")) == "closing" and int(r20_177.get("anim_calls", -1)) == 1, "updateNPC closing exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 178 (#11 slice 70): source
+	# part-001:5218-5236 guardsCrowd over
+	# caller village records with caller
+	# player coordinates: fighting or
+	# searching angry guards stay active,
+	# other angry guards calm, then each
+	# active guard alerts nearby calm
+	# guards within 60 with the 8 alert
+	# floor, a copied lastSeen or the
+	# player fallback, and at most the
+	# remaining search time capped at
+	# SEARCH_T 60 from :5198. Production
+	# VILLAGES, CITYV and PL reads and
+	# production wiring not migrated, no
+	# caller.
+	var mk178 := func():
+		var g178: Dictionary = {"guard": true, "dead": false, "castleG": false, "angry": false, "searchDone": false, "st": "idle", "x": 0.0, "z": 0.0, "alertT": 0.0, "searchT": 0.0, "lastSeen": null}
+		return g178
+	var c1_178: Dictionary = mk178.call()
+	c1_178["st"] = "fight"
+	c1_178["angry"] = true
+	c1_178["searchT"] = 12.0
+	c1_178["lastSeen"] = [7.0, 9.0]
+	c1_178["alertT"] = 3.0
+	var m1_178: Dictionary = mk178.call()
+	m1_178["x"] = 10.0
+	m1_178["alertT"] = 2.0
+	var far1_178: Dictionary = mk178.call()
+	far1_178["x"] = 100.0
+	var civ1_178: Dictionary = mk178.call()
+	civ1_178["guard"] = false
+	civ1_178["x"] = 5.0
+	civ1_178["angry"] = true
+	civ1_178["st"] = "fight"
+	var r1_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [c1_178, m1_178, far1_178, civ1_178]}}], 100.0, 100.0)
+	expect(String(r1_178.get("branch", "")) == "guards_crowd" and int(r1_178.get("active", -1)) == 1 and int(r1_178.get("calmed", -1)) == 0 and int(r1_178.get("spreads", -1)) == 1 and bool(m1_178.get("angry", false)) == true and is_equal_approx(float(m1_178.get("alertT", -1.0)), 8.0) and m1_178.get("lastSeen") == [7.0, 9.0] and is_equal_approx(float(m1_178.get("searchT", -1.0)), 60.0) and bool(m1_178.get("searchDone", true)) == false, "guardsCrowd fighting guard alerts a nearby calm guard with alert floor 8 copied lastSeen and full SEARCH_T 60")
+	expect(bool(far1_178.get("angry", true)) == false and is_equal_approx(float(far1_178.get("searchT", -1.0)), 0.0) and bool(civ1_178.get("angry", false)) == true and is_equal_approx(float(civ1_178.get("searchT", -1.0)), 0.0) and is_equal_approx(float(c1_178.get("alertT", -1.0)), 3.0) and is_equal_approx(float(c1_178.get("searchT", -1.0)), 12.0), "guardsCrowd distant guard and non guard and the fighting source itself stay unchanged with the self skip by index")
+	var c2_178: Dictionary = mk178.call()
+	c2_178["st"] = "wander"
+	c2_178["angry"] = true
+	c2_178["searchT"] = 25.0
+	var m2_178: Dictionary = mk178.call()
+	m2_178["x"] = 30.0
+	m2_178["alertT"] = 20.0
+	var r2_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [c2_178, m2_178]}}], 40.0, 50.0)
+	expect(int(r2_178.get("spreads", -1)) == 1 and is_equal_approx(float(m2_178.get("searchT", -1.0)), 25.0) and is_equal_approx(float(m2_178.get("alertT", -1.0)), 20.0) and m2_178.get("lastSeen") == [40.0, 50.0], "guardsCrowd searching guard passes only its remaining search time and the player fallback with a higher alertT kept")
+	var c3_178: Dictionary = mk178.call()
+	c3_178["st"] = "wander"
+	c3_178["angry"] = true
+	c3_178["searchT"] = 90.0
+	c3_178["lastSeen"] = [1.0, 2.0]
+	var m3_178: Dictionary = mk178.call()
+	m3_178["x"] = 10.0
+	var r3_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [c3_178, m3_178]}}], 0.0, 0.0)
+	expect(is_equal_approx(float(m3_178.get("searchT", -1.0)), 60.0) and m3_178.get("lastSeen") == [1.0, 2.0], "guardsCrowd searching spread caps the remaining time at SEARCH_T 60 and copies the source lastSeen")
+	var g4_178: Dictionary = mk178.call()
+	g4_178["angry"] = true
+	g4_178["alertT"] = 1.0
+	g4_178["x"] = 0.0
+	var c4_178: Dictionary = mk178.call()
+	c4_178["st"] = "fight"
+	c4_178["angry"] = true
+	c4_178["searchT"] = 5.0
+	c4_178["lastSeen"] = [3.0, 4.0]
+	c4_178["x"] = 20.0
+	var r4_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [g4_178, c4_178]}}], 0.0, 0.0)
+	expect(int(r4_178.get("calmed", -1)) == 1 and int(r4_178.get("active", -1)) == 1 and int(r4_178.get("spreads", -1)) == 1 and bool(g4_178.get("angry", false)) == true and is_equal_approx(float(g4_178.get("alertT", -1.0)), 8.0) and is_equal_approx(float(g4_178.get("searchT", -1.0)), 60.0) and g4_178.get("lastSeen") == [3.0, 4.0], "guardsCrowd a guard calmed in the first pass is re alerted by a fighting colleague in the same call")
+	var g5_178: Dictionary = mk178.call()
+	g5_178["angry"] = true
+	var r5_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [g5_178]}}], 0.0, 0.0)
+	expect(bool(g5_178.get("angry", true)) == false and int(r5_178.get("calmed", -1)) == 1 and int(r5_178.get("active", -1)) == 0 and int(r5_178.get("spreads", -1)) == 0, "guardsCrowd an angry guard neither fighting nor searching calms with no spread")
+	var c6_178: Dictionary = mk178.call()
+	c6_178["st"] = "fight"
+	c6_178["angry"] = true
+	c6_178["searchT"] = 9.0
+	c6_178["lastSeen"] = [8.0, 8.0]
+	c6_178["alertT"] = 3.0
+	var angry6_178: Dictionary = mk178.call()
+	angry6_178["st"] = "fight"
+	angry6_178["angry"] = true
+	angry6_178["searchT"] = 44.0
+	angry6_178["lastSeen"] = [6.0, 6.0]
+	angry6_178["alertT"] = 4.0
+	angry6_178["x"] = 10.0
+	var done6_178: Dictionary = mk178.call()
+	done6_178["searchDone"] = true
+	done6_178["x"] = 10.0
+	var dead6_178: Dictionary = mk178.call()
+	dead6_178["dead"] = true
+	dead6_178["angry"] = true
+	dead6_178["st"] = "fight"
+	dead6_178["x"] = 10.0
+	var castle6_178: Dictionary = mk178.call()
+	castle6_178["castleG"] = true
+	castle6_178["angry"] = true
+	castle6_178["st"] = "fight"
+	castle6_178["x"] = 10.0
+	var r6_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [c6_178, angry6_178, done6_178, dead6_178, castle6_178]}}], 0.0, 0.0)
+	expect(int(r6_178.get("active", -1)) == 2 and int(r6_178.get("calmed", -1)) == 0 and int(r6_178.get("spreads", -1)) == 0 and bool(done6_178.get("searchDone", false)) == true and bool(done6_178.get("angry", true)) == false and bool(dead6_178.get("angry", false)) == true and bool(castle6_178.get("angry", false)) == true, "guardsCrowd searchDone dead and castle guards are skipped as sources and targets with dead and castle anger left untouched")
+	expect(is_equal_approx(float(c6_178.get("alertT", -1.0)), 3.0) and is_equal_approx(float(c6_178.get("searchT", -1.0)), 9.0) and is_equal_approx(float(angry6_178.get("alertT", -1.0)), 4.0) and is_equal_approx(float(angry6_178.get("searchT", -1.0)), 44.0) and angry6_178.get("lastSeen") == [6.0, 6.0], "guardsCrowd the source and an already angry fighting colleague are not rewritten by a spread")
+	var ca_178: Dictionary = mk178.call()
+	ca_178["st"] = "fight"
+	ca_178["angry"] = true
+	ca_178["lastSeen"] = [2.0, 2.0]
+	var cb_178: Dictionary = mk178.call()
+	cb_178["x"] = 50.0
+	var cf_178: Dictionary = mk178.call()
+	cf_178["x"] = 100.0
+	var ra_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [ca_178, cb_178, cf_178]}}], 0.0, 0.0)
+	expect(int(ra_178.get("active", -1)) == 1 and int(ra_178.get("spreads", -1)) == 1 and bool(cb_178.get("angry", false)) == true and bool(cf_178.get("angry", true)) == false, "guardsCrowd a guard alerted by the spread does not chain to a farther guard in the same call")
+	var c7_178: Dictionary = mk178.call()
+	c7_178["st"] = "fight"
+	c7_178["angry"] = true
+	c7_178["lastSeen"] = [5.0, 5.0]
+	var m7_178: Dictionary = mk178.call()
+	m7_178["x"] = 10.0
+	var c8_178: Dictionary = mk178.call()
+	c8_178["st"] = "wander"
+	c8_178["angry"] = true
+	c8_178["searchT"] = 15.0
+	var m8_178: Dictionary = mk178.call()
+	m8_178["x"] = 10.0
+	var r7_178: Dictionary = game._guards_crowd_v178([{"live": null}, {}, {"live": {"npcs": [c7_178, m7_178]}}, {"live": {"npcs": [c8_178, m8_178]}}], 30.0, 31.0)
+	expect(int(r7_178.get("villages_total", -1)) == 4 and int(r7_178.get("villages_live", -1)) == 2 and int(r7_178.get("villages_skipped", -1)) == 2 and int(r7_178.get("active", -1)) == 2 and int(r7_178.get("spreads", -1)) == 2 and is_equal_approx(float(m8_178.get("searchT", -1.0)), 15.0) and m8_178.get("lastSeen") == [30.0, 31.0], "guardsCrowd villages without a live record are skipped and live villages spread independently")
+	var c9_178: Dictionary = mk178.call()
+	c9_178["st"] = "fight"
+	c9_178["angry"] = true
+	var edge9_178: Dictionary = mk178.call()
+	edge9_178["x"] = 60.0
+	var near9_178: Dictionary = mk178.call()
+	near9_178["x"] = 59.0
+	var r9_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [c9_178, edge9_178, near9_178]}}], 0.0, 0.0)
+	expect(int(r9_178.get("spreads", -1)) == 1 and bool(edge9_178.get("angry", true)) == false and bool(near9_178.get("angry", false)) == true, "guardsCrowd the 60 metre reach is strict with exactly 60 untouched and 59 alerted")
+	var g9_178: Dictionary = mk178.call()
+	g9_178["angry"] = true
+	g9_178["st"] = "fight"
+	var bad1_178: Dictionary = game._guards_crowd_v178({}, 0.0, 0.0)
+	var bad2_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [g9_178]}}], "bad", 0.0)
+	var bad3_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [g9_178]}}], 0.0, null)
+	expect(bad1_178.is_empty() and bad2_178.is_empty() and bad3_178.is_empty() and bool(g9_178.get("angry", false)) == true and is_equal_approx(float(g9_178.get("alertT", -1.0)), 0.0) and g9_178.get("lastSeen") == null, "guardsCrowd invalid villages or player coordinates return empty with no writes")
+	var calm10_178: Dictionary = mk178.call()
+	calm10_178["angry"] = true
+	var nbad1_178: Dictionary = mk178.call()
+	nbad1_178["guard"] = 1
+	var nbad2_178: Dictionary = mk178.call()
+	nbad2_178["x"] = "bad"
+	var nbad3_178: Dictionary = mk178.call()
+	nbad3_178["alertT"] = "bad"
+	var nbad4_178: Dictionary = mk178.call()
+	nbad4_178["st"] = 5
+	var nbad5_178: Dictionary = mk178.call()
+	nbad5_178["lastSeen"] = [1.0]
+	var nbad6_178: Dictionary = mk178.call()
+	nbad6_178["lastSeen"] = ["a", 2.0]
+	var bad10_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [calm10_178, 5]}}], 0.0, 0.0)
+	var bad11_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [nbad1_178]}}], 0.0, 0.0)
+	var bad12_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [nbad2_178]}}], 0.0, 0.0)
+	var bad13_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [nbad3_178]}}], 0.0, 0.0)
+	var bad14_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [nbad4_178]}}], 0.0, 0.0)
+	var bad15_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [nbad5_178]}}], 0.0, 0.0)
+	var bad16_178: Dictionary = game._guards_crowd_v178([{"live": {"npcs": [nbad6_178]}}], 0.0, 0.0)
+	var bad18_178: Dictionary = game._guards_crowd_v178([5], 0.0, 0.0)
+	var bad19_178: Dictionary = game._guards_crowd_v178([{"live": 5}], 0.0, 0.0)
+	expect(bad10_178.is_empty() and bad11_178.is_empty() and bad12_178.is_empty() and bad13_178.is_empty() and bad14_178.is_empty() and bad15_178.is_empty() and bad16_178.is_empty() and bad18_178.is_empty() and bad19_178.is_empty() and bool(calm10_178.get("angry", false)) == true, "guardsCrowd invalid npc village and live records return empty before any write including an earlier calmable guard")
+	var r11_178: Dictionary = game._guards_crowd_v178([], 0.0, 0.0)
+	var r12_178: Dictionary = game._guards_crowd_v178([{"live": {}}, {"live": {"npcs": []}}], 0.0, 0.0)
+	expect(bool(r11_178.get("applied", false)) == true and int(r11_178.get("villages_total", -1)) == 0 and int(r11_178.get("spreads", -1)) == 0 and bool(r12_178.get("applied", false)) == true and int(r12_178.get("villages_live", -1)) == 2 and int(r12_178.get("spreads", -1)) == 0, "guardsCrowd empty villages and live records without npcs apply with zero counts")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var r13_178: Dictionary = game._guards_crowd_v178([], 1.0, 2.0)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and bool(r13_178.get("applied", false)) == true, "guardsCrowd exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

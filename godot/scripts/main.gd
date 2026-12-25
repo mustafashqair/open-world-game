@@ -10809,6 +10809,156 @@ func _update_npc_closing_v177(n177, dt177, d177, dx177, dz177, v177, time177, pl
    rt_i177 = int(float(rtd177["i"]))
  return {"applied": true, "branch": "closing", "x": x177, "z": z177, "lx": float(nrec177.get("lx", 0.0)), "lz": float(nrec177.get("lz", 0.0)), "mv": mv177, "spd": spd177, "st": st177, "face": face177, "sleeping": sleeping177, "d": df177, "moved": moved177, "stuck_t": stuck_t177, "stuck_reset": stuck_reset177, "chk_t": chk_t177, "chk_fired": chk_fired177, "chk_jittered": chk_jittered177, "chk_x": float(nrec177.get("chkX", 0.0)), "chk_z": float(nrec177.get("chkZ", 0.0)), "sep_pushes": sep_pushes177, "player_pushed": player_pushed177, "wall_clamped": wall_clamped177, "wall_r": wr177, "thr": thr177, "fk37": fk37f177, "fk37_active": fk37_active177, "fk37_branch": fk37_branch177, "fk37_walked": fk37_walked177, "lock37": lock37177, "has_rt37": rt_present177, "rt_i": rt_i177, "bs38": bs38_now177, "bs38_applied": bs38_applied177, "visible": visible177, "rng_calls": rng_calls177, "gather_calls": gather_calls177, "push_calls": push_calls177, "keepout_calls": keepout_calls177, "must_calls": must_calls177, "must_truthy": must_truthy177, "final_calls": final_calls177, "anim_calls": anim_calls177}
 
+# Batch 178 (#11 slice 70): source
+# part-001:5218-5236 guardsCrowd over
+# caller village records: for each caller
+# village with a live record, guards that
+# are fighting or searching stay active and
+# other angry guards calm, then each active
+# guard alerts nearby calm guards within
+# 60, copying at most the remaining search
+# time with SEARCH_T 60 from :5198 and the
+# 8 alert floor, with the caller player
+# position as the lastSeen fallback. The
+# self skip is by array index, the exact
+# element identity of the source === check.
+# Production VILLAGES, CITYV, PL reads and
+# production wiring not migrated, no
+# production caller, no switch lifted.
+func _guards_crowd_num_v178(value178) -> bool:
+ if typeof(value178) == TYPE_INT or typeof(value178) == TYPE_FLOAT:
+  return is_finite(float(value178))
+ return false
+func _guards_crowd_v178(villages178, player_x178, player_z178) -> Dictionary:
+ if typeof(villages178) != TYPE_ARRAY:
+  return {}
+ if not _guards_crowd_num_v178(player_x178) or not _guards_crowd_num_v178(player_z178):
+  return {}
+ var px178: float = float(player_x178)
+ var pz178: float = float(player_z178)
+ var vlist178: Array = villages178
+ var vi178: int = 0
+ while vlist178.size() > vi178:
+  var vill178 = vlist178[vi178]
+  if typeof(vill178) != TYPE_DICTIONARY:
+   return {}
+  var vrec178: Dictionary = vill178
+  if vrec178.has("live") and vrec178["live"] != null and typeof(vrec178["live"]) == TYPE_BOOL and bool(vrec178["live"]):
+   return {}
+  if vrec178.has("live") and vrec178["live"] != null and typeof(vrec178["live"]) != TYPE_BOOL:
+   if typeof(vrec178["live"]) != TYPE_DICTIONARY:
+    return {}
+   var livrec178: Dictionary = vrec178["live"]
+   if livrec178.has("npcs"):
+    if typeof(livrec178["npcs"]) != TYPE_ARRAY:
+     return {}
+    var nlist178: Array = livrec178["npcs"]
+    var ni178: int = 0
+    while nlist178.size() > ni178:
+     var npc178 = nlist178[ni178]
+     if typeof(npc178) != TYPE_DICTIONARY:
+      return {}
+     var nrec178: Dictionary = npc178
+     for bok178 in ["guard", "dead", "castleG", "angry", "searchDone"]:
+      if nrec178.has(bok178) and typeof(nrec178[bok178]) != TYPE_BOOL:
+       return {}
+     for nok178 in ["x", "z", "alertT", "searchT"]:
+      if nrec178.has(nok178) and not _guards_crowd_num_v178(nrec178[nok178]):
+       return {}
+     if nrec178.has("st") and nrec178["st"] != null and typeof(nrec178["st"]) != TYPE_STRING:
+      return {}
+     if nrec178.has("lastSeen") and nrec178["lastSeen"] != null:
+      if typeof(nrec178["lastSeen"]) != TYPE_ARRAY:
+       return {}
+      var ls178: Array = nrec178["lastSeen"]
+      if 2 > ls178.size():
+       return {}
+      if not _guards_crowd_num_v178(ls178[0]) or not _guards_crowd_num_v178(ls178[1]):
+       return {}
+     ni178 = ni178 + 1
+  vi178 = vi178 + 1
+ var total_active178: int = 0
+ var total_calmed178: int = 0
+ var total_spreads178: int = 0
+ var live_count178: int = 0
+ var vi2_178: int = 0
+ while vlist178.size() > vi2_178:
+  var vill2_178: Dictionary = vlist178[vi2_178]
+  vi2_178 = vi2_178 + 1
+  var live_val178 = vill2_178.get("live", null)
+  if live_val178 == null or (typeof(live_val178) == TYPE_BOOL and not bool(live_val178)):
+   continue
+  live_count178 = live_count178 + 1
+  var live2_178: Dictionary = live_val178
+  var npcs2_178: Array = []
+  if live2_178.has("npcs"):
+   npcs2_178 = live2_178["npcs"]
+  var active_idx178: Array = []
+  var ni2_178: int = 0
+  while npcs2_178.size() > ni2_178:
+   var n2_178: Dictionary = npcs2_178[ni2_178]
+   var idx2_178: int = ni2_178
+   ni2_178 = ni2_178 + 1
+   if not bool(n2_178.get("guard", false)) or bool(n2_178.get("dead", false)) or bool(n2_178.get("castleG", false)) or not bool(n2_178.get("angry", false)):
+    continue
+   var st2_178: String = ""
+   if n2_178.has("st") and n2_178["st"] != null:
+    st2_178 = String(n2_178["st"])
+   var search2_178: float = float(n2_178.get("searchT", 0.0))
+   if st2_178 == "fight" or search2_178 > 0.0:
+    active_idx178.append(idx2_178)
+    total_active178 = total_active178 + 1
+   else:
+    n2_178["angry"] = false
+    total_calmed178 = total_calmed178 + 1
+  var ai178: int = 0
+  while active_idx178.size() > ai178:
+   var cidx178: int = int(active_idx178[ai178])
+   ai178 = ai178 + 1
+   var crec178: Dictionary = npcs2_178[cidx178]
+   var cst178: String = ""
+   if crec178.has("st") and crec178["st"] != null:
+    cst178 = String(crec178["st"])
+   var csearch178: float = float(crec178.get("searchT", 0.0))
+   var cx178: float = float(crec178.get("x", 0.0))
+   var cz178: float = float(crec178.get("z", 0.0))
+   var mi178: int = 0
+   while npcs2_178.size() > mi178:
+    var midx178: int = mi178
+    mi178 = mi178 + 1
+    if midx178 == cidx178:
+     continue
+    var mrec178: Dictionary = npcs2_178[midx178]
+    if not bool(mrec178.get("guard", false)) or bool(mrec178.get("dead", false)) or bool(mrec178.get("castleG", false)) or bool(mrec178.get("angry", false)) or bool(mrec178.get("searchDone", false)):
+     continue
+    var mdx178: float = float(mrec178.get("x", 0.0)) - cx178
+    var mdz178: float = float(mrec178.get("z", 0.0)) - cz178
+    var dist178: float = sqrt(mdx178 * mdx178 + mdz178 * mdz178)
+    if not (60.0 > dist178):
+     continue
+    var at_x178: float = px178
+    var at_z178: float = pz178
+    if crec178.has("lastSeen") and crec178["lastSeen"] != null:
+     var cat178: Array = crec178["lastSeen"]
+     at_x178 = float(cat178[0])
+     at_z178 = float(cat178[1])
+    mrec178["angry"] = true
+    var malert178: float = float(mrec178.get("alertT", 0.0))
+    if 8.0 > malert178:
+     malert178 = 8.0
+    mrec178["alertT"] = malert178
+    mrec178["lastSeen"] = [at_x178, at_z178]
+    if cst178 == "fight":
+     mrec178["searchT"] = 60.0
+    else:
+     var capped178: float = csearch178
+     if capped178 > 60.0:
+      capped178 = 60.0
+     mrec178["searchT"] = capped178
+    mrec178["searchDone"] = false
+    total_spreads178 = total_spreads178 + 1
+ return {"applied": true, "branch": "guards_crowd", "villages_total": vlist178.size(), "villages_live": live_count178, "villages_skipped": vlist178.size() - live_count178, "active": total_active178, "calmed": total_calmed178, "spreads": total_spreads178, "search_t": 60.0, "player_x": px178, "player_z": pz178}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
