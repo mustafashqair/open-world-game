@@ -4444,6 +4444,115 @@ func _guard_rider_v140(models_value, bones_value, wrap_value, seat_value, counte
  return {"applied": true, "branch": "rider", "key": key140, "clip": clip140, "mixer_called": mixer_called140, "aims": aims140, "pivot": pivot140, "hip_y": hp140.y, "rider_count": counter_value + 1, "inst": inst140d}
 
 
+func _pal_symbol_v141(cache_value, ch_value, make_cb: Callable) -> Dictionary:
+ if typeof(cache_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(ch_value) != TYPE_STRING or String(ch_value) == "":
+  return {}
+ if not make_cb.is_valid():
+  return {}
+ var cache141: Dictionary = cache_value
+ for ckey141 in cache141:
+  if typeof(ckey141) != TYPE_STRING:
+   return {}
+  if typeof(cache141[ckey141]) != TYPE_DICTIONARY:
+   return {}
+ var ch141: String = String(ch_value)
+ var color141: String = "#ff5a4a" if ch141 == "!" else "#ffd257"
+ if cache141.has(ch141):
+  return {"applied": true, "branch": "cached", "ch": ch141, "color": color141, "created": false, "desc": {}, "material": cache141[ch141].duplicate()}
+ var desc141: Dictionary = {"ch": ch141, "color": color141, "canvas": 96, "bg": "rgba(14,18,24,.88)", "stroke_width": 5, "circle_center": [48, 48], "circle_radius": 40, "arc_start": 0.0, "arc_end": 6.284, "font": "bold 62px sans-serif", "text_align": "center", "text_baseline": "middle", "text_pos": [48, 52], "texture_color_space": "srgb", "material_depth_test": false, "material_transparent": true}
+ var mat141 = make_cb.call(desc141)
+ if typeof(mat141) != TYPE_DICTIONARY:
+  return {}
+ var mat141d: Dictionary = mat141
+ cache141[ch141] = mat141d.duplicate()
+ return {"applied": true, "branch": "created", "ch": ch141, "color": color141, "created": true, "desc": desc141, "material": mat141d}
+
+func _pal_mark_v141(cache_value, npc_value, ch_value, t_value, make_cb: Callable, add_cb: Callable) -> Dictionary:
+ if typeof(cache_value) != TYPE_DICTIONARY or typeof(npc_value) != TYPE_DICTIONARY:
+  return {}
+ if not make_cb.is_valid() or not add_cb.is_valid():
+  return {}
+ var cache141m: Dictionary = cache_value
+ for ckey141m in cache141m:
+  if typeof(ckey141m) != TYPE_STRING:
+   return {}
+  if typeof(cache141m[ckey141m]) != TYPE_DICTIONARY:
+   return {}
+ var npc141: Dictionary = npc_value
+ var ch141m: String = ""
+ var has_ch141m: bool = false
+ if ch_value != null:
+  if typeof(ch_value) != TYPE_STRING:
+   return {}
+  ch141m = String(ch_value)
+  has_ch141m = ch141m != ""
+ var t141m: float = 0.0
+ if t_value != null:
+  if typeof(t_value) != TYPE_INT and typeof(t_value) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(t_value)) or not (float(t_value) >= 0.0):
+   return {}
+  t141m = float(t_value)
+ var has_sprite141m: bool = false
+ var sprite141m: Dictionary = {}
+ if npc141.has("palS") and npc141["palS"] != null:
+  if typeof(npc141["palS"]) != TYPE_DICTIONARY:
+   return {}
+  sprite141m = npc141["palS"]
+  has_sprite141m = true
+  if sprite141m.has("visible") and typeof(sprite141m["visible"]) != TYPE_BOOL:
+   return {}
+  if sprite141m.has("position_y"):
+   var pos141m = sprite141m["position_y"]
+   if typeof(pos141m) != TYPE_INT and typeof(pos141m) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(pos141m)):
+    return {}
+  if sprite141m.has("render_order") and typeof(sprite141m["render_order"]) != TYPE_INT:
+   return {}
+  if sprite141m.has("scale"):
+   var scale141m = sprite141m["scale"]
+   if typeof(scale141m) != TYPE_ARRAY or scale141m.size() != 3:
+    return {}
+   for comp141m in scale141m:
+    if typeof(comp141m) != TYPE_INT and typeof(comp141m) != TYPE_FLOAT:
+     return {}
+    if not is_finite(float(comp141m)):
+     return {}
+ if not has_sprite141m and has_ch141m:
+  if not npc141.has("g") or typeof(npc141["g"]) != TYPE_DICTIONARY:
+   return {}
+ if not has_sprite141m and not has_ch141m:
+  return {"applied": true, "branch": "no_sprite_no_ch", "created_sprite": false, "symbol_created": false, "ch": null, "pal_t": 0.0, "visible": false, "sprite": {}}
+ var symbol141m: Dictionary = {}
+ var symbol_created141m: bool = false
+ if has_ch141m:
+  symbol141m = _pal_symbol_v141(cache141m, ch141m, make_cb)
+  if symbol141m.is_empty():
+   return {}
+  symbol_created141m = bool(symbol141m.get("created", false))
+ var created_sprite141m: bool = false
+ if not has_sprite141m:
+  sprite141m = {"material": symbol141m.get("material", {}), "scale": [0.72, 0.72, 1.0], "position_y": 2.75, "render_order": 999, "visible": true}
+  npc141["palS"] = sprite141m
+  created_sprite141m = true
+  add_cb.call(npc141["g"], sprite141m)
+ if has_ch141m:
+  sprite141m["material"] = symbol141m.get("material", {})
+  sprite141m["visible"] = true
+  npc141["palS"] = sprite141m
+  npc141["palT"] = t141m
+  npc141["palCh"] = ch141m
+  return {"applied": true, "branch": "shown", "created_sprite": created_sprite141m, "symbol_created": symbol_created141m, "ch": ch141m, "pal_t": t141m, "visible": true, "sprite": sprite141m}
+ sprite141m["visible"] = false
+ npc141["palS"] = sprite141m
+ npc141["palT"] = 0.0
+ npc141["palCh"] = null
+ return {"applied": true, "branch": "hidden", "created_sprite": created_sprite141m, "symbol_created": symbol_created141m, "ch": null, "pal_t": 0.0, "visible": false, "sprite": sprite141m}
+
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

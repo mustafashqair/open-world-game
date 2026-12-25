@@ -2001,6 +2001,88 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res140on.get("applied", false)) and String(res140on.get("branch", "")) == "rider" and adds140.size() == adds_before140on + 1 and bool(res140main.get("applied", false)) and String(res140main.get("branch", "")) == "rider" and res140bad1.is_empty() and res140bad7.is_empty(), "guard rider ON applicator pop 0.35 during run restoration OFF pop 0.7 main rider still applied invalid still empty")
 
+	# Batch 141 (#11 slice 33): source
+	# part-001:3448-3459 palSym/palMark actual
+	# consumption over caller cache/npc/group
+	# records with caller make/add callables.
+	# palHorn/palNotice/palAlarmOn/palCalm,
+	# castleTick definition, canvas texture/
+	# sprite material/node creation and
+	# production guard records not migrated,
+	# no production caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "pal mark preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var makes141: Array = []
+	var adds141: Array = []
+	var make141cb := func(desc141):
+		makes141.append(desc141.duplicate())
+		return {"map_ch": String(desc141.get("ch", "")), "color": String(desc141.get("color", "")), "depth_test": false, "transparent": true}
+	var add141cb := func(g141, spr141):
+		adds141.append({"g": g141, "sprite": spr141.duplicate() if typeof(spr141) == TYPE_DICTIONARY else spr141})
+	var cache141: Dictionary = {}
+	var sym141bang: Dictionary = game._pal_symbol_v141(cache141, "!", make141cb)
+	var desc141bang: Dictionary = sym141bang.get("desc", {})
+	var mat141bang: Dictionary = sym141bang.get("material", {})
+	expect(bool(sym141bang.get("applied", false)) and String(sym141bang.get("branch", "")) == "created" and bool(sym141bang.get("created", false)) and String(sym141bang.get("color", "")) == "#ff5a4a" and makes141.size() == 1 and int(desc141bang.get("canvas", -1)) == 96 and String(desc141bang.get("bg", "")) == "rgba(14,18,24,.88)" and int(desc141bang.get("stroke_width", -1)) == 5 and int(desc141bang.get("circle_radius", -1)) == 40 and is_equal_approx(float(desc141bang.get("arc_end", -1.0)), 6.284) and String(desc141bang.get("font", "")) == "bold 62px sans-serif" and String(desc141bang.get("text_align", "")) == "center" and String(desc141bang.get("text_baseline", "")) == "middle" and String(desc141bang.get("texture_color_space", "")) == "srgb" and bool(desc141bang.get("material_depth_test", true)) == false and bool(desc141bang.get("material_transparent", false)) == true and String(mat141bang.get("map_ch", "")) == "!" and cache141.has("!") and Dictionary(cache141["!"]).get("map_ch", "") == "!", "pal symbol bang created red canvas desc material cached")
+	var sym141bang2: Dictionary = game._pal_symbol_v141(cache141, "!", make141cb)
+	expect(String(sym141bang2.get("branch", "")) == "cached" and bool(sym141bang2.get("created", true)) == false and makes141.size() == 1 and String(Dictionary(sym141bang2.get("material", {})).get("map_ch", "")) == "!", "pal symbol bang cached hit makes no second material")
+	var sym141q: Dictionary = game._pal_symbol_v141(cache141, "?", make141cb)
+	expect(String(sym141q.get("branch", "")) == "created" and String(sym141q.get("color", "")) == "#ffd257" and makes141.size() == 2 and cache141.has("?"), "pal symbol question created yellow and cached")
+	var sym141x: Dictionary = game._pal_symbol_v141(cache141, "x", make141cb)
+	expect(String(sym141q.get("color", "")) == "#ffd257" and String(sym141x.get("color", "")) == "#ffd257" and makes141.size() == 3 and cache141.has("x"), "pal symbol other char uses yellow else color")
+	var npc141: Dictionary = {"g": {"name": "guard-group"}}
+	var res141create: Dictionary = game._pal_mark_v141(cache141, npc141, "!", 2.4, make141cb, add141cb)
+	var spr141: Dictionary = npc141.get("palS", {})
+	var scale141: Array = spr141.get("scale", [])
+	expect(String(res141create.get("branch", "")) == "shown" and bool(res141create.get("created_sprite", false)) and bool(res141create.get("symbol_created", true)) == false and adds141.size() == 1 and makes141.size() == 3 and bool(spr141.get("visible", false)) and is_equal_approx(float(spr141.get("position_y", -1.0)), 2.75) and int(spr141.get("render_order", -1)) == 999 and scale141.size() == 3 and is_equal_approx(float(scale141[0]), 0.72) and is_equal_approx(float(scale141[1]), 0.72) and is_equal_approx(float(scale141[2]), 1.0) and String(Dictionary(spr141.get("material", {})).get("map_ch", "")) == "!" and is_equal_approx(float(npc141.get("palT", -1.0)), 2.4) and String(npc141.get("palCh", "")) == "!" and String(res141create.get("ch", "")) == "!", "pal mark creates sprite scale pos render order add and shows bang timer")
+	var res141switch: Dictionary = game._pal_mark_v141(cache141, npc141, "?", 0, make141cb, add141cb)
+	expect(String(res141switch.get("branch", "")) == "shown" and bool(res141switch.get("created_sprite", true)) == false and adds141.size() == 1 and makes141.size() == 3 and String(Dictionary(npc141["palS"].get("material", {})).get("map_ch", "")) == "?" and is_equal_approx(float(npc141.get("palT", -1.0)), 0.0) and String(npc141.get("palCh", "")) == "?" and bool(npc141["palS"].get("visible", false)), "pal mark switches existing sprite material to question with zero timer")
+	var res141hide: Dictionary = game._pal_mark_v141(cache141, npc141, null, null, make141cb, add141cb)
+	expect(String(res141hide.get("branch", "")) == "hidden" and bool(npc141["palS"].get("visible", true)) == false and is_equal_approx(float(npc141.get("palT", -1.0)), 0.0) and npc141.get("palCh", "x") == null and adds141.size() == 1 and makes141.size() == 3, "pal mark hides existing sprite and clears timer and char")
+	var npc141none: Dictionary = {"g": {}}
+	var res141none: Dictionary = game._pal_mark_v141(cache141, npc141none, null, null, make141cb, add141cb)
+	expect(String(res141none.get("branch", "")) == "no_sprite_no_ch" and not npc141none.has("palS") and not npc141none.has("palT") and not npc141none.has("palCh") and adds141.size() == 1 and makes141.size() == 3, "pal mark without sprite and without char is a no-op branch")
+	var cache141fresh: Dictionary = {}
+	var npc141fresh: Dictionary = {"g": {}}
+	var res141fresh: Dictionary = game._pal_mark_v141(cache141fresh, npc141fresh, "?", null, make141cb, add141cb)
+	expect(String(res141fresh.get("branch", "")) == "shown" and bool(res141fresh.get("created_sprite", false)) and bool(res141fresh.get("symbol_created", false)) and makes141.size() == 4 and adds141.size() == 2 and is_equal_approx(float(npc141fresh.get("palT", -1.0)), 0.0) and String(npc141fresh.get("palCh", "")) == "?", "pal mark fresh cache creates symbol and sprite with null timer as zero")
+	var res141emptyhide: Dictionary = game._pal_mark_v141(cache141fresh, npc141fresh, "", null, make141cb, add141cb)
+	expect(String(res141emptyhide.get("branch", "")) == "hidden" and bool(npc141fresh["palS"].get("visible", true)) == false and npc141fresh.get("palCh", "x") == null and makes141.size() == 4 and adds141.size() == 2, "pal mark empty char hides like falsy source")
+	var makes_before141bad: int = makes141.size()
+	var adds_before141bad: int = adds141.size()
+	var bad141a: Dictionary = game._pal_symbol_v141([], "!", make141cb)
+	var bad141b: Dictionary = game._pal_symbol_v141(cache141, 5, make141cb)
+	var bad141c: Dictionary = game._pal_symbol_v141(cache141, "", make141cb)
+	var bad141d: Dictionary = game._pal_symbol_v141(cache141, "!", Callable())
+	var bad141e: Dictionary = game._pal_symbol_v141({5: {}}, "!", make141cb)
+	expect(bad141a.is_empty() and bad141b.is_empty() and bad141c.is_empty() and bad141d.is_empty() and bad141e.is_empty() and makes141.size() == makes_before141bad and adds141.size() == adds_before141bad, "pal symbol invalid cache char and callable inputs return empty")
+	var bad141f: Dictionary = game._pal_mark_v141(cache141, [], "!", 1.0, make141cb, add141cb)
+	var bad141g: Dictionary = game._pal_mark_v141(cache141, npc141, 5, 1.0, make141cb, add141cb)
+	var bad141h: Dictionary = game._pal_mark_v141(cache141, npc141, "!", -1.0, make141cb, add141cb)
+	var bad141i: Dictionary = game._pal_mark_v141(cache141, npc141, "!", INF, make141cb, add141cb)
+	var bad141j: Dictionary = game._pal_mark_v141(cache141, npc141, "!", 1.0, make141cb, Callable())
+	expect(bad141f.is_empty() and bad141g.is_empty() and bad141h.is_empty() and bad141i.is_empty() and bad141j.is_empty() and makes141.size() == makes_before141bad and adds141.size() == adds_before141bad and (npc141.has("palCh") and npc141["palCh"] == null), "pal mark invalid npc char timer and callable inputs return empty with no calls or writes")
+	var npc141victim: Dictionary = {"palS": 5, "g": {}}
+	var npc141nogroup: Dictionary = {}
+	var bad141k: Dictionary = game._pal_mark_v141(cache141, npc141victim, "!", 1.0, make141cb, add141cb)
+	var bad141l: Dictionary = game._pal_mark_v141(cache141, npc141nogroup, "!", 1.0, make141cb, add141cb)
+	expect(bad141k.is_empty() and bad141l.is_empty() and int(npc141victim.get("palS", -1)) == 5 and not npc141nogroup.has("palS") and makes141.size() == makes_before141bad and adds141.size() == adds_before141bad, "pal mark invalid sprite shape and missing group return empty untouched")
+	var make141badcb := func(desc141b):
+		return 5
+	var cache141badmake: Dictionary = {}
+	var bad141m: Dictionary = game._pal_symbol_v141(cache141badmake, "!", make141badcb)
+	expect(bad141m.is_empty() and not cache141badmake.has("!"), "pal symbol non-dictionary maker result returns empty and caches nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var adds_before141on: int = adds141.size()
+	var npc141on: Dictionary = {"g": {}}
+	var res141on: Dictionary = game._pal_mark_v141(cache141, npc141on, "!", 1.5, make141cb, add141cb)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res141on.get("applied", false)) and String(res141on.get("branch", "")) == "shown" and adds141.size() == adds_before141on + 1 and bool(res141create.get("applied", false)) and bad141m.is_empty(), "pal mark applied on at preset_pop 0.35 then switches restored off at medium")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
