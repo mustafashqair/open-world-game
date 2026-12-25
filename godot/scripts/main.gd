@@ -4051,6 +4051,254 @@ func _guard_strike_v138(npc_value, dmg: float, rng01: float, play_cb: Callable, 
  npc138s["cool"] = cool138s
  return {"applied": true, "branch": "guard", "key": key138s, "clip": nm138s, "pool_size": pool138s.size(), "ti": ti138s, "lead": lead138s, "atk_left": t138s, "hit_at": float(gm138s2.get("hitAt", 0.0)), "hurt_called": hurt_called138s, "play_called": play_called138s, "atk_t": atk_t138s, "cool": cool138s}
 
+func _guard_anim_v139(npc_value, piv_value, dt_value: float, d_value: float, player_x: float, player_z: float, rng01: float, npcf_value: int, play_cb: Callable, strike_cb: Callable, hurt_cb: Callable, mixer_cb: Callable, stop_cb: Callable, emissive_cb: Callable) -> Dictionary:
+ if typeof(npc_value) != TYPE_DICTIONARY or typeof(piv_value) != TYPE_DICTIONARY:
+  return {}
+ if not is_finite(dt_value) or dt_value < 0.0 or not is_finite(d_value) or d_value < 0.0:
+  return {}
+ if not is_finite(player_x) or not is_finite(player_z):
+  return {}
+ if not is_finite(rng01) or rng01 < 0.0 or rng01 >= 1.0:
+  return {}
+ if npcf_value < 0:
+  return {}
+ if not play_cb.is_valid() or not strike_cb.is_valid() or not hurt_cb.is_valid() or not mixer_cb.is_valid() or not stop_cb.is_valid() or not emissive_cb.is_valid():
+  return {}
+ var npc139: Dictionary = npc_value
+ var piv139: Dictionary = piv_value
+ for pivnum139 in ["rotation_x", "rotation_z", "position_y"]:
+  if piv139.has(pivnum139):
+   var pivval139 = piv139[pivnum139]
+   if typeof(pivval139) != TYPE_INT and typeof(pivval139) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(pivval139)):
+    return {}
+ for npcnum139 in ["flash", "blkT", "deadT", "x", "z", "face", "atkT", "hitT", "alertT", "gsusp", "si"]:
+  if npc139.has(npcnum139):
+   var npcval139 = npc139[npcnum139]
+   if typeof(npcval139) != TYPE_INT and typeof(npcval139) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(npcval139)):
+    return {}
+ for npcbool139 in ["dead", "mv", "skel", "group_visible", "castleG", "gate"]:
+  if npc139.has(npcbool139) and typeof(npc139[npcbool139]) != TYPE_BOOL:
+   return {}
+ if npc139.has("fleeHp"):
+  var flee139 = npc139["fleeHp"]
+  if typeof(flee139) != TYPE_BOOL and typeof(flee139) != TYPE_INT and typeof(flee139) != TYPE_FLOAT:
+   return {}
+  if (typeof(flee139) == TYPE_INT or typeof(flee139) == TYPE_FLOAT) and not is_finite(float(flee139)):
+   return {}
+ for npcstr139 in ["st", "bch"]:
+  if npc139.has(npcstr139) and npc139[npcstr139] != null and typeof(npc139[npcstr139]) != TYPE_STRING:
+   return {}
+ if not npc139.has("gm") or typeof(npc139["gm"]) != TYPE_DICTIONARY:
+  return {}
+ var guard139: Dictionary = npc139["gm"]
+ if guard139.has("dead") and typeof(guard139["dead"]) != TYPE_BOOL:
+  return {}
+ if guard139.has("cur") and guard139["cur"] != null and typeof(guard139["cur"]) != TYPE_STRING:
+  return {}
+ if guard139.has("key") and typeof(guard139["key"]) != TYPE_STRING:
+  return {}
+ if guard139.has("lastAtk") and guard139["lastAtk"] != null and typeof(guard139["lastAtk"]) != TYPE_STRING:
+  return {}
+ if guard139.has("px") and guard139["px"] != null:
+  var pxval139 = guard139["px"]
+  if typeof(pxval139) != TYPE_INT and typeof(pxval139) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(pxval139)):
+   return {}
+ for guardnum139 in ["hitAt", "atkLeft", "react", "vs", "pAtk", "pHit", "acc", "dmg", "pz"]:
+  if guard139.has(guardnum139):
+   var gval139 = guard139[guardnum139]
+   if typeof(gval139) != TYPE_INT and typeof(gval139) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(gval139)):
+    return {}
+ if not guard139.has("acts") or typeof(guard139["acts"]) != TYPE_DICTIONARY:
+  return {}
+ var acts139: Dictionary = guard139["acts"]
+ for cname139 in acts139:
+  if typeof(cname139) != TYPE_STRING:
+   return {}
+  var cent139 = acts139[cname139]
+  if typeof(cent139) != TYPE_DICTIONARY:
+   return {}
+  if cent139.has("duration"):
+   var dval139 = cent139["duration"]
+   if typeof(dval139) != TYPE_INT and typeof(dval139) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(dval139)) or float(dval139) < 0.0:
+    return {}
+ var flash139: float = maxf(0.0, float(npc139.get("flash", 0.0)) - dt_value * 4.0)
+ npc139["flash"] = flash139
+ var blk139: float = maxf(0.0, float(npc139.get("blkT", 0.0)) - dt_value)
+ npc139["blkT"] = blk139
+ piv139["rotation_x"] = 0.0
+ piv139["rotation_z"] = 0.0
+ piv139["position_y"] = 0.0
+ var hit_at139: float = float(guard139.get("hitAt", 0.0))
+ var hit_triggered139: bool = false
+ var hurt_called139: bool = false
+ var hurt_dmg139: float = 0.0
+ if hit_at139 > 0.0:
+  hit_at139 -= dt_value
+  guard139["hitAt"] = hit_at139
+  var pdx139: float = player_x - float(npc139.get("x", 0.0))
+  var pdz139: float = player_z - float(npc139.get("z", 0.0))
+  if hit_at139 <= 0.0 and not bool(npc139.get("dead", false)) and sqrt(pdx139 * pdx139 + pdz139 * pdz139) < 3.0:
+   hit_triggered139 = true
+   hurt_dmg139 = float(guard139.get("dmg", 0.0))
+   if hurt_dmg139 == 0.0:
+    hurt_dmg139 = 14.0
+   hurt_cb.call(hurt_dmg139, npc139)
+   hurt_called139 = true
+ var emissive_r139: float = 0.0
+ var emissive_g139: float = 0.0
+ var emissive_b139: float = 0.0
+ var dead_fallback139 = null
+ if bool(npc139.get("dead", false)):
+  if not bool(guard139.get("dead", false)):
+   guard139["dead"] = true
+   guard139["hitAt"] = 0.0
+   guard139["atkLeft"] = 0.0
+   guard139["react"] = 0.0
+   play_cb.call(guard139, "Death", 0.12, true, true, 1.0, false, 0.0, rng01)
+  emissive_cb.call(0.0, 0.0, 0.0, npc139)
+  emissive_r139 = 0.0
+  emissive_g139 = 0.0
+  emissive_b139 = 0.0
+  if not acts139.has("Death"):
+   var kk139: float = minf(1.0, float(npc139.get("deadT", 0.0)) * 2.4)
+   var ry139: float = 1.52 * (1.0 - pow(1.0 - kk139, 3.0))
+   piv139["rotation_x"] = ry139
+   dead_fallback139 = ry139
+  var mixer_called_dead139: bool = false
+  var mixer_dt_dead139: float = 0.0
+  if d_value < 75.0 and bool(npc139.get("group_visible", false)):
+   mixer_cb.call(dt_value, npc139, guard139)
+   mixer_called_dead139 = true
+   mixer_dt_dead139 = dt_value
+  return {"applied": true, "branch": "dead", "flash": flash139, "blk_t": blk139, "hit_triggered": hit_triggered139, "hurt_called": hurt_called139, "hurt_dmg": hurt_dmg139, "atk_new": false, "hit_new": false, "react_clip": "", "revived": false, "strike_called": false, "locomotion_clip": "", "locomotion_ts": 1.0, "moving": false, "fight": false, "vs": float(guard139.get("vs", 0.0)), "emissive_r": emissive_r139, "emissive_g": emissive_g139, "emissive_b": emissive_b139, "mixer_called": mixer_called_dead139, "mixer_dt": mixer_dt_dead139, "acc": float(guard139.get("acc", 0.0)), "dead_fallback_rotation_x": dead_fallback139}
+ var revived139: bool = false
+ if bool(guard139.get("dead", false)):
+  guard139["dead"] = false
+  guard139["cur"] = null
+  stop_cb.call(npc139, guard139)
+  guard139["px"] = null
+  revived139 = true
+ var atk_t139: float = float(npc139.get("atkT", 0.0))
+ var hit_t139: float = float(npc139.get("hitT", 0.0))
+ var atk_new139: bool = atk_t139 > float(guard139.get("pAtk", 0.0)) + 0.001
+ var hit_new139: bool = hit_t139 > float(guard139.get("pHit", 0.0)) + 0.001
+ guard139["pAtk"] = atk_t139
+ guard139["pHit"] = hit_t139
+ var react_clip139: String = ""
+ if hit_new139:
+  var blk_on139: bool = blk139 > 0.0
+  var par139: bool = blk_on139 and acts139.has("Parry") and rng01 < 0.6
+  var nm_hit139: String = ""
+  if par139:
+   nm_hit139 = "Parry"
+  elif blk_on139 and acts139.has("BlockHit"):
+   nm_hit139 = "BlockHit"
+  elif acts139.has("Hit"):
+   nm_hit139 = "Hit"
+  if nm_hit139 != "":
+   react_clip139 = nm_hit139
+   guard139["react"] = 0.75 if blk_on139 else 0.5
+   var ts_hit139: float = 1.3 if par139 else (1.6 if blk_on139 else 1.3)
+   var t0_hit139: float = 0.0 if par139 else (0.2 if blk_on139 else 0.0)
+   play_cb.call(guard139, nm_hit139, 0.08, true, true, ts_hit139, true, t0_hit139, rng01)
+   if not blk_on139:
+    guard139["atkLeft"] = 0.0
+    guard139["hitAt"] = 0.0
+ var strike_called139: bool = false
+ if atk_new139 and float(guard139.get("atkLeft", 0.0)) <= 0.0:
+  strike_cb.call(npc139, guard139, 0.0, rng01)
+  strike_called139 = true
+ var nx139: float = float(npc139.get("x", 0.0))
+ var nz139: float = float(npc139.get("z", 0.0))
+ if guard139.get("px", null) == null:
+  guard139["px"] = nx139
+  guard139["pz"] = nz139
+ var mx139: float = nx139 - float(guard139.get("px", nx139))
+ var mz139: float = nz139 - float(guard139.get("pz", nz139))
+ guard139["px"] = nx139
+ guard139["pz"] = nz139
+ var inst_speed139: float = minf(9.0, sqrt(mx139 * mx139 + mz139 * mz139) / dt_value) if dt_value > 0.0001 else 0.0
+ var vs139: float = float(guard139.get("vs", 0.0))
+ vs139 += (inst_speed139 - vs139) * minf(1.0, dt_value * 6.0)
+ guard139["vs"] = vs139
+ guard139["atkLeft"] = maxf(0.0, float(guard139.get("atkLeft", 0.0)) - dt_value)
+ guard139["react"] = maxf(0.0, float(guard139.get("react", 0.0)) - dt_value)
+ var loco_clip139: String = ""
+ var loco_ts139: float = 1.0
+ var moving139: bool = false
+ var fight139: bool = typeof(npc139.get("st", "")) == TYPE_STRING and String(npc139.get("st", "")) == "fight"
+ var flee_on139: bool = false
+ if npc139.has("fleeHp"):
+  var flee_val139 = npc139["fleeHp"]
+  flee_on139 = bool(flee_val139) if typeof(flee_val139) == TYPE_BOOL else float(flee_val139) != 0.0
+ if float(guard139.get("react", 0.0)) <= 0.0 and float(guard139.get("atkLeft", 0.0)) <= 0.0:
+  moving139 = bool(npc139.get("mv", false)) and vs139 > 0.25
+  if moving139:
+   if vs139 > 2.3:
+    loco_clip139 = "Run"
+    loco_ts139 = minf(2.2, maxf(0.75, vs139 / 2.66))
+   elif fight139:
+    var face139: float = float(npc139.get("face", 0.0))
+    var fx139: float = -sin(face139)
+    var fz139: float = -cos(face139)
+    if (mx139 * fx139 + mz139 * fz139) < -0.001 and acts139.has("CombatWalkBack"):
+     loco_clip139 = "CombatWalkBack"
+    else:
+     loco_clip139 = "CombatWalk"
+    loco_ts139 = minf(2.2, maxf(0.6, vs139 / (0.68 if loco_clip139 == "CombatWalkBack" else 0.74)))
+   else:
+    loco_clip139 = "Walk"
+    loco_ts139 = minf(2.0, maxf(0.6, vs139 / 1.12))
+  elif fight139:
+   loco_clip139 = "Block" if flee_on139 and acts139.has("Block") else "CombatIdle"
+   if flee_on139 and not acts139.has("Block"):
+    loco_clip139 = "CombatIdle"
+  else:
+   var bch139: String = String(npc139.get("bch", "")) if typeof(npc139.get("bch", "")) == TYPE_STRING else ""
+   var guard_stance139: bool = bool(npc139.get("castleG", false)) or bool(npc139.get("gate", false)) or float(npc139.get("alertT", 0.0)) > 0.0 or float(npc139.get("gsusp", 0.0)) > 0.0 or bch139 == "alert" or bch139 == "eye" or bch139 == "shield"
+   loco_clip139 = "Guard" if guard_stance139 else "Idle"
+  if not acts139.has(loco_clip139):
+   if loco_clip139.contains("Combat") or loco_clip139.contains("Block"):
+    if acts139.has("CombatIdle"):
+     loco_clip139 = "CombatIdle"
+    elif acts139.has("Combat"):
+     loco_clip139 = "Combat"
+    else:
+     loco_clip139 = "Idle"
+   elif loco_clip139 == "Run":
+    loco_clip139 = "Walk"
+   else:
+    loco_clip139 = "Idle"
+  var pres139 = play_cb.call(guard139, loco_clip139, 0.2 if moving139 else 0.3, false, false, loco_ts139, false, 0.0, rng01)
+  if typeof(pres139) == TYPE_DICTIONARY and bool(pres139.get("applied", false)) and String(pres139.get("reason", "")) != "missing_clip" and acts139.has(loco_clip139):
+   acts139[loco_clip139]["time_scale"] = loco_ts139
+ emissive_r139 = flash139 * 0.8
+ emissive_g139 = flash139 * 0.06
+ emissive_b139 = flash139 * 0.03
+ emissive_cb.call(emissive_r139, emissive_g139, emissive_b139, npc139)
+ var visible139: bool = bool(npc139.get("group_visible", false))
+ if d_value > 75.0 or not visible139:
+  guard139["acc"] = 0.0
+  return {"applied": true, "branch": "far_hidden", "flash": flash139, "blk_t": blk139, "hit_triggered": hit_triggered139, "hurt_called": hurt_called139, "hurt_dmg": hurt_dmg139, "atk_new": atk_new139, "hit_new": hit_new139, "react_clip": react_clip139, "revived": revived139, "strike_called": strike_called139, "locomotion_clip": loco_clip139, "locomotion_ts": loco_ts139, "moving": moving139, "fight": fight139, "vs": vs139, "emissive_r": emissive_r139, "emissive_g": emissive_g139, "emissive_b": emissive_b139, "mixer_called": false, "mixer_dt": 0.0, "acc": 0.0, "dead_fallback_rotation_x": null}
+ var acc139: float = float(guard139.get("acc", 0.0)) + dt_value
+ guard139["acc"] = acc139
+ var throttle139: bool = (not bool(npc139.get("skel", false))) and d_value > 30.0 and ((npcf_value + int(npc139.get("si", 0))) % 3) != 0
+ if throttle139:
+  return {"applied": true, "branch": "skel_throttle", "flash": flash139, "blk_t": blk139, "hit_triggered": hit_triggered139, "hurt_called": hurt_called139, "hurt_dmg": hurt_dmg139, "atk_new": atk_new139, "hit_new": hit_new139, "react_clip": react_clip139, "revived": revived139, "strike_called": strike_called139, "locomotion_clip": loco_clip139, "locomotion_ts": loco_ts139, "moving": moving139, "fight": fight139, "vs": vs139, "emissive_r": emissive_r139, "emissive_g": emissive_g139, "emissive_b": emissive_b139, "mixer_called": false, "mixer_dt": 0.0, "acc": acc139, "dead_fallback_rotation_x": null}
+ mixer_cb.call(acc139, npc139, guard139)
+ guard139["acc"] = 0.0
+ return {"applied": true, "branch": "mixer", "flash": flash139, "blk_t": blk139, "hit_triggered": hit_triggered139, "hurt_called": hurt_called139, "hurt_dmg": hurt_dmg139, "atk_new": atk_new139, "hit_new": hit_new139, "react_clip": react_clip139, "revived": revived139, "strike_called": strike_called139, "locomotion_clip": loco_clip139, "locomotion_ts": loco_ts139, "moving": moving139, "fight": fight139, "vs": vs139, "emissive_r": emissive_r139, "emissive_g": emissive_g139, "emissive_b": emissive_b139, "mixer_called": true, "mixer_dt": acc139, "acc": 0.0, "dead_fallback_rotation_x": null}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

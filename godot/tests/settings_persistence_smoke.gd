@@ -1674,6 +1674,202 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and bool(res138main.get("applied", false)) and String(res138main.get("clip", "")) == "Attack3", "guard strike restoration leaves switch OFF preset pop medium 0.7 main strike still applied")
 
+	# Batch 139 (#11 slice 31): source
+	# part-001:3386-3420 grdAnim actual
+	# consumption over caller guard/npc/piv
+	# records with caller play/strike/hurt/
+	# mixer/stopAll/emissive callables and
+	# injected rng01. grdRider/pal/castleTick
+	# definition, THREE/mixer/material, hurt
+	# itself and production ENV/PL/U not
+	# migrated, no production caller, no
+	# switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "guard anim preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var plays139: Array = []
+	var hurts139: Array = []
+	var mixers139: Array = []
+	var stops139: Array = []
+	var semis139: Array = []
+	var strikes139: Array = []
+	var play139cb := func(g139, nm139, fade139, once139, force139, ts139, has_t0_139, t0_139, rng139):
+		plays139.append({"clip": String(nm139), "fade": float(fade139), "once": bool(once139), "force": bool(force139), "ts": float(ts139), "has_t0": bool(has_t0_139), "t0": float(t0_139)})
+		return game._guard_play_v138(g139, String(nm139), float(fade139), bool(once139), bool(force139), float(ts139), bool(has_t0_139), float(t0_139), float(rng139))
+	var hurt139cb := func(dmg139, n139):
+		hurts139.append(float(dmg139))
+	var mixer139cb := func(amount139, n139, g139):
+		mixers139.append(float(amount139))
+	var stop139cb := func(n139, g139):
+		stops139.append(1)
+	var emis139cb := func(r139, g139c, b139, n139):
+		semis139.append([float(r139), float(g139c), float(b139)])
+	var strike139cb := func(n139, g139, dmg139, rng139):
+		strikes139.append(float(dmg139))
+		return game._guard_strike_v138(n139, float(dmg139), float(rng139), play139cb, hurt139cb)
+	var guard139idle: Dictionary = {"grd": true, "key": "grdSw", "cur": null, "px": null, "pz": 0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Walk": {"duration": 2.0, "time": 0.0}}}
+	var npc139idle: Dictionary = {"gm": guard139idle, "x": 10.0, "z": 20.0, "flash": 0.8, "blkT": 0.15, "group_visible": true, "st": "", "mv": false}
+	var piv139idle: Dictionary = {"rotation_x": 0.7, "rotation_z": -0.2, "position_y": 1.5}
+	var res139idle: Dictionary = game._guard_anim_v139(npc139idle, piv139idle, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(bool(res139idle.get("applied", false)) and String(res139idle.get("branch", "")) == "mixer" and is_equal_approx(float(res139idle.get("flash", -1.0)), 0.4) and is_equal_approx(float(res139idle.get("blk_t", -1.0)), 0.05) and is_equal_approx(float(piv139idle.get("rotation_x", -1.0)), 0.0) and is_equal_approx(float(piv139idle.get("rotation_z", -1.0)), 0.0) and is_equal_approx(float(piv139idle.get("position_y", -1.0)), 0.0) and String(res139idle.get("locomotion_clip", "")) == "Idle" and is_equal_approx(float(res139idle.get("locomotion_ts", -1.0)), 1.0) and bool(res139idle.get("moving", true)) == false and bool(res139idle.get("mixer_called", false)) and is_equal_approx(float(res139idle.get("mixer_dt", -1.0)), 0.1) and is_equal_approx(float(res139idle.get("acc", -1.0)), 0.0) and is_equal_approx(float(res139idle.get("emissive_r", -1.0)), 0.32) and is_equal_approx(float(res139idle.get("emissive_g", -1.0)), 0.024) and is_equal_approx(float(res139idle.get("emissive_b", -1.0)), 0.012) and plays139.size() == 1 and String(plays139[0].get("clip", "")) == "Idle" and is_equal_approx(float(plays139[0].get("fade", -1.0)), 0.3) and bool(plays139[0].get("once", true)) == false and bool(plays139[0].get("force", true)) == false and bool(plays139[0].get("has_t0", true)) == false and String(guard139idle.get("cur", "")) == "Idle" and is_equal_approx(float(guard139idle["acts"]["Idle"].get("time", -1.0)), 1.0) and is_equal_approx(float(guard139idle.get("px", -1.0)), 10.0) and is_equal_approx(float(guard139idle.get("pz", -1.0)), 20.0) and mixers139.size() == 1 and semis139.size() == 1 and is_equal_approx(float(semis139[0][0]), 0.32), "guard anim idle rest pivot reset flash blk decay emissive mixer acc")
+	var guard139walk: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Walk": {"duration": 2.0, "time": 0.0}}}
+	var npc139walk: Dictionary = {"gm": guard139walk, "x": 0.2, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": true}
+	var piv139walk: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139walk: Dictionary = game._guard_anim_v139(npc139walk, piv139walk, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139walk.get("locomotion_clip", "")) == "Walk" and bool(res139walk.get("moving", false)) and is_equal_approx(float(res139walk.get("vs", -1.0)), 1.2) and is_equal_approx(float(res139walk.get("locomotion_ts", -1.0)), 1.2 / 1.12) and is_equal_approx(float(guard139walk.get("vs", -1.0)), 1.2) and String(guard139walk.get("cur", "")) == "Walk" and is_equal_approx(float(guard139walk["acts"]["Walk"].get("time_scale", -1.0)), 1.2 / 1.12) and String(plays139[plays139.size() - 1].get("clip", "")) == "Walk" and is_equal_approx(float(plays139[plays139.size() - 1].get("fade", -1.0)), 0.2), "guard anim walk vs smoothing gait timeScale")
+	var guard139run: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Run": {"duration": 1.0, "time": 0.0}, "Walk": {"duration": 2.0, "time": 0.0}}}
+	var npc139run: Dictionary = {"gm": guard139run, "x": 0.9, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": true}
+	var piv139run: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139run: Dictionary = game._guard_anim_v139(npc139run, piv139run, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139run.get("locomotion_clip", "")) == "Run" and is_equal_approx(float(res139run.get("vs", -1.0)), 5.4) and is_equal_approx(float(res139run.get("locomotion_ts", -1.0)), 5.4 / 2.66) and String(guard139run.get("cur", "")) == "Run" and is_equal_approx(float(guard139run["acts"]["Run"].get("time_scale", -1.0)), 5.4 / 2.66), "guard anim run vs above threshold gait timeScale")
+	var guard139cback: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "CombatWalk": {"duration": 2.0, "time": 0.0}, "CombatWalkBack": {"duration": 2.0, "time": 0.0}}}
+	var npc139cback: Dictionary = {"gm": guard139cback, "x": 0.0, "z": 0.2, "face": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "fight", "mv": true}
+	var piv139cback: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139cback: Dictionary = game._guard_anim_v139(npc139cback, piv139cback, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139cfwd: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "CombatWalk": {"duration": 2.0, "time": 0.0}, "CombatWalkBack": {"duration": 2.0, "time": 0.0}}}
+	var npc139cfwd: Dictionary = {"gm": guard139cfwd, "x": 0.0, "z": -0.2, "face": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "fight", "mv": true}
+	var piv139cfwd: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139cfwd: Dictionary = game._guard_anim_v139(npc139cfwd, piv139cfwd, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139cback.get("locomotion_clip", "")) == "CombatWalkBack" and bool(res139cback.get("fight", false)) and is_equal_approx(float(res139cback.get("locomotion_ts", -1.0)), 1.2 / 0.68) and String(guard139cback.get("cur", "")) == "CombatWalkBack" and String(res139cfwd.get("locomotion_clip", "")) == "CombatWalk" and is_equal_approx(float(res139cfwd.get("locomotion_ts", -1.0)), 1.2 / 0.74) and String(guard139cfwd.get("cur", "")) == "CombatWalk", "guard anim combat walk back and forward gait")
+	var guard139block: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Block": {"duration": 1.0, "time": 0.0}, "CombatIdle": {"duration": 2.0, "time": 0.0}}}
+	var npc139block: Dictionary = {"gm": guard139block, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "fight", "mv": false, "fleeHp": true}
+	var piv139block: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139block: Dictionary = game._guard_anim_v139(npc139block, piv139block, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139noflee: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "CombatIdle": {"duration": 2.0, "time": 0.0}}}
+	var npc139noflee: Dictionary = {"gm": guard139noflee, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "fight", "mv": false, "fleeHp": true}
+	var piv139noflee: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139noflee: Dictionary = game._guard_anim_v139(npc139noflee, piv139noflee, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139block.get("locomotion_clip", "")) == "Block" and bool(res139block.get("fight", false)) and String(guard139block.get("cur", "")) == "Block" and String(res139noflee.get("locomotion_clip", "")) == "CombatIdle" and String(guard139noflee.get("cur", "")) == "CombatIdle", "guard anim fight Block when fleeHp and CombatIdle fallback without Block clip")
+	var guard139stance: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Guard": {"duration": 2.0, "time": 0.0}}}
+	var npc139stance: Dictionary = {"gm": guard139stance, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": false, "castleG": true}
+	var piv139stance: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139stance: Dictionary = game._guard_anim_v139(npc139stance, piv139stance, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139noguard: Dictionary = {"grd": true, "key": "grdSw", "cur": "GuardX", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139noguard: Dictionary = {"gm": guard139noguard, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": false, "alertT": 2.0}
+	var piv139noguard: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139noguard: Dictionary = game._guard_anim_v139(npc139noguard, piv139noguard, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139stance.get("locomotion_clip", "")) == "Guard" and String(guard139stance.get("cur", "")) == "Guard" and String(res139noguard.get("locomotion_clip", "")) == "Idle" and String(guard139noguard.get("cur", "")) == "Idle", "guard anim Guard stance and Idle fallback when Guard clip missing")
+	var guard139hitnear: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "hitAt": 0.05, "dmg": 0, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139hitnear: Dictionary = {"gm": guard139hitnear, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": false, "dead": false}
+	var piv139hitnear: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var hurts_before139hit: int = hurts139.size()
+	var res139hitnear: Dictionary = game._guard_anim_v139(npc139hitnear, piv139hitnear, 0.1, 10.0, 1.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139hitfar: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "hitAt": 0.05, "dmg": 9.0, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139hitfar: Dictionary = {"gm": guard139hitfar, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": false, "dead": false}
+	var piv139hitfar: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139hitfar: Dictionary = game._guard_anim_v139(npc139hitfar, piv139hitfar, 0.1, 10.0, 10.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(bool(res139hitnear.get("hit_triggered", false)) and bool(res139hitnear.get("hurt_called", false)) and is_equal_approx(float(res139hitnear.get("hurt_dmg", -1.0)), 14.0) and hurts139.size() == hurts_before139hit + 1 and is_equal_approx(float(hurts139[hurts139.size() - 1]), 14.0) and is_equal_approx(float(guard139hitnear.get("hitAt", 99.0)), -0.05) and bool(res139hitfar.get("hit_triggered", true)) == false and bool(res139hitfar.get("hurt_called", true)) == false and hurts139.size() == hurts_before139hit + 1 and is_equal_approx(float(guard139hitfar.get("hitAt", 99.0)), -0.05), "guard anim hitAt crossing hurts fallback 14 only within player distance 3")
+	var guard139deadfb: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "dead": false, "hitAt": 0.3, "atkLeft": 0.5, "react": 0.4, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139deadfb: Dictionary = {"gm": guard139deadfb, "x": 0.0, "z": 0.0, "flash": 0.4, "blkT": 0.0, "dead": true, "deadT": 0.1, "group_visible": true}
+	var piv139deadfb: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var plays_before139dead: int = plays139.size()
+	var mixers_before139dead: int = mixers139.size()
+	var res139deadfb: Dictionary = game._guard_anim_v139(npc139deadfb, piv139deadfb, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139deadfb.get("branch", "")) == "dead" and bool(guard139deadfb.get("dead", false)) and is_equal_approx(float(guard139deadfb.get("hitAt", -1.0)), 0.0) and is_equal_approx(float(guard139deadfb.get("atkLeft", -1.0)), 0.0) and is_equal_approx(float(guard139deadfb.get("react", -1.0)), 0.0) and plays139.size() == plays_before139dead + 1 and String(plays139[plays139.size() - 1].get("clip", "")) == "Death" and is_equal_approx(float(plays139[plays139.size() - 1].get("fade", -1.0)), 0.12) and bool(plays139[plays139.size() - 1].get("once", false)) and bool(plays139[plays139.size() - 1].get("force", false)) and is_equal_approx(float(piv139deadfb.get("rotation_x", -1.0)), 1.52 * (1.0 - pow(0.76, 3.0))) and is_equal_approx(float(res139deadfb.get("dead_fallback_rotation_x", -1.0)), 1.52 * (1.0 - pow(0.76, 3.0))) and is_equal_approx(float(res139deadfb.get("emissive_r", -1.0)), 0.0) and is_equal_approx(float(semis139[semis139.size() - 1][0]), 0.0) and is_equal_approx(float(semis139[semis139.size() - 1][1]), 0.0) and bool(res139deadfb.get("mixer_called", false)) and mixers139.size() == mixers_before139dead + 1 and is_equal_approx(float(res139deadfb.get("flash", -1.0)), 0.0), "guard anim dead first frame Death play black emissive fallback rotation mixer")
+	var guard139dead: Dictionary = {"grd": true, "key": "grdSw", "cur": null, "dead": false, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Death": {"duration": 1.5, "time": 0.0}}}
+	var npc139dead: Dictionary = {"gm": guard139dead, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "dead": true, "deadT": 0.5, "group_visible": true}
+	var piv139dead: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var plays_before139dead2: int = plays139.size()
+	var mixers_before139dead2: int = mixers139.size()
+	var res139dead1: Dictionary = game._guard_anim_v139(npc139dead, piv139dead, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139dead2: Dictionary = game._guard_anim_v139(npc139dead, piv139dead, 0.1, 100.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139dead1.get("branch", "")) == "dead" and String(guard139dead.get("cur", "")) == "Death" and bool(guard139dead["acts"]["Death"].get("played", false)) and is_equal_approx(float(piv139dead.get("rotation_x", -1.0)), 0.0) and res139dead1.get("dead_fallback_rotation_x", "x") == null and plays139.size() == plays_before139dead2 + 1 and mixers139.size() == mixers_before139dead2 + 1 and String(res139dead2.get("branch", "")) == "dead" and bool(res139dead2.get("mixer_called", true)) == false and plays139.size() == plays_before139dead2 + 1 and mixers139.size() == mixers_before139dead2 + 1 and is_equal_approx(float(piv139dead.get("rotation_x", -1.0)), 0.0), "guard anim dead with Death clip no fallback second frame no replay far no mixer")
+	var guard139revive: Dictionary = {"grd": true, "key": "grdSw", "cur": "Death", "dead": true, "px": 5.0, "pz": 6.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Death": {"duration": 1.5, "time": 0.0}}}
+	var npc139revive: Dictionary = {"gm": guard139revive, "x": 3.0, "z": 4.0, "flash": 0.0, "blkT": 0.0, "dead": false, "group_visible": true, "st": "", "mv": false}
+	var piv139revive: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var stops_before139rev: int = stops139.size()
+	var res139revive: Dictionary = game._guard_anim_v139(npc139revive, piv139revive, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(bool(res139revive.get("revived", false)) and stops139.size() == stops_before139rev + 1 and bool(guard139revive.get("dead", true)) == false and String(guard139revive.get("cur", "")) == "Idle" and String(res139revive.get("locomotion_clip", "")) == "Idle" and is_equal_approx(float(guard139revive.get("px", -1.0)), 3.0) and is_equal_approx(float(guard139revive.get("pz", -1.0)), 4.0) and String(res139revive.get("branch", "")) == "mixer", "guard anim revive stops all clears cur and px then locomotion")
+	var guard139parry: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "pHit": 0, "atkLeft": 0.5, "hitAt": 0.3, "react": 0, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Parry": {"duration": 1.0, "time": 0.0}, "BlockHit": {"duration": 1.0, "time": 0.0}, "Hit": {"duration": 1.0, "time": 0.0}}}
+	var npc139parry: Dictionary = {"gm": guard139parry, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.5, "atkT": 0.0, "hitT": 1.0, "group_visible": true, "st": "", "mv": false}
+	var piv139parry: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var plays_before139parry: int = plays139.size()
+	var res139parry: Dictionary = game._guard_anim_v139(npc139parry, piv139parry, 0.1, 10.0, 0.0, 0.0, 0.3, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(bool(res139parry.get("hit_new", false)) and String(res139parry.get("react_clip", "")) == "Parry" and is_equal_approx(float(res139parry.get("blk_t", -1.0)), 0.4) and is_equal_approx(float(guard139parry.get("react", -1.0)), 0.65) and is_equal_approx(float(guard139parry.get("atkLeft", -1.0)), 0.4) and plays139.size() == plays_before139parry + 1 and String(plays139[plays139.size() - 1].get("clip", "")) == "Parry" and is_equal_approx(float(plays139[plays139.size() - 1].get("ts", -1.0)), 1.3) and is_equal_approx(float(plays139[plays139.size() - 1].get("t0", -1.0)), 0.0) and bool(plays139[plays139.size() - 1].get("once", false)) and bool(plays139[plays139.size() - 1].get("force", false)) and String(res139parry.get("locomotion_clip", "x")) == "", "guard anim hitNew Parry blocking rng below 0.6 react 0.75 ts 1.3")
+	var guard139blockhit: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "pHit": 0, "atkLeft": 0.5, "react": 0, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Parry": {"duration": 1.0, "time": 0.0}, "BlockHit": {"duration": 1.0, "time": 0.0}, "Hit": {"duration": 1.0, "time": 0.0}}}
+	var npc139blockhit: Dictionary = {"gm": guard139blockhit, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.5, "atkT": 0.0, "hitT": 1.0, "group_visible": true, "st": "", "mv": false}
+	var piv139blockhit: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139blockhit: Dictionary = game._guard_anim_v139(npc139blockhit, piv139blockhit, 0.1, 10.0, 0.0, 0.0, 0.9, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139blockhit.get("react_clip", "")) == "BlockHit" and is_equal_approx(float(guard139blockhit.get("react", -1.0)), 0.65) and String(plays139[plays139.size() - 1].get("clip", "")) == "BlockHit" and is_equal_approx(float(plays139[plays139.size() - 1].get("ts", -1.0)), 1.6) and is_equal_approx(float(plays139[plays139.size() - 1].get("t0", -1.0)), 0.2) and String(guard139blockhit.get("cur", "")) == "BlockHit", "guard anim hitNew BlockHit blocking rng at least 0.6 ts 1.6 t0 0.2")
+	var guard139hit: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "pHit": 0, "atkLeft": 0.5, "hitAt": 0.3, "react": 0, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Hit": {"duration": 1.0, "time": 0.0}}}
+	var npc139hit: Dictionary = {"gm": guard139hit, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "atkT": 0.0, "hitT": 1.0, "group_visible": true, "st": "", "mv": false}
+	var piv139hit: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139hit: Dictionary = game._guard_anim_v139(npc139hit, piv139hit, 0.1, 10.0, 0.0, 0.0, 0.9, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139nohit: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "pHit": 0, "atkLeft": 0.5, "react": 0, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "BlockHit": {"duration": 1.0, "time": 0.0}}}
+	var npc139nohit: Dictionary = {"gm": guard139nohit, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "atkT": 0.0, "hitT": 1.0, "group_visible": true, "st": "", "mv": false}
+	var piv139nohit: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var plays_before139nohit: int = plays139.size()
+	var res139nohit: Dictionary = game._guard_anim_v139(npc139nohit, piv139nohit, 0.1, 10.0, 0.0, 0.0, 0.9, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(String(res139hit.get("react_clip", "")) == "Hit" and is_equal_approx(float(guard139hit.get("react", -1.0)), 0.4) and is_equal_approx(float(guard139hit.get("atkLeft", -1.0)), 0.0) and is_equal_approx(float(guard139hit.get("hitAt", -1.0)), 0.0) and String(plays139[plays139.size() - 1].get("clip", "")) == "Hit" and is_equal_approx(float(plays139[plays139.size() - 1].get("ts", -1.0)), 1.3) and String(res139nohit.get("react_clip", "x")) == "" and plays139.size() == plays_before139nohit and is_equal_approx(float(guard139nohit.get("atkLeft", -1.0)), 0.4) and is_equal_approx(float(guard139nohit.get("react", -1.0)), 0.0), "guard anim hitNew Hit unblocked clears atkLeft hitAt and no clip when Hit missing")
+	var guard139atknew: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "lastAtk": "Attack1", "pAtk": 0, "atkLeft": 0, "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Attack1": {"duration": 1.0, "time": 0.0}, "Attack2": {"duration": 1.0, "time": 0.0}, "Attack3": {"duration": 1.4, "time": 0.0}}}
+	var npc139atknew: Dictionary = {"gm": guard139atknew, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "atkT": 1.0, "hitT": 0.0, "cool": 0.0, "group_visible": true, "st": "", "mv": false}
+	var piv139atknew: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var strikes_before139atk: int = strikes139.size()
+	var res139atknew: Dictionary = game._guard_anim_v139(npc139atknew, piv139atknew, 0.1, 10.0, 0.0, 0.0, 0.0, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139far: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0.5, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139far: Dictionary = {"gm": guard139far, "x": 0.0, "z": 0.0, "flash": 0.8, "blkT": 0.0, "group_visible": true, "st": "", "mv": false}
+	var piv139far: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var mixers_before139far: int = mixers139.size()
+	var res139far: Dictionary = game._guard_anim_v139(npc139far, piv139far, 0.1, 100.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139throttle: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139throttle: Dictionary = {"gm": guard139throttle, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": false, "skel": false, "si": 1}
+	var piv139throttle: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139throttle: Dictionary = game._guard_anim_v139(npc139throttle, piv139throttle, 0.1, 50.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139pass: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139pass: Dictionary = {"gm": guard139pass, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": false, "skel": false, "si": 3}
+	var piv139pass: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var res139pass: Dictionary = game._guard_anim_v139(npc139pass, piv139pass, 0.1, 50.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	expect(bool(res139atknew.get("atk_new", false)) and bool(res139atknew.get("strike_called", false)) and strikes139.size() == strikes_before139atk + 1 and String(guard139atknew.get("lastAtk", "")) == "Attack2" and String(plays139[plays139.size() - 4].get("clip", "")) == "Attack2" and is_equal_approx(float(guard139atknew.get("atkLeft", -1.0)), 1.1 / 1.5 - 0.1) and is_equal_approx(float(npc139atknew.get("atkT", -1.0)), 1.1 / 1.5) and String(res139far.get("branch", "")) == "far_hidden" and is_equal_approx(float(res139far.get("acc", -1.0)), 0.0) and is_equal_approx(float(guard139far.get("acc", -1.0)), 0.0) and is_equal_approx(float(res139far.get("emissive_r", -1.0)), 0.32) and String(res139throttle.get("branch", "")) == "skel_throttle" and is_equal_approx(float(res139throttle.get("acc", -1.0)), 0.1) and bool(res139throttle.get("mixer_called", true)) == false and String(res139pass.get("branch", "")) == "mixer" and bool(res139pass.get("mixer_called", false)) and is_equal_approx(float(res139pass.get("acc", -1.0)), 0.0), "guard anim atkNew strike delegation plus far hidden acc reset and skel throttle pass")
+	var guard139victim: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.5}}}
+	var npc139victim: Dictionary = {"gm": guard139victim, "x": 0.0, "z": 0.0, "flash": 0.8, "blkT": 0.3, "group_visible": true, "st": "", "mv": false}
+	var piv139victim: Dictionary = {"rotation_x": 0.7, "rotation_z": 0.1, "position_y": 2.0}
+	var plays_before139bad: int = plays139.size()
+	var hurts_before139bad: int = hurts139.size()
+	var mixers_before139bad: int = mixers139.size()
+	var stops_before139bad: int = stops139.size()
+	var semis_before139bad: int = semis139.size()
+	var strikes_before139bad: int = strikes139.size()
+	var res139bad1: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, INF, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad2: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, -1.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad3: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 1.0, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad4: Dictionary = game._guard_anim_v139([], piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad5: Dictionary = game._guard_anim_v139(npc139victim, [], 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad6: Dictionary = game._guard_anim_v139({}, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad7: Dictionary = game._guard_anim_v139({"gm": {}}, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var npc139badflash: Dictionary = npc139victim.duplicate()
+	npc139badflash["flash"] = "x"
+	var res139bad8: Dictionary = game._guard_anim_v139(npc139badflash, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var npc139baddead: Dictionary = npc139victim.duplicate()
+	npc139baddead["dead"] = "yes"
+	var res139bad9: Dictionary = game._guard_anim_v139(npc139baddead, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var guard139badpx: Dictionary = guard139victim.duplicate()
+	guard139badpx["px"] = "x"
+	var npc139badpx: Dictionary = npc139victim.duplicate()
+	npc139badpx["gm"] = guard139badpx
+	var res139bad10: Dictionary = game._guard_anim_v139(npc139badpx, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var npc139badface: Dictionary = npc139victim.duplicate()
+	npc139badface["face"] = INF
+	var res139bad11: Dictionary = game._guard_anim_v139(npc139badface, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad12: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, -1, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad13: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, Callable(), strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad14: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, Callable(), hurt139cb, mixer139cb, stop139cb, emis139cb)
+	var res139bad15: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, Callable(), mixer139cb, stop139cb, emis139cb)
+	var res139bad16: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, Callable(), stop139cb, emis139cb)
+	var res139bad17: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, Callable(), emis139cb)
+	var res139bad18: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, Callable())
+	var res139bad19: Dictionary = game._guard_anim_v139(npc139victim, piv139victim, 0.1, 10.0, INF, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var guard139on: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "px": 0.0, "pz": 0.0, "vs": 0, "acc": 0, "acts": {"Idle": {"duration": 2.0, "time": 0.0}}}
+	var npc139on: Dictionary = {"gm": guard139on, "x": 0.0, "z": 0.0, "flash": 0.0, "blkT": 0.0, "group_visible": true, "st": "", "mv": false}
+	var piv139on: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+	var plays_before139on: int = plays139.size()
+	var res139on: Dictionary = game._guard_anim_v139(npc139on, piv139on, 0.1, 10.0, 0.0, 0.0, 0.5, 0, play139cb, strike139cb, hurt139cb, mixer139cb, stop139cb, emis139cb)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(res139bad1.is_empty() and res139bad2.is_empty() and res139bad3.is_empty() and res139bad4.is_empty() and res139bad5.is_empty() and res139bad6.is_empty() and res139bad7.is_empty() and res139bad8.is_empty() and res139bad9.is_empty() and res139bad10.is_empty() and res139bad11.is_empty() and res139bad12.is_empty() and res139bad13.is_empty() and res139bad14.is_empty() and res139bad15.is_empty() and res139bad16.is_empty() and res139bad17.is_empty() and res139bad18.is_empty() and res139bad19.is_empty() and String(guard139victim.get("cur", "")) == "Idle" and is_equal_approx(float(npc139victim.get("flash", -1.0)), 0.8) and is_equal_approx(float(piv139victim.get("rotation_x", -1.0)), 0.7) and is_equal_approx(float(guard139victim["acts"]["Idle"].get("time", -1.0)), 0.5) and plays139.size() == plays_before139bad + 1 and hurts139.size() == hurts_before139bad and mixers139.size() == mixers_before139bad + 1 and stops139.size() == stops_before139bad and semis139.size() == semis_before139bad + 1 and strikes139.size() == strikes_before139bad and is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res139on.get("applied", false)) and String(res139on.get("branch", "")) == "mixer" and String(res139on.get("locomotion_clip", "")) == "Idle" and plays139.size() == plays_before139on + 1 and bool(res139idle.get("applied", false)) and String(res139idle.get("branch", "")) == "mixer", "guard anim invalid inputs empty write nothing call nothing ON pop 0.35 and restoration OFF pop 0.7 main idle still applied")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
