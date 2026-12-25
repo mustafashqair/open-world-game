@@ -14158,6 +14158,323 @@ func _horse_gallop28_table_v196() -> Dictionary:
    1.3249, -0.5986, 0.0, 1.3246, -0.5986
   ]
  }
+
+func _horse_gallop28_plan_v197(rec197) -> Dictionary:
+ if typeof(rec197) != TYPE_DICTIONARY:
+  return {}
+ var rd197: Dictionary = rec197
+ var anims197 = rd197.get("animations", null)
+ if typeof(anims197) != TYPE_ARRAY:
+  return {"applied": false, "branch": "g28_skip", "replaced": 0, "warn": null}
+ var clips197: Array = anims197
+ var clip_idx197: int = -1
+ for ci197 in range(clips197.size()):
+  var cand197 = clips197[ci197]
+  if typeof(cand197) == TYPE_DICTIONARY and String((cand197 as Dictionary).get("name", "")) == "Gallop":
+   clip_idx197 = ci197
+   break
+ if clip_idx197 == -1:
+  return {"applied": false, "branch": "g28_skip", "replaced": 0, "warn": null}
+ var clipd197: Dictionary = clips197[clip_idx197]
+ var ud197 = clipd197.get("userData", null)
+ if typeof(ud197) == TYPE_DICTIONARY and _mount_truthy_v191((ud197 as Dictionary).get("g28", null)):
+  return {"applied": false, "branch": "g28_skip", "replaced": 0, "warn": null}
+ var udd197: Dictionary = ud197 if typeof(ud197) == TYPE_DICTIONARY else {}
+ udd197["g28"] = 1
+ clipd197["userData"] = udd197
+ var tab197: Dictionary = _horse_gallop28_table_v196()
+ var replaced197: int = 0
+ var tracks197 = clipd197.get("tracks", null)
+ if typeof(tracks197) == TYPE_ARRAY:
+  var trk197: Array = tracks197
+  for tr197 in trk197:
+   if typeof(tr197) != TYPE_DICTIONARY:
+    continue
+   var td197: Dictionary = tr197
+   var tname197: String = String(td197.get("name", ""))
+   if not tab197.has(tname197):
+    continue
+   var src197: Array = tab197[tname197]
+   var tvals197 = td197.get("values", null)
+   if typeof(tvals197) != TYPE_ARRAY:
+    continue
+   var tarr197: Array = tvals197
+   if tarr197.size() != src197.size():
+    continue
+   for vi197 in range(src197.size()):
+    tarr197[vi197] = src197[vi197]
+   replaced197 += 1
+ var warn197 = null
+ if replaced197 != tab197.size():
+  warn197 = "[v28] gallop tracks " + str(replaced197)
+ return {"applied": true, "branch": "g28", "replaced": replaced197, "warn": warn197}
+func _horse_gallop26_shift_v197(values_s197, frame_count197, shift197) -> void:
+ if typeof(values_s197) != TYPE_ARRAY:
+  return
+ var vals_s197: Array = values_s197
+ var n_s197: int = int(frame_count197)
+ if n_s197 == 0 or n_s197 == 1:
+  return
+ if vals_s197.size() != n_s197 * 4:
+  return
+ var u_s197: int = n_s197 - 1
+ var cp_s197: Array = vals_s197.duplicate()
+ for i_s197 in range(u_s197):
+  var m_s197: int = (i_s197 - int(shift197)) % u_s197
+  if m_s197 != abs(m_s197):
+   m_s197 += u_s197
+  for k_s197 in range(4):
+   vals_s197[i_s197 * 4 + k_s197] = cp_s197[m_s197 * 4 + k_s197]
+ for k2_s197 in range(4):
+  vals_s197[u_s197 * 4 + k2_s197] = vals_s197[k2_s197]
+func _horse_gallop26_normalize_quat_v197(qn197) -> Array:
+ if typeof(qn197) != TYPE_ARRAY or (qn197 as Array).size() != 4:
+  return [0.0, 0.0, 0.0, 1.0]
+ var qa197: Array = qn197
+ var ln197: float = sqrt(float(qa197[0]) * float(qa197[0]) + float(qa197[1]) * float(qa197[1]) + float(qa197[2]) * float(qa197[2]) + float(qa197[3]) * float(qa197[3]))
+ if ln197 == 0.0:
+  ln197 = 1.0
+ return [float(qa197[0]) / ln197, float(qa197[1]) / ln197, float(qa197[2]) / ln197, float(qa197[3]) / ln197]
+func _horse_gallop26_inverse_quat_v197(qi197) -> Array:
+ if typeof(qi197) != TYPE_ARRAY or (qi197 as Array).size() != 4:
+  return [0.0, 0.0, 0.0, 0.0]
+ var qa197: Array = qi197
+ var ls197: float = float(qa197[0]) * float(qa197[0]) + float(qa197[1]) * float(qa197[1]) + float(qa197[2]) * float(qa197[2]) + float(qa197[3]) * float(qa197[3])
+ if ls197 == 0.0:
+  ls197 = 1.0
+ return [-float(qa197[0]) / ls197, -float(qa197[1]) / ls197, -float(qa197[2]) / ls197, float(qa197[3]) / ls197]
+func _horse_gallop26_multiply_quat_v197(am197, bm197) -> Array:
+ if typeof(am197) != TYPE_ARRAY or typeof(bm197) != TYPE_ARRAY or (am197 as Array).size() != 4 or (bm197 as Array).size() != 4:
+  return [0.0, 0.0, 0.0, 0.0]
+ var aa197: Array = am197
+ var bb197: Array = bm197
+ var ax197: float = float(aa197[0])
+ var ay197: float = float(aa197[1])
+ var az197: float = float(aa197[2])
+ var aw197: float = float(aa197[3])
+ var bx197: float = float(bb197[0])
+ var by197: float = float(bb197[1])
+ var bz197: float = float(bb197[2])
+ var bw197: float = float(bb197[3])
+ return [ax197 * bw197 + aw197 * bx197 + ay197 * bz197 - az197 * by197, ay197 * bw197 + aw197 * by197 + az197 * bx197 - ax197 * bz197, az197 * bw197 + aw197 * bz197 + ax197 * by197 - ay197 * bx197, aw197 * bw197 - ax197 * bx197 - ay197 * by197 - az197 * bz197]
+func _horse_gallop26_evaluate_v197(times_e197, values_e197, stride_e197, at_e197, is_quat_e197) -> Array:
+ if typeof(times_e197) != TYPE_ARRAY or typeof(values_e197) != TYPE_ARRAY:
+  return []
+ var times_a197: Array = times_e197
+ var values_a197: Array = values_e197
+ var stride197: int = int(stride_e197)
+ if stride197 == 0 or times_a197.size() == 0 or values_a197.size() != times_a197.size() * stride197:
+  return []
+ var out197: Array = []
+ for k_e197 in range(stride197):
+  out197.append(float(values_a197[k_e197]))
+ var at_f197: float = float(at_e197)
+ if not (at_f197 > float(times_a197[0])):
+  return out197
+ var last197: int = times_a197.size() - 1
+ if not (float(times_a197[last197]) > at_f197):
+  var out_last197: Array = []
+  for kl197 in range(stride197):
+   out_last197.append(float(values_a197[last197 * stride197 + kl197]))
+  return out_last197
+ var seg197: int = times_a197.size() - 2
+ for si197 in range(times_a197.size() - 1):
+  var ta197: float = float(times_a197[si197])
+  var tb197: float = float(times_a197[si197 + 1])
+  if at_f197 >= ta197 and not (at_f197 > tb197):
+   seg197 = si197
+   break
+ var ta2_197: float = float(times_a197[seg197])
+ var tb2_197: float = float(times_a197[seg197 + 1])
+ var frac197: float = 0.0
+ if tb2_197 != ta2_197:
+  frac197 = (at_f197 - ta2_197) / (tb2_197 - ta2_197)
+ var a_s197: Array = []
+ var b_s197: Array = []
+ for ka197 in range(stride197):
+  a_s197.append(float(values_a197[seg197 * stride197 + ka197]))
+  b_s197.append(float(values_a197[(seg197 + 1) * stride197 + ka197]))
+ if bool(is_quat_e197) and stride197 == 4:
+  var dot197: float = float(a_s197[0]) * float(b_s197[0]) + float(a_s197[1]) * float(b_s197[1]) + float(a_s197[2]) * float(b_s197[2]) + float(a_s197[3]) * float(b_s197[3])
+  if dot197 != absf(dot197):
+   for kn197 in range(4):
+    b_s197[kn197] = -float(b_s197[kn197])
+   dot197 = -dot197
+  if dot197 > 0.9995:
+   var lin197: Array = []
+   for kli197 in range(4):
+    lin197.append(float(a_s197[kli197]) + (float(b_s197[kli197]) - float(a_s197[kli197])) * frac197)
+   return _horse_gallop26_normalize_quat_v197(lin197)
+  var dcl197: float = clampf(dot197, -1.0, 1.0)
+  var theta197: float = acos(dcl197)
+  var sin_th197: float = sin(theta197)
+  if sin_th197 == 0.0:
+   return a_s197
+  var wa197: float = sin((1.0 - frac197) * theta197) / sin_th197
+  var wb197: float = sin(frac197 * theta197) / sin_th197
+  var sl197: Array = []
+  for ksl197 in range(4):
+   sl197.append(float(a_s197[ksl197]) * wa197 + float(b_s197[ksl197]) * wb197)
+  return sl197
+ var out_mid197: Array = []
+ for km197 in range(stride197):
+  out_mid197.append(float(a_s197[km197]) + (float(b_s197[km197]) - float(a_s197[km197])) * frac197)
+ return out_mid197
+func _horse_gallop26_plan_v197(rec197) -> Dictionary:
+ if typeof(rec197) != TYPE_DICTIONARY:
+  return {}
+ var rd26_197: Dictionary = rec197
+ var anims26_197 = rd26_197.get("animations", null)
+ if typeof(anims26_197) != TYPE_ARRAY:
+  return {"applied": false, "branch": "g26_skip"}
+ var clips26_197: Array = anims26_197
+ var clip_idx26_197: int = -1
+ for ci26_197 in range(clips26_197.size()):
+  var cand26_197 = clips26_197[ci26_197]
+  if typeof(cand26_197) == TYPE_DICTIONARY and String((cand26_197 as Dictionary).get("name", "")) == "Gallop":
+   clip_idx26_197 = ci26_197
+   break
+ if clip_idx26_197 == -1:
+  return {"applied": false, "branch": "g26_skip"}
+ var clip26_197: Dictionary = clips26_197[clip_idx26_197]
+ var ud26_197 = clip26_197.get("userData", null)
+ if typeof(ud26_197) == TYPE_DICTIONARY and _mount_truthy_v191((ud26_197 as Dictionary).get("g26", null)):
+  return {"applied": false, "branch": "g26_skip"}
+ var udd26_197: Dictionary = ud26_197 if typeof(ud26_197) == TYPE_DICTIONARY else {}
+ udd26_197["g26"] = 1
+ clip26_197["userData"] = udd26_197
+ var tracks26_197 = clip26_197.get("tracks", null)
+ if typeof(tracks26_197) != TYPE_ARRAY:
+  return {"applied": true, "branch": "g26"}
+ var trk26_197: Array = tracks26_197
+ var amp197: Dictionary = {"fcn": -1.35, "flo": -1.2, "hcn": -1.25, "hlo": -1.15, "hup": 1.15}
+ var sh197: Dictionary = {"f": 5, "h": 3}
+ var dur_raw197 = clip26_197.get("duration", null)
+ var durf197: float = float(dur_raw197) if _nature_num_v193(dur_raw197) else 0.0
+ var rx197 := RegEx.new()
+ rx197.compile("^([fh])_(up|lo|cn|ft)([LR])\\.quaternion$")
+ for tr26_197 in trk26_197:
+  if typeof(tr26_197) != TYPE_DICTIONARY:
+   continue
+  var td26_197: Dictionary = tr26_197
+  var tname26_197: String = String(td26_197.get("name", ""))
+  var mm197 = rx197.search(tname26_197)
+  if mm197 == null:
+   continue
+  var times26_197 = td26_197.get("times", null)
+  var values26_197 = td26_197.get("values", null)
+  if typeof(times26_197) != TYPE_ARRAY or typeof(values26_197) != TYPE_ARRAY:
+   continue
+  var times_arr197: Array = times26_197
+  var values_arr197: Array = values26_197
+  var n197: int = times_arr197.size()
+  if n197 == 0 or n197 == 1:
+   continue
+  if values_arr197.size() != n197 * 4:
+   continue
+  var u197: int = n197 - 1
+  var limb197: String = mm197.get_string(1)
+  var part197: String = mm197.get_string(2)
+  var side197: String = mm197.get_string(3)
+  var s197: int = 0
+  if side197 == "R":
+   s197 = int(sh197.get(limb197, 0))
+  if s197 != 0:
+   _horse_gallop26_shift_v197(values_arr197, n197, s197)
+  var a197: float = float(amp197.get(limb197 + part197, 1.0))
+  var one197: bool = a197 != absf(a197)
+  var aa197: float = absf(a197)
+  if aa197 == 1.0:
+   continue
+  var v0x197: float = float(values_arr197[0])
+  var v0y197: float = float(values_arr197[1])
+  var v0z197: float = float(values_arr197[2])
+  var v0w197: float = float(values_arr197[3])
+  var mx197: float = 0.0
+  var my197: float = 0.0
+  var mz197: float = 0.0
+  var mw197: float = 0.0
+  for mi197 in range(u197):
+   var d197: float = float(values_arr197[mi197 * 4]) * v0x197 + float(values_arr197[mi197 * 4 + 1]) * v0y197 + float(values_arr197[mi197 * 4 + 2]) * v0z197 + float(values_arr197[mi197 * 4 + 3]) * v0w197
+   var sg197: float = 1.0 if d197 > 0.0 or d197 == 0.0 else -1.0
+   mx197 += sg197 * float(values_arr197[mi197 * 4])
+   my197 += sg197 * float(values_arr197[mi197 * 4 + 1])
+   mz197 += sg197 * float(values_arr197[mi197 * 4 + 2])
+   mw197 += sg197 * float(values_arr197[mi197 * 4 + 3])
+  var qm197: Array = _horse_gallop26_normalize_quat_v197([mx197, my197, mz197, mw197])
+  var qi197: Array = _horse_gallop26_inverse_quat_v197(qm197)
+  var ax197: Array = []
+  var best197: float = 0.0
+  for di197 in range(u197):
+   var qraw197: Array = [float(values_arr197[di197 * 4]), float(values_arr197[di197 * 4 + 1]), float(values_arr197[di197 * 4 + 2]), float(values_arr197[di197 * 4 + 3])]
+   var qd197: Array = _horse_gallop26_multiply_quat_v197(qi197, qraw197)
+   if float(qd197[3]) != absf(float(qd197[3])):
+    qd197 = [-float(qd197[0]), -float(qd197[1]), -float(qd197[2]), -float(qd197[3])]
+   var an197: float = 2.0 * acos(minf(1.0, float(qd197[3])))
+   if an197 > best197:
+    best197 = an197
+    ax197 = [float(qd197[0]), float(qd197[1]), float(qd197[2])]
+  if ax197.size() == 0:
+   continue
+  var al197: float = sqrt(float(ax197[0]) * float(ax197[0]) + float(ax197[1]) * float(ax197[1]) + float(ax197[2]) * float(ax197[2]))
+  if al197 == 0.0:
+   al197 = 1.0
+  ax197 = [float(ax197[0]) / al197, float(ax197[1]) / al197, float(ax197[2]) / al197]
+  for oi197 in range(n197):
+   var qraw2_197: Array = [float(values_arr197[oi197 * 4]), float(values_arr197[oi197 * 4 + 1]), float(values_arr197[oi197 * 4 + 2]), float(values_arr197[oi197 * 4 + 3])]
+   var qd2_197: Array = _horse_gallop26_multiply_quat_v197(qi197, qraw2_197)
+   if float(qd2_197[3]) != absf(float(qd2_197[3])):
+    qd2_197 = [-float(qd2_197[0]), -float(qd2_197[1]), -float(qd2_197[2]), -float(qd2_197[3])]
+   var qw197: float = float(qd2_197[3])
+   var sn197: float = sqrt(maxf(0.0, 1.0 - qw197 * qw197))
+   if sn197 > 0.00001:
+    var ang197: float = 2.0 * acos(minf(1.0, qw197))
+    var sidev197: float = (float(qd2_197[0]) * float(ax197[0]) + float(qd2_197[1]) * float(ax197[1]) + float(qd2_197[2]) * float(ax197[2])) / sn197
+    var k197: float = aa197
+    if one197:
+     if sidev197 > 0.0:
+      k197 = 1.0 + (aa197 - 1.0) * sidev197
+     else:
+      k197 = 1.0
+    var na197: float = ang197 * k197
+    var s2_197: float = sin(na197 / 2.0)
+    qd2_197 = [float(qd2_197[0]) / sn197 * s2_197, float(qd2_197[1]) / sn197 * s2_197, float(qd2_197[2]) / sn197 * s2_197, cos(na197 / 2.0)]
+   var qout197: Array = _horse_gallop26_multiply_quat_v197(qm197, qd2_197)
+   values_arr197[oi197 * 4] = float(qout197[0])
+   values_arr197[oi197 * 4 + 1] = float(qout197[1])
+   values_arr197[oi197 * 4 + 2] = float(qout197[2])
+   values_arr197[oi197 * 4 + 3] = float(qout197[3])
+ if durf197 > 0.0:
+  for trw197 in trk26_197:
+   if typeof(trw197) != TYPE_DICTIONARY:
+    continue
+   var tdw197: Dictionary = trw197
+   var timesw197 = tdw197.get("times", null)
+   var valuesw197 = tdw197.get("values", null)
+   if typeof(timesw197) != TYPE_ARRAY or typeof(valuesw197) != TYPE_ARRAY:
+    continue
+   var times_wa197: Array = timesw197
+   var values_wa197: Array = valuesw197
+   if times_wa197.size() == 0:
+    continue
+   if values_wa197.size() == 0 or values_wa197.size() % times_wa197.size() != 0:
+    continue
+   var stridew197: int = values_wa197.size() / times_wa197.size()
+   var isqw197: bool = String(tdw197.get("name", "")).ends_with(".quaternion")
+   var times_snap197: Array = times_wa197.duplicate()
+   var values_snap197: Array = values_wa197.duplicate()
+   for wi197 in range(times_wa197.size()):
+    if not _nature_num_v193(times_snap197[wi197]):
+     continue
+    var torig197: float = float(times_snap197[wi197])
+    var twarp197: float = torig197 - (0.4 * durf197 / (4.0 * PI)) * sin(4.0 * PI * torig197 / durf197)
+    twarp197 = clampf(twarp197, 0.0, durf197)
+    var r197: Array = _horse_gallop26_evaluate_v197(times_snap197, values_snap197, stridew197, twarp197, isqw197)
+    if r197.size() != stridew197:
+     continue
+    for kw197 in range(stridew197):
+     values_wa197[wi197 * stridew197 + kw197] = float(r197[kw197])
+ return {"applied": true, "branch": "g26"}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

@@ -10191,6 +10191,71 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin196.get("dmg", -1.0)), 42.0), "gallop28 table exercised with preset_pop on and off restores renderer off and preset 0.7")
+		# Batch 197: gallop28 plus gallop26 caller-record plans
+	# at part-002:488-492 and :494-511 over caller records below.
+	# No production caller, no THREE track objects and no console output.
+	var gskiprec197: Dictionary = {"animations": []}
+	var gskip28_197: Dictionary = game._horse_gallop28_plan_v197(gskiprec197)
+	var gskip26_197: Dictionary = game._horse_gallop26_plan_v197(gskiprec197)
+	expect(not bool(gskip28_197.get("applied", true)) and String(gskip28_197.get("branch", "")) == "g28_skip" and not bool(gskip26_197.get("applied", true)) and String(gskip26_197.get("branch", "")) == "g26_skip" and (gskiprec197.get("animations", []) as Array).is_empty(), "gallop28 and gallop26 plans skip with no Gallop animation and mutate nothing")
+	var gflagvals197: Array = [9.0, 9.0, 9.0, 9.0]
+	var gflag197: Dictionary = {"animations": [{"name": "Gallop", "duration": 1.0, "userData": {"g28": 1, "g26": 1}, "tracks": [{"name": "f_upL.quaternion", "times": [0.0, 1.0], "values": gflagvals197}]}]}
+	var gflag28_197: Dictionary = game._horse_gallop28_plan_v197(gflag197)
+	var gflag26_197: Dictionary = game._horse_gallop26_plan_v197(gflag197)
+	expect(not bool(gflag28_197.get("applied", true)) and not bool(gflag26_197.get("applied", true)) and String(gflag28_197.get("branch", "")) == "g28_skip" and String(gflag26_197.get("branch", "")) == "g26_skip" and is_equal_approx(float(gflagvals197[0]), 9.0) and is_equal_approx(float(gflagvals197[3]), 9.0), "gallop28 and gallop26 plans skip a clip whose g28 and g26 flags are already set")
+	var g28repvals197: Array = []
+	for i197r in range(340):
+		g28repvals197.append(7.0)
+	var g28badvals197: Array = [1.0, 2.0, 3.0, 4.0]
+	var g28othvals197: Array = [5.0, 6.0]
+	var g28clip197: Dictionary = {"name": "Gallop", "duration": 1.0, "tracks": [{"name": "f_upL.quaternion", "times": [0.0], "values": g28repvals197}, {"name": "f_loL.quaternion", "times": [0.0], "values": g28badvals197}, {"name": "other.track", "times": [0.0], "values": g28othvals197}]}
+	var g28rec197: Dictionary = {"animations": [g28clip197]}
+	var g28res197: Dictionary = game._horse_gallop28_plan_v197(g28rec197)
+	expect(bool(g28res197.get("applied", false)) and int(g28res197.get("replaced", 0)) == 1 and String(g28res197.get("warn", "")) == "[v28] gallop tracks 1" and is_equal_approx(float(g28repvals197[0]), -0.5113) and is_equal_approx(float(g28repvals197[3]), 0.8594) and is_equal_approx(float(g28badvals197[0]), 1.0) and is_equal_approx(float(g28othvals197[0]), 5.0) and int((g28clip197.get("userData", {}) as Dictionary).get("g28", 0)) == 1, "gallop28 plan at part-002:488-492 replaces only matching table tracks, sets g28 and returns the source warn text as data on mismatch")
+	var g28again197: Dictionary = game._horse_gallop28_plan_v197(g28rec197)
+	expect(not bool(g28again197.get("applied", true)) and String(g28again197.get("branch", "")) == "g28_skip", "gallop28 plan skips a clip whose g28 flag is already set by its own first call")
+	var g28tab197: Dictionary = game._horse_gallop28_table_v196()
+	var g28alltracks197: Array = []
+	for g28k197 in g28tab197.keys():
+		var g28src197: Array = g28tab197.get(g28k197, [])
+		var g28z197: Array = []
+		for i197z in range(g28src197.size()):
+			g28z197.append(7.0)
+		g28alltracks197.append({"name": g28k197, "times": [0.0], "values": g28z197})
+	var g28all197: Dictionary = {"animations": [{"name": "Gallop", "duration": 1.0, "tracks": g28alltracks197}]}
+	var g28allres197: Dictionary = game._horse_gallop28_plan_v197(g28all197)
+	var g28first197: Array = (g28alltracks197[0] as Dictionary).get("values", [])
+	expect(bool(g28allres197.get("applied", false)) and int(g28allres197.get("replaced", 0)) == 18 and g28allres197.get("warn", null) == null and is_equal_approx(float(g28first197[3]), 0.8594), "gallop28 plan replaces all 18 table tracks when every caller track matches")
+	var gshift197: Array = []
+	for i197s in range(9):
+		gshift197.append(float(i197s) * 10.0)
+		gshift197.append(0.0)
+		gshift197.append(0.0)
+		gshift197.append(1.0)
+	game._horse_gallop26_shift_v197(gshift197, 9, 5)
+	expect(is_equal_approx(float(gshift197[0]), 30.0) and is_equal_approx(float(gshift197[16]), 70.0) and is_equal_approx(float(gshift197[20]), 0.0) and is_equal_approx(float(gshift197[28]), 20.0) and is_equal_approx(float(gshift197[32]), 30.0), "gallop26 right-side phase shift at part-002:499 rotates the first u frames by five and repeats the first frame at the end")
+	var g26vals197: Array = [0.5, 0.0, 0.0, 0.8660254, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+	var g26clip197: Dictionary = {"name": "Gallop", "duration": 1.0, "tracks": [{"name": "f_cnL.quaternion", "times": [0.0, 0.5, 1.0], "values": g26vals197}]}
+	var g26rec197: Dictionary = {"animations": [g26clip197]}
+	var g26res197: Dictionary = game._horse_gallop26_plan_v197(g26rec197)
+	expect(bool(g26res197.get("applied", false)) and int((g26clip197.get("userData", {}) as Dictionary).get("g26", 0)) == 1 and is_equal_approx(float(g26vals197[0]), sin(deg_to_rad(35.25))) and is_equal_approx(float(g26vals197[3]), cos(deg_to_rad(35.25))) and is_equal_approx(float(g26vals197[4]), 0.0) and is_equal_approx(float(g26vals197[7]), 1.0) and is_equal_approx(float(g26vals197[11]), 1.0), "gallop26 plan at part-002:494-511 one-sided f_cn amplification scales only the positive deviation side around the sign-aligned mean")
+	var g26svals197: Array = [0.5, 0.0, 0.0, 0.8660254, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+	var g26sclip197: Dictionary = {"name": "Gallop", "duration": 1.0, "tracks": [{"name": "h_upL.quaternion", "times": [0.0, 0.5, 1.0], "values": g26svals197}]}
+	var g26srec197: Dictionary = {"animations": [g26sclip197]}
+	var g26sres197: Dictionary = game._horse_gallop26_plan_v197(g26srec197)
+	expect(bool(g26sres197.get("applied", false)) and is_equal_approx(float(g26svals197[0]), sin(deg_to_rad(32.25))) and is_equal_approx(float(g26svals197[3]), cos(deg_to_rad(32.25))) and is_equal_approx(float(g26svals197[4]), sin(deg_to_rad(-2.25))) and is_equal_approx(float(g26svals197[7]), cos(deg_to_rad(2.25))), "gallop26 plan symmetric h_up amplification scales both deviation sides around the sign-aligned mean")
+	var g26posvals197: Array = [0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 20.0, 0.0, 0.0, 30.0, 0.0, 0.0]
+	var g26postimes197: Array = [0.0, 0.125, 0.5, 1.0]
+	var g26posrec197: Dictionary = {"animations": [{"name": "Gallop", "duration": 1.0, "tracks": [{"name": "pelvis.position", "times": g26postimes197, "values": g26posvals197}]}]}
+	var g26posres197: Dictionary = game._horse_gallop26_plan_v197(g26posrec197)
+	expect(bool(g26posres197.get("applied", false)) and is_equal_approx(float(g26posvals197[0]), 0.0) and is_equal_approx(float(g26posvals197[3]), 10.0 - 8.0 / PI) and is_equal_approx(float(g26posvals197[6]), 20.0) and is_equal_approx(float(g26posvals197[9]), 30.0) and is_equal_approx(float(g26postimes197[1]), 0.125), "gallop26 plan 0.4 duration warp resamples every caller track at the warped time and leaves caller times unchanged")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst197: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin197: Dictionary = game._gear_equip_item_v182(finst197, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin197.get("dmg", -1.0)), 42.0), "gallop28 and gallop26 plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
