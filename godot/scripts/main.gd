@@ -15060,6 +15060,107 @@ func _merge_tack_bay24_shader_plan_v200(rec200) -> Dictionary:
  fdone200 = _mt200_replace_first_v200(fdone200, incn200, incn200 + "\n { float fr29 = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); diffuseColor.rgb *= mix(1.0, 0.30 + 1.35 * fr29 * fr29, max(gPas29, 1.0 * gFet29)); }")
  fdone200 = _mt200_replace_first_v200(fdone200, incl200, incl200 + "\n reflectedLight.indirectDiffuse += diffuseColor.rgb * uSock25.w * gCoat25;\n { float rimF = pow(1.0 - clamp(abs(dot(normal, geometryViewDir)), 0.0, 1.0), uRim26.w); reflectedLight.indirectDiffuse += uRim26.rgb * rimF * smoothstep(uSock25.x, uSock25.y, vSock); }\n { float skM = smoothstep(uSock25.x, uSock25.y, vSock); reflectedLight.directSpecular *= 1.0 - uSpec27 * skM; reflectedLight.indirectSpecular *= 1.0 - uSpec27 * skM; }")
  return {"ok": true, "branch": "bay24_applied", "coat": coat200, "vertex_shader": vdone200, "fragment_shader": fdone200, "u_tk": float(tk200), "uniforms": out200, "bay_warn": null}
+func _merge_tack_black_shader_plan_v201(rec201) -> Dictionary:
+ if typeof(rec201) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd201: Dictionary = rec201
+ var coat201 = rd201.get("coat", null)
+ var vsv201 = rd201.get("vertex_shader", null)
+ var fsv201 = rd201.get("fragment_shader", null)
+ var vs201: String = vsv201 if typeof(vsv201) == TYPE_STRING else ""
+ var fs201: String = fsv201 if typeof(fsv201) == TYPE_STRING else ""
+ var tkv201 = rd201.get("u_tk", null)
+ var tkok201: bool = typeof(tkv201) == TYPE_INT or typeof(tkv201) == TYPE_FLOAT
+ var tk201 = null
+ if tkok201:
+  tk201 = float(tkv201)
+ var vcv201 = rd201.get("vertex_count", null)
+ var bcv201 = rd201.get("body_count", null)
+ var vcok201: bool = typeof(vcv201) == TYPE_INT or typeof(vcv201) == TYPE_FLOAT
+ var bcok201: bool = typeof(bcv201) == TYPE_INT or typeof(bcv201) == TYPE_FLOAT
+ var vc201: int = 0
+ if vcok201:
+  vc201 = int(float(vcv201))
+ var bc201: int = 0
+ if bcok201:
+  bc201 = int(float(bcv201))
+ var failed201: Dictionary = {"ok": true, "branch": "black_failed", "coat": coat201, "vertex_shader": vs201, "fragment_shader": fs201, "u_tk": tk201, "body_count": bc201, "vertex_count": vc201, "a_y28": [], "a_leg29": [], "k29": null, "black_warn": "[v29] black", "black_info": null, "info_body_count": 0, "info_u_tk": null}
+ if coat201 != "black":
+  return failed201
+ if typeof(vsv201) != TYPE_STRING or typeof(fsv201) != TYPE_STRING:
+  return failed201
+ if not tkok201:
+  return failed201
+ if not vcok201 or not bcok201:
+  return failed201
+ if 0 > vc201 or 0 > bc201 or bc201 > vc201:
+  return failed201
+ var pos201v = rd201.get("position", null)
+ var si201v = rd201.get("skin_index", null)
+ var sw201v = rd201.get("skin_weight", null)
+ var bones201v = rd201.get("bones", null)
+ if typeof(pos201v) != TYPE_ARRAY or typeof(si201v) != TYPE_ARRAY or typeof(sw201v) != TYPE_ARRAY or typeof(bones201v) != TYPE_ARRAY:
+  return failed201
+ var pos201: Array = pos201v
+ var si201: Array = si201v
+ var sw201: Array = sw201v
+ var bones201: Array = bones201v
+ if not _mt198_nums_ok_v198(pos201, vc201 * 3) or not _mt198_nums_ok_v198(si201, vc201 * 4) or not _mt198_nums_ok_v198(sw201, vc201 * 4):
+  return failed201
+ for bn201 in bones201:
+  if typeof(bn201) != TYPE_STRING:
+   return failed201
+ var bind201v = rd201.get("bind_matrix", null)
+ if not _mt198_mat_ok_v198(bind201v):
+  return failed201
+ var bind201: Array = bind201v
+ var leg201: Array = ["f_cnL", "f_ftL", "h_cnL", "h_ftL", "f_cnR", "f_ftR", "h_cnR", "h_ftR"]
+ var ay201: Array = []
+ for i201 in range(vc201):
+  ay201.append(9.0)
+ var aleg201: Array = []
+ for i201 in range(vc201):
+  aleg201.append(0.0)
+ for i201 in range(bc201):
+  var bp201: Array = _mt198_apply4_v198(bind201, float(pos201[i201 * 3]), float(pos201[i201 * 3 + 1]), float(pos201[i201 * 3 + 2]))
+  ay201[i201] = float(bp201[1])
+  var s201: float = 0.0
+  for k201 in range(4):
+   var bidx201: int = int(si201[i201 * 4 + k201])
+   if 0 > bidx201 or bidx201 >= bones201.size():
+    continue
+   if leg201.has(String(bones201[bidx201])):
+    s201 += float(sw201[i201 * 4 + k201])
+  aleg201[i201] = minf(1.0, s201)
+ var tks201: String = "%0.4f" % float(tk201)
+ var incuv201: String = "#include " + char(60) + "uv_vertex>"
+ var incmap201: String = "#include " + char(60) + "map_fragment>"
+ var incn201: String = "#include " + char(60) + "normal_fragment_maps>"
+ var frlines201: Array = [
+ "        { float lg29 = smoothstep(0.35, 0.75, vLeg29) * step(vMapUv.x, UTK29);   /* v29: الحافر والرسغ والمفصل للأدهم والأشهب (كل حصان بلونه) */",
+ "          vec3 c29 = diffuseColor.rgb; float mx29 = max(c29.r, max(c29.g, c29.b)), mn29 = min(c29.r, min(c29.g, c29.b));",
+ "          float hoofM = lg29 * (1.0 - smoothstep(-0.745 - 0.006, -0.745 + 0.006, vY28));",
+ "          float gold29 = smoothstep(0.25, 0.45, (mx29 - mn29) / max(mx29, 1e-3)) * step(c29.b, c29.g) * step(c29.g, c29.r) * smoothstep(0.03, 0.08, mx29) * lg29 * (1.0 - smoothstep(-0.630, -0.600, vY28)) * (1.0 - hoofM);",
+ "          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.030, 0.026, 0.024) * (0.85 + 0.3 * smoothstep(0.0, 0.5, mx29)), gold29 * 1.0);",
+ "          vec3 horn29 = vec3(0.068, 0.052, 0.038) * (0.80 + 0.45 * smoothstep(-0.745 - 0.015, -0.745 - 0.075, vY28)); diffuseColor.rgb = mix(diffuseColor.rgb, horn29, hoofM * 1.0);",
+ "          float cor29 = exp(-pow((vY28 - -0.745 - 0.004) / 0.008, 2.0)); diffuseColor.rgb *= 1.0 - 0.85 * cor29 * lg29;",
+ "          float pasM = lg29 * (1.0 - hoofM) * smoothstep(-0.745 - 0.002, -0.745 + 0.010, vY28) * (1.0 - smoothstep(-0.682, -0.666, vY28));",
+ "          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.068, 0.052, 0.040) * (0.90 + 0.20 * smoothstep(-0.745, -0.666, vY28)), pasM * 1.0);",
+ "          float fet29 = exp(-pow((vY28 + 0.650) / 0.026, 2.0)) * lg29 * (1.0 - hoofM); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.040, 0.032, 0.027), fet29 * 1.0);",
+ "          float aoB = exp(-pow((vY28 - -0.745 - 0.012) / 0.009, 2.0)), aoT = exp(-pow((vY28 + 0.676) / 0.008, 2.0));",
+ "          diffuseColor.rgb *= 1.0 - lg29 * (1.0 - hoofM) * (0.70 * aoB + 0.80 * aoT);",
+ "          gPas29 = pasM; gFet29 = fet29; }",
+ ]
+ var fr29201: String = incmap201
+ for ln201 in frlines201:
+  fr29201 += "\n" + String(ln201).replace("UTK29", tks201)
+ var rd29201: String = incn201 + "\n { float fr29 = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); diffuseColor.rgb *= mix(1.0, 0.30 + 1.35 * fr29 * fr29, max(gPas29, 1.0 * gFet29)); }"
+ var vpre201: String = "attribute float aY28;\nvarying float vY28;\nattribute float aLeg29;\nvarying float vLeg29;\n"
+ var vdone201: String = vpre201 + _mt200_replace_first_v200(vs201, incuv201, incuv201 + "\nvY28 = aY28; vLeg29 = aLeg29;")
+ var fpre201: String = "varying float vY28;\nvarying float vLeg29;\nfloat gPas29 = 0.0;\nfloat gFet29 = 0.0;\n"
+ var fdone201: String = fpre201 + _mt200_replace_first_v200(fs201, incmap201, fr29201)
+ fdone201 = _mt200_replace_first_v200(fdone201, incn201, rd29201)
+ return {"ok": true, "branch": "black_applied", "coat": coat201, "vertex_shader": vdone201, "fragment_shader": fdone201, "u_tk": float(tk201), "body_count": bc201, "vertex_count": vc201, "a_y28": ay201, "a_leg29": aleg201, "k29": "k", "black_warn": null, "black_info": "[v29] black hooves", "info_body_count": bc201, "info_u_tk": tks201}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

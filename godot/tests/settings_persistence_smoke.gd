@@ -10486,6 +10486,73 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin200.get("dmg", -1.0)), 42.0), "bay24 shader plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 201: mergeTack black numeric plus FR29/RD29 shader data plan at part-002:582-590
+	# over caller records below. No production caller, no shader compilation,
+	# no THREE canvas or console access.
+	var lt201: String = char(60)
+	var vsrc201: String = "VS_HEAD\n#include " + lt201 + "uv_vertex>\nVS_TAIL"
+	var fsrc201: String = "FS_HEAD\n#include " + lt201 + "map_fragment>\nFS_MID\n#include " + lt201 + "normal_fragment_maps>\nFS_TAIL"
+	var bones201: Array = ["root", "f_cnL", "f_ftL", "h_cnL", "h_ftL", "f_cnR", "f_ftR", "h_cnR", "h_ftR", "tail"]
+	var bind201: Array = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+	var pos201: Array = [0.0, -0.745, 0.0, 0.0, 0.5, 0.0, 0.0, 1.0, 0.0, 9.0, 9.0, 9.0]
+	var si201: Array = [1, 2, 0, 99, 3, 0, 98, 0, 0, 0, 0, 0, 1, 4, 5, 6]
+	var sw201: Array = [0.6, 0.5, 0.0, 0.9, 0.25, 0.9, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9, 0.9, 0.9, 0.9]
+	var rec201: Dictionary = {"coat": "black", "vertex_shader": vsrc201, "fragment_shader": fsrc201, "u_tk": 0.625, "vertex_count": 4, "body_count": 3, "position": pos201, "skin_index": si201, "skin_weight": sw201, "bones": bones201, "bind_matrix": bind201}
+	var res201: Dictionary = game._merge_tack_black_shader_plan_v201(rec201)
+	var vres201: String = String(res201.get("vertex_shader", ""))
+	var fres201: String = String(res201.get("fragment_shader", ""))
+	expect(bool(res201.get("ok", false)) and String(res201.get("branch", "")) == "black_applied" and res201.get("black_warn", null) == null and String(res201.get("k29", "")) == "k" and int(res201.get("body_count", -1)) == 3 and int(res201.get("vertex_count", -1)) == 4 and String(res201.get("black_info", "")) == "[v29] black hooves" and int(res201.get("info_body_count", -1)) == 3 and String(res201.get("info_u_tk", "")) == "0.6250", "black gate at part-002:582-590 records k29 marker and info text with body count and formatted uTk as data on a black coat")
+	var ayres201: Array = res201.get("a_y28", [])
+	var legres201: Array = res201.get("a_leg29", [])
+	expect(ayres201.size() == 4 and is_equal_approx(float(ayres201[0]), -0.745) and is_equal_approx(float(ayres201[1]), 0.5) and is_equal_approx(float(ayres201[2]), 1.0) and is_equal_approx(float(ayres201[3]), 9.0), "black numeric at part-002:583-584 fills aY28 with 9 then replaces body vertices by bind transformed y while the tack vertex keeps 9")
+	expect(legres201.size() == 4 and is_equal_approx(float(legres201[0]), 1.0) and is_equal_approx(float(legres201[1]), 0.25) and is_equal_approx(float(legres201[2]), 0.0) and is_equal_approx(float(legres201[3]), 0.0), "black numeric at part-002:584 sums skin weights on LEG bones clamped at 1 for body vertices skipping out of range bone indices while tack entries keep zero")
+	expect(vres201.begins_with("attribute float aY28;\nvarying float vY28;\nattribute float aLeg29;\nvarying float vLeg29;\nVS_HEAD\n") and vres201.find("#include " + lt201 + "uv_vertex>\nvY28 = aY28; vLeg29 = aLeg29;\nVS_TAIL") >= 0, "black vertex wiring at part-002:587 prepends the aY28 and aLeg29 attribute prefix and appends the assignment after the uv include as caller shader data")
+	expect(fres201.begins_with("varying float vY28;\nvarying float vLeg29;\nfloat gPas29 = 0.0;\nfloat gFet29 = 0.0;\nFS_HEAD\n"), "black fragment wiring at part-002:588 prepends vY28 vLeg29 varyings and gPas29 gFet29 globals exactly as the source string does")
+	expect(fres201.find("float lg29 = smoothstep(0.35, 0.75, vLeg29) * step(vMapUv.x, 0.6250);") >= 0 and fres201.find("UTK29") == -1 and fres201.split("step(vMapUv.x, 0.6250)").size() == 2, "black FR29 at part-002:586 records the lg29 leg mask with the caller uTk formatted to four decimals substituted for the UTK29 token as the source split and join does")
+	expect(fres201.find("float hoofM = lg29 * (1.0 - smoothstep(-0.745 - 0.006, -0.745 + 0.006, vY28));") >= 0 and fres201.find("float gold29 = smoothstep(0.25, 0.45,") >= 0 and fres201.find("vec3(0.030, 0.026, 0.024)") >= 0 and fres201.find("vec3 horn29 = vec3(0.068, 0.052, 0.038)") >= 0, "black FR29 at part-002:586 records hoof mask gold term and horn term around the minus 0.745 hoof line as data")
+	expect(fres201.find("float cor29 = exp(-pow((vY28 - -0.745 - 0.004) / 0.008, 2.0));") >= 0 and fres201.find("float pasM = lg29 * (1.0 - hoofM)") >= 0 and fres201.find("float fet29 = exp(-pow((vY28 + 0.650) / 0.026, 2.0))") >= 0 and fres201.find("gPas29 = pasM; gFet29 = fet29; }") >= 0, "black FR29 at part-002:586 records coronary pastern fetlock and AO terms ending with the gPas29 and gFet29 assignments as data")
+	expect(fres201.find("#include " + lt201 + "normal_fragment_maps>\n { float fr29 = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); diffuseColor.rgb *= mix(1.0, 0.30 + 1.35 * fr29 * fr29, max(gPas29, 1.0 * gFet29)); }") >= 0, "black RD29 at part-002:586 appends the fresnel rim term after the normal maps include exactly as the source replace does")
+	ayres201[0] = 999.0
+	var resfresh201: Dictionary = game._merge_tack_black_shader_plan_v201(rec201)
+	var ayfresh201: Array = resfresh201.get("a_y28", [])
+	expect(is_equal_approx(float(ayres201[0]), 999.0) and is_equal_approx(float(ayfresh201[0]), -0.745) and String(rec201.get("vertex_shader", "")) == vsrc201 and String(rec201.get("fragment_shader", "")) == fsrc201 and is_equal_approx(float(pos201[1]), -0.745) and int(si201[0]) == 1, "black plan at part-002:582-590 leaves caller shader strings and geometry arrays unmutated and returns fresh arrays each call")
+	var nb201: Dictionary = rec201.duplicate(true)
+	nb201["coat"] = "bay"
+	var resnb201: Dictionary = game._merge_tack_black_shader_plan_v201(nb201)
+	expect(String(resnb201.get("branch", "")) == "black_failed" and String(resnb201.get("black_warn", "")) == "[v29] black" and String(resnb201.get("vertex_shader", "")) == vsrc201 and String(resnb201.get("fragment_shader", "")) == fsrc201 and (resnb201.get("a_y28", []) as Array).is_empty() and (resnb201.get("a_leg29", []) as Array).is_empty() and resnb201.get("k29", null) == null, "black gate at part-002:582 and 590 returns black_failed as data with the source warn text and caller strings intact on a non black coat")
+	var nt201: Dictionary = rec201.duplicate(true)
+	nt201.erase("u_tk")
+	var resnt201: Dictionary = game._merge_tack_black_shader_plan_v201(nt201)
+	expect(String(resnt201.get("branch", "")) == "black_failed" and String(resnt201.get("black_warn", "")) == "[v29] black" and resnt201.get("u_tk", null) == null, "black FR29 at part-002:586 returns black_failed as data when the caller uTk value is missing")
+	var ns201: Dictionary = rec201.duplicate(true)
+	ns201["vertex_shader"] = 5
+	var resns201: Dictionary = game._merge_tack_black_shader_plan_v201(ns201)
+	expect(String(resns201.get("branch", "")) == "black_failed" and String(resns201.get("vertex_shader", "x")) == "" and String(resns201.get("fragment_shader", "")) == fsrc201, "black vertex wiring at part-002:587 returns black_failed as data with an empty vertex string when the caller vertex shader is not a string")
+	var nbind201: Dictionary = rec201.duplicate(true)
+	nbind201["bind_matrix"] = [1.0, 2.0]
+	var resnbind201: Dictionary = game._merge_tack_black_shader_plan_v201(nbind201)
+	expect(String(resnbind201.get("branch", "")) == "black_failed" and String(resnbind201.get("black_warn", "")) == "[v29] black", "black numeric at part-002:583-584 returns black_failed as data when the caller bind matrix is invalid instead of inventing transformed heights")
+	var ngeo201: Dictionary = rec201.duplicate(true)
+	ngeo201["vertex_count"] = 5
+	var resngeo201: Dictionary = game._merge_tack_black_shader_plan_v201(ngeo201)
+	expect(String(resngeo201.get("branch", "")) == "black_failed" and String(resngeo201.get("black_warn", "")) == "[v29] black", "black numeric at part-002:583-585 returns black_failed as data when the caller geometry sizes do not match the declared counts")
+	var ai201: Dictionary = {"coat": "black", "vertex_shader": "ONLY_V201", "fragment_shader": "ONLY_F201", "u_tk": 0.5, "vertex_count": 4, "body_count": 3, "position": pos201, "skin_index": si201, "skin_weight": sw201, "bones": bones201, "bind_matrix": bind201}
+	var resai201: Dictionary = game._merge_tack_black_shader_plan_v201(ai201)
+	expect(String(resai201.get("branch", "")) == "black_applied" and String(resai201.get("vertex_shader", "")).ends_with("ONLY_V201") and String(resai201.get("fragment_shader", "")).ends_with("ONLY_F201") and String(resai201.get("fragment_shader", "")).find("float lg29") == -1, "black replaces at part-002:587-588 keep the first occurrence semantics when an include marker is absent")
+	var dupfs201: String = "#include " + lt201 + "map_fragment>\n#include " + lt201 + "map_fragment>\nTAIL201"
+	var dup201: Dictionary = {"coat": "black", "vertex_shader": vsrc201, "fragment_shader": dupfs201, "u_tk": 0.625, "vertex_count": 4, "body_count": 3, "position": pos201, "skin_index": si201, "skin_weight": sw201, "bones": bones201, "bind_matrix": bind201}
+	var resdup201: Dictionary = game._merge_tack_black_shader_plan_v201(dup201)
+	var fdup201: String = String(resdup201.get("fragment_shader", ""))
+	expect(String(resdup201.get("branch", "")) == "black_applied" and fdup201.split("float lg29").size() == 2 and fdup201.split("#include " + lt201 + "map_fragment>").size() == 3, "black FR29 replace at part-002:588 rewrites only the first map include exactly as the source replace does")
+	var resnr201: Dictionary = game._merge_tack_black_shader_plan_v201(null)
+	expect(bool(resnr201.get("ok", true)) == false and String(resnr201.get("branch", "")) == "no_record", "black plan returns no_record as data for a non dictionary caller record")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst201: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin201: Dictionary = game._gear_equip_item_v182(finst201, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin201.get("dmg", -1.0)), 42.0), "black shader plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
