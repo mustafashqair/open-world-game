@@ -9323,6 +9323,48 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin183.get("dmg", -1.0)), 42.0), "visual plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 184 (#11 slice 76): source
+	# gearVisSync at :5391-5396 as a caller
+	# target plan, SHOPQ/SHOPUI initial at
+	# :5398-5399 and ICONS additions at
+	# :5400-5406 as plain data. No node
+	# chain walked, no window/INV read, no
+	# shop-window DOM; SHOP_ART and part-002
+	# shop window and losClear excluded.
+	var cache184a: Dictionary = game._gear_visual_cache_v183()
+	var sync184a: Dictionary = game._gear_vis_sync_plan_v184(cache184a, "mainRoot", false, "dollRoot")
+	var tg184a: Array = sync184a.get("targets", [])
+	expect(bool(sync184a.get("applied", false)) == true and String(sync184a.get("state", "")) == "planned" and tg184a.size() == 1 and String((tg184a[0] as Dictionary).get("kind", "")) == "main" and String((tg184a[0] as Dictionary).get("root", "")) == "mainRoot", "gear vis sync plans main target only when inventory closed")
+	var sync184b: Dictionary = game._gear_vis_sync_plan_v184(cache184a, "mainRoot", true, "dollRoot")
+	var tg184b: Array = sync184b.get("targets", [])
+	expect(tg184b.size() == 2 and String((tg184b[0] as Dictionary).get("kind", "")) == "main" and String((tg184b[1] as Dictionary).get("kind", "")) == "doll" and String((tg184b[1] as Dictionary).get("root", "")) == "dollRoot", "gear vis sync plans main then doll when inventory open and doll present")
+	expect((game._gear_vis_sync_plan_v184(game._gear_visual_cache_v183(), "mainRoot", true, null).get("targets", []) as Array).size() == 1 and (game._gear_vis_sync_plan_v184(game._gear_visual_cache_v183(), "mainRoot", false, "dollRoot").get("targets", []) as Array).size() == 1, "gear vis sync skips doll when doll missing or inventory closed")
+	var cache184b: Dictionary = game._gear_visual_cache_v183()
+	var err184a: Dictionary = game._gear_vis_sync_plan_v184(cache184b, "mainRoot", false, null, "boom")
+	expect(bool(err184a.get("applied", true)) == false and String(err184a.get("state", "")) == "error" and (err184a.get("targets", [1]) as Array).size() == 0 and bool(err184a.get("warned", false)) == true and String(err184a.get("warn", "")) == "[gear] boom" and bool(cache184b.get("err", false)) == true, "gear vis sync warns once with source prefix on first error")
+	var err184b: Dictionary = game._gear_vis_sync_plan_v184(cache184b, "mainRoot", false, null, "again")
+	expect(bool(err184b.get("warned", true)) == false and err184b.get("warn", 7) == null and bool(err184b.get("err", false)) == true, "gear vis sync does not warn again on second error")
+	var err184c: Dictionary = game._gear_vis_sync_plan_v184(game._gear_visual_cache_v183(), "mainRoot", false, null, {"message": "doll broke"})
+	expect(String(err184c.get("warn", "")) == "[gear] doll broke", "gear vis sync extracts message from error dictionary")
+	var err184d: Dictionary = game._gear_vis_sync_plan_v184({"err": true}, "mainRoot", false, null, "boom")
+	expect(bool(err184d.get("warned", true)) == false and err184d.get("warn", 7) == null and bool(err184d.get("applied", true)) == false, "gear vis sync stays silent when cache already flagged err")
+	expect(game._gear_vis_sync_plan_v184(null, "mainRoot", false, null).is_empty() and game._gear_vis_sync_plan_v184("x", "mainRoot", false, null).is_empty() and game._gear_vis_sync_plan_v184(game._gear_visual_cache_v183(), null, false, null).is_empty() and game._gear_vis_sync_plan_v184(game._gear_visual_cache_v183(), "", false, null).is_empty(), "gear vis sync refuses invalid cache and missing main root")
+	var shop184: Dictionary = game._shop_window_initial_v184()
+	var ui184: Dictionary = shop184.get("ui", {})
+	expect(bool(shop184.get("applied", false)) == true and int(shop184.get("q", -1)) == 1 and String(ui184.get("tab", "")) == "buy" and int(ui184.get("flash", 0)) == -1 and int(ui184.get("fail", 0)) == -1, "shop window initial q and buy tab with flash and fail -1")
+	expect(bool(ui184.get("bump", true)) == false and ui184.get("n", 7) == null and ui184.get("sel", 7) == null and bool(ui184.get("act", true)) == false, "shop window initial bump false and n sel null and act false")
+	var icons184: Dictionary = game._shop_icon_paths_v184()
+	var ic184: Dictionary = icons184.get("icons", {})
+	expect(bool(icons184.get("applied", false)) == true and ic184.size() == 5 and String(ic184.get("helmet", "")) == "<path d=\"M4 15a8 8 0 0 1 16 0v2H4z\"/><path d=\"M12 7v4M8.5 17v3M15.5 17v3\"/>", "shop icon paths carry five additions with exact helmet path")
+	expect(String(ic184.get("horse", "")) == "<path d=\"M7 21v-4c0-1.6-1.2-2.6-1.2-4.8C5.8 8 8.6 4.8 12.4 4.3L13.6 2l1.3 2.6c2.6 1 4.6 3.4 5 6.2l-1.6 1.6-2.6-.9-1.9 2.4V21\"/><path d=\"M12.4 4.3c-.6 2.4-.4 4.6.6 6.6\"/><circle cx=\"15.6\" cy=\"8.4\" r=\".6\" fill=\"currentColor\"/>", "shop icon paths carry exact horse path")
+	expect(String(ic184.get("axe", "")) == "<path d=\"M5 20L15.5 9.5\"/><path d=\"M13 4.5a7 7 0 0 1 6.5 6.5l-4-1.5-1-1z\"/>" and String(ic184.get("spear", "")) == "<path d=\"M4 20L16 8\"/><path d=\"M15 4l5 0 0 5-3 2-4-4z\"/>" and String(ic184.get("whet", "")) == "<path d=\"M4 15l8-8 5 5-8 8z\"/><path d=\"M15 3l1.2 2.3L18.5 6l-2.3 1.2L15 9.5l-1.2-2.3L11.5 6l2.3-.7z\"/>", "shop icon paths carry exact axe spear whet paths")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst184: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin184: Dictionary = game._gear_equip_item_v182(finst184, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin184.get("dmg", -1.0)), 42.0), "vis sync and shop data exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

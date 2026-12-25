@@ -11845,6 +11845,47 @@ func _gear_visual_apply_plan_v183(st_value183, cache_value183, root_key183, fram
  states183[root_id183] = {"key": key183, "objs": additions183}
  cache183["states"] = states183
  return {"applied": true, "branch": "gear_visual", "state": "applied", "key": key183, "ranged": r183, "frame": frame183, "removed_old": removed_old183, "removed_stale": removed_stale183, "additions": additions183, "ok_weapon": ok_w183, "sword_mesh_visible": sword_visible183, "loader_requests": loader_requests183}
+func _gear_vis_sync_plan_v184(cache_value184, main_root184, inv_open184, doll_root184, error_value184 = null) -> Dictionary:
+ # Source gearVisSync at part-001:5391-5396 as a caller plan: gvApply on the
+ # main root (M.wrap.children[0].children[0].children[0] in source), then on
+ # window.__doll.obj only when INV.open and a doll object exists; a thrown
+ # error warns once on the caller GV cache. No node chain is walked, no
+ # window/INV object is read: the caller maps main to that leaf and doll to
+ # the doll object, and applies each target through its own apply path.
+ if typeof(cache_value184) != TYPE_DICTIONARY:
+  return {}
+ var cache184: Dictionary = cache_value184
+ if _gear_truthy_v180(error_value184):
+  if _gear_truthy_v180(cache184.get("err", false)):
+   return {"applied": false, "branch": "gear_vis_sync", "state": "error", "targets": [], "warned": false, "warn": null, "err": true}
+  var msg184 = ""
+  if typeof(error_value184) == TYPE_STRING:
+   msg184 = String(error_value184)
+  elif typeof(error_value184) == TYPE_DICTIONARY:
+   var msg_raw184 = (error_value184 as Dictionary).get("message", null)
+   if typeof(msg_raw184) == TYPE_STRING:
+    msg184 = String(msg_raw184)
+   elif _gear_truthy_v180(msg_raw184):
+    msg184 = str(msg_raw184)
+   else:
+    msg184 = str(error_value184)
+  else:
+   msg184 = str(error_value184)
+  cache184["err"] = true
+  return {"applied": false, "branch": "gear_vis_sync", "state": "error", "targets": [], "warned": true, "warn": "[gear] " + msg184, "err": true}
+ if not _gear_truthy_v180(main_root184):
+  return {}
+ var targets184: Array = [{"kind": "main", "root": main_root184}]
+ if _gear_truthy_v180(inv_open184) and _gear_truthy_v180(doll_root184):
+  targets184.append({"kind": "doll", "root": doll_root184})
+ return {"applied": true, "branch": "gear_vis_sync", "state": "planned", "targets": targets184, "warned": false, "warn": null, "err": _gear_truthy_v180(cache184.get("err", false))}
+func _shop_window_initial_v184() -> Dictionary:
+ # Source SHOPQ/SHOPUI initial state at part-001:5398-5399 as plain data.
+ return {"applied": true, "branch": "shop_window_initial", "q": 1, "ui": {"tab": "buy", "flash": -1, "fail": -1, "bump": false, "n": null, "sel": null, "act": false}}
+func _shop_icon_paths_v184() -> Dictionary:
+ # Source Object.assign(ICONS, {...}) additions at part-001:5400-5406 as
+ # plain data; the caller owns the ICONS table they merge into.
+ return {"applied": true, "branch": "shop_icon_paths", "icons": {"helmet": "<path d=\"M4 15a8 8 0 0 1 16 0v2H4z\"/><path d=\"M12 7v4M8.5 17v3M15.5 17v3\"/>", "horse": "<path d=\"M7 21v-4c0-1.6-1.2-2.6-1.2-4.8C5.8 8 8.6 4.8 12.4 4.3L13.6 2l1.3 2.6c2.6 1 4.6 3.4 5 6.2l-1.6 1.6-2.6-.9-1.9 2.4V21\"/><path d=\"M12.4 4.3c-.6 2.4-.4 4.6.6 6.6\"/><circle cx=\"15.6\" cy=\"8.4\" r=\".6\" fill=\"currentColor\"/>", "axe": "<path d=\"M5 20L15.5 9.5\"/><path d=\"M13 4.5a7 7 0 0 1 6.5 6.5l-4-1.5-1-1z\"/>", "spear": "<path d=\"M4 20L16 8\"/><path d=\"M15 4l5 0 0 5-3 2-4-4z\"/>", "whet": "<path d=\"M4 15l8-8 5 5-8 8z\"/><path d=\"M15 3l1.2 2.3L18.5 6l-2.3 1.2L15 9.5l-1.2-2.3L11.5 6l2.3-.7z\"/>"}}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
