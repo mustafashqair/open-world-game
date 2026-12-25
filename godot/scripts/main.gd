@@ -12169,6 +12169,168 @@ func _shop_rare_v185(id185, price185, tables185) -> int:
 func _shop_rare_names_v185() -> Array:
  # Source RARE_NM at part-002:69 as plain data.
  return ["مؤونة", "عادي", "متقن", "نادر", "ملحمي", "أسطوري"]
+# Batch 186 (slice 78): shopCard
+# at v50g3/code/part-002.txt:71-102,
+# over caller ITEMS/BAG/ST records.
+# tables186 carries caller items and
+# mount_def only; the gear tables,
+# slots and names are the migrated
+# v179 constants. mnt_list186 and
+# v19_list186 are caller mount lists
+# standing in for MNT.list and
+# window.V19.H.list; no window is read.
+# shopCardHTML at :103 onward is the
+# following slice. losClear at
+# part-001:5200-5216 stays excluded.
+# No production caller and no switch
+# is consulted or lifted; the
+# production EQUIPMENT dictionary and
+# shop UI are untouched.
+func _shop_card_number_v186(value186):
+ if typeof(value186) == TYPE_INT:
+  return int(value186)
+ if typeof(value186) == TYPE_FLOAT:
+  return float(value186)
+ return 0
+func _shop_card_mount_owned_v186(id186: String, mnt_list186, v19_list186) -> bool:
+ for list186 in [mnt_list186, v19_list186]:
+  if typeof(list186) != TYPE_ARRAY:
+   continue
+  for rec186 in (list186 as Array):
+   if typeof(rec186) == TYPE_DICTIONARY:
+    var r186: Dictionary = rec186
+    if _gear_truthy_v180(r186.get("owned", false)) and r186.get("kind", null) == id186:
+     return true
+ return false
+func _shop_card_v186(id186, name186, price186, qty186, tables186, bag186, st186, mnt_list186, v19_list186) -> Dictionary:
+ var id_s186: String = String(id186) if typeof(id186) == TYPE_STRING else ""
+ var pr186 = _shop_card_number_v186(price186)
+ var qty_n186 = _shop_card_number_v186(qty186)
+ var total186 = pr186 * qty_n186
+ var gear_tables186: Dictionary = _gear_tables_v179()
+ var items186: Dictionary = _shop_table_v185(tables186, "items", {})
+ var mount186: Dictionary = _shop_table_v185(tables186, "mount_def", {})
+ var weapons186: Dictionary = gear_tables186["weapons"]
+ var ranged186: Dictionary = gear_tables186["ranged"]
+ var quivers186: Dictionary = gear_tables186["quivers"]
+ var shields186: Dictionary = gear_tables186["shields"]
+ var helms186: Dictionary = gear_tables186["helms"]
+ var bodys186: Dictionary = gear_tables186["bodys"]
+ var sets186: Dictionary = gear_tables186["sets"]
+ var bag_d186: Dictionary = bag186 if typeof(bag186) == TYPE_DICTIONARY else {}
+ var st_d186: Dictionary = st186 if typeof(st186) == TYPE_DICTIONARY else {}
+ var owned186: Dictionary = _gear_own_dict_v180(st_d186)
+ var blades186 = _shop_card_number_v186(st_d186.get("blades", 0))
+ var armor186 = _shop_card_number_v186(st_d186.get("armor", 0))
+ var gold186 = _shop_card_number_v186(st_d186.get("gold", 0))
+ var tags186: Array = []
+ var r186: int = _shop_rare_v185(id_s186, pr186, tables186)
+ var rare_names186: Array = _shop_rare_names_v185()
+ if r186 != 0 and r186 >= 0 and rare_names186.size() > r186:
+  tags186.append(["rt", String(rare_names186[r186])])
+ var tier186: String = ""
+ if _gear_truthy_v180(mount186.get(id_s186, null)):
+  tier186 = "مطيّة"
+ elif r186 >= 0 and rare_names186.size() > r186:
+  tier186 = String(rare_names186[r186])
+ var card186: Dictionary = {"id": id_s186, "nm": _shop_name_v185(name186), "total": total186, "tags": tags186, "st": "buy", "note": "", "pr": pr186, "r": r186, "tier": tier186}
+ var item186 = items186.get(id_s186, null)
+ if _gear_truthy_v180(item186):
+  var item_d186: Dictionary = item186 if typeof(item186) == TYPE_DICTIONARY else {}
+  tags186.append(["", _ltr_text_v185("+" + _arabic_number_v185(item_d186.get("heal", 0))) + " صحة"])
+  if _gear_truthy_v180(bag_d186.get(id_s186, null)):
+   tags186.append(["", "لديك " + _arabic_number_v185(bag_d186.get(id_s186, 0))])
+ elif _gear_truthy_v180(weapons186.get(id_s186, null)):
+  var wdef186: Dictionary = weapons186[id_s186] if typeof(weapons186.get(id_s186, null)) == TYPE_DICTIONARY else {}
+  var wdmg186 = _shop_card_number_v186(wdef186.get("dmg", 0))
+  var d186 = wdmg186 + 8 * blades186 - _shop_card_number_v186(st_d186.get("dmg", 0))
+  tags186.append(["", "ضرر " + _arabic_number_v185(wdmg186)])
+  if _gear_truthy_v180(wdef186.get("two", false)):
+   tags186.append(["", "باليدين"])
+  if st_d186.get("weapon", null) == id_s186 and _gear_truthy_v180(owned186.get(id_s186, false)):
+   tags186.append(["eqd", "مُجهَّز"])
+  elif float(d186) != 0.0:
+   tags186.append(["up" if float(d186) > 0.0 else "dn", _signed_number_v185(int(d186) if float(d186) == float(int(d186)) else d186) + " عن سلاحك"])
+  else:
+   tags186.append(["", "مثل سلاحك"])
+ elif _gear_truthy_v180(ranged186.get(id_s186, null)):
+  var rdef186: Dictionary = ranged186[id_s186] if typeof(ranged186.get(id_s186, null)) == TYPE_DICTIONARY else {}
+  var rdmg186 = _shop_card_number_v186(rdef186.get("dmg", 0))
+  var vdmg186: float = _gear_arrow_damage_of_v181(id_s186, st_d186.get("quiver", null))
+  var curdmg186: float = _gear_arrow_damage_v181(st_d186)
+  var ddmg186: float = vdmg186 - curdmg186
+  tags186.append(["", "سهم " + _arabic_number_v185(rdmg186)])
+  if st_d186.get("ranged", null) == id_s186:
+   tags186.append(["eqd", "مُجهَّز"])
+  elif ddmg186 != 0.0:
+   tags186.append(["up" if ddmg186 > 0.0 else "dn", _signed_number_v185(int(ddmg186) if ddmg186 == float(int(ddmg186)) else ddmg186) + " للرمي"])
+  else:
+   tags186.append(["", "مثل الحالي"])
+ elif _gear_truthy_v180(quivers186.get(id_s186, null)):
+  var qdef186: Dictionary = quivers186[id_s186] if typeof(quivers186.get(id_s186, null)) == TYPE_DICTIONARY else {}
+  tags186.append(["up", _ltr_text_v185("+" + _arabic_number_v185(qdef186.get("bonus", 0))) + " ضرر"])
+  tags186.append(["", "للنبال" if String(qdef186.get("ammo", "")) == "bolt" else "للأقواس"])
+  if st_d186.get("quiver", null) == id_s186:
+   tags186.append(["eqd", "مُجهَّز"])
+ elif _gear_truthy_v180(shields186.get(id_s186, null)) or _gear_truthy_v180(helms186.get(id_s186, null)) or _gear_truthy_v180(bodys186.get(id_s186, null)) or _gear_truthy_v180(sets186.get(id_s186, null)):
+  var def186: Dictionary = _gear_def_v179(id_s186)
+  var slots186: Dictionary = _gear_slots_v179()
+  var cur186 = _gear_current_v181(st_d186, slots186.get(id_s186, null))
+  var cdef186: Dictionary = _gear_def_v179(cur186)
+  var red186: float = float(_shop_card_number_v186(def186.get("red", 0)))
+  var cur_red186: float = float(_shop_card_number_v186(cdef186.get("red", 0)))
+  var pct186: int = int(round((red186 - cur_red186) * 100.0))
+  tags186.append(["", "تخفيف " + _arabic_number_v185(int(round(red186 * 100.0))) + "٪"])
+  if _gear_truthy_v180(sets186.get(id_s186, null)):
+   tags186.append(["", "خوذة + درع"])
+  if cur186 == id_s186:
+   tags186.append(["eqd", "مُجهَّز"])
+  elif pct186 != 0:
+   tags186.append(["up" if pct186 > 0 else "dn", _signed_number_v185(pct186) + "٪ عن الحالي"])
+  else:
+   tags186.append(["", "مثل الحالي"])
+ elif id_s186 == "blade":
+  tags186.append(["up", _ltr_text_v185("+٨") + " ضرر"])
+  tags186.append(["", "صقل " + _ltr_text_v185(_arabic_number_v185(blades186) + "/٣")])
+ elif id_s186 == "armor":
+  tags186.append(["up", _ltr_text_v185("+٢٠") + "٪ تخفيف"])
+  tags186.append(["", "مستوى " + _ltr_text_v185(_arabic_number_v185(armor186) + "/٣")])
+ elif _gear_truthy_v180(mount186.get(id_s186, null)):
+  var mdef186: Dictionary = mount186[id_s186] if typeof(mount186.get(id_s186, null)) == TYPE_DICTIONARY else {}
+  tags186.append(["", "مشي " + _arabic_number_v185(mdef186.get("walk", 0))])
+  tags186.append(["up", "ركض " + _arabic_number_v185(mdef186.get("run", 0))])
+ else:
+  var status186: String = _shop_status_v185(name186)
+  if not status186.is_empty():
+   tags186.append(["", status186])
+ if _gear_truthy_v180(mount186.get(id_s186, null)) and _shop_card_mount_owned_v186(id_s186, mnt_list186, v19_list186):
+  card186["st"] = "own"
+  card186["note"] = "تملكه"
+ else:
+  var names_raw186 = _gear_constants_v179().get("names", null)
+  var gear_names186: Dictionary = names_raw186 if typeof(names_raw186) == TYPE_DICTIONARY else {}
+  if _gear_truthy_v180(gear_names186.get(id_s186, null)) and _gear_truthy_v180(owned186.get(id_s186, false)):
+   var on186: bool = _gear_on_v181(st_d186, id_s186)
+   card186["st"] = "eq" if on186 else "own"
+   if _gear_truthy_v180(weapons186.get(id_s186, null)):
+    card186["note"] = "مُجهَّز" if on186 else "اضغط للتجهيز"
+   elif on186:
+    card186["note"] = "اضغط للخلع"
+   elif _gear_truthy_v180(shields186.get(id_s186, null)) or _gear_truthy_v180(ranged186.get(id_s186, null)) or _gear_truthy_v180(quivers186.get(id_s186, null)):
+    card186["note"] = "اضغط للحمل"
+   else:
+    card186["note"] = "اضغط للارتداء"
+  elif id_s186 == "blade" and float(blades186) >= 3.0:
+   card186["st"] = "max"
+   card186["note"] = "أقصى صقل"
+  elif id_s186 == "armor" and float(armor186) >= 3.0:
+   card186["st"] = "max"
+   card186["note"] = "أقصى مستوى"
+  elif float(total186) > float(gold186):
+   card186["st"] = "poor"
+   card186["note"] = "ينقصك " + str(total186 - gold186)
+ card186["tags"] = tags186
+ return card186
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

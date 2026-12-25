@@ -9401,6 +9401,72 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin185.get("dmg", -1.0)), 42.0), "shop helpers exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 186 (#11 slice 78): source
+	# part-002:71-102 shopCard over caller
+	# ITEMS/BAG/ST records and caller mount
+	# lists. No window read, no shopCardHTML
+	# yet; gear tables/slots/names are the
+	# migrated v179 constants.
+	var shoptab186: Dictionary = {"items": {"potion": {"heal": 15, "icon": "flask"}}, "mount_def": {"hbay": {"walk": 6, "run": 11}, "hgrey": {"walk": 7, "run": 13}}}
+	var shopbag186: Dictionary = {"potion": 2}
+	var shopst186: Dictionary = {"blades": 1, "dmg": 26, "weapon": "swLight", "ranged": "bowMedium", "quiver": "quArrows", "shieldT": "shRound", "bodyT": null, "helmT": null, "setT": null, "armor": 1, "gold": 1000, "hand": "sword", "owned": {"swLight": true, "swKnight": true, "swTwo": true, "bowMedium": true, "bowLong": true, "quArrows": true, "quBolts": true, "shRound": true, "shLegend": true, "stLight": true}}
+	var card186a: Dictionary = game._shop_card_v186("potion", "جرعة (شفاء)", 30, 2, shoptab186, shopbag186, shopst186, [], [])
+	var tag186a: Array = card186a.get("tags", [])
+	expect(String(card186a.get("nm", "")) == "جرعة" and int(card186a.get("total", 0)) == 60 and int(card186a.get("r", -1)) == 0 and String(card186a.get("tier", "")) == "مؤونة" and String(card186a.get("st", "")) == "buy" and tag186a.size() == 2 and String((tag186a[0] as Array)[1]) == game._ltr_text_v185("+١٥") + " صحة" and String((tag186a[1] as Array)[1]) == "لديك ٢", "shop card item carries heal bag count total rarity and buy state")
+	var card186b: Dictionary = game._shop_card_v186("swKnight", "سيف فارس", 500, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186b: Array = card186b.get("tags", [])
+	expect(int(card186b.get("r", -1)) == 4 and String(card186b.get("tier", "")) == "ملحمي" and String(card186b.get("st", "")) == "own" and String(card186b.get("note", "")) == "اضغط للتجهيز" and tag186b.size() == 3 and String((tag186b[1] as Array)[1]) == "ضرر ٤٢" and String((tag186b[2] as Array)[0]) == "up" and String((tag186b[2] as Array)[1]) == game._signed_number_v185(24) + " عن سلاحك", "shop card weapon carries rarity damage signed upgrade and equip note")
+	var card186c: Dictionary = game._shop_card_v186("swLight", "سيف خفيف", 100, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186c: Array = card186c.get("tags", [])
+	expect(String(card186c.get("st", "")) == "eq" and String(card186c.get("note", "")) == "مُجهَّز" and String((tag186c[2] as Array)[0]) == "eqd" and String((tag186c[2] as Array)[1]) == "مُجهَّز", "shop card equipped weapon carries equipped tag and state")
+	var card186d: Dictionary = game._shop_card_v186("swTwo", "سيف مزدوج اليد", 900, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186d: Array = card186d.get("tags", [])
+	expect(int(card186d.get("r", -1)) == 5 and tag186d.size() == 4 and String((tag186d[2] as Array)[1]) == "باليدين" and String((tag186d[3] as Array)[1]) == game._signed_number_v185(32) + " عن سلاحك", "shop card two handed weapon carries two hand tag and signed upgrade")
+	var card186e: Dictionary = game._shop_card_v186("bowLong", "قوس طويل", 300, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186e: Array = card186e.get("tags", [])
+	expect(String(card186e.get("st", "")) == "own" and String(card186e.get("note", "")) == "اضغط للحمل" and String((tag186e[1] as Array)[1]) == "سهم ٣٠" and String((tag186e[2] as Array)[1]) == game._signed_number_v185(6) + " للرمي", "shop card ranged carries arrow damage signed gain and carry note")
+	var card186f: Dictionary = game._shop_card_v186("quBolts", "سهام النبال", 120, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186f: Array = card186f.get("tags", [])
+	expect(tag186f.size() == 3 and String((tag186f[1] as Array)[0]) == "up" and String((tag186f[1] as Array)[1]) == game._ltr_text_v185("+٨") + " ضرر" and String((tag186f[2] as Array)[1]) == "للنبال" and String(card186f.get("note", "")) == "اضغط للحمل", "shop card quiver carries bolt bonus ammo label and carry note")
+	var shopst186q: Dictionary = shopst186.duplicate(true)
+	shopst186q["quiver"] = "quBolts"
+	var card186g: Dictionary = game._shop_card_v186("quBolts", "سهام النبال", 120, 1, shoptab186, shopbag186, shopst186q, [], [])
+	var tag186g: Array = card186g.get("tags", [])
+	expect(String(card186g.get("st", "")) == "eq" and String(card186g.get("note", "")) == "اضغط للخلع" and String((tag186g[3] as Array)[0]) == "eqd", "shop card equipped quiver carries equipped tag unequip state and note")
+	var card186h: Dictionary = game._shop_card_v186("shLegend", "درع أسطوري", 800, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186h: Array = card186h.get("tags", [])
+	expect(int(card186h.get("r", -1)) == 5 and String((tag186h[1] as Array)[1]) == "تخفيف ٣٦٪" and String((tag186h[2] as Array)[1]) == game._signed_number_v185(24) + "٪ عن الحالي", "shop card shield carries reduction tag and signed percent gain")
+	var card186i: Dictionary = game._shop_card_v186("stLight", "طقم خفيف", 400, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186i: Array = card186i.get("tags", [])
+	expect(String((tag186i[1] as Array)[1]) == "تخفيف ١٦٪" and String((tag186i[2] as Array)[1]) == "خوذة + درع" and String((tag186i[3] as Array)[1]) == game._signed_number_v185(16) + "٪ عن الحالي" and String(card186i.get("note", "")) == "اضغط للارتداء", "shop card set carries reduction set tag signed gain and wear note")
+	var card186j: Dictionary = game._shop_card_v186("blade", "صقل النصل", 10, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186j: Array = card186j.get("tags", [])
+	expect(tag186j.size() == 3 and String((tag186j[1] as Array)[1]) == game._ltr_text_v185("+٨") + " ضرر" and String((tag186j[2] as Array)[1]) == "صقل " + game._ltr_text_v185("١/٣"), "shop card blade upgrade carries damage and sharpening progress tags")
+	var card186k: Dictionary = game._shop_card_v186("armor", "ترقية الدرع", 10, 1, shoptab186, shopbag186, shopst186, [], [])
+	var tag186k: Array = card186k.get("tags", [])
+	expect(tag186k.size() == 3 and String((tag186k[1] as Array)[1]) == game._ltr_text_v185("+٢٠") + "٪ تخفيف" and String((tag186k[2] as Array)[1]) == "مستوى " + game._ltr_text_v185("١/٣"), "shop card armor upgrade carries reduction and level progress tags")
+	var card186l: Dictionary = game._shop_card_v186("hbay", "حصان عربي", 700, 1, shoptab186, shopbag186, shopst186, [], [{"kind": "hbay", "owned": true}])
+	var tag186l: Array = card186l.get("tags", [])
+	var card186m: Dictionary = game._shop_card_v186("hgrey", "حصان أشهب", 600, 1, shoptab186, shopbag186, shopst186, [{"kind": "hgrey", "owned": true}], [])
+	expect(String(card186l.get("tier", "")) == "مطيّة" and String(card186l.get("st", "")) == "own" and String(card186l.get("note", "")) == "تملكه" and String((tag186l[0] as Array)[1]) == "مشي ٦" and String((tag186l[1] as Array)[1]) == "ركض ١١" and String(card186m.get("st", "")) == "own", "shop card mount carries walk run tier and ownership from either caller list")
+	var shopst186p: Dictionary = shopst186.duplicate(true)
+	shopst186p["gold"] = 10
+	var card186n: Dictionary = game._shop_card_v186("toolX", "أداة (تلمع)", 100, 1, shoptab186, shopbag186, shopst186p, [], [])
+	var tag186n: Array = card186n.get("tags", [])
+	expect(tag186n.size() == 2 and String((tag186n[1] as Array)[1]) == "تلمع" and String(card186n.get("st", "")) == "poor" and String(card186n.get("note", "")) == "ينقصك 90", "shop card unknown carries status suffix and poor shortfall note")
+	var shopst186max: Dictionary = shopst186.duplicate(true)
+	shopst186max["blades"] = 3
+	shopst186max["armor"] = 3
+	var card186o: Dictionary = game._shop_card_v186("blade", "صقل النصل", 10, 1, shoptab186, shopbag186, shopst186max, [], [])
+	var card186p: Dictionary = game._shop_card_v186("armor", "ترقية الدرع", 10, 1, shoptab186, shopbag186, shopst186max, [], [])
+	expect(String(card186o.get("st", "")) == "max" and String(card186o.get("note", "")) == "أقصى صقل" and String(card186p.get("st", "")) == "max" and String(card186p.get("note", "")) == "أقصى مستوى", "shop card blade and armor upgrades carry max states at level three")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst186: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin186: Dictionary = game._gear_equip_item_v182(finst186, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin186.get("dmg", -1.0)), 42.0), "shop card exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
