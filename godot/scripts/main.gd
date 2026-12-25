@@ -11331,6 +11331,200 @@ func _gear_shoot_cd_v181(st_value181) -> float:
   var r181: Dictionary = (ranged181[String(rid181)] as Dictionary)
   return float(r181.get("cd", 0.45))
  return 0.45
+# Batch 182 (slice 74): gearImg
+# (:5308-5311), equipItem
+# (:5312-5325), GEAR_GROUPS
+# (:5326) and renderEqList
+# (:5327-5337) at
+# v50g3/code/part-001.txt:5308-5337,
+# read literally before any grouping
+# and after literally reading the GV
+# material at :5340-5396. Over
+# caller-owned records only: toast is
+# returned as data and never called;
+# the gearSave32 localStorage sink is
+# not reproduced (its payload is
+# returned for the weapon branch, as
+# in batch 180); renderInv is not
+# reproduced; renderEqList builds the
+# html string and tile data a caller
+# would place, with no DOM lookup and
+# no click wiring. The gearImg ic/svg
+# fallback body is caller supplied
+# because ic at part-000.txt:243 and
+# shopIcon at part-002.txt:51-62
+# (ITEMS and MOUNT_DEF there) are
+# outside this slice; for every known
+# gear piece GEAR_ICON yields a path,
+# so the fallback is unreachable for
+# them. GV_OFF, GV, gearGlb, gvTpl,
+# gvFrame, gvApply and gearVisSync
+# (:5340-5396) are the following slice
+# in source order. losClear
+# (:5200-5216) stays excluded. No
+# production caller and no switch is
+# consulted or lifted; the production
+# EQUIPMENT dictionary and shop UI
+# are untouched.
+func _gear_groups_v182() -> Array:
+ return [["w", "السيوف"], ["r", "الأقواس والنبال"], ["q", "السهام"], ["s", "الدروع اليدوية"], ["h", "الخوذ"], ["b", "الدروع"], ["set", "الأطقم"]]
+func _gear_image_v182(id_value182, cls_value182, fallback_body182) -> String:
+ var lt182: String = char(60)
+ var u182: String = ""
+ if typeof(id_value182) == TYPE_STRING:
+  u182 = _gear_icon_v179(String(id_value182))
+ if u182.is_empty():
+  var body182: String = ""
+  if typeof(fallback_body182) == TYPE_STRING:
+   body182 = String(fallback_body182)
+  return lt182 + "svg class=\"ic \" viewBox=\"0 0 24 24\">" + body182 + lt182 + "/svg>"
+ var html182: String = lt182 + "img"
+ if typeof(cls_value182) == TYPE_STRING and not String(cls_value182).is_empty():
+  html182 = html182 + " class=\"" + String(cls_value182) + "\""
+ html182 = html182 + " src=\"" + u182 + "\" alt=\"\" draggable=\"false\" decoding=\"async\" onerror=\"this.style.visibility='hidden'\">"
+ return html182
+func _gear_toggle_v182(st182: Dictionary, key182: String, kind182: String) -> bool:
+ if st182.get(key182, null) == kind182:
+  st182[key182] = null
+ else:
+  st182[key182] = kind182
+ return _gear_truthy_v180(st182.get(key182, null))
+func _gear_equip_item_v182(st_value182, kind_value182) -> Dictionary:
+ if typeof(st_value182) != TYPE_DICTIONARY:
+  return {}
+ var st182: Dictionary = st_value182
+ var base182: Dictionary = {"applied": false, "branch": "equip_item", "kind": null, "slot": null, "toast": null, "save": null, "recalced": false, "dmg": null, "render_inv": false}
+ if typeof(kind_value182) != TYPE_STRING or String(kind_value182).is_empty():
+  return base182
+ var kind182: String = String(kind_value182)
+ base182["kind"] = kind182
+ var own182: Dictionary = _gear_own_dict_v180(st182)
+ if not _gear_truthy_v180(own182.get(kind182, false)):
+  return base182
+ var slots182: Dictionary = _gear_slots_v179()
+ if not slots182.has(kind182):
+  return base182
+ var slot182: String = String(slots182[kind182])
+ base182["slot"] = slot182
+ var def182: Dictionary = _gear_def_v179(kind182)
+ var name182: String = String(def182.get("name", ""))
+ var weapons182: Dictionary = _gear_tables_v179()["weapons"]
+ var toast182 = null
+ if slot182 == "w":
+  st182["weapon"] = kind182
+  var save_res182: Dictionary = _gear_save32_v180(st182, {})
+  base182["save"] = save_res182.get("payload", {})
+  if bool(def182.get("two", false)) == true and _gear_truthy_v180(st182.get("shieldT", null)):
+   st182["shieldT"] = null
+   toast182 = "جهّزتَ " + name182 + " — يحتاج اليدين فأنزلتَ الدرع اليدوي"
+  else:
+   toast182 = "جهّزتَ " + name182
+ elif slot182 == "r":
+  if _gear_toggle_v182(st182, "ranged", kind182):
+   toast182 = "حملتَ " + name182
+  else:
+   toast182 = "أنزلتَ " + name182
+ elif slot182 == "q":
+  if _gear_toggle_v182(st182, "quiver", kind182):
+   toast182 = "علّقتَ " + name182
+  else:
+   toast182 = "أنزلتَ " + name182
+ elif slot182 == "s":
+  var weapon_now182 = st182.get("weapon", null)
+  var weapon_def182: Dictionary = {}
+  if typeof(weapon_now182) == TYPE_STRING and weapons182.has(String(weapon_now182)):
+   weapon_def182 = (weapons182[String(weapon_now182)] as Dictionary)
+  if st182.get("shieldT", null) != kind182 and bool(weapon_def182.get("two", false)) == true:
+   base182["toast"] = String(weapon_def182.get("name", "")) + " يحتاج اليدين — جهّز سيفاً بيد واحدة لتحمل الدرع"
+   return base182
+  if _gear_toggle_v182(st182, "shieldT", kind182):
+   toast182 = "حملتَ " + name182
+  else:
+   toast182 = "أنزلتَ الدرع"
+ elif slot182 == "h":
+  var on_h182: bool = _gear_toggle_v182(st182, "helmT", kind182)
+  if on_h182 and _gear_truthy_v180(st182.get("setT", null)):
+   st182["setT"] = null
+  if on_h182:
+   toast182 = "ارتديتَ " + name182
+  else:
+   toast182 = "خلعتَ الخوذة"
+ elif slot182 == "b":
+  var on_b182: bool = _gear_toggle_v182(st182, "bodyT", kind182)
+  if on_b182 and _gear_truthy_v180(st182.get("setT", null)):
+   st182["setT"] = null
+  if on_b182:
+   toast182 = "ارتديتَ " + name182
+  else:
+   toast182 = "خلعتَ الدرع"
+ elif slot182 == "set":
+  var on_set182: bool = _gear_toggle_v182(st182, "setT", kind182)
+  if on_set182:
+   st182["helmT"] = null
+   st182["bodyT"] = null
+   toast182 = "ارتديتَ " + name182 + " (خوذة ودرع)"
+  else:
+   toast182 = "خلعتَ الطقم"
+ else:
+  return base182
+ _gear_recalc_dmg_v180(st182)
+ base182["applied"] = true
+ base182["toast"] = toast182
+ base182["recalced"] = true
+ base182["dmg"] = st182.get("dmg", null)
+ return base182
+func _gear_owned_list_v182(st_value182, has_element182) -> Dictionary:
+ if typeof(st_value182) != TYPE_DICTIONARY:
+  return {}
+ var st182: Dictionary = st_value182
+ if has_element182 != true:
+  return {"applied": false, "branch": "gear_list", "html": "", "groups": [], "handlers_bound": false}
+ var lt182: String = char(60)
+ var own182: Dictionary = _gear_own_dict_v180(st182)
+ var slots182: Dictionary = _gear_slots_v179()
+ var html182: String = ""
+ var groups182: Array = []
+ var groups_def182: Array = _gear_groups_v182()
+ var gi182: int = 0
+ while groups_def182.size() > gi182:
+  var pair182: Array = groups_def182[gi182]
+  gi182 = gi182 + 1
+  var slot182: String = String(pair182[0])
+  var label182: String = String(pair182[1])
+  var ids182: Array = []
+  for k182 in slots182:
+   var kid182: String = String(k182)
+   if String(slots182[kid182]) == slot182 and _gear_truthy_v180(own182.get(kid182, false)):
+    ids182.append(kid182)
+  if ids182.is_empty():
+   continue
+  var tiles182: Array = []
+  var tiles_html182: String = ""
+  var ti182: int = 0
+  while ids182.size() > ti182:
+   var id182: String = String(ids182[ti182])
+   ti182 = ti182 + 1
+   var on182: bool = _gear_on_v181(st182, id182)
+   var name182: String = String(_gear_def_v179(id182).get("name", ""))
+   tiles182.append({"id": id182, "name": name182, "on": on182})
+   var tile182: String = lt182 + "button class=\"chip eqb eqT"
+   if on182:
+    tile182 = tile182 + " on"
+   tile182 = tile182 + "\" data-eq=\"" + id182 + "\" aria-pressed=\"" + str(on182) + "\" aria-label=\""
+   if on182:
+    tile182 = tile182 + "مُجهَّز: " + name182
+   else:
+    tile182 = tile182 + "تجهيز: " + name182
+   tile182 = tile182 + "\">" + _gear_image_v182(id182, "eqTI", "") + lt182 + "span>" + name182 + lt182 + "/span>"
+   if on182:
+    tile182 = tile182 + lt182 + "i>✓" + lt182 + "/i>"
+   tile182 = tile182 + lt182 + "/button>"
+   tiles_html182 = tiles_html182 + tile182
+  groups182.append({"slot": slot182, "label": label182, "ids": ids182, "tiles": tiles182})
+  html182 = html182 + lt182 + "div class=\"eqGrp\">" + lt182 + "b class=\"eqGh\">" + label182 + lt182 + "/b>" + lt182 + "div class=\"eqTiles\">" + tiles_html182 + lt182 + "/div>" + lt182 + "/div>"
+ if html182.is_empty():
+  html182 = lt182 + "div class=\"hint\">لا توجد معدات مشتراة بعد، اشترِ من محل الحداد." + lt182 + "/div>"
+ return {"applied": true, "branch": "gear_list", "html": html182, "groups": groups182, "handlers_bound": false}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

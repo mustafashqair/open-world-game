@@ -9171,6 +9171,90 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(cdfin181, 0.55), "shoot cooldown exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 182 (#11 slice 74): source
+	# gearImg, equipItem, GEAR_GROUPS
+	# and renderEqList at :5308-5337
+	# over caller records. Toast is
+	# returned as data, no DOM wiring,
+	# GV material and losClear excluded.
+	var lt182: String = char(60)
+	var grp182: Array = game._gear_groups_v182()
+	expect(grp182.size() == 7 and String((grp182[0] as Array)[0]) == "w" and String((grp182[0] as Array)[1]) == "السيوف" and String((grp182[3] as Array)[0]) == "s" and String((grp182[3] as Array)[1]) == "الدروع اليدوية" and String((grp182[6] as Array)[0]) == "set" and String((grp182[6] as Array)[1]) == "الأطقم", "gear groups returns the seven source slot labels in source order")
+	var eimg182: String = lt182 + "img src=\"./weapons/icons/sword-light.webp\" alt=\"\" draggable=\"false\" decoding=\"async\" onerror=\"this.style.visibility='hidden'\">"
+	expect(game._gear_image_v182("swLight", null, "") == eimg182, "gear image returns the img tag without a class when no class is given")
+	var eimgarm182: String = lt182 + "img class=\"eqTI\" src=\"./armour/icons/helmet-light.webp\" alt=\"\" draggable=\"false\" decoding=\"async\" onerror=\"this.style.visibility='hidden'\">"
+	expect(game._gear_image_v182("hmLight", "eqTI", "") == eimgarm182, "gear image returns the img tag with the given class and armour icon path")
+	var efb182: String = lt182 + "svg class=\"ic \" viewBox=\"0 0 24 24\">" + lt182 + "path d=\"M1\"/>" + lt182 + "/svg>"
+	expect(game._gear_image_v182("bogus", "eqTI", lt182 + "path d=\"M1\"/>") == efb182, "gear image falls back to the caller supplied svg body and ignores the class in the fallback")
+	var eempty182: String = lt182 + "svg class=\"ic \" viewBox=\"0 0 24 24\">" + lt182 + "/svg>"
+	expect(game._gear_image_v182("", null, "") == eempty182 and game._gear_image_v182(null, null, null) == eempty182 and game._gear_image_v182(5, null, 5) == eempty182, "gear image returns an empty svg fallback for empty and invalid ids")
+	expect(game._gear_image_v182("swLight", "", "") == eimg182 and game._gear_image_v182("swLight", 5, "") == eimg182, "gear image adds no class for an empty or non string class")
+	var eqw182: Dictionary = {"weapon": "swLight", "shieldT": "shRound", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true, "shRound": true}}
+	var rw182: Dictionary = game._gear_equip_item_v182(eqw182, "swKnight")
+	expect(bool(rw182.get("applied", false)) == true and String(rw182.get("toast", "")) == "جهّزتَ سيف فارس" and String(eqw182.get("weapon", "")) == "swKnight" and String(eqw182.get("shieldT", "")) == "shRound" and bool(rw182.get("recalced", false)) == true and is_equal_approx(float(rw182.get("dmg", -1.0)), 42.0) and bool(rw182.get("render_inv", true)) == false and String((rw182.get("save", {}) as Dictionary).get("cur", "")) == "swKnight", "equip weapon sets the weapon returns its save payload and recalcs without dropping a one handed shield")
+	var eq2182: Dictionary = {"weapon": "swLight", "shieldT": "shRound", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swTwo": true, "shRound": true}}
+	var r2182: Dictionary = game._gear_equip_item_v182(eq2182, "swTwo")
+	expect(bool(r2182.get("applied", false)) == true and String(r2182.get("toast", "")) == "جهّزتَ سيف مزدوج اليد — يحتاج اليدين فأنزلتَ الدرع اليدوي" and eq2182.get("shieldT", null) == null and is_equal_approx(float(r2182.get("dmg", -1.0)), 50.0) and String((r2182.get("save", {}) as Dictionary).get("cur", "")) == "swTwo", "equip two handed weapon drops the held shield and reports it")
+	var eqr182: Dictionary = {"weapon": "swLight", "ranged": null, "blades": 0, "owned": {"swLight": true, "bowLong": true}}
+	var rr182a: Dictionary = game._gear_equip_item_v182(eqr182, "bowLong")
+	var rr182b: Dictionary = game._gear_equip_item_v182(eqr182, "bowLong")
+	expect(bool(rr182a.get("applied", false)) == true and String(rr182a.get("toast", "")) == "حملتَ قوس طويل" and String(rr182b.get("toast", "")) == "أنزلتَ قوس طويل" and eqr182.get("ranged", null) == null, "equip ranged toggles the ranged weapon on and off")
+	var eqq182: Dictionary = {"weapon": "swLight", "quiver": null, "blades": 0, "owned": {"swLight": true, "quArrows": true}}
+	var rq182a: Dictionary = game._gear_equip_item_v182(eqq182, "quArrows")
+	var rq182b: Dictionary = game._gear_equip_item_v182(eqq182, "quArrows")
+	expect(bool(rq182a.get("applied", false)) == true and String(rq182a.get("toast", "")) == "علّقتَ سهام" and String(rq182b.get("toast", "")) == "أنزلتَ سهام" and eqq182.get("quiver", null) == null, "equip quiver toggles the quiver on and off")
+	var eqs182: Dictionary = {"weapon": "swLight", "shieldT": null, "blades": 0, "owned": {"swLight": true, "shRound": true}}
+	var rs182a: Dictionary = game._gear_equip_item_v182(eqs182, "shRound")
+	var rs182b: Dictionary = game._gear_equip_item_v182(eqs182, "shRound")
+	expect(bool(rs182a.get("applied", false)) == true and String(rs182a.get("toast", "")) == "حملتَ درع دائري" and String(rs182b.get("toast", "")) == "أنزلتَ الدرع" and eqs182.get("shieldT", null) == null, "equip shield toggles on and off behind a one handed weapon")
+	var eqb182: Dictionary = {"weapon": "swTwo", "shieldT": null, "blades": 0, "dmg": 999, "owned": {"swTwo": true, "shRound": true}}
+	var rb182: Dictionary = game._gear_equip_item_v182(eqb182, "shRound")
+	expect(bool(rb182.get("applied", true)) == false and String(rb182.get("toast", "")) == "سيف مزدوج اليد يحتاج اليدين — جهّز سيفاً بيد واحدة لتحمل الدرع" and eqb182.get("shieldT", null) == null and bool(rb182.get("recalced", true)) == false and int(eqb182.get("dmg", 0)) == 999, "equip shield is blocked behind a two handed weapon without recalc")
+	var eqh182: Dictionary = {"weapon": "swLight", "helmT": null, "setT": "stLight", "blades": 0, "owned": {"swLight": true, "hmLight": true, "stLight": true}}
+	var rh182a: Dictionary = game._gear_equip_item_v182(eqh182, "hmLight")
+	var rh182b: Dictionary = game._gear_equip_item_v182(eqh182, "hmLight")
+	expect(bool(rh182a.get("applied", false)) == true and String(rh182a.get("toast", "")) == "ارتديتَ خوذة خفيفة" and eqh182.get("setT", null) == null and String(rh182b.get("toast", "")) == "خلعتَ الخوذة" and eqh182.get("helmT", null) == null, "equip helmet toggles and clears the set when worn")
+	var eqbd182: Dictionary = {"weapon": "swLight", "bodyT": null, "setT": "stLight", "blades": 0, "owned": {"swLight": true, "bdLight": true, "stLight": true}}
+	var rbd182a: Dictionary = game._gear_equip_item_v182(eqbd182, "bdLight")
+	var rbd182b: Dictionary = game._gear_equip_item_v182(eqbd182, "bdLight")
+	expect(bool(rbd182a.get("applied", false)) == true and String(rbd182a.get("toast", "")) == "ارتديتَ درع خفيف" and eqbd182.get("setT", null) == null and String(rbd182b.get("toast", "")) == "خلعتَ الدرع" and eqbd182.get("bodyT", null) == null, "equip body toggles and clears the set when worn")
+	var eqset182: Dictionary = {"weapon": "swLight", "helmT": "hmLight", "bodyT": "bdLight", "setT": null, "blades": 0, "owned": {"swLight": true, "hmLight": true, "bdLight": true, "stLight": true}}
+	var rset182a: Dictionary = game._gear_equip_item_v182(eqset182, "stLight")
+	var rset182b: Dictionary = game._gear_equip_item_v182(eqset182, "stLight")
+	expect(bool(rset182a.get("applied", false)) == true and String(rset182a.get("toast", "")) == "ارتديتَ طقم خفيف (خوذة ودرع)" and rset182a.get("slot", null) == "set" and eqset182.get("helmT", null) == null and eqset182.get("bodyT", null) == null and String(rset182b.get("toast", "")) == "خلعتَ الطقم" and eqset182.get("setT", null) == null, "equip set toggles and clears helmet and body when worn")
+	var equ182: Dictionary = {"weapon": "swLight", "blades": 0, "owned": {}}
+	var ru182: Dictionary = game._gear_equip_item_v182(equ182, "swKnight")
+	expect(bool(ru182.get("applied", true)) == false and ru182.get("toast", null) == null and String(equ182.get("weapon", "")) == "swLight" and bool(ru182.get("recalced", true)) == false, "equip refuses a piece that is not owned")
+	var ek182: Dictionary = {"weapon": "swLight", "owned": {"bogus": true}}
+	var rk182: Dictionary = game._gear_equip_item_v182(ek182, "bogus")
+	expect(bool(rk182.get("applied", true)) == false and rk182.get("slot", null) == null and rk182.get("toast", null) == null and bool(rk182.get("recalced", true)) == false, "equip refuses an owned id with no known slot")
+	var eli182: Dictionary = {"weapon": "swLight", "owned": {"swLight": true}}
+	var rli182: Dictionary = game._gear_equip_item_v182(eli182, 5)
+	expect(game._gear_equip_item_v182(null, "swLight").is_empty() and game._gear_equip_item_v182([], "swLight").is_empty() and bool(rli182.get("applied", true)) == false and rli182.get("kind", null) == null and bool(game._gear_equip_item_v182(eli182, "").get("applied", true)) == false and bool(game._gear_equip_item_v182(eli182, null).get("applied", true)) == false, "equip returns empty for invalid records and refuses invalid kinds")
+	var lst182: Dictionary = {"weapon": "swLight", "owned": {"swLight": true}}
+	var lno182: Dictionary = game._gear_owned_list_v182(lst182, false)
+	expect(bool(lno182.get("applied", true)) == false and String(lno182.get("html", "x")) == "" and (lno182.get("groups", [1]) as Array).size() == 0 and bool(lno182.get("handlers_bound", true)) == false, "owned list returns early with no html when the caller has no element")
+	expect(game._gear_owned_list_v182(null, true).is_empty() and game._gear_owned_list_v182([], true).is_empty() and game._gear_owned_list_v182("x", true).is_empty(), "owned list returns empty for invalid records")
+	var lempty182: Dictionary = game._gear_owned_list_v182({"weapon": "swLight", "owned": {}}, true)
+	var ehint182: String = lt182 + "div class=\"hint\">لا توجد معدات مشتراة بعد، اشترِ من محل الحداد." + lt182 + "/div>"
+	expect(bool(lempty182.get("applied", false)) == true and String(lempty182.get("html", "")) == ehint182 and (lempty182.get("groups", [1]) as Array).size() == 0, "owned list shows the hint html when nothing is owned")
+	var lexst182: Dictionary = {"weapon": "swLight", "hand": "sword", "helmT": "hmLight", "owned": {"swLight": true, "swKnight": true, "hmLight": true}}
+	var lex182: Dictionary = game._gear_owned_list_v182(lexst182, true)
+	var lbna182: String = lt182 + "button class=\"chip eqb eqT on\" data-eq=\"swLight\" aria-pressed=\"true\" aria-label=\"مُجهَّز: سيف خفيف\">" + lt182 + "img class=\"eqTI\" src=\"./weapons/icons/sword-light.webp\" alt=\"\" draggable=\"false\" decoding=\"async\" onerror=\"this.style.visibility='hidden'\">" + lt182 + "span>سيف خفيف" + lt182 + "/span>" + lt182 + "i>✓" + lt182 + "/i>" + lt182 + "/button>"
+	var lbnb182: String = lt182 + "button class=\"chip eqb eqT\" data-eq=\"swKnight\" aria-pressed=\"false\" aria-label=\"تجهيز: سيف فارس\">" + lt182 + "img class=\"eqTI\" src=\"./weapons/icons/sword-knight.webp\" alt=\"\" draggable=\"false\" decoding=\"async\" onerror=\"this.style.visibility='hidden'\">" + lt182 + "span>سيف فارس" + lt182 + "/span>" + lt182 + "/button>"
+	var lbnc182: String = lt182 + "button class=\"chip eqb eqT on\" data-eq=\"hmLight\" aria-pressed=\"true\" aria-label=\"مُجهَّز: خوذة خفيفة\">" + eimgarm182 + lt182 + "span>خوذة خفيفة" + lt182 + "/span>" + lt182 + "i>✓" + lt182 + "/i>" + lt182 + "/button>"
+	var lexp182: String = lt182 + "div class=\"eqGrp\">" + lt182 + "b class=\"eqGh\">السيوف" + lt182 + "/b>" + lt182 + "div class=\"eqTiles\">" + lbna182 + lbnb182 + lt182 + "/div>" + lt182 + "/div>" + lt182 + "div class=\"eqGrp\">" + lt182 + "b class=\"eqGh\">الخوذ" + lt182 + "/b>" + lt182 + "div class=\"eqTiles\">" + lbnc182 + lt182 + "/div>" + lt182 + "/div>"
+	var lgroups182: Array = lex182.get("groups", [])
+	expect(bool(lex182.get("applied", false)) == true and String(lex182.get("html", "")) == lexp182 and bool(lex182.get("handlers_bound", true)) == false and lgroups182.size() == 2 and String((lgroups182[0] as Dictionary).get("slot", "")) == "w" and String((lgroups182[1] as Dictionary).get("slot", "")) == "h" and (((lgroups182[0] as Dictionary).get("ids", []) as Array)[0] == "swLight") and (((lgroups182[0] as Dictionary).get("ids", []) as Array)[1] == "swKnight") and bool((((lgroups182[0] as Dictionary).get("tiles", []) as Array)[0] as Dictionary).get("on", false)) == true and bool((((lgroups182[0] as Dictionary).get("tiles", []) as Array)[1] as Dictionary).get("on", true)) == false, "owned list groups owned pieces by slot with exact html and on flags and no handlers bound")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst182: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin182: Dictionary = game._gear_equip_item_v182(finst182, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin182.get("dmg", -1.0)), 42.0), "equip exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
