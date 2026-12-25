@@ -2904,6 +2904,43 @@ func _npc_downstream_decision_v127(npc4_lw: bool, angry: bool, talking: bool, in
   return {"branch": "city", "k": 3, "action": "update", "dt_factor": 3.0}
  return {"branch": "default", "k": 1, "action": "update", "dt_factor": 1.0}
 
+# Source near-scan collection and sort (part-001:4331-4332,
+# inside updateVillages, right before MAXA): NPCF++; const
+# near = []; for (const n of NPCS) { n.skel = false; if
+# (n.dead || n.sleeping) continue; const dd = hypot(n.x -
+# PL.x, n.z - PL.z); if (dd < 40) near.push([dd, n]); }
+# near.sort((a, b) => a[0] - b[0]); Pure collection decision
+# only (batch 128): the caller supplies one dictionary per
+# NPCS entry analogue with dead/sleeping flags, dd already
+# computed by the caller as hypot to the player, and an
+# opaque id preserved into the near entries; it receives
+# sorted near entries (ascending dist, input order kept on
+# ties) and skel_reset_count = candidate count, because
+# the source resets skel=false for every NPCS entry before
+# the dead/sleeping skip and the 40m gate. Reading or
+# writing NPC records, the actual skel writes, the G2V
+# stamps, actual updateNPC consumption of the batches
+# 124-127 chain and the stall loop at :3326 are not
+# migrated here, no Godot near-scan consumes it yet and
+# no switch is consulted or lifted.
+func _near_collection_v128(candidates: Array) -> Dictionary:
+ var near128: Array = []
+ for cand in candidates:
+  if typeof(cand) != TYPE_DICTIONARY:
+   continue
+  if bool(cand.get("dead", false)) or bool(cand.get("sleeping", false)):
+   continue
+  var dd128: float = float(cand.get("dist", 1e30))
+  if dd128 < 40.0:
+   near128.append({"id": cand.get("id"), "dist": dd128})
+ var sorted128: Array = []
+ for entry128 in near128:
+  var pos128: int = sorted128.size()
+  while pos128 > 0 and float(sorted128[pos128 - 1]["dist"]) > float(entry128["dist"]):
+   pos128 -= 1
+  sorted128.insert(pos128, entry128)
+ return {"near": sorted128, "skel_reset_count": candidates.size()}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

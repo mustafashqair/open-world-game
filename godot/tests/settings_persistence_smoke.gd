@@ -904,6 +904,56 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42, "npc downstream restoration leaves switch OFF preset pop medium 0.7")
 
+	# Batch 128 (#11 near-scan collection/sort slice): the
+	# collection loop and sort at source part-001:4331-4332:
+	# NPCF++; const near = []; for (n of NPCS) { n.skel =
+	# false; if (dead/sleeping) continue; dd = hypot to
+	# player; if (dd < 40) near.push([dd, n]); } near.sort
+	# by dd ascending before MAXA. Pure helper
+	# _near_collection_v128 after _npc_downstream_decision
+	# _v127; caller supplies candidate dictionaries with
+	# dead/sleeping flags, caller-computed dd and opaque
+	# id; receiving sorted near entries and skel_reset
+	# count over every candidate, as source resets skel
+	# before skip/gate. Record reads/writes, actual skel
+	# writes, G2V stamps, updateNPC consumption and stall
+	# loop :3326 are not migrated here, no Godot near-scan
+	# consumes it yet, no switch consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "near collection preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "near collection budget ultra pop 1.0 without npc4 gives 14")
+	var cand128: Array = [{"id": "a30", "dead": false, "sleeping": false, "dist": 30.0}, {"id": "b10", "dead": false, "sleeping": false, "dist": 10.0}, {"id": "c399", "dead": false, "sleeping": false, "dist": 39.9}, {"id": "d40", "dead": false, "sleeping": false, "dist": 40.0}, {"id": "edead5", "dead": true, "sleeping": false, "dist": 5.0}, {"id": "fsleep6", "dead": false, "sleeping": true, "dist": 6.0}, {"id": "g50", "dead": false, "sleeping": false, "dist": 50.0}]
+	var coll128: Dictionary = game._near_collection_v128(cand128)
+	var near128v: Array = coll128["near"]
+	expect(near128v.size() == 3 and near128v[0]["id"] == "b10" and near128v[1]["id"] == "a30" and near128v[2]["id"] == "c399", "near collection sorts below-40 alive entries ascending b10 a30 c399")
+	expect(is_equal_approx(float(near128v[0]["dist"]), 10.0) and is_equal_approx(float(near128v[1]["dist"]), 30.0) and is_equal_approx(float(near128v[2]["dist"]), 39.9), "near collection dists ascending 10 30 39.9")
+	expect(int(coll128["skel_reset_count"]) == 7, "near collection skel reset count covers every candidate incl dead sleeping far")
+	expect(game._near_collection_v128([{"id": "d40", "dead": false, "sleeping": false, "dist": 40.0}])["near"].is_empty(), "near collection boundary dist 40 excluded")
+	expect(game._near_collection_v128([{"id": "edead5", "dead": true, "sleeping": false, "dist": 5.0}])["near"].is_empty(), "near collection dead nearest excluded")
+	expect(game._near_collection_v128([{"id": "fsleep6", "dead": false, "sleeping": true, "dist": 6.0}])["near"].is_empty(), "near collection sleeping excluded")
+	var tie128: Array = game._near_collection_v128([{"id": "t1", "dead": false, "sleeping": false, "dist": 20.0}, {"id": "t2", "dead": false, "sleeping": false, "dist": 10.0}, {"id": "t3", "dead": false, "sleeping": false, "dist": 20.0}])["near"]
+	expect(tie128.size() == 3 and tie128[0]["id"] == "t2" and tie128[1]["id"] == "t1" and tie128[2]["id"] == "t3", "near collection ties keep input order t2 t1 t3")
+	var empty128: Dictionary = game._near_collection_v128([])
+	expect(empty128["near"].is_empty() and int(empty128["skel_reset_count"]) == 0, "near collection empty input gives empty near and zero reset")
+	expect(game._near_collection_v128([{"id": "f41", "dead": false, "sleeping": false, "dist": 41.0}, {"id": "f99", "dead": false, "sleeping": false, "dist": 99.0}])["near"].is_empty(), "near collection all far gives empty near")
+	var single128: Array = game._near_collection_v128([{"id": "s12", "dead": false, "sleeping": false, "dist": 12.0}])["near"]
+	expect(single128.size() == 1 and single128[0]["id"] == "s12" and is_equal_approx(float(single128[0]["dist"]), 12.0), "near collection single below 40 included")
+	var cand20_128: Array = []
+	for i128 in range(20):
+		cand20_128.append({"id": str(i128), "dead": false, "sleeping": false, "dist": float(20 - i128)})
+	var near20_128: Array = game._near_collection_v128(cand20_128)["near"]
+	expect(near20_128.size() == 20 and near20_128[0]["id"] == "19" and is_equal_approx(float(near20_128[0]["dist"]), 1.0) and near20_128[19]["id"] == "0" and is_equal_approx(float(near20_128[19]["dist"]), 20.0), "near collection reversed 20 entries sort nearest first")
+	var skel128: Array = game._near_skel_selection_v124(near20_128.size(), game._skeleton_animation_budget_v123(game.preset_pop, false))
+	expect(skel128.size() == 20 and bool(skel128[13]) == true and bool(skel128[14]) == false, "near collection feeds skel selection boundary index 13 true 14 false at budget 14")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._near_collection_v128(cand128)["near"].size() == 3 and game._near_collection_v128(cand128)["near"][0]["id"] == "b10", "near collection ON applicator leaves preset pop and collection unchanged")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42 and game._near_collection_v128(cand128)["near"].size() == 3, "near collection restoration leaves switch OFF preset pop medium 0.7")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
