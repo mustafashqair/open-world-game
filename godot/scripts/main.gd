@@ -7328,6 +7328,33 @@ func _npc_goal_v154(npc154, loc154, player154, time154, rain154, pal3d154, npck_
     return _goal_result_v154(npc154d, "farmer_gate_wander", "wander", outpx154, outpz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, g0_idx154, "enter")
    return _goal_result_v154(npc154d, "farmer_gate_wander", "wander", inpx154 - ux154 * 5.0, inpz154 - uz154 * 5.0, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, g0_idx154, "enter")
  return _goal_result_v154(npc154d, "poi", "poi", cur_tx154, cur_tz154, null, false, rng_calls154, pick_calls154, badgoal_calls154, repick_calls154, inest_calls154, sd_calls154, -1, "")
+func _anim_num_v155(value155) -> bool:
+ if typeof(value155) == TYPE_INT or typeof(value155) == TYPE_FLOAT:
+  return is_finite(float(value155))
+ return false
+func _anim_npc_v155(npc155, dt155, d155, glb_cb155: Callable, rig_cb155: Callable, npc_cb155: Callable) -> Dictionary:
+ if typeof(npc155) != TYPE_DICTIONARY:
+  return {}
+ var npc155d: Dictionary = npc155
+ if not _anim_num_v155(dt155) or not _anim_num_v155(d155):
+  return {}
+ if not glb_cb155.is_valid() or not rig_cb155.is_valid() or not npc_cb155.is_valid():
+  return {}
+ for fk155 in ["gm", "rb"]:
+  if npc155d.has(fk155) and npc155d[fk155] != null and typeof(npc155d[fk155]) != TYPE_DICTIONARY:
+   return {}
+ var gm155: bool = npc155d.has("gm") and npc155d["gm"] != null
+ var rb155: bool = npc155d.has("rb") and npc155d["rb"] != null
+ var dtf155: float = float(dt155)
+ var df155: float = float(d155)
+ if gm155:
+  glb_cb155.call(npc155d, dtf155, df155)
+  return {"applied": true, "branch": "glb", "dt": dtf155, "d": df155, "gm": gm155, "rb": rb155, "glb_calls": 1, "rig_calls": 0, "npc_calls": 0}
+ if rb155:
+  rig_cb155.call(npc155d, dtf155, df155)
+  return {"applied": true, "branch": "rig", "dt": dtf155, "d": df155, "gm": gm155, "rb": rb155, "glb_calls": 0, "rig_calls": 1, "npc_calls": 0}
+ npc_cb155.call(npc155d, dtf155, df155)
+ return {"applied": true, "branch": "npc", "dt": dtf155, "d": df155, "gm": gm155, "rb": rb155, "glb_calls": 0, "rig_calls": 0, "npc_calls": 1}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

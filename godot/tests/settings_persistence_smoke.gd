@@ -4626,6 +4626,132 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(gr16_154.get("branch", "")) == "night_sleep", "npcGoal exercised with preset_pop on and off restores renderer off and preset 0.7")
 
+	# Batch 155 (#11 slice 47): source part-001:3654 animNPC dispatch
+	# over caller npc record with caller glb/rig/npc animation
+	# counterparts. NPC_GAIT and glbPlay/glbAnim onward and
+	# production wiring not migrated, no production caller, no
+	# switch lifted.
+	var anim_glb_log155: Array = []
+	var anim_rig_log155: Array = []
+	var anim_npc_log155: Array = []
+	var anim_mode155: Array = ["null"]
+	var anim_glb_cb155 := func(n_arg155, dt_arg155, d_arg155):
+		anim_glb_log155.append([n_arg155.get("x", null), dt_arg155, d_arg155])
+		if String(anim_mode155[0]) == "mutate":
+			n_arg155["anim_seen155"] = true
+			return "ret155"
+		return null
+	var anim_rig_cb155 := func(n_arg155, dt_arg155, d_arg155):
+		anim_rig_log155.append([n_arg155.get("x", null), dt_arg155, d_arg155])
+		if String(anim_mode155[0]) == "dict":
+			return {"r": 1}
+		return null
+	var anim_npc_cb155 := func(n_arg155, dt_arg155, d_arg155):
+		anim_npc_log155.append([n_arg155.get("x", null), dt_arg155, d_arg155])
+		if String(anim_mode155[0]) == "str":
+			return "x"
+		return null
+	var anim_reset155 := func():
+		anim_glb_log155.clear()
+		anim_rig_log155.clear()
+		anim_npc_log155.clear()
+		anim_mode155[0] = "null"
+	anim_reset155.call()
+	var an1_155: Dictionary = {"x": 7.0, "gm": {"key": "g"}, "rb": {"Hips": {}}}
+	var ar1_155: Dictionary = game._anim_npc_v155(an1_155, 0.25, 13.5, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar1_155.get("branch", "")) == "glb" and anim_glb_log155 == [[7.0, 0.25, 13.5]] and anim_rig_log155.is_empty() and anim_npc_log155.is_empty() and int(ar1_155.get("glb_calls", -1)) == 1 and int(ar1_155.get("rig_calls", -1)) == 0 and int(ar1_155.get("npc_calls", -1)) == 0 and bool(ar1_155.get("gm", false)) and bool(ar1_155.get("rb", false)), "animNPC gm dict wins over rb dict dispatching glb once with same npc dt d")
+	anim_reset155.call()
+	var an2_155: Dictionary = {"x": 8.0, "gm": null, "rb": {"Hips": {}}}
+	var ar2_155: Dictionary = game._anim_npc_v155(an2_155, 0.5, 20.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar2_155.get("branch", "")) == "rig" and anim_rig_log155 == [[8.0, 0.5, 20.0]] and anim_glb_log155.is_empty() and anim_npc_log155.is_empty() and int(ar2_155.get("rig_calls", -1)) == 1, "animNPC gm null with rb dict dispatches rig")
+	anim_reset155.call()
+	var an3_155: Dictionary = {"x": 9.0}
+	var ar3_155: Dictionary = game._anim_npc_v155(an3_155, 0.5, 3.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar3_155.get("branch", "")) == "npc" and anim_npc_log155 == [[9.0, 0.5, 3.0]] and anim_glb_log155.is_empty() and anim_rig_log155.is_empty() and int(ar3_155.get("npc_calls", -1)) == 1 and not bool(ar3_155.get("gm", true)) and not bool(ar3_155.get("rb", true)), "animNPC gm and rb absent dispatches npc default")
+	anim_reset155.call()
+	var an4_155: Dictionary = {"x": 10.0, "gm": {}}
+	var ar4_155: Dictionary = game._anim_npc_v155(an4_155, 0.25, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar4_155.get("branch", "")) == "glb" and anim_glb_log155 == [[10.0, 0.25, 5.0]] and anim_rig_log155.is_empty() and anim_npc_log155.is_empty(), "animNPC empty gm dict is truthy object dispatching glb like source")
+	anim_reset155.call()
+	var an5_155: Dictionary = {"x": 11.0, "rb": {}}
+	var ar5_155: Dictionary = game._anim_npc_v155(an5_155, 0.25, 6.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar5_155.get("branch", "")) == "rig" and anim_rig_log155 == [[11.0, 0.25, 6.0]] and anim_glb_log155.is_empty() and anim_npc_log155.is_empty(), "animNPC empty rb dict with gm absent dispatches rig")
+	anim_reset155.call()
+	var an6_155: Dictionary = {"x": 12.0, "gm": null, "rb": null}
+	var ar6_155: Dictionary = game._anim_npc_v155(an6_155, 0.25, 7.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar6_155.get("branch", "")) == "npc" and anim_npc_log155 == [[12.0, 0.25, 7.0]] and anim_glb_log155.is_empty() and anim_rig_log155.is_empty(), "animNPC gm null and rb null dispatches npc")
+	anim_reset155.call()
+	var an7_155: Dictionary = {"x": 13.0}
+	var ar7_155: Dictionary = game._anim_npc_v155(an7_155, 0.0, 0.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar7_155.get("branch", "")) == "npc" and anim_npc_log155 == [[13.0, 0.0, 0.0]], "animNPC zero dt and zero d accepted and threaded")
+	anim_reset155.call()
+	var an8_155: Dictionary = {"x": 14.0, "rb": {"Hips": {}}}
+	var ar8_155: Dictionary = game._anim_npc_v155(an8_155, 1, 2, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar8_155.get("branch", "")) == "rig" and anim_rig_log155 == [[14.0, 1.0, 2.0]] and is_equal_approx(float(ar8_155.get("dt", -1.0)), 1.0) and is_equal_approx(float(ar8_155.get("d", -1.0)), 2.0), "animNPC int dt and d accepted converted to float for counterpart")
+	anim_reset155.call()
+	var an9_155: Dictionary = {"x": 15.0}
+	var ar9_155: Dictionary = game._anim_npc_v155(an9_155, -0.5, -1.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar9_155.get("branch", "")) == "npc" and anim_npc_log155 == [[15.0, -0.5, -1.0]], "animNPC negative finite dt and d accepted with no range check like source pass-through")
+	anim_reset155.call()
+	var an10_155: Dictionary = {"x": 16.0, "gm": {"key": "g"}, "rb": "bad"}
+	var ar10_155: Dictionary = game._anim_npc_v155(an10_155, 0.25, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(ar10_155.is_empty() and anim_glb_log155.is_empty() and anim_rig_log155.is_empty() and anim_npc_log155.is_empty(), "animNPC valid gm with invalid rb string returns empty before any call upfront strict")
+	anim_reset155.call()
+	var base_n155: Dictionary = {"x": 17.0, "gm": {"key": "g"}}
+	var bad155: Array = []
+	bad155.append(game._anim_npc_v155("bad", 0.25, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	bad155.append(game._anim_npc_v155(base_n155, INF, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	bad155.append(game._anim_npc_v155(base_n155, "bad", 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	bad155.append(game._anim_npc_v155(base_n155, 0.25, INF, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	bad155.append(game._anim_npc_v155(base_n155, 0.25, "bad", anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	bad155.append(game._anim_npc_v155({"x": 1.0, "gm": 1}, 0.25, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	bad155.append(game._anim_npc_v155({"x": 1.0, "rb": []}, 0.25, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	bad155.append(game._anim_npc_v155({"x": 1.0, "gm": "bad"}, 0.25, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155))
+	var bad_ok155: bool = true
+	for bv155 in bad155:
+		if typeof(bv155) != TYPE_DICTIONARY or not (bv155 as Dictionary).is_empty():
+			bad_ok155 = false
+	expect(bad_ok155 and anim_glb_log155.is_empty() and anim_rig_log155.is_empty() and anim_npc_log155.is_empty(), "animNPC invalid matrix fields returns empty with no calls")
+	anim_reset155.call()
+	var sent155: Dictionary = {"x": 3.0, "gm": {"k": 1}}
+	var sent_copy155: Dictionary = sent155.duplicate()
+	var sentr155: Dictionary = game._anim_npc_v155(sent155, INF, 5.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(sentr155.is_empty() and sent155 == sent_copy155 and not sent155.has("anim_seen155") and anim_glb_log155.is_empty() and anim_rig_log155.is_empty() and anim_npc_log155.is_empty(), "animNPC invalid call leaves sentinel npc unchanged")
+	anim_reset155.call()
+	var badcb155: Array = []
+	badcb155.append(game._anim_npc_v155(base_n155, 0.25, 5.0, Callable(), anim_rig_cb155, anim_npc_cb155))
+	badcb155.append(game._anim_npc_v155(base_n155, 0.25, 5.0, anim_glb_cb155, Callable(), anim_npc_cb155))
+	badcb155.append(game._anim_npc_v155(base_n155, 0.25, 5.0, anim_glb_cb155, anim_rig_cb155, Callable()))
+	var badcb_ok155: bool = true
+	for bcv155 in badcb155:
+		if typeof(bcv155) != TYPE_DICTIONARY or not (bcv155 as Dictionary).is_empty():
+			badcb_ok155 = false
+	expect(badcb_ok155 and anim_glb_log155.is_empty() and anim_rig_log155.is_empty() and anim_npc_log155.is_empty(), "animNPC each invalid counterpart returns empty with no calls")
+	anim_reset155.call()
+	anim_mode155[0] = "mutate"
+	var an14_155: Dictionary = {"x": 18.0, "gm": {"key": "g"}}
+	var ar14_155: Dictionary = game._anim_npc_v155(an14_155, 0.25, 9.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar14_155.get("branch", "")) == "glb" and anim_glb_log155 == [[18.0, 0.25, 9.0]] and bool(an14_155.get("anim_seen155", false)), "animNPC glb counterpart return ignored and same npc record mutation persists")
+	anim_reset155.call()
+	anim_mode155[0] = "dict"
+	var an15a_155: Dictionary = {"x": 19.0, "rb": {"Hips": {}}}
+	var ar15a_155: Dictionary = game._anim_npc_v155(an15a_155, 0.25, 9.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	anim_reset155.call()
+	anim_mode155[0] = "str"
+	var an15b_155: Dictionary = {"x": 20.0}
+	var ar15b_155: Dictionary = game._anim_npc_v155(an15b_155, 0.25, 9.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	expect(String(ar15a_155.get("branch", "")) == "rig" and int(ar15a_155.get("rig_calls", -1)) == 1 and String(ar15b_155.get("branch", "")) == "npc" and int(ar15b_155.get("npc_calls", -1)) == 1, "animNPC rig dict return and npc string return ignored still applied like void source functions")
+	anim_reset155.call()
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var an16_155: Dictionary = {"x": 21.0}
+	var ar16_155: Dictionary = game._anim_npc_v155(an16_155, 0.25, 9.0, anim_glb_cb155, anim_rig_cb155, anim_npc_cb155)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(ar16_155.get("branch", "")) == "npc", "animNPC exercised with preset_pop on and off restores renderer off and preset 0.7")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
