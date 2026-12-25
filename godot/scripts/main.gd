@@ -11525,6 +11525,326 @@ func _gear_owned_list_v182(st_value182, has_element182) -> Dictionary:
  if html182.is_empty():
   html182 = lt182 + "div class=\"hint\">لا توجد معدات مشتراة بعد، اشترِ من محل الحداد." + lt182 + "/div>"
  return {"applied": true, "branch": "gear_list", "html": html182, "groups": groups182, "handlers_bound": false}
+# Batch 183 (slice 75): GV_OFF, GV,
+# gearGlb (:5342), gvTpl (:5343-5354),
+# gvFrame (:5355-5372) and gvApply
+# (:5373-5390) at
+# v50g3/code/part-001.txt:5340-5390,
+# over caller-owned records only. No
+# GLTFLoader is created or run, no
+# scene is traversed or cloned, no node
+# is looked up, added or removed and
+# no window is read: template cache
+# transitions, the sword-frame math and
+# the apply additions are returned as
+# plans a caller would execute.
+# gearVisSync (:5391-5396) stays out
+# (production node/window coupled).
+# losClear (:5200-5216) stays excluded.
+# No production caller and no switch
+# is consulted or lifted.
+func _gear_visual_offsets_v183() -> Dictionary:
+ return {"applied": true, "branch": "gear_visual_offsets", "grip": 0.0, "shield": {"bone": "LeftForeArm", "p": [-6.231, 13.8217, -3.185], "q": [0.80473, -0.28267, -0.4974, 0.15843], "s": 100.00298}, "bowBack": {"bone": "Spine", "p": [-5.8279, -6.0634, -14.774], "q": [-0.2542, 0.81739, 0.05731, 0.51378], "s": 100.00011}, "xbowBack": {"bone": "Spine", "p": [-6.7314, -11.7747, -15.5256], "q": [-0.18246, 0.94933, -0.14769, -0.20894], "s": 100.00011}, "quiver": {"bone": "Spine", "p": [4.0306, -11.403, -15.3208], "q": [0.22318, 0.94059, -0.22043, -0.12993], "s": 100.00011}}
+func _gear_visual_cache_v183() -> Dictionary:
+ return {"tpl": {}, "fail": {}, "ver": 0, "frames": {}, "states": {}, "loader_ready": false}
+func _gear_glb_url_v183(id_value183) -> String:
+ if typeof(id_value183) != TYPE_STRING or String(id_value183).is_empty():
+  return ""
+ var def183: Dictionary = _gear_def_v179(String(id_value183))
+ if def183.is_empty():
+  return ""
+ if _gear_truthy_v180(def183.get("d", null)):
+  return ""
+ var f183 = def183.get("f", null)
+ if typeof(f183) != TYPE_STRING or String(f183).is_empty():
+  return ""
+ return "./weapons/" + String(f183) + ".glb"
+func _gear_template_ops_v183() -> Dictionary:
+ return {"cast_shadow": true, "frustum_culled": false, "env_map": "caller", "env_map_intensity": 0.5}
+func _gear_template_plan_v183(cache_value183, id_value183) -> Dictionary:
+ if typeof(cache_value183) != TYPE_DICTIONARY:
+  return {}
+ var cache183: Dictionary = cache_value183
+ if typeof(cache183.get("tpl", null)) != TYPE_DICTIONARY:
+  cache183["tpl"] = {}
+ if typeof(cache183.get("fail", null)) != TYPE_DICTIONARY:
+  cache183["fail"] = {}
+ var ver183: int = 0
+ var ver_raw183 = cache183.get("ver", 0)
+ if typeof(ver_raw183) == TYPE_INT or typeof(ver_raw183) == TYPE_FLOAT:
+  ver183 = int(ver_raw183)
+ var url183: String = ""
+ if typeof(id_value183) == TYPE_STRING:
+  url183 = _gear_glb_url_v183(String(id_value183))
+ var base183: Dictionary = {"applied": false, "branch": "gear_template", "state": "none", "id": null, "url": url183, "ver": ver183, "loader_needed": false, "template": null}
+ if typeof(id_value183) != TYPE_STRING or String(id_value183).is_empty():
+  return base183
+ var id183: String = String(id_value183)
+ base183["id"] = id183
+ var tpl183: Dictionary = cache183["tpl"]
+ var fail183: Dictionary = cache183["fail"]
+ var t183 = tpl183.get(id183, null)
+ if _gear_truthy_v180(t183):
+  base183["applied"] = true
+  base183["state"] = "ready"
+  base183["template"] = t183
+  return base183
+ if (typeof(t183) == TYPE_INT or typeof(t183) == TYPE_FLOAT) and float(t183) == 0.0:
+  base183["state"] = "loading"
+  return base183
+ if _gear_truthy_v180(fail183.get(id183, false)):
+  base183["state"] = "failed"
+  return base183
+ if url183.is_empty():
+  return base183
+ tpl183[id183] = 0
+ cache183["tpl"] = tpl183
+ base183["applied"] = true
+ base183["state"] = "loading_started"
+ base183["loader_needed"] = not _gear_truthy_v180(cache183.get("loader_ready", false))
+ base183["mesh_ops"] = _gear_template_ops_v183()
+ return base183
+func _gear_template_loaded_v183(cache_value183, id_value183, template_value183) -> Dictionary:
+ if typeof(cache_value183) != TYPE_DICTIONARY or typeof(id_value183) != TYPE_STRING or String(id_value183).is_empty() or not _gear_truthy_v180(template_value183):
+  return {}
+ var cache183: Dictionary = cache_value183
+ if typeof(cache183.get("tpl", null)) != TYPE_DICTIONARY:
+  cache183["tpl"] = {}
+ var tpl183: Dictionary = cache183["tpl"]
+ var id183: String = String(id_value183)
+ tpl183[id183] = template_value183
+ cache183["tpl"] = tpl183
+ var ver183: int = 0
+ var ver_raw183 = cache183.get("ver", 0)
+ if typeof(ver_raw183) == TYPE_INT or typeof(ver_raw183) == TYPE_FLOAT:
+  ver183 = int(ver_raw183)
+ ver183 = ver183 + 1
+ cache183["ver"] = ver183
+ return {"applied": true, "branch": "gear_template_loaded", "state": "ready", "id": id183, "template": template_value183, "ver": ver183, "mesh_ops": _gear_template_ops_v183()}
+func _gear_template_failed_v183(cache_value183, id_value183) -> Dictionary:
+ if typeof(cache_value183) != TYPE_DICTIONARY or typeof(id_value183) != TYPE_STRING or String(id_value183).is_empty():
+  return {}
+ var cache183: Dictionary = cache_value183
+ if typeof(cache183.get("tpl", null)) != TYPE_DICTIONARY:
+  cache183["tpl"] = {}
+ if typeof(cache183.get("fail", null)) != TYPE_DICTIONARY:
+  cache183["fail"] = {}
+ var tpl183: Dictionary = cache183["tpl"]
+ var fail183: Dictionary = cache183["fail"]
+ var id183: String = String(id_value183)
+ fail183[id183] = true
+ tpl183[id183] = null
+ cache183["tpl"] = tpl183
+ cache183["fail"] = fail183
+ var ver183: int = 0
+ var ver_raw183 = cache183.get("ver", 0)
+ if typeof(ver_raw183) == TYPE_INT or typeof(ver_raw183) == TYPE_FLOAT:
+  ver183 = int(ver_raw183)
+ ver183 = ver183 + 1
+ cache183["ver"] = ver183
+ var warn183: String = "[gear] تعذّر تحميل " + _gear_glb_url_v183(id183) + " — يبقى الشكل الافتراضي"
+ return {"applied": true, "branch": "gear_template_failed", "state": "failed", "id": id183, "ver": ver183, "warn": warn183}
+func _gear_sword_frame_math_v183(positions_value183, sword_pos183, grip_value183, root_scale_x183, sword_scale_x183) -> Dictionary:
+ if typeof(positions_value183) != TYPE_ARRAY or typeof(sword_pos183) != TYPE_VECTOR3:
+  return {}
+ var positions183: Array = positions_value183
+ var bd183: Vector3 = sword_pos183
+ if 0.02 > bd183.length():
+  var far183: float = 0.0
+  for p183 in positions183:
+   if typeof(p183) == TYPE_VECTOR3:
+    var pv183: Vector3 = p183
+    if pv183.length() > far183:
+     far183 = pv183.length()
+     bd183 = pv183
+ if bd183.length() == 0.0:
+  return {"has_q": false, "q": null, "gp": Vector3.ZERO, "sc": 0.0}
+ bd183 = bd183.normalized()
+ var c183: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+ var i183: int = 0
+ while positions183.size() > i183:
+  var raw183 = positions183[i183]
+  i183 = i183 + 2
+  if typeof(raw183) != TYPE_VECTOR3:
+   continue
+  var v183: Vector3 = raw183
+  v183 = v183 - bd183 * v183.dot(bd183)
+  var a183: Array = [v183.x, v183.y, v183.z]
+  var r183: int = 0
+  while 3 > r183:
+   var cidx183: int = 0
+   while 3 > cidx183:
+    c183[r183 * 3 + cidx183] = float(c183[r183 * 3 + cidx183]) + float(a183[r183]) * float(a183[cidx183])
+    cidx183 = cidx183 + 1
+   r183 = r183 + 1
+ var e183: Vector3 = Vector3(0.3, 1.0, 0.2).normalized()
+ var k183: int = 0
+ while 24 > k183:
+  k183 = k183 + 1
+  var ne183: Vector3 = Vector3(float(c183[0]) * e183.x + float(c183[1]) * e183.y + float(c183[2]) * e183.z, float(c183[3]) * e183.x + float(c183[4]) * e183.y + float(c183[5]) * e183.z, float(c183[6]) * e183.x + float(c183[7]) * e183.y + float(c183[8]) * e183.z)
+  if ne183.length() == 0.0:
+   e183 = Vector3.ZERO
+   break
+  e183 = ne183.normalized()
+ e183 = e183 - bd183 * e183.dot(bd183)
+ if e183.length() == 0.0:
+  return {"has_q": false, "q": null, "gp": Vector3.ZERO, "sc": 0.0, "bd": bd183}
+ e183 = e183.normalized()
+ var x183: Vector3 = bd183.cross(e183)
+ var grip183: float = 0.0
+ if typeof(grip_value183) == TYPE_INT or typeof(grip_value183) == TYPE_FLOAT:
+  grip183 = float(grip_value183)
+ var root_x183: float = 0.0
+ if typeof(root_scale_x183) == TYPE_INT or typeof(root_scale_x183) == TYPE_FLOAT:
+  root_x183 = float(root_scale_x183)
+ var sword_x183: float = 1.0
+ if (typeof(sword_scale_x183) == TYPE_INT or typeof(sword_scale_x183) == TYPE_FLOAT) and float(sword_scale_x183) != 0.0:
+  sword_x183 = float(sword_scale_x183)
+ var basis183: Basis = Basis(x183, bd183, e183)
+ return {"has_q": true, "q": basis183.get_rotation_quaternion(), "bd": bd183, "e": e183, "x": x183, "gp": bd183 * grip183, "sc": root_x183 / sword_x183, "grip": grip183}
+func _gear_frame_plan_v183(cache_value183, root_key183, frame_value183) -> Dictionary:
+ if typeof(cache_value183) != TYPE_DICTIONARY or typeof(frame_value183) != TYPE_DICTIONARY:
+  return {}
+ if typeof(root_key183) != TYPE_STRING and typeof(root_key183) != TYPE_INT and typeof(root_key183) != TYPE_FLOAT:
+  return {}
+ var cache183: Dictionary = cache_value183
+ if typeof(cache183.get("frames", null)) != TYPE_DICTIONARY:
+  cache183["frames"] = {}
+ var frames183: Dictionary = cache183["frames"]
+ var root_id183: String = ""
+ if typeof(root_key183) == TYPE_STRING:
+  root_id183 = String(root_key183)
+ else:
+  root_id183 = str(root_key183)
+ if root_id183.is_empty():
+  return {}
+ if frames183.has(root_id183):
+  return {"applied": true, "branch": "gear_frame", "state": "cached", "root": root_id183, "frame": frames183[root_id183]}
+ var rec183: Dictionary = frame_value183
+ var frame183: Dictionary = {"sw": _gear_truthy_v180(rec183.get("sw", false)), "sm": _gear_truthy_v180(rec183.get("sm", false)), "fa": _gear_truthy_v180(rec183.get("fa", false)), "sp": _gear_truthy_v180(rec183.get("sp", false)), "q": null}
+ if bool(frame183["sw"]) and bool(frame183["sm"]) and _gear_truthy_v180(rec183.get("has_geometry", false)):
+  var math183: Dictionary = _gear_sword_frame_math_v183(rec183.get("positions", null), rec183.get("sword_position", null), rec183.get("grip", 0.0), rec183.get("root_scale_x", null), rec183.get("sword_scale_x", null))
+  if bool(math183.get("has_q", false)):
+   frame183["q"] = math183.get("q", null)
+   frame183["gp"] = math183.get("gp", Vector3.ZERO)
+   frame183["sc"] = math183.get("sc", 0.0)
+   frame183["bd"] = math183.get("bd", Vector3.ZERO)
+   frame183["e"] = math183.get("e", Vector3.ZERO)
+   frame183["x"] = math183.get("x", Vector3.ZERO)
+ frames183[root_id183] = frame183
+ cache183["frames"] = frames183
+ return {"applied": true, "branch": "gear_frame", "state": "computed", "root": root_id183, "frame": frame183}
+func _gear_visual_key_part_v183(value183) -> String:
+ if value183 == null:
+  return ""
+ if typeof(value183) == TYPE_STRING:
+  return String(value183)
+ if typeof(value183) == TYPE_BOOL:
+  return str(bool(value183))
+ if typeof(value183) == TYPE_INT or typeof(value183) == TYPE_FLOAT:
+  return str(value183)
+ return ""
+func _gear_visual_add_plan_v183(cache_value183, id_value183, parent_present183, has_layout183) -> Dictionary:
+ var base183: Dictionary = {"added": false, "state": "none", "id": null, "url": "", "template": null, "loader_needed": false}
+ if typeof(cache_value183) != TYPE_DICTIONARY:
+  return base183
+ if typeof(id_value183) != TYPE_STRING or String(id_value183).is_empty():
+  return base183
+ var id183: String = String(id_value183)
+ base183["id"] = id183
+ base183["url"] = _gear_glb_url_v183(id183)
+ if not _gear_truthy_v180(parent_present183) or not _gear_truthy_v180(has_layout183):
+  base183["state"] = "skip"
+  return base183
+ var cache183: Dictionary = cache_value183
+ if typeof(cache183.get("tpl", null)) != TYPE_DICTIONARY:
+  cache183["tpl"] = {}
+ var tpl183: Dictionary = cache183["tpl"]
+ var t183 = tpl183.get(id183, null)
+ if _gear_truthy_v180(t183):
+  base183["added"] = true
+  base183["state"] = "ready"
+  base183["template"] = t183
+  return base183
+ var plan183: Dictionary = _gear_template_plan_v183(cache183, id183)
+ base183["state"] = String(plan183.get("state", "none"))
+ base183["loader_needed"] = bool(plan183.get("loader_needed", false))
+ return base183
+func _gear_visual_apply_plan_v183(st_value183, cache_value183, root_key183, frame_value183, stale_count183) -> Dictionary:
+ if typeof(st_value183) != TYPE_DICTIONARY or typeof(cache_value183) != TYPE_DICTIONARY:
+  return {}
+ if typeof(root_key183) != TYPE_STRING and typeof(root_key183) != TYPE_INT and typeof(root_key183) != TYPE_FLOAT:
+  return {}
+ var st183: Dictionary = st_value183
+ var cache183: Dictionary = cache_value183
+ if typeof(cache183.get("tpl", null)) != TYPE_DICTIONARY:
+  cache183["tpl"] = {}
+ if typeof(cache183.get("fail", null)) != TYPE_DICTIONARY:
+  cache183["fail"] = {}
+ if typeof(cache183.get("frames", null)) != TYPE_DICTIONARY:
+  cache183["frames"] = {}
+ if typeof(cache183.get("states", null)) != TYPE_DICTIONARY:
+  cache183["states"] = {}
+ var root_id183: String = ""
+ if typeof(root_key183) == TYPE_STRING:
+  root_id183 = String(root_key183)
+ else:
+  root_id183 = str(root_key183)
+ if root_id183.is_empty():
+  return {}
+ var ranged_tables183: Dictionary = _gear_tables_v179()["ranged"]
+ var r183 = null
+ var ranged_raw183 = st183.get("ranged", null)
+ if typeof(ranged_raw183) == TYPE_STRING and not String(ranged_raw183).is_empty() and ranged_tables183.has(String(ranged_raw183)):
+  r183 = String(ranged_raw183)
+ var key183: String = _gear_visual_key_part_v183(st183.get("weapon", null)) + "|" + _gear_visual_key_part_v183(st183.get("shieldT", null)) + "|" + _gear_visual_key_part_v183(r183) + "|" + _gear_visual_key_part_v183(st183.get("quiver", null)) + "|" + _gear_visual_key_part_v183(cache183.get("ver", 0))
+ var states183: Dictionary = cache183["states"]
+ var prev183 = states183.get(root_id183, null)
+ if typeof(prev183) == TYPE_DICTIONARY and String((prev183 as Dictionary).get("key", "")) == key183:
+  return {"applied": false, "branch": "gear_visual", "state": "cache_hit", "key": key183, "ranged": r183, "additions": [], "loader_requests": [], "removed_old": 0, "removed_stale": 0, "ok_weapon": null, "sword_mesh_visible": null}
+ var frame_res183: Dictionary = _gear_frame_plan_v183(cache183, root_id183, frame_value183)
+ var frame183: Dictionary = {}
+ if typeof(frame_res183.get("frame", null)) == TYPE_DICTIONARY:
+  frame183 = frame_res183["frame"]
+ var removed_old183: int = 0
+ if typeof(prev183) == TYPE_DICTIONARY and typeof((prev183 as Dictionary).get("objs", null)) == TYPE_ARRAY:
+  removed_old183 = ((prev183 as Dictionary)["objs"] as Array).size()
+ var removed_stale183: int = 0
+ if (typeof(stale_count183) == TYPE_INT or typeof(stale_count183) == TYPE_FLOAT) and float(stale_count183) > 0.0:
+  removed_stale183 = int(stale_count183)
+ var additions183: Array = []
+ var loader_requests183: Array = []
+ var offsets183: Dictionary = _gear_visual_offsets_v183()
+ var wp183: Dictionary = _gear_visual_add_plan_v183(cache183, st183.get("weapon", null), frame183.get("sw", false), frame183.get("q", null) != null)
+ if bool(wp183.get("added", false)):
+  additions183.append({"kind": "weapon", "id": wp183.get("id", null), "parent": "sw", "layout": "frame", "layout_data": {"q": frame183.get("q", null), "gp": frame183.get("gp", Vector3.ZERO), "sc": frame183.get("sc", 0.0)}, "template": wp183.get("template", null), "gv": 1})
+ elif String(wp183.get("state", "")) == "loading_started":
+  loader_requests183.append({"kind": "weapon", "id": wp183.get("id", null), "url": wp183.get("url", ""), "loader_needed": bool(wp183.get("loader_needed", false))})
+ var ok_w183: bool = bool(wp183.get("added", false))
+ var sp183: Dictionary = _gear_visual_add_plan_v183(cache183, st183.get("shieldT", null), frame183.get("fa", false), true)
+ if bool(sp183.get("added", false)):
+  additions183.append({"kind": "shield", "id": sp183.get("id", null), "parent": "fa", "layout": "shield", "layout_data": offsets183["shield"], "template": sp183.get("template", null), "gv": 1, "gvS": 1})
+ elif String(sp183.get("state", "")) == "loading_started":
+  loader_requests183.append({"kind": "shield", "id": sp183.get("id", null), "url": sp183.get("url", ""), "loader_needed": bool(sp183.get("loader_needed", false))})
+ if r183 != null:
+  var rdef183: Dictionary = ranged_tables183[r183]
+  var rlayout183: String = "xbowBack" if String(rdef183.get("ammo", "")) == "bolt" else "bowBack"
+  var rp183: Dictionary = _gear_visual_add_plan_v183(cache183, r183, frame183.get("sp", false), true)
+  if bool(rp183.get("added", false)):
+   additions183.append({"kind": "ranged", "id": rp183.get("id", null), "parent": "sp", "layout": rlayout183, "layout_data": offsets183[rlayout183], "template": rp183.get("template", null), "gv": 1, "gvR": r183})
+  elif String(rp183.get("state", "")) == "loading_started":
+   loader_requests183.append({"kind": "ranged", "id": rp183.get("id", null), "url": rp183.get("url", ""), "loader_needed": bool(rp183.get("loader_needed", false))})
+ var qp183: Dictionary = _gear_visual_add_plan_v183(cache183, st183.get("quiver", null), frame183.get("sp", false), true)
+ if bool(qp183.get("added", false)):
+  additions183.append({"kind": "quiver", "id": qp183.get("id", null), "parent": "sp", "layout": "quiver", "layout_data": offsets183["quiver"], "template": qp183.get("template", null), "gv": 1})
+ elif String(qp183.get("state", "")) == "loading_started":
+  loader_requests183.append({"kind": "quiver", "id": qp183.get("id", null), "url": qp183.get("url", ""), "loader_needed": bool(qp183.get("loader_needed", false))})
+ var sword_visible183 = null
+ if _gear_truthy_v180(frame183.get("sm", false)):
+  sword_visible183 = not ok_w183
+ states183[root_id183] = {"key": key183, "objs": additions183}
+ cache183["states"] = states183
+ return {"applied": true, "branch": "gear_visual", "state": "applied", "key": key183, "ranged": r183, "frame": frame183, "removed_old": removed_old183, "removed_stale": removed_stale183, "additions": additions183, "ok_weapon": ok_w183, "sword_mesh_visible": sword_visible183, "loader_requests": loader_requests183}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

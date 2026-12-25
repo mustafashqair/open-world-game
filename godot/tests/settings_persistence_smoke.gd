@@ -9255,6 +9255,74 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin182.get("dmg", -1.0)), 42.0), "equip exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 183 (#11 slice 75): source
+	# GV_OFF/GV/gearGlb/gvTpl/gvFrame/
+	# gvApply at :5340-5390 over caller
+	# records. No loader run, no node or
+	# window wiring; gearVisSync and
+	# losClear excluded.
+	var off183: Dictionary = game._gear_visual_offsets_v183()
+	expect(is_equal_approx(float(off183.get("grip", -1.0)), 0.0) and String((off183.get("shield", {}) as Dictionary).get("bone", "")) == "LeftForeArm" and (off183.get("shield", {}) as Dictionary).get("p", []) == [-6.231, 13.8217, -3.185] and (off183.get("shield", {}) as Dictionary).get("q", []) == [0.80473, -0.28267, -0.4974, 0.15843] and is_equal_approx(float((off183.get("shield", {}) as Dictionary).get("s", -1.0)), 100.00298) and String((off183.get("bowBack", {}) as Dictionary).get("bone", "")) == "Spine" and (off183.get("bowBack", {}) as Dictionary).get("p", []) == [-5.8279, -6.0634, -14.774], "gear visual offsets return the source grip and shield and bow back layouts")
+	expect((off183.get("xbowBack", {}) as Dictionary).get("p", []) == [-6.7314, -11.7747, -15.5256] and (off183.get("xbowBack", {}) as Dictionary).get("q", []) == [-0.18246, 0.94933, -0.14769, -0.20894] and is_equal_approx(float((off183.get("xbowBack", {}) as Dictionary).get("s", -1.0)), 100.00011) and String((off183.get("quiver", {}) as Dictionary).get("bone", "")) == "Spine" and (off183.get("quiver", {}) as Dictionary).get("p", []) == [4.0306, -11.403, -15.3208] and (off183.get("quiver", {}) as Dictionary).get("q", []) == [0.22318, 0.94059, -0.22043, -0.12993], "gear visual offsets return the source crossbow back and quiver layouts")
+	expect(game._gear_glb_url_v183("swLight") == "./weapons/sword-light.glb" and game._gear_glb_url_v183("bowLong") == "./weapons/bow-long.glb" and game._gear_glb_url_v183("xbow") == "./weapons/crossbow.glb" and game._gear_glb_url_v183("quArrows") == "./weapons/quiver-arrows.glb" and game._gear_glb_url_v183("shRound") == "./weapons/shield-round.glb" and game._gear_glb_url_v183("hmLight") == "" and game._gear_glb_url_v183("bdRoyal") == "" and game._gear_glb_url_v183("stLight") == "" and game._gear_glb_url_v183("bogus") == "" and game._gear_glb_url_v183("") == "" and game._gear_glb_url_v183(5) == "", "gear glb url returns the weapons path only for defs without a directory flag")
+	var cache183a: Dictionary = game._gear_visual_cache_v183()
+	var plan183a: Dictionary = game._gear_template_plan_v183(cache183a, "swLight")
+	expect(bool(plan183a.get("applied", false)) == true and String(plan183a.get("state", "")) == "loading_started" and String(plan183a.get("url", "")) == "./weapons/sword-light.glb" and bool(plan183a.get("loader_needed", false)) == true and int(plan183a.get("ver", -1)) == 0 and (cache183a.get("tpl", {}) as Dictionary).get("swLight", -1) == 0 and bool((plan183a.get("mesh_ops", {}) as Dictionary).get("cast_shadow", false)) == true and bool((plan183a.get("mesh_ops", {}) as Dictionary).get("frustum_culled", true)) == false and is_equal_approx(float((plan183a.get("mesh_ops", {}) as Dictionary).get("env_map_intensity", -1.0)), 0.5), "gear template plan marks loading and reports the source mesh ops without running a loader")
+	expect(String(game._gear_template_plan_v183(cache183a, "swLight").get("state", "")) == "loading" and bool(game._gear_template_plan_v183(cache183a, "swLight").get("loader_needed", true)) == false, "gear template plan returns loading while the caller owes the load")
+	var loaded183: Dictionary = game._gear_template_loaded_v183(cache183a, "swLight", {"scene": "sword-light"})
+	expect(bool(loaded183.get("applied", false)) == true and String(loaded183.get("state", "")) == "ready" and int(loaded183.get("ver", -1)) == 1 and int(cache183a.get("ver", -1)) == 1 and String(game._gear_template_plan_v183(cache183a, "swLight").get("state", "")) == "ready" and String(((loaded183.get("template", {}) as Dictionary).get("scene", ""))) == "sword-light", "gear template loaded stores the caller template and bumps the version")
+	var cache183b: Dictionary = game._gear_visual_cache_v183()
+	var plan183c: Dictionary = game._gear_template_plan_v183(cache183b, "swKnight")
+	var failed183: Dictionary = game._gear_template_failed_v183(cache183b, "swKnight")
+	var tpl183b: Dictionary = cache183b.get("tpl", {})
+	expect(String(plan183c.get("state", "")) == "loading_started" and bool(failed183.get("applied", false)) == true and String(failed183.get("state", "")) == "failed" and int(failed183.get("ver", -1)) == 1 and bool(tpl183b.has("swKnight")) == true and tpl183b.get("swKnight", 7) == null and String(failed183.get("warn", "")) == "[gear] تعذّر تحميل ./weapons/sword-knight.glb — يبقى الشكل الافتراضي" and String(game._gear_template_plan_v183(cache183b, "swKnight").get("state", "")) == "failed", "gear template failed marks the failure clears the template and returns the source warning text")
+	expect(game._gear_template_plan_v183(null, "swLight").is_empty() and String(game._gear_template_plan_v183(cache183a, "").get("state", "")) == "none" and String(game._gear_template_plan_v183(cache183a, "hmLight").get("state", "")) == "none" and game._gear_template_loaded_v183(cache183a, "swLight", null).is_empty() and game._gear_template_failed_v183(null, "swLight").is_empty(), "gear template helpers refuse invalid caches ids and templates")
+	var pos183a: Array = [Vector3(4.0, 0.0, 0.0), Vector3(99.0, 0.0, 0.0), Vector3(-4.0, 0.0, 0.0), Vector3(0.0, 99.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 99.0), Vector3(0.0, -1.0, 0.0)]
+	var math183a: Dictionary = game._gear_sword_frame_math_v183(pos183a, Vector3(0.0, 0.0, 5.0), 0.0, 8.0, 2.0)
+	var bd183a: Vector3 = math183a.get("bd", Vector3.ZERO)
+	var e183a: Vector3 = math183a.get("e", Vector3.ZERO)
+	var x183a: Vector3 = math183a.get("x", Vector3.ZERO)
+	expect(bool(math183a.get("has_q", false)) == true and bd183a == Vector3(0.0, 0.0, 1.0) and 0.000001 > e183a.distance_to(Vector3(1.0, 0.0, 0.0)) and 0.000001 > x183a.distance_to(Vector3(0.0, 1.0, 0.0)) and math183a.get("gp", Vector3(9.0, 9.0, 9.0)) == Vector3.ZERO and is_equal_approx(float(math183a.get("sc", -1.0)), 4.0) and (math183a.get("q", null) is Quaternion), "sword frame math takes the blade direction from the mesh position and derives the perpendicular frame every second vertex")
+	var math183b: Dictionary = game._gear_sword_frame_math_v183([Vector3(1.0, 0.0, 0.0), Vector3(0.0, 3.0, 0.0)], Vector3(0.01, 0.0, 0.0), 2.5, 6.0, 0.0)
+	expect(bool(math183b.get("has_q", false)) == true and math183b.get("bd", Vector3.ZERO) == Vector3(0.0, 1.0, 0.0) and math183b.get("gp", Vector3.ZERO) == Vector3(0.0, 2.5, 0.0) and math183b.get("x", Vector3.ZERO) == Vector3(0.0, 0.0, -1.0) and is_equal_approx(float(math183b.get("sc", -1.0)), 6.0), "sword frame math falls back to the farthest vertex when the mesh position is tiny and treats a zero sword scale as one")
+	expect(game._gear_sword_frame_math_v183(null, Vector3(0.0, 0.0, 5.0), 0.0, 1.0, 1.0).is_empty() and bool(game._gear_sword_frame_math_v183([], Vector3.ZERO, 0.0, 1.0, 1.0).get("has_q", true)) == false, "sword frame math refuses invalid geometry and reports no quaternion for a degenerate result")
+	var rec183a: Dictionary = {"sw": true, "sm": true, "fa": true, "sp": true, "has_geometry": true, "sword_position": Vector3(0.0, 0.0, 5.0), "positions": pos183a, "grip": 0.0, "root_scale_x": 8.0, "sword_scale_x": 2.0}
+	var cache183d: Dictionary = game._gear_visual_cache_v183()
+	var frame183a: Dictionary = game._gear_frame_plan_v183(cache183d, "root1", rec183a)
+	var frame183b: Dictionary = game._gear_frame_plan_v183(cache183d, "root1", {})
+	expect(String(frame183a.get("state", "")) == "computed" and bool(((frame183a.get("frame", {}) as Dictionary).get("q", null)) is Quaternion) == true and String(frame183b.get("state", "")) == "cached" and bool(((frame183b.get("frame", {}) as Dictionary).get("q", null)) is Quaternion) == true and game._gear_frame_plan_v183(null, "root1", rec183a).is_empty(), "gear frame plan computes once per caller root then returns the cached frame")
+	var rec183b: Dictionary = {"sw": true, "sm": true, "fa": false, "sp": false, "has_geometry": false}
+	var frame183c: Dictionary = game._gear_frame_plan_v183(cache183d, "root2", rec183b)
+	var fr183c: Dictionary = frame183c.get("frame", {})
+	expect(String(frame183c.get("state", "")) == "computed" and fr183c.get("q", 7) == null and bool(fr183c.has("gp")) == false and bool(fr183c.get("fa", true)) == false and bool(fr183c.get("sp", true)) == false, "gear frame plan without geometry caches the nodes with no quaternion or grip point")
+	var cache183e: Dictionary = game._gear_visual_cache_v183()
+	game._gear_template_loaded_v183(cache183e, "swKnight", {"scene": "sword-knight"})
+	game._gear_template_loaded_v183(cache183e, "shRound", {"scene": "shield-round"})
+	game._gear_template_loaded_v183(cache183e, "bowLong", {"scene": "bow-long"})
+	game._gear_template_loaded_v183(cache183e, "quArrows", {"scene": "quiver-arrows"})
+	var st183a: Dictionary = {"weapon": "swKnight", "shieldT": "shRound", "ranged": "bowLong", "quiver": "quArrows"}
+	var app183a: Dictionary = game._gear_visual_apply_plan_v183(st183a, cache183e, "root1", rec183a, 2)
+	var adds183a: Array = app183a.get("additions", [])
+	expect(bool(app183a.get("applied", false)) == true and String(app183a.get("key", "")) == "swKnight|shRound|bowLong|quArrows|4" and adds183a.size() == 4 and String((adds183a[0] as Dictionary).get("kind", "")) == "weapon" and String((adds183a[0] as Dictionary).get("parent", "")) == "sw" and String((adds183a[0] as Dictionary).get("layout", "")) == "frame" and String((adds183a[1] as Dictionary).get("kind", "")) == "shield" and String((adds183a[1] as Dictionary).get("parent", "")) == "fa" and int((adds183a[1] as Dictionary).get("gvS", -1)) == 1 and String((adds183a[2] as Dictionary).get("layout", "")) == "bowBack" and String((adds183a[2] as Dictionary).get("gvR", "")) == "bowLong" and String((adds183a[3] as Dictionary).get("kind", "")) == "quiver" and bool(app183a.get("ok_weapon", false)) == true and bool(app183a.get("sword_mesh_visible", true)) == false and int(app183a.get("removed_old", -1)) == 0 and int(app183a.get("removed_stale", -1)) == 2, "gear visual apply plans weapon shield bow and quiver additions in source order with tags and hides the default sword")
+	var app183b: Dictionary = game._gear_visual_apply_plan_v183(st183a, cache183e, "root1", {}, 5)
+	expect(bool(app183b.get("applied", true)) == false and String(app183b.get("state", "")) == "cache_hit" and (app183b.get("additions", [1]) as Array).size() == 0 and String(app183b.get("key", "")) == "swKnight|shRound|bowLong|quArrows|4", "gear visual apply returns the cache hit early return for an unchanged key")
+	var cache183f: Dictionary = {"tpl": {"shRound": {"scene": "shield-round"}}, "fail": {}, "ver": 0, "frames": {}, "states": {}, "loader_ready": false}
+	var st183b: Dictionary = {"weapon": "swLight", "shieldT": "shRound", "ranged": "xbowLight", "quiver": null}
+	var app183c: Dictionary = game._gear_visual_apply_plan_v183(st183b, cache183f, "root9", rec183a, 0)
+	var adds183c: Array = app183c.get("additions", [])
+	var lreq183c: Array = app183c.get("loader_requests", [])
+	expect(bool(app183c.get("applied", false)) == true and String(app183c.get("key", "")) == "swLight|shRound|xbowLight||0" and adds183c.size() == 1 and String((adds183c[0] as Dictionary).get("kind", "")) == "shield" and lreq183c.size() == 2 and String((lreq183c[0] as Dictionary).get("kind", "")) == "weapon" and String((lreq183c[0] as Dictionary).get("url", "")) == "./weapons/sword-light.glb" and String((lreq183c[1] as Dictionary).get("kind", "")) == "ranged" and String((lreq183c[1] as Dictionary).get("url", "")) == "./weapons/crossbow-light.glb" and bool((lreq183c[0] as Dictionary).get("loader_needed", false)) == true and bool(app183c.get("ok_weapon", true)) == false and bool(app183c.get("sword_mesh_visible", false)) == true, "gear visual apply requests missing templates through the cache plan keeps the default sword visible and skips the absent quiver")
+	var st183c: Dictionary = {"weapon": "swLight", "shieldT": null, "ranged": "bogus", "quiver": null}
+	var app183d: Dictionary = game._gear_visual_apply_plan_v183(st183c, cache183f, "root10", rec183a, 0)
+	expect(app183d.get("ranged", 7) == null and String(app183d.get("key", "")) == "swLight||||0" and (app183d.get("additions", [1]) as Array).size() == 0, "gear visual apply drops an unknown ranged piece from the key and adds nothing")
+	expect(game._gear_visual_apply_plan_v183(null, cache183f, "root11", rec183a, 0).is_empty() and game._gear_visual_apply_plan_v183(st183b, null, "root11", rec183a, 0).is_empty() and game._gear_visual_apply_plan_v183(st183b, cache183f, "", rec183a, 0).is_empty(), "gear visual apply refuses invalid records caches and roots")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst183: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin183: Dictionary = game._gear_equip_item_v182(finst183, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin183.get("dmg", -1.0)), 42.0), "visual plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
