@@ -10772,6 +10772,82 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin204.get("dmg", -1.0)), 42.0), "makeHorse plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 205: play data plan at part-002:610
+	# over caller records below. No AnimationAction reset/loop/play/crossFade
+	# execution and no m.cur mutation; source order, loop, effective fade and
+	# optional cross fade are recorded as caller-owned data only, with two
+	# distinct no-op branches kept separate and :611 as the boundary.
+	var rec205: Dictionary = {"cur": "Idle", "acts": ["Idle", "Walk", "Eat"], "name": "Walk", "fade": 0.5}
+	var res205: Dictionary = game._play_plan_v205(rec205)
+	expect(bool(res205.get("ok", false)) and String(res205.get("branch", "")) == "play_applied" and bool(res205.get("result", false)) and String(res205.get("cur", "")) == "Idle" and String(res205.get("name", "")) == "Walk" and String(res205.get("new_cur", "")) == "Walk" and is_equal_approx(float(res205.get("effective_fade", -1.0)), 0.5) and res205.get("loop", {}) == {"mode": "LoopRepeat", "count": "Infinity"} and res205.get("actions", []) == ["reset", "set_loop_repeat", "play", "cross_fade"] and res205.get("cross_fade", {}) == {"from": "Idle", "to": "Walk", "fade": 0.5, "warp": false}, "play plan at part-002:610 records reset loop play and cross fade in source order when current is in acts")
+	var rec205nf: Dictionary = rec205.duplicate(true)
+	rec205nf["fade"] = null
+	var res205nf: Dictionary = game._play_plan_v205(rec205nf)
+	expect(String(res205nf.get("branch", "")) == "play_applied" and is_equal_approx(float(res205nf.get("effective_fade", -1.0)), 0.3) and res205nf.get("cross_fade", {}) == {"from": "Idle", "to": "Walk", "fade": 0.3, "warp": false}, "play plan at part-002:610 records effective fade 0.3 when fade is null")
+	var rec205sc: Dictionary = rec205.duplicate(true)
+	rec205sc["name"] = "Idle"
+	var res205sc: Dictionary = game._play_plan_v205(rec205sc)
+	expect(bool(res205sc.get("ok", false)) and String(res205sc.get("branch", "")) == "same_current_noop" and bool(res205sc.get("result", true)) == false and String(res205sc.get("new_cur", "")) == "Idle" and res205sc.get("actions", [1]) == [] and res205sc.get("cross_fade", 1) == null and res205sc.get("loop", 1) == null, "play plan at part-002:610 returns same_current_noop when cur equals a non-empty name")
+	var rec205mt: Dictionary = rec205.duplicate(true)
+	rec205mt["name"] = "Run"
+	var res205mt: Dictionary = game._play_plan_v205(rec205mt)
+	expect(String(res205mt.get("branch", "")) == "missing_action_noop" and bool(res205mt.get("result", true)) == false and String(res205mt.get("new_cur", "")) == "Idle" and res205mt.get("actions", [1]) == [] and res205mt.get("cross_fade", 1) == null, "play plan at part-002:610 returns missing_action_noop when the target is absent from acts")
+	var rec205nc: Dictionary = rec205.duplicate(true)
+	rec205nc["cur"] = null
+	rec205nc["name"] = "Idle"
+	rec205nc["fade"] = 0
+	var res205nc: Dictionary = game._play_plan_v205(rec205nc)
+	expect(String(res205nc.get("branch", "")) == "play_applied" and res205nc.get("cur", 1) == null and String(res205nc.get("new_cur", "")) == "Idle" and is_equal_approx(float(res205nc.get("effective_fade", -1.0)), 0.0) and res205nc.get("actions", []) == ["reset", "set_loop_repeat", "play"] and res205nc.get("cross_fade", 1) == null, "play plan at part-002:610 applies with null cur and no cross fade")
+	var rec205na: Dictionary = rec205.duplicate(true)
+	rec205na["cur"] = "Swim"
+	rec205na["name"] = "Idle"
+	var res205na: Dictionary = game._play_plan_v205(rec205na)
+	expect(String(res205na.get("branch", "")) == "play_applied" and res205na.get("actions", []) == ["reset", "set_loop_repeat", "play"] and res205na.get("cross_fade", 1) == null and String(res205na.get("new_cur", "")) == "Idle", "play plan at part-002:610 applies with cur absent from acts and no cross fade")
+	var rec205ac: Dictionary = {"acts": ["Idle", "Walk"], "name": "Walk"}
+	var res205ac: Dictionary = game._play_plan_v205(rec205ac)
+	expect(String(res205ac.get("branch", "")) == "play_applied" and res205ac.get("cur", 1) == null and is_equal_approx(float(res205ac.get("effective_fade", -1.0)), 0.3) and res205ac.get("cross_fade", 1) == null, "play plan at part-002:610 applies with absent cur and absent fade at effective 0.3")
+	var rec205en: Dictionary = rec205.duplicate(true)
+	rec205en["name"] = ""
+	var res205en: Dictionary = game._play_plan_v205(rec205en)
+	expect(String(res205en.get("branch", "")) == "missing_action_noop" and String(res205en.get("name", "x")) == "" and String(res205en.get("new_cur", "")) == "Idle", "play plan at part-002:610 returns missing_action_noop for an empty name absent from acts")
+	var resnr205: Dictionary = game._play_plan_v205(null)
+	expect(bool(resnr205.get("ok", true)) == false and String(resnr205.get("branch", "")) == "no_record", "play plan returns no_record as data for a non dictionary caller record")
+	var rec205ba: Dictionary = rec205.duplicate(true)
+	rec205ba["acts"] = ["Idle", 3]
+	var res205ba: Dictionary = game._play_plan_v205(rec205ba)
+	expect(bool(res205ba.get("ok", false)) and String(res205ba.get("branch", "")) == "play_failed" and bool(res205ba.get("result", true)) == false and String(res205ba.get("cur", "")) == "Idle" and String(res205ba.get("name", "")) == "Walk" and String(res205ba.get("new_cur", "")) == "Idle" and is_equal_approx(float(res205ba.get("effective_fade", -1.0)), 0.5) and res205ba.get("actions", [1]) == [] and res205ba.get("cross_fade", 1) == null, "play plan at part-002:610 returns play_failed when an acts entry is non string")
+	var rec205bn: Dictionary = rec205.duplicate(true)
+	rec205bn["name"] = 3
+	var res205bn: Dictionary = game._play_plan_v205(rec205bn)
+	expect(String(res205bn.get("branch", "")) == "play_failed" and String(res205bn.get("name", "x")) == "" and String(res205bn.get("new_cur", "")) == "Idle" and bool(res205bn.get("result", true)) == false, "play plan at part-002:610 returns play_failed when name is non string")
+	var rec205bf: Dictionary = rec205.duplicate(true)
+	rec205bf["fade"] = INF
+	var res205bf: Dictionary = game._play_plan_v205(rec205bf)
+	expect(String(res205bf.get("branch", "")) == "play_failed" and is_equal_approx(float(res205bf.get("effective_fade", -1.0)), 0.3) and res205bf.get("actions", [1]) == [], "play plan at part-002:610 returns play_failed with effective 0.3 when fade is non finite")
+	var rec205bc: Dictionary = rec205.duplicate(true)
+	rec205bc["cur"] = 5
+	var res205bc: Dictionary = game._play_plan_v205(rec205bc)
+	expect(String(res205bc.get("branch", "")) == "play_failed" and res205bc.get("cur", 1) == null and res205bc.get("new_cur", 1) == null and String(res205bc.get("name", "")) == "Walk", "play plan at part-002:610 returns play_failed with null cur echo when cur is non string")
+	var rec205bm: Dictionary = rec205.duplicate(true)
+	rec205bm.erase("acts")
+	var res205bm: Dictionary = game._play_plan_v205(rec205bm)
+	expect(String(res205bm.get("branch", "")) == "play_failed" and bool(res205bm.get("result", true)) == false and res205bm.get("actions", [1]) == [], "play plan at part-002:610 returns play_failed when acts is missing")
+	var rec205bs: Dictionary = rec205.duplicate(true)
+	rec205bs["fade"] = "x"
+	var res205bs: Dictionary = game._play_plan_v205(rec205bs)
+	expect(String(res205bs.get("branch", "")) == "play_failed" and is_equal_approx(float(res205bs.get("effective_fade", -1.0)), 0.3), "play plan at part-002:610 returns play_failed with effective 0.3 when fade is non numeric")
+	var acts_mut205: Array = res205.get("actions", [])
+	acts_mut205[0] = "Changed"
+	var resfresh205: Dictionary = game._play_plan_v205(rec205)
+	var recacts205: Array = rec205.get("acts", [])
+	expect(rec205.get("cur", "") == "Idle" and recacts205 == ["Idle", "Walk", "Eat"] and resfresh205.get("actions", []) == ["reset", "set_loop_repeat", "play", "cross_fade"] and String(resfresh205.get("branch", "")) == "play_applied", "play plan at part-002:610 leaves the caller record unmutated and returns fresh arrays each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst205: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin205: Dictionary = game._gear_equip_item_v182(finst205, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin205.get("dmg", -1.0)), 42.0), "play plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

@@ -15332,6 +15332,55 @@ func _make_horse_initial_plan_v204(rec204) -> Dictionary:
   tack_vis204 = false
  var sol204: Array = [{"values": [0.0, 0.0, 0.5], "tree": 1}, {"values": [0.0, 0.0, 0.5], "tree": 1}]
  return {"ok": true, "branch": "horse_planned", "result": true, "kind": kind204, "coat": coat204, "source": source204, "acts": acts204, "seat_index": seat204, "rein_l_index": rein_l204, "rein_r_index": rein_r204, "tack_index": tack204, "tack_visible": tack_vis204, "mesh_shadow": mesh204, "owned": owned204, "sale": sale204, "bare": bare204, "lite": lite204, "x": x204, "z": z204, "h": h204, "y": 0.0, "cur": null, "speed": 0.0, "real": 0.0, "mounted": false, "called": false, "idle_t": 2.0 + rv204 * 6.0, "st": st204, "vis": false, "px": x204, "pz": z204, "stuck_t": 0.0, "pitch": 0.0, "sol": sol204, "actions": ["add_to_scene", "push_to_list", "play_initial"], "initial_play": {"name": st204, "fade": 0.0}}
+func _play_plan_v205(rec205) -> Dictionary:
+ if typeof(rec205) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd205: Dictionary = rec205
+ var cur205 = rd205.get("cur", null)
+ var cur_echo205 = null
+ if typeof(cur205) == TYPE_STRING:
+  cur_echo205 = String(cur205)
+ var name205v = rd205.get("name", null)
+ var name_echo205: String = ""
+ if typeof(name205v) == TYPE_STRING:
+  name_echo205 = String(name205v)
+ var fade205v = rd205.get("fade", null)
+ var eff205: float = 0.3
+ var fade_ok205: bool = true
+ if fade205v != null:
+  if typeof(fade205v) == TYPE_INT or typeof(fade205v) == TYPE_FLOAT:
+   if is_finite(float(fade205v)):
+    eff205 = float(fade205v)
+   else:
+    fade_ok205 = false
+  else:
+   fade_ok205 = false
+ var failed205: Dictionary = {"ok": true, "branch": "play_failed", "result": false, "cur": cur_echo205, "name": name_echo205, "new_cur": cur_echo205, "effective_fade": eff205, "loop": null, "actions": [], "cross_fade": null}
+ if cur205 != null and typeof(cur205) != TYPE_STRING:
+  return failed205
+ if not fade_ok205:
+  return failed205
+ if typeof(name205v) != TYPE_STRING:
+  return failed205
+ var acts205v = rd205.get("acts", null)
+ if typeof(acts205v) != TYPE_ARRAY:
+  return failed205
+ var acts205: Array = []
+ for av205 in acts205v:
+  if typeof(av205) != TYPE_STRING:
+   return failed205
+  acts205.append(String(av205))
+ var name205: String = String(name205v)
+ if typeof(cur205) == TYPE_STRING and String(cur205).length() > 0 and String(cur205) == name205:
+  return {"ok": true, "branch": "same_current_noop", "result": false, "cur": cur_echo205, "name": name205, "new_cur": cur_echo205, "effective_fade": eff205, "loop": null, "actions": [], "cross_fade": null}
+ if not acts205.has(name205):
+  return {"ok": true, "branch": "missing_action_noop", "result": false, "cur": cur_echo205, "name": name205, "new_cur": cur_echo205, "effective_fade": eff205, "loop": null, "actions": [], "cross_fade": null}
+ var cf205 = null
+ var acts_out205: Array = ["reset", "set_loop_repeat", "play"]
+ if typeof(cur205) == TYPE_STRING and String(cur205).length() > 0 and acts205.has(String(cur205)):
+  cf205 = {"from": String(cur205), "to": name205, "fade": eff205, "warp": false}
+  acts_out205.append("cross_fade")
+ return {"ok": true, "branch": "play_applied", "result": true, "cur": cur_echo205, "name": name205, "new_cur": name205, "effective_fade": eff205, "loop": {"mode": "LoopRepeat", "count": "Infinity"}, "actions": acts_out205, "cross_fade": cf205}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
