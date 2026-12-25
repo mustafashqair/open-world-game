@@ -14979,6 +14979,87 @@ func _merge_tack_material_bay_plan_v199(rec199) -> Dictionary:
  ud199["uFet28"] = {"value": [-0.65, 0.026, 1.25, 0.0]}
  ud199["uTrim26"] = {"value": [0.22, 0.4, 0.7, 0.85]}
  return {"ok": true, "branch": "bay_applied", "coat": coat199, "material": baymat199, "body_count": bc199, "vertex_count": vc199, "a_sock": asock199, "a_foot27": aft199, "a_y28": ay199, "foot_count": nfoot199, "hind_override_count": nhind199, "hock_y": hock199, "hind_warn": hindwarn199, "hind_applied": hindapplied199, "bay_warn": null}
+func _mt200_replace_first_v200(text200: String, from200: String, to200: String) -> String:
+ var at200: int = text200.find(from200)
+ if at200 == -1:
+  return text200
+ return text200.substr(0, at200) + to200 + text200.substr(at200 + from200.length())
+func _merge_tack_bay24_shader_plan_v200(rec200) -> Dictionary:
+ if typeof(rec200) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd200: Dictionary = rec200
+ var coat200 = rd200.get("coat", null)
+ var vsv200 = rd200.get("vertex_shader", null)
+ var fsv200 = rd200.get("fragment_shader", null)
+ var vs200: String = vsv200 if typeof(vsv200) == TYPE_STRING else ""
+ var fs200: String = fsv200 if typeof(fsv200) == TYPE_STRING else ""
+ var tkv200 = rd200.get("u_tk", null)
+ var tkok200: bool = typeof(tkv200) == TYPE_INT or typeof(tkv200) == TYPE_FLOAT
+ var tk200 = null
+ if tkok200:
+  tk200 = float(tkv200)
+ var failed200: Dictionary = {"ok": true, "branch": "bay_failed", "coat": coat200, "vertex_shader": vs200, "fragment_shader": fs200, "u_tk": tk200, "uniforms": {}, "bay_warn": "[v24] bay"}
+ if coat200 != "bay":
+  return failed200
+ if typeof(vsv200) != TYPE_STRING or typeof(fsv200) != TYPE_STRING:
+  return failed200
+ if not tkok200:
+  return failed200
+ var unifv200 = rd200.get("uniforms", null)
+ if typeof(unifv200) != TYPE_DICTIONARY:
+  return failed200
+ var unif200: Dictionary = unifv200
+ var pairs200: Array = [["uChest", "uChest24"], ["uSock", "uSock25"], ["uFace26", "uFace26"], ["uRim26", "uRim26"], ["uTrim26", "uTrim26"], ["uSpec27", "uSpec27"], ["uHoof28", "uHoof28"], ["uFet28", "uFet28"]]
+ var out200: Dictionary = {}
+ for pr200 in pairs200:
+  var src200: String = String(pr200[0])
+  var dst200: String = String(pr200[1])
+  var uv200 = unif200.get(src200, null)
+  if typeof(uv200) != TYPE_DICTIONARY:
+   return failed200
+  var ud200: Dictionary = uv200
+  out200[dst200] = ud200.duplicate(true)
+ var tks200: String = "%0.4f" % float(tk200)
+ var incuv200: String = "#include " + char(60) + "uv_vertex>"
+ var incmap200: String = "#include " + char(60) + "map_fragment>"
+ var incn200: String = "#include " + char(60) + "normal_fragment_maps>"
+ var incl200: String = "#include " + char(60) + "lights_fragment_end>"
+ var lines200: Array = [
+ "        { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); float ch = mx - mn;",
+ "          float hue = (c.g - c.b) / max(1e-4, c.r - c.b);   /* 0 = أحمر ، 1 = أصفر */",
+ "          float coat = step(vMapUv.x, @@UTK@@) * step(c.b, c.g + 0.002) * step(c.g, c.r) * smoothstep(0.02, 0.05, ch / max(mx, 1e-3) * mx) * (1.0 - smoothstep(0.62, 0.78, hue)) * (1.0 - smoothstep(uFace26.x, uFace26.y, mx));   /* v26: الحواف الفاتحة (الشريط الذهبي على الوجه) لا تُضرب بلون الكميت فلا تبيضّ */",
+ "          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));",
+ "          vec3 chest = min(l * uChest24, vec3(uFace26.z));   /* بني كستنائي: أحمر أقل تشبعاً */",
+ "          vec3 sock = vec3(0.016, 0.013, 0.012) * (0.7 + 6.0 * l);",
+ "          vec3 nc = mix(chest, sock, smoothstep(uSock25.x, uSock25.y, vSock));",
+ "          diffuseColor.rgb = mix(c, nc, coat); gCoat25 = coat * (1.0 - smoothstep(uSock25.x, uSock25.y, vSock));",
+ "          { float trimE = step(vMapUv.x, @@UTK@@) * (1.0 - coat) * smoothstep(0.085, 0.12, mx) * (1.0 - smoothstep(uTrim26.x, uTrim26.y, mx)); diffuseColor.rgb *= 1.0 - uTrim26.z * trimE; diffuseColor.rgb *= mix(1.0, uTrim26.w, smoothstep(uTrim26.y, 0.6, mx) * step(vMapUv.x, @@UTK@@)); }   /* v26: حواف الشريط الفاتح تغمق فيضيق الشريط ويخف لمعانه */",
+ "          float gold = smoothstep(0.10, 0.22, c.r) * smoothstep(0.50, 0.68, hue) * step(c.b, c.g);   /* الحواف الذهبية تبقى */",
+ "          float sk2 = smoothstep(uSock25.x, uSock25.y, vSock) * step(vMapUv.x, @@UTK@@) * (1.0 - gold * (1.0 - smoothstep(-1.0, -0.5, vFoot27)));   /* v27: الحلقات الذهبية فوق الحافر تأخذ لون غطاء الرجل الأسود */",
+ "          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.020, 0.018, 0.020) * (0.6 + 5.0 * l) * uSock25.z, sk2);",
+ "          { float skL = smoothstep(uSock25.x, uSock25.y, vSock) * step(vMapUv.x, @@UTK@@);   /* v28: الحافر قرن بني فحمي يختلف عن الجورب الأسود + ظل رفيع عند التاج + تظليل لطيف لمفصل الرسغ */",
+ "            float hoofM = skL * (1.0 - smoothstep(uHoof28.x - uHoof28.y, uHoof28.x + uHoof28.y, vY28));",
+ "            vec3 horn = vec3(0.068, 0.052, 0.038) * (0.80 + 0.45 * smoothstep(uHoof28.x - 0.015, uHoof28.x - 0.075, vY28));",
+ "            diffuseColor.rgb = mix(diffuseColor.rgb, horn, hoofM);",
+ "            float cor = exp(-pow((vY28 - uHoof28.x - 0.004) / uHoof28.z, 2.0)); diffuseColor.rgb *= 1.0 - uHoof28.w * cor * skL;",
+ "            float fet = exp(-pow((vY28 - uFet28.x) / uFet28.y, 2.0)) * skL * (1.0 - hoofM); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.040, 0.031, 0.025), fet * uFet28.z);",
+ "            float pasM = skL * (1.0 - hoofM) * smoothstep(uHoof28.x - 0.002, uHoof28.x + 0.010, vY28) * (1.0 - smoothstep(-0.682, -0.666, vY28));   /* v29: الرسغ (بين الحافر والمفصل) أسود دافئ أفتح قليلاً + ظل عند التاج وتحت المفصل + تظليل دائري */",
+ "            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.080, 0.061, 0.045) * (0.90 + 0.20 * smoothstep(uHoof28.x, -0.666, vY28)), pasM);",
+ "            float aoB = exp(-pow((vY28 - uHoof28.x - 0.012) / 0.007, 2.0)), aoT = exp(-pow((vY28 - -0.676) / 0.007, 2.0));",
+ "            diffuseColor.rgb *= 1.0 - skL * (1.0 - hoofM) * (0.70 * aoB + 0.80 * aoT);",
+ "            gPas29 = pasM; gFet29 = fet * skL * (1.0 - hoofM); } }"
+
+ ]
+ var mapblock200: String = incmap200
+ for ln200 in lines200:
+  mapblock200 += "\n" + String(ln200).replace("@@UTK@@", tks200)
+ var vpre200: String = "attribute float aSock;\nvarying float vSock;\nattribute float aFoot27;\nvarying float vFoot27;\nattribute float aY28;\nvarying float vY28;\n"
+ var vdone200: String = vpre200 + _mt200_replace_first_v200(vs200, incuv200, incuv200 + "\nvSock = aSock; vFoot27 = aFoot27; vY28 = aY28;")
+ var fpre200: String = "float gPas29 = 0.0;\nfloat gFet29 = 0.0;\nvarying float vSock;\nvarying float vFoot27;\nvarying float vY28;\nuniform vec4 uHoof28;\nuniform vec4 uFet28;\nuniform float uSpec27;\nuniform vec3 uChest24;\nuniform vec4 uSock25;\nuniform vec3 uFace26;\nuniform vec4 uRim26;\nuniform vec4 uTrim26;\nfloat gCoat25 = 0.0;\n"
+ var fdone200: String = fpre200 + _mt200_replace_first_v200(fs200, incmap200, mapblock200)
+ fdone200 = _mt200_replace_first_v200(fdone200, incn200, incn200 + "\n { float fr29 = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); diffuseColor.rgb *= mix(1.0, 0.30 + 1.35 * fr29 * fr29, max(gPas29, 1.0 * gFet29)); }")
+ fdone200 = _mt200_replace_first_v200(fdone200, incl200, incl200 + "\n reflectedLight.indirectDiffuse += diffuseColor.rgb * uSock25.w * gCoat25;\n { float rimF = pow(1.0 - clamp(abs(dot(normal, geometryViewDir)), 0.0, 1.0), uRim26.w); reflectedLight.indirectDiffuse += uRim26.rgb * rimF * smoothstep(uSock25.x, uSock25.y, vSock); }\n { float skM = smoothstep(uSock25.x, uSock25.y, vSock); reflectedLight.directSpecular *= 1.0 - uSpec27 * skM; reflectedLight.indirectSpecular *= 1.0 - uSpec27 * skM; }")
+ return {"ok": true, "branch": "bay24_applied", "coat": coat200, "vertex_shader": vdone200, "fragment_shader": fdone200, "u_tk": float(tk200), "uniforms": out200, "bay_warn": null}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

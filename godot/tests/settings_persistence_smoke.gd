@@ -10422,6 +10422,70 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin199.get("dmg", -1.0)), 42.0), "material bay plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 200: mergeTack bay24 shader-rewrite data plan at part-002:553-581
+	# over caller records below. No production caller, no shader compilation
+	# and no THREE ShaderChunk access.
+	var lt200: String = char(60)
+	var vsrc200: String = "VS_HEAD\n#include " + lt200 + "uv_vertex>\nVS_TAIL"
+	var fsrc200: String = "FS_HEAD\n#include " + lt200 + "map_fragment>\nFS_MID\n#include " + lt200 + "normal_fragment_maps>\nFS_MID2\n#include " + lt200 + "lights_fragment_end>\nFS_TAIL"
+	var unif200: Dictionary = {"uChest": {"value": [1.0, 2.0, 3.0]}, "uSock": {"value": [0.11, 0.22, 0.33, 0.44]}, "uFace26": {"value": [0.31, 0.32, 0.33]}, "uRim26": {"value": [0.41, 0.42, 0.43, 2.6]}, "uTrim26": {"value": [0.51, 0.52, 0.53, 0.54]}, "uSpec27": {"value": 0.77}, "uHoof28": {"value": [-0.745, 0.006, 0.008, 0.85]}, "uFet28": {"value": [-0.65, 0.026, 1.25, 0.5]}}
+	var rec200: Dictionary = {"coat": "bay", "vertex_shader": vsrc200, "fragment_shader": fsrc200, "u_tk": 0.625, "uniforms": unif200}
+	var res200: Dictionary = game._merge_tack_bay24_shader_plan_v200(rec200)
+	var vres200: String = String(res200.get("vertex_shader", ""))
+	var fres200: String = String(res200.get("fragment_shader", ""))
+	expect(bool(res200.get("ok", false)) and String(res200.get("branch", "")) == "bay24_applied" and res200.get("bay_warn", null) == null and vres200.begins_with("attribute float aSock;\nvarying float vSock;\nattribute float aFoot27;\nvarying float vFoot27;\nattribute float aY28;\nvarying float vY28;\nVS_HEAD\n") and vres200.find("#include " + lt200 + "uv_vertex>\nvSock = aSock; vFoot27 = aFoot27; vY28 = aY28;\nVS_TAIL") >= 0, "bay24 vertex rewrite at part-002:554 prepends the attribute and varying prefix and appends the assignment after the uv include as caller shader data")
+	expect(fres200.begins_with("float gPas29 = 0.0;\nfloat gFet29 = 0.0;\nvarying float vSock;\nvarying float vFoot27;\nvarying float vY28;\nuniform vec4 uHoof28;\nuniform vec4 uFet28;\nuniform float uSpec27;\nuniform vec3 uChest24;\nuniform vec4 uSock25;\nuniform vec3 uFace26;\nuniform vec4 uRim26;\nuniform vec4 uTrim26;\nfloat gCoat25 = 0.0;\nFS_HEAD\n"), "bay24 fragment header at part-002:555 prepends globals varyings uniforms and gCoat25 exactly as the source string does")
+	expect(fres200.find("float coat = step(vMapUv.x, 0.6250)") >= 0 and fres200.split("step(vMapUv.x, 0.6250)").size() == 6 and fres200.find("@@UTK@@") == -1 and fres200.find("vec3 chest = min(l * uChest24, vec3(uFace26.z));") >= 0 and fres200.find("diffuseColor.rgb = mix(c, nc, coat); gCoat25 = coat * (1.0 - smoothstep(uSock25.x, uSock25.y, vSock));") >= 0, "bay24 map block at part-002:556-563 records the coat chest and sock computation with the caller uTk formatted to four decimals at every interpolation site")
+	expect(fres200.find("float hoofM = skL * (1.0 - smoothstep(uHoof28.x - uHoof28.y, uHoof28.x + uHoof28.y, vY28));") >= 0 and fres200.find("vec3 horn = vec3(0.068, 0.052, 0.038)") >= 0 and fres200.find("gPas29 = pasM; gFet29 = fet * skL * (1.0 - hoofM); } }") >= 0, "bay24 map block at part-002:569-578 records hoof horn coronary fetlock pastern and AO terms ending with the gPas29 and gFet29 assignments as data")
+	expect(fres200.find("#include " + lt200 + "normal_fragment_maps>\n { float fr29 = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); diffuseColor.rgb *= mix(1.0, 0.30 + 1.35 * fr29 * fr29, max(gPas29, 1.0 * gFet29)); }") >= 0, "bay24 normal append at part-002:579 adds the fresnel rim term after the normal maps include exactly as the source replace does")
+	expect(fres200.find("#include " + lt200 + "lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * uSock25.w * gCoat25;") >= 0 and fres200.find("reflectedLight.indirectDiffuse += uRim26.rgb * rimF * smoothstep(uSock25.x, uSock25.y, vSock);") >= 0 and fres200.find("reflectedLight.directSpecular *= 1.0 - uSpec27 * skM;") >= 0, "bay24 lights append at part-002:580 adds indirect fill rim light and specular terms after the lights end include using the recorded uniform names")
+	var uout200: Dictionary = res200.get("uniforms", {})
+	var uc200: Array = (uout200.get("uChest24", {}) as Dictionary).get("value", [])
+	var us200: Array = (uout200.get("uSock25", {}) as Dictionary).get("value", [])
+	var ut200: Array = (uout200.get("uTrim26", {}) as Dictionary).get("value", [])
+	var uh200: Array = (uout200.get("uHoof28", {}) as Dictionary).get("value", [])
+	expect(is_equal_approx(float(uc200[0]), 1.0) and is_equal_approx(float(uc200[2]), 3.0) and is_equal_approx(float(us200[0]), 0.11) and is_equal_approx(float(us200[3]), 0.44) and is_equal_approx(float(ut200[1]), 0.52) and is_equal_approx(float(uh200[0]), -0.745) and is_equal_approx(float((uout200.get("uSpec27", {}) as Dictionary).get("value", -1.0)), 0.77) and uout200.has("uFace26") and uout200.has("uRim26") and uout200.has("uFet28") and not uout200.has("uChest"), "bay24 uniform wiring at part-002:555 records caller uniform values under the source target names uChest24 and uSock25 as fresh plain data")
+	uc200[0] = 999.0
+	var uorig200: Array = (unif200.get("uChest", {}) as Dictionary).get("value", [])
+	var resfresh200: Dictionary = game._merge_tack_bay24_shader_plan_v200(rec200)
+	var ufresh200: Dictionary = resfresh200.get("uniforms", {})
+	var ucfresh200: Array = (ufresh200.get("uChest24", {}) as Dictionary).get("value", [])
+	expect(is_equal_approx(float(uc200[0]), 999.0) and is_equal_approx(float(uorig200[0]), 1.0) and String(rec200.get("vertex_shader", "")) == vsrc200 and String(rec200.get("fragment_shader", "")) == fsrc200 and not unif200.has("uChest24") and is_equal_approx(float(ucfresh200[0]), 1.0), "bay24 shader plan at part-002:553-581 leaves the caller shader strings and uniform records unmutated and returns fresh data each call")
+	var nb200: Dictionary = rec200.duplicate(true)
+	nb200["coat"] = "black"
+	var resnb200: Dictionary = game._merge_tack_bay24_shader_plan_v200(nb200)
+	expect(String(resnb200.get("branch", "")) == "bay_failed" and String(resnb200.get("bay_warn", "")) == "[v24] bay" and String(resnb200.get("vertex_shader", "")) == vsrc200 and String(resnb200.get("fragment_shader", "")) == fsrc200 and (resnb200.get("uniforms", {}) as Dictionary).is_empty(), "bay24 gate at part-002:553 returns bay_failed as data with the source warn text and caller strings intact on a non-bay coat")
+	var mu200: Dictionary = rec200.duplicate(true)
+	var muu200: Dictionary = mu200.get("uniforms", {})
+	muu200.erase("uFet28")
+	mu200["uniforms"] = muu200
+	var resmu200: Dictionary = game._merge_tack_bay24_shader_plan_v200(mu200)
+	expect(String(resmu200.get("branch", "")) == "bay_failed" and String(resmu200.get("bay_warn", "")) == "[v24] bay", "bay24 uniform wiring at part-002:555 returns bay_failed as data when a caller uniform entry is missing instead of inventing shader objects")
+	var ns200: Dictionary = rec200.duplicate(true)
+	ns200["vertex_shader"] = 5
+	var resns200: Dictionary = game._merge_tack_bay24_shader_plan_v200(ns200)
+	expect(String(resns200.get("branch", "")) == "bay_failed" and String(resns200.get("vertex_shader", "x")) == "" and String(resns200.get("fragment_shader", "")) == fsrc200, "bay24 vertex rewrite at part-002:554 returns bay_failed as data with an empty vertex string when the caller vertex shader is not a string")
+	var nt200: Dictionary = rec200.duplicate(true)
+	nt200.erase("u_tk")
+	var resnt200: Dictionary = game._merge_tack_bay24_shader_plan_v200(nt200)
+	expect(String(resnt200.get("branch", "")) == "bay_failed" and resnt200.get("u_tk", null) == null, "bay24 map block at part-002:556-578 returns bay_failed as data when the caller uTk value is missing")
+	var ai200: Dictionary = {"coat": "bay", "vertex_shader": "ONLY_V200", "fragment_shader": "ONLY_F200", "u_tk": 0.5, "uniforms": unif200}
+	var resai200: Dictionary = game._merge_tack_bay24_shader_plan_v200(ai200)
+	expect(String(resai200.get("branch", "")) == "bay24_applied" and String(resai200.get("vertex_shader", "")).ends_with("ONLY_V200") and String(resai200.get("fragment_shader", "")).ends_with("ONLY_F200") and String(resai200.get("fragment_shader", "")).find("float coat = step") == -1, "bay24 replaces at part-002:554-555 keep the first occurrence semantics when an include marker is absent")
+	var dupfs200: String = "#include " + lt200 + "map_fragment>\n#include " + lt200 + "map_fragment>\nTAIL200"
+	var dup200: Dictionary = {"coat": "bay", "vertex_shader": vsrc200, "fragment_shader": dupfs200, "u_tk": 0.625, "uniforms": unif200}
+	var resdup200: Dictionary = game._merge_tack_bay24_shader_plan_v200(dup200)
+	var fdup200: String = String(resdup200.get("fragment_shader", ""))
+	expect(String(resdup200.get("branch", "")) == "bay24_applied" and fdup200.split("float coat = step").size() == 2 and fdup200.split("#include " + lt200 + "map_fragment>").size() == 3, "bay24 map replace at part-002:555 rewrites only the first map include exactly as the source replace does")
+	var resnr200: Dictionary = game._merge_tack_bay24_shader_plan_v200(null)
+	expect(bool(resnr200.get("ok", true)) == false and String(resnr200.get("branch", "")) == "no_record", "bay24 shader plan returns no_record as data for a non dictionary caller record")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst200: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin200: Dictionary = game._gear_equip_item_v182(finst200, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin200.get("dmg", -1.0)), 42.0), "bay24 shader plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
