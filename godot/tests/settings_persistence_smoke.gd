@@ -3900,6 +3900,104 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_150.get("applied", false)) and is_equal_approx(float(r16_150.get("gx", 0.0)), 6.0), "navGoal run restoration OFF preset_pop 0.7 exercise unchanged")
 
+	# Batch 151 (#11 slice 43): source
+	# part-001:3580-3585 lineBlocked over caller
+	# L record with caller sdist counterpart.
+	# npcWalk onward and production wiring not
+	# migrated, no production caller, no switch lifted.
+	var line_log151: Array = []
+	var line_ret151: Array = [5.0]
+	var line_mode151: Array = [0]
+	var sdist_cb151 := func(o151a, x151a, z151a):
+		line_log151.append([float((o151a as Array)[0]), float((o151a as Array)[1]), float(x151a), float(z151a)])
+		if int(line_mode151[0]) == 1:
+			return 0.5 if float(x151a) > 4.0 else 5.0
+		return line_ret151[0]
+	var reset151 := func():
+		line_log151.clear()
+		line_ret151[0] = 5.0
+		line_mode151[0] = 0
+	reset151.call()
+	var r1_151: Dictionary = game._line_blocked_v151({"solid": [[100.0, 100.0, 1.0]]}, 0.0, 0.0, 9.0, 0.0, sdist_cb151)
+	expect(bool(r1_151.get("applied", false)) and not bool(r1_151.get("blocked", true)) and int(r1_151.get("steps", -1)) == 6 and int(r1_151.get("samples", -1)) == 5 and int(r1_151.get("sdist_calls", -1)) == 0 and is_equal_approx(float(r1_151.get("length", 0.0)), 9.0) and line_log151.is_empty(), "lineBlocked far solid box precheck no sdist calls clear steps6 samples5")
+	reset151.call()
+	line_ret151[0] = 0.5
+	var r2_151: Dictionary = game._line_blocked_v151({"solid": [[4.5, 0.0, 2.0]]}, 0.0, 0.0, 9.0, 0.0, sdist_cb151)
+	expect(bool(r2_151.get("blocked", false)) and int(r2_151.get("steps", -1)) == 6 and int(r2_151.get("samples", -1)) == 2 and int(r2_151.get("sdist_calls", -1)) == 1 and line_log151.size() == 1 and is_equal_approx(float((line_log151[0] as Array)[2]), 3.0) and is_equal_approx(float((line_log151[0] as Array)[3]), 0.0), "lineBlocked blocked at second sample strict box boundary first sample one call")
+	reset151.call()
+	line_ret151[0] = 0.6
+	var r3_151: Dictionary = game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0]]}, 0.0, 0.0, 4.5, 0.0, sdist_cb151)
+	expect(bool(r3_151.get("applied", false)) and not bool(r3_151.get("blocked", true)) and int(r3_151.get("steps", -1)) == 3 and int(r3_151.get("samples", -1)) == 2 and int(r3_151.get("sdist_calls", -1)) == 2, "lineBlocked sdist exactly 0.6 not blocked strict threshold")
+	reset151.call()
+	line_ret151[0] = -1.0
+	var r4a_151: Dictionary = game._line_blocked_v151({"solid": [[4.5, 0.0, 2.0]]}, 0.0, 0.0, 3.0, 0.0, sdist_cb151)
+	var r4b_151: Dictionary = game._line_blocked_v151({"solid": [[1.5, 3.0, 2.0]]}, 0.0, 0.0, 3.0, 0.0, sdist_cb151)
+	expect(bool(r4a_151.get("applied", false)) and not bool(r4a_151.get("blocked", true)) and bool(r4b_151.get("applied", false)) and not bool(r4b_151.get("blocked", true)) and int(r4a_151.get("sdist_calls", -1)) == 0 and int(r4a_151.get("samples", -1)) == 1 and int(r4b_151.get("sdist_calls", -1)) == 0 and line_log151.is_empty(), "lineBlocked box boundary diff equals r+1 no sdist call on either axis")
+	reset151.call()
+	line_ret151[0] = -1.0
+	var r5_151: Dictionary = game._line_blocked_v151({"solid": [[0.75, 0.0, 2.0]]}, 0.0, 0.0, 1.5, 0.0, sdist_cb151)
+	expect(bool(r5_151.get("applied", false)) and not bool(r5_151.get("blocked", true)) and int(r5_151.get("steps", -1)) == 1 and int(r5_151.get("samples", -1)) == 0 and line_log151.is_empty(), "lineBlocked short line length 1.5 steps1 no samples never blocked")
+	reset151.call()
+	line_ret151[0] = -1.0
+	var r6_151: Dictionary = game._line_blocked_v151({"solid": [[2.0, 2.0, 5.0]]}, 2.0, 2.0, 2.0, 2.0, sdist_cb151)
+	expect(bool(r6_151.get("applied", false)) and not bool(r6_151.get("blocked", true)) and int(r6_151.get("steps", -1)) == 0 and int(r6_151.get("samples", -1)) == 0 and line_log151.is_empty(), "lineBlocked zero length steps0 no samples never blocked")
+	reset151.call()
+	var r7_151: Dictionary = game._line_blocked_v151({"solid": [[3.0, 4.0, 100.0]]}, 0.0, 0.0, 6.0, 8.0, sdist_cb151)
+	expect(bool(r7_151.get("applied", false)) and not bool(r7_151.get("blocked", true)) and int(r7_151.get("steps", -1)) == 7 and int(r7_151.get("samples", -1)) == 6 and int(r7_151.get("sdist_calls", -1)) == 6 and is_equal_approx(float(r7_151.get("length", 0.0)), 10.0) and line_log151.size() == 6 and is_equal_approx(float((line_log151[0] as Array)[2]), 6.0 / 7.0) and is_equal_approx(float((line_log151[0] as Array)[3]), 8.0 / 7.0) and is_equal_approx(float((line_log151[5] as Array)[2]), 36.0 / 7.0) and is_equal_approx(float((line_log151[5] as Array)[3]), 48.0 / 7.0), "lineBlocked diagonal samples every 1.5m steps7 first and last sample positions exact")
+	reset151.call()
+	var r8_151: Dictionary = game._line_blocked_v151({"solid": [[0.0, 0.0, 100.0]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151)
+	expect(bool(r8_151.get("applied", false)) and not bool(r8_151.get("blocked", true)) and int(r8_151.get("steps", -1)) == 4 and int(r8_151.get("samples", -1)) == 3 and int(r8_151.get("sdist_calls", -1)) == 3 and line_log151.size() == 3 and is_equal_approx(float((line_log151[0] as Array)[2]), 1.5) and is_equal_approx(float((line_log151[1] as Array)[2]), 3.0) and is_equal_approx(float((line_log151[2] as Array)[2]), 4.5), "lineBlocked both endpoints excluded samples at 1.5 3.0 4.5 only")
+	reset151.call()
+	var r9_151: Dictionary = game._line_blocked_v151({"solid": []}, 0.0, 0.0, 9.0, 0.0, Callable())
+	expect(bool(r9_151.get("applied", false)) and not bool(r9_151.get("blocked", true)) and int(r9_151.get("steps", -1)) == 6 and int(r9_151.get("samples", -1)) == 5 and int(r9_151.get("sdist_calls", -1)) == 0 and line_log151.is_empty(), "lineBlocked empty solid no valid sdist needed clear")
+	reset151.call()
+	var bad151: Array = []
+	bad151.append(game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0]]}, INF, 0.0, 6.0, 0.0, sdist_cb151))
+	bad151.append(game._line_blocked_v151("bad", 0.0, 0.0, 6.0, 0.0, sdist_cb151))
+	bad151.append(game._line_blocked_v151({"solid": "bad"}, 0.0, 0.0, 6.0, 0.0, sdist_cb151))
+	bad151.append(game._line_blocked_v151({}, 0.0, 0.0, 6.0, 0.0, sdist_cb151))
+	bad151.append(game._line_blocked_v151({"solid": [[3.0, 0.0]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151))
+	bad151.append(game._line_blocked_v151({"solid": [[3.0, 0.0, "bad"]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151))
+	bad151.append(game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0, INF]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151))
+	bad151.append(game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0]]}, 0.0, 0.0, 6.0, 0.0, Callable()))
+	var bad_ok151: bool = true
+	for b151 in bad151:
+		if not (b151 is Dictionary) or not (b151 as Dictionary).is_empty():
+			bad_ok151 = false
+	expect(bad_ok151 and line_log151.is_empty(), "lineBlocked invalid matrix all empty no sdist calls")
+	reset151.call()
+	line_ret151[0] = "bad"
+	var r11a_151: Dictionary = game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151)
+	var blog1_151: int = line_log151.size()
+	reset151.call()
+	line_ret151[0] = null
+	var r11b_151: Dictionary = game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151)
+	expect(r11a_151.is_empty() and r11b_151.is_empty() and blog1_151 == 1 and line_log151.size() == 1, "lineBlocked invalid sdist results empty after first call earlier calls not rolled back")
+	reset151.call()
+	line_ret151[0] = 0.5
+	var r12_151: Dictionary = game._line_blocked_v151({"solid": [[100.0, 0.0, 1.0], [3.0, 0.0, 2.0], [4.5, 0.0, 2.0]]}, 0.0, 0.0, 9.0, 0.0, sdist_cb151)
+	expect(bool(r12_151.get("blocked", false)) and int(r12_151.get("samples", -1)) == 1 and int(r12_151.get("sdist_calls", -1)) == 1 and line_log151.size() == 1 and is_equal_approx(float((line_log151[0] as Array)[0]), 3.0) and is_equal_approx(float((line_log151[0] as Array)[2]), 1.5), "lineBlocked solids in source order immediate return at first blocking sdist")
+	reset151.call()
+	line_mode151[0] = 1
+	var r13_151: Dictionary = game._line_blocked_v151({"solid": [[4.5, 0.0, 2.0]]}, 0.0, 0.0, 9.0, 0.0, sdist_cb151)
+	expect(bool(r13_151.get("blocked", false)) and int(r13_151.get("samples", -1)) == 3 and int(r13_151.get("sdist_calls", -1)) == 2 and line_log151.size() == 2 and is_equal_approx(float((line_log151[0] as Array)[2]), 3.0) and is_equal_approx(float((line_log151[1] as Array)[2]), 4.5), "lineBlocked non-blocking sdist continues later sample blocks")
+	reset151.call()
+	line_ret151[0] = -2.0
+	var r14_151: Dictionary = game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151)
+	expect(bool(r14_151.get("blocked", false)) and int(r14_151.get("steps", -1)) == 4 and int(r14_151.get("samples", -1)) == 1 and int(r14_151.get("sdist_calls", -1)) == 1, "lineBlocked negative sdist inside solid blocks at first sample")
+	reset151.call()
+	var r15_151: Dictionary = game._line_blocked_v151({"solid": [[3.0, 0.0, 2.0, 99.0, 99.0, 99.0]]}, 0.0, 0.0, 6.0, 0.0, sdist_cb151)
+	expect(bool(r15_151.get("applied", false)) and not bool(r15_151.get("blocked", true)) and int(r15_151.get("samples", -1)) == 3 and int(r15_151.get("sdist_calls", -1)) == 3, "lineBlocked solid entries beyond three tolerated when finite")
+	reset151.call()
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var r16_151: Dictionary = game._line_blocked_v151({"solid": [[100.0, 100.0, 1.0]]}, 0.0, 0.0, 9.0, 0.0, sdist_cb151)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(r16_151.get("applied", false)) and not bool(r16_151.get("blocked", true)), "lineBlocked run restoration OFF preset_pop 0.7 exercise unchanged")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

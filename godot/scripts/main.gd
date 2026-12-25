@@ -6211,6 +6211,61 @@ func _nav_goal_v150(fp150, npc150, loc150, tx150, tz150, push_cb150: Callable, k
  npc150d["gz"] = float(fp150d["z"])
  return {"applied": true, "early": false, "gx": float(fp150d["x"]), "gz": float(fp150d["z"]), "guard": guard150, "kept_out": kept150, "must": must150, "npc_out": out150, "goal_out": goal150, "push_radius": 0.6}
 
+# Batch 151 (lineBlocked, source part-001:3580 onward, slice
+# :3580-3585): quick straight-line check over a caller L
+# record with a caller sdist counterpart. Length by sqrt,
+# steps k = ceil(length / 1.5), samples i = 1 .. k-1 with
+# both endpoints excluded; per sample the box precheck
+# abs(x-o[0]) < o[2]+1 and abs(z-o[1]) < o[2]+1 gates
+# the sdist call, and sdist < 0.6 blocks at once. npcWalk
+# (:3586 onward), production sdist wiring and production
+# callers not migrated, no switch lifted.
+func _line_num_v151(value151) -> bool:
+ if typeof(value151) == TYPE_INT or typeof(value151) == TYPE_FLOAT:
+  return is_finite(float(value151))
+ return false
+func _line_blocked_v151(loc151, x0_151, z0_151, x1_151, z1_151, sdist_cb151: Callable) -> Dictionary:
+ if typeof(loc151) != TYPE_DICTIONARY:
+  return {}
+ var loc151d: Dictionary = loc151
+ if not loc151d.has("solid") or typeof(loc151d["solid"]) != TYPE_ARRAY:
+  return {}
+ var solid151: Array = loc151d["solid"]
+ for o151 in solid151:
+  if not (o151 is Array) or (o151 as Array).size() < 3:
+   return {}
+  for e151 in (o151 as Array):
+   if not _line_num_v151(e151):
+    return {}
+ if not _line_num_v151(x0_151) or not _line_num_v151(z0_151) or not _line_num_v151(x1_151) or not _line_num_v151(z1_151):
+  return {}
+ if solid151.size() > 0 and not sdist_cb151.is_valid():
+  return {}
+ var x0f151: float = float(x0_151)
+ var z0f151: float = float(z0_151)
+ var x1f151: float = float(x1_151)
+ var z1f151: float = float(z1_151)
+ var dx151: float = x1f151 - x0f151
+ var dz151: float = z1f151 - z0f151
+ var len151: float = sqrt(dx151 * dx151 + dz151 * dz151)
+ var k151: int = int(ceil(len151 / 1.5))
+ var samples151: int = 0
+ var calls151: int = 0
+ for i151 in range(1, k151):
+  samples151 += 1
+  var x151: float = x0f151 + dx151 * float(i151) / float(k151)
+  var z151: float = z0f151 + dz151 * float(i151) / float(k151)
+  for o151b in solid151:
+   var oa151: Array = o151b
+   if absf(x151 - float(oa151[0])) < float(oa151[2]) + 1.0 and absf(z151 - float(oa151[1])) < float(oa151[2]) + 1.0:
+    var sv151 = sdist_cb151.call(oa151, x151, z151)
+    calls151 += 1
+    if not _line_num_v151(sv151):
+     return {}
+    if float(sv151) < 0.6:
+     return {"applied": true, "blocked": true, "steps": k151, "samples": samples151, "sdist_calls": calls151, "length": len151}
+ return {"applied": true, "blocked": false, "steps": k151, "samples": samples151, "sdist_calls": calls151, "length": len151}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
