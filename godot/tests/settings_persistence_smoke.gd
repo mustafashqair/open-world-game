@@ -2544,6 +2544,163 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res145on.get("applied", false)) and int(c145on.get("alarm", -1)) == 0 and is_equal_approx(float(onGuard145.get("searchT", -1.0)), 0.0), "pal calm run restoration OFF preset_pop 0.7 calm exercise unchanged")
+	# Batch 146 (#11 slice 38): source
+	# part-001:3489-3521 castleTick actual
+	# consumption over caller L/C/player
+	# records with caller mark/alarm/calm/
+	# toast/los counterparts. __palaceSec,
+	# makeNPC onward, production ENV/PL/U/
+	# ST/PAL/L/C and production tick wiring
+	# not migrated, no production caller, no
+	# switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "castle tick preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var marks146: Array = []
+	var toasts146: Array = []
+	var alarms146: Array = []
+	var calms146: Array = []
+	var los146: Array = []
+	var mark146cb := func(rec146, ch146, dur146):
+		marks146.append({"id": String(rec146.get("id", "")) if typeof(rec146) == TYPE_DICTIONARY else "bad", "ch": ch146, "dur": float(dur146)})
+		if typeof(rec146) == TYPE_DICTIONARY:
+			rec146["palCh"] = ch146
+	var alarm146cb := func(lx146, cx146, spx146):
+		alarms146.append(String(spx146.get("id", "")) if typeof(spx146) == TYPE_DICTIONARY else "bad")
+		if typeof(cx146) == TYPE_DICTIONARY:
+			cx146["alarm"] = maxf(float(cx146.get("alarm", 0.0)), 0.001)
+			cx146["lost"] = 0
+			cx146["threatT"] = 4
+	var calm146cb := func(lx146b, cx146b):
+		calms146.append(1)
+		if typeof(cx146b) == TYPE_DICTIONARY:
+			cx146b["alarm"] = 0
+			cx146b["lost"] = 0
+			cx146b["threatT"] = 0
+			cx146b["resp"] = []
+	var toast146cb := func(txt146):
+		toasts146.append(String(txt146))
+	var los146cb := func(nx146, lx146):
+		los146.append(String(nx146.get("id", "")) if typeof(nx146) == TYPE_DICTIONARY else "bad")
+		return bool(nx146.get("los_answer", true)) if typeof(nx146) == TYPE_DICTIONARY else false
+	var deadResp146: Dictionary = {"id": "deadresp", "dead": true}
+	var aliveResp146: Dictionary = {"id": "aliveresp", "dead": false}
+	var scan146: Dictionary = {"id": "scan", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "gface": 1.0, "ph": 0.0, "palT": 0.3, "gsusp": 0.0, "alertT": 0.5, "palCh": null, "losOK": true, "angry": false, "hitT": 0.0}
+	var decay146: Dictionary = {"id": "decay", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 3.141592653589793, "g0": 2.0, "gface": 9.9, "ph": 0.0, "palT": 0.0, "gsusp": 0.3, "alertT": 0.0, "palCh": "?", "losOK": true, "angry": false, "hitT": 0.0}
+	var far146: Dictionary = {"id": "far", "guard": true, "dead": false, "castleG": false, "x": 0.0, "z": 10.0, "face": 0.0, "gface": 7.7, "palT": 0.4, "gsusp": 0.8, "alertT": 2.0}
+	var deadg146: Dictionary = {"id": "deadg", "guard": true, "dead": true, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "gface": 8.8, "palT": 5.0, "gsusp": 0.6}
+	var civ146: Dictionary = {"id": "civ", "guard": false, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "gface": 6.6, "palT": 5.0, "gsusp": 0.6}
+	var c146a: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": [deadResp146, aliveResp146], "warned": 5.0, "said": 5.0, "alarm": 0.0, "lost": 9.0, "threatT": 7.0, "clock": 0.0, "alarms": 2}
+	var l146a: Dictionary = {"npcs": [scan146, decay146, far146, deadg146, civ146]}
+	var res146a: Dictionary = game._castle_tick_v146(l146a, c146a, {"x": 0.0, "z": 0.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var resp146a: Array = c146a.get("resp", []) if typeof(c146a.get("resp", [])) == TYPE_ARRAY else []
+	var m0_146: Dictionary = marks146[0] if marks146.size() > 0 and typeof(marks146[0]) == TYPE_DICTIONARY else {}
+	var m1_146: Dictionary = marks146[1] if marks146.size() > 1 and typeof(marks146[1]) == TYPE_DICTIONARY else {}
+	var m2_146: Dictionary = marks146[2] if marks146.size() > 2 and typeof(marks146[2]) == TYPE_DICTIONARY else {}
+	expect(bool(res146a.get("applied", false)) and is_equal_approx(float(res146a.get("pd", -1.0)), 0.0) and bool(res146a.get("in_zone", false)) and bool(res146a.get("night", true)) == false and is_equal_approx(float(res146a.get("view_r", -1.0)), 22.0) and bool(res146a.get("seen", true)) == false and bool(res146a.get("spotter", true)) == false and bool(res146a.get("alarm_called", true)) == false and bool(res146a.get("calmed", true)) == false and bool(res146a.get("stop_toast", true)) == false and bool(res146a.get("warn_toast", true)) == false and int(res146a.get("mark_count", -1)) == 3 and int(res146a.get("toast_count", -1)) == 0 and int(res146a.get("resp_size", -1)) == 1 and resp146a.size() == 1 and resp146a.has(aliveResp146) and not resp146a.has(deadResp146) and is_equal_approx(float(res146a.get("alarm", -1.0)), 0.0) and is_equal_approx(float(res146a.get("lost", -1.0)), 0.0) and is_equal_approx(float(res146a.get("threatT", -1.0)), 0.0) and is_equal_approx(float(res146a.get("warned", -1.0)), 4.5) and is_equal_approx(float(res146a.get("said", -1.0)), 4.5) and is_equal_approx(float(res146a.get("clock", -1.0)), 0.5) and int(c146a.get("alarms", -1)) == 2 and alarms146.size() == 0 and calms146.size() == 0 and toasts146.size() == 0, "castle tick day inside zone timers decrement resp filters dead and no alarm calm or toast")
+	expect(marks146.size() == 3 and String(m0_146.get("id", "")) == "scan" and m0_146.get("ch", "x") == null and is_equal_approx(float(m0_146.get("dur", -1.0)), 0.0) and String(m1_146.get("id", "")) == "scan" and String(m1_146.get("ch", "")) == "?" and is_equal_approx(float(m1_146.get("dur", -1.0)), 0.0) and String(m2_146.get("id", "")) == "far" and m2_146.get("ch", "x") == null and is_equal_approx(float(scan146.get("palT", -1.0)), 0.0) and is_equal_approx(float(scan146.get("g0", -1.0)), 1.0) and is_equal_approx(float(scan146.get("gface", -1.0)), 1.0 + 0.75 * sin(0.5 * 0.33)) and is_equal_approx(float(scan146.get("gsusp", -1.0)), 0.5) and is_equal_approx(float(scan146.get("alertT", -1.0)), 1.2) and scan146.has("heard") and scan146.get("heard", "x") == null and String(scan146.get("palCh", "")) == "?", "castle tick scan guard palT expiry clears mark then suspicion half marks question scans alert floor and heard null")
+	expect(is_equal_approx(float(decay146.get("gface", -1.0)), 2.0 + 0.75 * sin(0.5 * 0.33)) and is_equal_approx(float(decay146.get("gsusp", -1.0)), 0.1) and String(decay146.get("palCh", "")) == "?" and is_equal_approx(float(far146.get("palT", -1.0)), -0.1) and is_equal_approx(float(far146.get("gsusp", -1.0)), 0.8) and is_equal_approx(float(far146.get("gface", -1.0)), 7.7) and is_equal_approx(float(deadg146.get("palT", -1.0)), 5.0) and is_equal_approx(float(deadg146.get("gsusp", -1.0)), 0.6) and is_equal_approx(float(deadg146.get("gface", -1.0)), 8.8) and is_equal_approx(float(civ146.get("palT", -1.0)), 5.0) and is_equal_approx(float(civ146.get("gsusp", -1.0)), 0.6), "castle tick away guard decays suspicion noncastle guard only palT expires dead and civilian guards untouched")
+	var marks_before146b: int = marks146.size()
+	var toasts_before146b: int = toasts146.size()
+	var alarms_before146b: int = alarms146.size()
+	var los_before146b: int = los146.size()
+	var spot146: Dictionary = {"id": "spot", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 5.0, "face": 0.0, "g0": 0.5, "gface": 0.0, "ph": 0.0, "gsusp": 0.8, "palCh": "?", "alertT": 3.0, "angry": false, "hitT": 0.0}
+	var c146b: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": [], "warned": 0.0, "said": 0.0, "alarm": 0.0, "lost": 4.0, "threatT": 8.0, "clock": 1.0, "alarms": 1}
+	var res146b: Dictionary = game._castle_tick_v146({"npcs": [spot146]}, c146b, {"x": 0.0, "z": 0.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bool(res146b.get("applied", false)) and bool(res146b.get("spotter", false)) and bool(res146b.get("alarm_called", false)) and bool(res146b.get("calmed", true)) == false and bool(res146b.get("stop_toast", false)) and bool(res146b.get("seen", true)) == false and bool(res146b.get("in_zone", false)) and alarms146.size() == alarms_before146b + 1 and alarms146.has("spot") and los146.size() == los_before146b + 1 and los146.has("spot") and marks146.size() == marks_before146b and toasts146.size() == toasts_before146b + 1 and toasts146.has("حرس القصر: توقّف! الدخول إلى القصر ممنوع") and is_equal_approx(float(res146b.get("alarm", -1.0)), 0.501) and is_equal_approx(float(c146b.get("alarm", -1.0)), 0.501) and is_equal_approx(float(c146b.get("lost", -1.0)), 0.0) and int(c146b.get("threatT", -1)) == 4 and is_equal_approx(float(c146b.get("said", -1.0)), 20.0) and is_equal_approx(float(c146b.get("warned", -1.0)), -0.5) and is_equal_approx(float(c146b.get("clock", -1.0)), 1.5) and is_equal_approx(float(spot146.get("gsusp", -1.0)), 1.0) and String(spot146.get("palCh", "")) == "?" and is_equal_approx(float(spot146.get("gface", -1.0)), 0.5 + 0.75 * sin(1.5 * 0.33)), "castle tick near suspicion fills spotter alarm counterpart raises alarm and stop toast fires")
+	var toasts_before146c: int = toasts146.size()
+	var alarms_before146c: int = alarms146.size()
+	var angry146: Dictionary = {"id": "angry", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 25.0, "face": 3.141592653589793, "g0": 1.0, "gface": 0.0, "ph": 0.0, "gsusp": 0.2, "palCh": null, "losOK": false, "angry": true, "hitT": 0.0}
+	var c146c: Dictionary = {"x": 0.0, "z": 0.0, "R": 10.0, "warnR": 50.0, "chaseR": 40.0, "resp": [], "warned": 3.0, "said": 10.0, "alarm": 0.0, "lost": 6.0, "threatT": 2.0, "clock": 0.0}
+	var res146c: Dictionary = game._castle_tick_v146({"npcs": [angry146]}, c146c, {"x": 0.0, "z": 15.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bool(res146c.get("applied", false)) and bool(res146c.get("spotter", false)) and bool(res146c.get("alarm_called", false)) and bool(res146c.get("in_zone", true)) == false and is_equal_approx(float(res146c.get("pd", -1.0)), 15.0) and alarms146.size() == alarms_before146c + 1 and alarms146.has("angry") and toasts146.size() == toasts_before146c and bool(res146c.get("warn_toast", true)) == false and is_equal_approx(float(c146c.get("alarm", -1.0)), 0.501) and is_equal_approx(float(c146c.get("lost", -1.0)), 0.5) and int(c146c.get("threatT", -1)) == 4 and is_equal_approx(float(c146c.get("said", -1.0)), 9.5) and is_equal_approx(float(c146c.get("warned", -1.0)), 2.5) and is_equal_approx(float(angry146.get("gface", -1.0)), 1.0 + 0.75 * sin(0.5 * 0.33)), "castle tick angry guard outside zone spots and lost starts counting from zero")
+	var toasts_before146d: int = toasts146.size()
+	var alarms_before146d: int = alarms146.size()
+	var seen146g: Dictionary = {"id": "seeng", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 25.0, "face": 0.0, "g0": 4.0, "gface": 3.3, "ph": 0.0, "gsusp": 0.4, "palCh": "?", "losOK": true, "angry": false, "hitT": 0.0, "alertT": 1.0}
+	var c146d: Dictionary = {"x": 0.0, "z": 0.0, "R": 10.0, "warnR": 50.0, "chaseR": 40.0, "resp": [], "warned": 0.0, "said": 0.0, "alarm": 2.0, "lost": 5.0, "threatT": 1.0, "clock": 2.0}
+	var res146d: Dictionary = game._castle_tick_v146({"npcs": [seen146g]}, c146d, {"x": 0.0, "z": 15.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bool(res146d.get("applied", false)) and bool(res146d.get("seen", false)) and bool(res146d.get("spotter", true)) == false and bool(res146d.get("alarm_called", true)) == false and alarms146.size() == alarms_before146d and is_equal_approx(float(c146d.get("alarm", -1.0)), 2.5) and is_equal_approx(float(c146d.get("lost", -1.0)), 0.0) and is_equal_approx(float(c146d.get("said", -1.0)), 20.0) and toasts146.size() == toasts_before146d + 1 and toasts146.has("حرس القصر: توقّف! الدخول إلى القصر ممنوع") and is_equal_approx(float(seen146g.get("gface", -1.0)), 3.3) and is_equal_approx(float(seen146g.get("gsusp", -1.0)), 0.4), "castle tick active alarm seen guard freezes scan and resets lost with stop toast")
+	var calms_before146e: int = calms146.size()
+	var aliveResp146e: Dictionary = {"id": "aliverespe", "dead": false}
+	var calm146g: Dictionary = {"id": "calmg", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 25.0, "face": 3.141592653589793, "g0": 0.0, "gface": 2.2, "ph": 0.0, "gsusp": 0.3, "losOK": false, "angry": false, "hitT": 0.0}
+	var c146e: Dictionary = {"x": 0.0, "z": 0.0, "R": 10.0, "warnR": 50.0, "chaseR": 40.0, "resp": [aliveResp146e], "warned": 1.0, "said": 5.0, "alarm": 1.0, "lost": 16.8, "threatT": 3.0, "clock": 0.0}
+	var res146e: Dictionary = game._castle_tick_v146({"npcs": [calm146g]}, c146e, {"x": 0.0, "z": 15.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bool(res146e.get("applied", false)) and bool(res146e.get("calmed", false)) and bool(res146e.get("seen", true)) == false and calms146.size() == calms_before146e + 1 and int(res146e.get("resp_size", -1)) == 0 and is_equal_approx(float(res146e.get("alarm", -1.0)), 0.0) and is_equal_approx(float(res146e.get("lost", -1.0)), 0.0) and is_equal_approx(float(res146e.get("threatT", -1.0)), 0.0) and is_equal_approx(float(c146e.get("said", -1.0)), 4.5) and is_equal_approx(float(c146e.get("warned", -1.0)), 0.5) and is_equal_approx(float(c146e.get("clock", -1.0)), 0.5) and is_equal_approx(float(calm146g.get("gface", -1.0)), 2.2), "castle tick unseen alarm reaching calm time calls calm counterpart and freezes scan")
+	var toasts_before146f: int = toasts146.size()
+	var warn146g: Dictionary = {"id": "warng", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 45.0, "face": 0.0, "g0": 1.0, "gface": 0.0, "ph": 0.0, "gsusp": 0.0, "losOK": true, "angry": false, "hitT": 0.0}
+	var c146f: Dictionary = {"x": 0.0, "z": 0.0, "R": 10.0, "warnR": 50.0, "chaseR": 40.0, "resp": [], "warned": 0.0, "said": 2.0, "alarm": 0.0, "lost": 3.0, "threatT": 9.0, "clock": 0.0}
+	var res146f: Dictionary = game._castle_tick_v146({"npcs": [warn146g]}, c146f, {"x": 0.0, "z": 15.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bool(res146f.get("applied", false)) and bool(res146f.get("warn_toast", false)) and bool(res146f.get("stop_toast", true)) == false and bool(res146f.get("spotter", true)) == false and toasts146.size() == toasts_before146f + 1 and toasts146.has("حارس القصر: منطقة القصر محظورة، ابتعد!") and is_equal_approx(float(c146f.get("warned", -1.0)), 15.0) and is_equal_approx(float(c146f.get("threatT", -1.0)), 0.0) and is_equal_approx(float(c146f.get("lost", -1.0)), 0.0) and is_equal_approx(float(warn146g.get("gface", -1.0)), 1.0 + 0.75 * sin(0.5 * 0.33)), "castle tick quiet band warns once resets threat and lost and far guard cannot see")
+	var marks_before146g: int = marks146.size()
+	var los_before146g: int = los146.size()
+	var night146g: Dictionary = {"id": "nightg", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "g0": 0.0, "gface": 5.0, "ph": 0.0, "gsusp": 0.2, "palCh": "?", "los_answer": false, "alertT": 0.0, "angry": false, "hitT": 0.0}
+	var c146g: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": [], "warned": 1.0, "said": 1.0, "alarm": 0.0, "lost": 0.0, "threatT": 0.0, "clock": 0.0}
+	var res146g: Dictionary = game._castle_tick_v146({"npcs": [night146g]}, c146g, {"x": 0.0, "z": 0.0}, 0.5, 0.9, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var m146g_size_ok: bool = marks146.size() == marks_before146g + 1
+	var m146g: Dictionary = marks146[marks_before146g] if m146g_size_ok and typeof(marks146[marks_before146g]) == TYPE_DICTIONARY else {}
+	expect(bool(res146g.get("applied", false)) and bool(res146g.get("night", false)) and is_equal_approx(float(res146g.get("view_r", -1.0)), 12.0) and bool(res146g.get("in_zone", false)) and los146.size() == los_before146g + 1 and los146.has("nightg") and m146g_size_ok and String(m146g.get("id", "")) == "nightg" and m146g.get("ch", "x") == null and is_equal_approx(float(night146g.get("gsusp", -1.0)), 0.0) and is_equal_approx(float(night146g.get("gface", -1.0)), 0.75 * sin(0.5 * 0.33)), "castle tick night view radius and blocked line of sight decays suspicion to zero clearing question mark")
+	var calms_before146h: int = calms146.size()
+	var dead146g: Dictionary = {"id": "deadpg", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 5.0, "face": 0.0, "g0": 0.0, "gface": 4.4, "ph": 0.0, "gsusp": 0.3, "losOK": true, "angry": false, "hitT": 0.0}
+	var c146h: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": [], "warned": 0.0, "said": 0.0, "alarm": 2.0, "lost": 1.0, "threatT": 0.0, "clock": 0.0}
+	var res146h: Dictionary = game._castle_tick_v146({"npcs": [dead146g]}, c146h, {"x": 0.0, "z": 0.0}, 0.5, 0.0, true, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bool(res146h.get("applied", false)) and bool(res146h.get("calmed", false)) and bool(res146h.get("in_zone", true)) == false and bool(res146h.get("seen", false)) and calms146.size() == calms_before146h + 1 and is_equal_approx(float(res146h.get("alarm", -1.0)), 0.0) and is_equal_approx(float(dead146g.get("gface", -1.0)), 4.4), "castle tick dead player is outside zone and active alarm calms at once despite seen line")
+	var los_before146i: int = los146.size()
+	var min146g: Dictionary = {"id": "min", "guard": true, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "gface": 0.7}
+	var c146i: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": []}
+	var res146i: Dictionary = game._castle_tick_v146({"npcs": [min146g]}, c146i, {"x": 100.0, "z": 100.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bool(res146i.get("applied", false)) and int(res146i.get("resp_size", -1)) == 0 and los146.size() == los_before146i and is_equal_approx(float(res146i.get("pd", -1.0)), sqrt(20000.0)) and bool(res146i.get("in_zone", true)) == false and is_equal_approx(float(min146g.get("g0", -1.0)), 0.7) and is_equal_approx(float(min146g.get("gface", -1.0)), 0.7 + 0.75 * sin(0.5 * 0.33)) and is_equal_approx(float(c146i.get("warned", -1.0)), -0.5) and is_equal_approx(float(c146i.get("said", -1.0)), -0.5) and is_equal_approx(float(c146i.get("alarm", -1.0)), 0.0) and is_equal_approx(float(c146i.get("lost", -1.0)), 0.0) and is_equal_approx(float(c146i.get("threatT", -1.0)), 0.0) and is_equal_approx(float(c146i.get("clock", -1.0)), 0.5), "castle tick minimal castle and guard records use source defaults and far line of sight is not queried")
+	var sentResp146: Dictionary = {"id": "sentresp", "dead": false}
+	var sentG146: Dictionary = {"id": "sent", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "g0": 0.9, "gface": 1.1, "ph": 0.0, "palT": 0.4, "gsusp": 0.7, "palCh": "?", "losOK": true, "angry": false, "hitT": 0.0, "alertT": 2.0}
+	var sentC146: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": [sentResp146], "warned": 1.0, "said": 2.0, "alarm": 3.0, "lost": 4.0, "threatT": 5.0, "clock": 6.0}
+	var sentL146: Dictionary = {"npcs": [sentG146]}
+	var sentPlayer146: Dictionary = {"x": 0.0, "z": 0.0}
+	var marks_before146bad: int = marks146.size()
+	var toasts_before146bad: int = toasts146.size()
+	var alarms_before146bad: int = alarms146.size()
+	var calms_before146bad: int = calms146.size()
+	var los_before146bad: int = los146.size()
+	var bad146a: Dictionary = game._castle_tick_v146([], sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146b: Dictionary = game._castle_tick_v146(sentL146, [], sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146c: Dictionary = game._castle_tick_v146(sentL146, null, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146d: Dictionary = game._castle_tick_v146({}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146e: Dictionary = game._castle_tick_v146({"npcs": 5}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146f: Dictionary = game._castle_tick_v146(sentL146, {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0}, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146g: Dictionary = game._castle_tick_v146(sentL146, {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": {}}, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146h: Dictionary = game._castle_tick_v146(sentL146, {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": [5]}, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146i: Dictionary = game._castle_tick_v146({"npcs": [5]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146j: Dictionary = game._castle_tick_v146(sentL146, sentC146, [], 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146k: Dictionary = game._castle_tick_v146(sentL146, sentC146, {"z": 0.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146l: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, -0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146m: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, "0.5", 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146n: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, 0.5, INF, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146o: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, 0.5, 0.0, 1, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146p: Dictionary = game._castle_tick_v146(sentL146, {"x": 0.0, "z": 0.0, "warnR": 30.0, "chaseR": 40.0, "resp": []}, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146q: Dictionary = game._castle_tick_v146(sentL146, {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": "40", "resp": []}, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(bad146a.is_empty() and bad146b.is_empty() and bad146c.is_empty() and bad146d.is_empty() and bad146e.is_empty() and bad146f.is_empty() and bad146g.is_empty() and bad146h.is_empty() and bad146i.is_empty() and bad146j.is_empty() and bad146k.is_empty() and bad146l.is_empty() and bad146m.is_empty() and bad146n.is_empty() and bad146o.is_empty() and bad146p.is_empty() and bad146q.is_empty(), "castle tick invalid top level castle player dt night dead and radii shapes return empty")
+	var bad146r: Dictionary = game._castle_tick_v146({"npcs": [{"id": "bg", "x": 0.0, "z": 10.0, "guard": "yes"}]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146s: Dictionary = game._castle_tick_v146({"npcs": [{"id": "bf", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "g0": 0.0, "gface": 0.0}]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146t: Dictionary = game._castle_tick_v146({"npcs": [{"id": "bgf", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0}]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146u: Dictionary = game._castle_tick_v146({"npcs": [{"id": "bp", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "g0": 0.0, "gface": 0.0, "palT": "soon"}]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146v: Dictionary = game._castle_tick_v146({"npcs": [{"id": "bl", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "g0": 0.0, "gface": 0.0, "losOK": "yes"}]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146w: Dictionary = game._castle_tick_v146({"npcs": [{"id": "bc", "guard": true, "dead": false, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "g0": 0.0, "gface": 0.0, "palCh": 7}]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146x: Dictionary = game._castle_tick_v146({"npcs": [{"id": "bx", "guard": true, "dead": false, "castleG": true, "x": INF, "z": 10.0, "face": 0.0, "g0": 0.0, "gface": 0.0}]}, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146y1: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, 0.5, 0.0, false, Callable(), alarm146cb, calm146cb, toast146cb, los146cb)
+	var bad146y2: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, Callable(), calm146cb, toast146cb, los146cb)
+	var bad146y3: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, Callable(), toast146cb, los146cb)
+	var bad146y4: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, Callable(), los146cb)
+	var bad146y5: Dictionary = game._castle_tick_v146(sentL146, sentC146, sentPlayer146, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, Callable())
+	var sentResp146arr: Array = sentC146.get("resp", []) if typeof(sentC146.get("resp", [])) == TYPE_ARRAY else []
+	expect(bad146r.is_empty() and bad146s.is_empty() and bad146t.is_empty() and bad146u.is_empty() and bad146v.is_empty() and bad146w.is_empty() and bad146x.is_empty() and bad146y1.is_empty() and bad146y2.is_empty() and bad146y3.is_empty() and bad146y4.is_empty() and bad146y5.is_empty() and marks146.size() == marks_before146bad and toasts146.size() == toasts_before146bad and alarms146.size() == alarms_before146bad and calms146.size() == calms_before146bad and los146.size() == los_before146bad and is_equal_approx(float(sentC146.get("warned", -1.0)), 1.0) and is_equal_approx(float(sentC146.get("said", -1.0)), 2.0) and is_equal_approx(float(sentC146.get("alarm", -1.0)), 3.0) and is_equal_approx(float(sentC146.get("lost", -1.0)), 4.0) and is_equal_approx(float(sentC146.get("threatT", -1.0)), 5.0) and is_equal_approx(float(sentC146.get("clock", -1.0)), 6.0) and sentResp146arr.size() == 1 and sentResp146arr.has(sentResp146) and is_equal_approx(float(sentG146.get("palT", -1.0)), 0.4) and is_equal_approx(float(sentG146.get("gsusp", -1.0)), 0.7) and is_equal_approx(float(sentG146.get("gface", -1.0)), 1.1) and is_equal_approx(float(sentG146.get("g0", -1.0)), 0.9) and String(sentG146.get("palCh", "")) == "?" and is_equal_approx(float(sentG146.get("alertT", -1.0)), 2.0), "castle tick invalid guard fields and callables return empty with sentinel records and recorder calls untouched")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var onG146: Dictionary = {"id": "on", "guard": true, "castleG": true, "x": 0.0, "z": 10.0, "face": 0.0, "gface": 0.7}
+	var c146on: Dictionary = {"x": 0.0, "z": 0.0, "R": 20.0, "warnR": 30.0, "chaseR": 40.0, "resp": []}
+	var res146on: Dictionary = game._castle_tick_v146({"npcs": [onG146]}, c146on, {"x": 100.0, "z": 100.0}, 0.5, 0.0, false, mark146cb, alarm146cb, calm146cb, toast146cb, los146cb)
+	expect(is_equal_approx(game.preset_pop, 0.35) and game.renderer_preset_apply_enabled == true and bool(res146on.get("applied", false)) and is_equal_approx(float(c146on.get("clock", -1.0)), 0.5) and is_equal_approx(float(onG146.get("g0", -1.0)), 0.7) and bool(res146a.get("applied", false)) and bad146a.is_empty(), "castle tick applied on at preset_pop 0.35 during run")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7) and game.renderer_preset_apply_enabled == false and bool(res146on.get("applied", false)) and is_equal_approx(float(c146on.get("clock", -1.0)), 0.5) and is_equal_approx(float(onG146.get("gface", -1.0)), 0.7 + 0.75 * sin(0.5 * 0.33)), "castle tick run restoration OFF preset_pop 0.7 tick exercise unchanged")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

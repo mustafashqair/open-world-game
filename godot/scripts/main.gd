@@ -4970,6 +4970,285 @@ func _pal_calm_v145(l_value, c_value) -> Dictionary:
    castles145 += 1
  return {"applied": true, "calmed_count": calmed145, "resp_size": resp145.size(), "alarm": 0, "lost": 0, "threatT": 0, "guard_count": guards145, "castle_count": castles145}
 
+# Batch 146 (v15 castle security tick, source part-001:3489
+# onward, slice :3489-3521): castleTick actual
+# consumption over caller L/C/player records with caller
+# mark, alarm, calm, toast and losClear counterparts.
+# __palaceSec (:3522 onward) and makeNPC onward excluded.
+# No production caller exists and no switch is lifted.
+func _castle_tick_v146(l_value, c_value, player_value, dt_value, u_night_value, player_dead_value, mark_cb: Callable, alarm_cb: Callable, calm_cb: Callable, toast_cb: Callable, los_cb: Callable) -> Dictionary:
+ if c_value == null:
+  return {}
+ if typeof(l_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(c_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(player_value) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt_value) != TYPE_INT and typeof(dt_value) != TYPE_FLOAT:
+  return {}
+ if typeof(u_night_value) != TYPE_INT and typeof(u_night_value) != TYPE_FLOAT:
+  return {}
+ if typeof(player_dead_value) != TYPE_BOOL:
+  return {}
+ if not mark_cb.is_valid() or not alarm_cb.is_valid() or not calm_cb.is_valid() or not toast_cb.is_valid() or not los_cb.is_valid():
+  return {}
+ var dt146: float = float(dt_value)
+ if not is_finite(dt146) or dt146 < 0.0:
+  return {}
+ var night_val146: float = float(u_night_value)
+ if not is_finite(night_val146):
+  return {}
+ var l146: Dictionary = l_value
+ var c146: Dictionary = c_value
+ var pl146: Dictionary = player_value
+ if not l146.has("npcs") or typeof(l146["npcs"]) != TYPE_ARRAY:
+  return {}
+ if not c146.has("resp") or typeof(c146["resp"]) != TYPE_ARRAY:
+  return {}
+ var npcs146: Array = l146["npcs"]
+ var resp146: Array = c146["resp"]
+ if not pl146.has("x") or not pl146.has("z"):
+  return {}
+ var plx146 = pl146["x"]
+ var plz146 = pl146["z"]
+ if typeof(plx146) != TYPE_INT and typeof(plx146) != TYPE_FLOAT:
+  return {}
+ if typeof(plz146) != TYPE_INT and typeof(plz146) != TYPE_FLOAT:
+  return {}
+ if not is_finite(float(plx146)) or not is_finite(float(plz146)):
+  return {}
+ var px146: float = float(plx146)
+ var pz146: float = float(plz146)
+ for ckey146 in ["x", "z", "R", "warnR", "chaseR"]:
+  if not c146.has(ckey146):
+   return {}
+  var cv146 = c146[ckey146]
+  if typeof(cv146) != TYPE_INT and typeof(cv146) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(cv146)):
+   return {}
+ var cx146: float = float(c146["x"])
+ var cz146: float = float(c146["z"])
+ var cr146: float = float(c146["R"])
+ var warnr146: float = float(c146["warnR"])
+ var chaser146: float = float(c146["chaseR"])
+ for tkey146 in ["warned", "said", "alarm", "lost", "clock"]:
+  if c146.has(tkey146):
+   var tv146 = c146[tkey146]
+   if typeof(tv146) != TYPE_INT and typeof(tv146) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(tv146)):
+    return {}
+ for ri146 in range(resp146.size()):
+  if typeof(resp146[ri146]) != TYPE_DICTIONARY:
+   return {}
+  var rr146: Dictionary = resp146[ri146]
+  if rr146.has("dead") and typeof(rr146["dead"]) != TYPE_BOOL:
+   return {}
+ for ni146 in range(npcs146.size()):
+  if typeof(npcs146[ni146]) != TYPE_DICTIONARY:
+   return {}
+  var nv146: Dictionary = npcs146[ni146]
+  if not nv146.has("x") or not nv146.has("z"):
+   return {}
+  var nx146 = nv146["x"]
+  var nz146 = nv146["z"]
+  if typeof(nx146) != TYPE_INT and typeof(nx146) != TYPE_FLOAT:
+   return {}
+  if typeof(nz146) != TYPE_INT and typeof(nz146) != TYPE_FLOAT:
+   return {}
+  if not is_finite(float(nx146)) or not is_finite(float(nz146)):
+   return {}
+  for bkey146 in ["guard", "dead", "castleG", "angry"]:
+   if nv146.has(bkey146) and typeof(nv146[bkey146]) != TYPE_BOOL:
+    return {}
+  for nkey146 in ["palT", "g0", "gface", "ph", "face", "hitT", "gsusp", "alertT"]:
+   if nv146.has(nkey146):
+    var nvv146 = nv146[nkey146]
+    if typeof(nvv146) != TYPE_INT and typeof(nvv146) != TYPE_FLOAT:
+     return {}
+    if not is_finite(float(nvv146)):
+     return {}
+  if nv146.has("palCh") and nv146["palCh"] != null and typeof(nv146["palCh"]) != TYPE_STRING:
+   return {}
+  if nv146.has("losOK") and typeof(nv146["losOK"]) != TYPE_BOOL:
+   return {}
+  if bool(nv146.get("guard", false)) and not bool(nv146.get("dead", false)) and bool(nv146.get("castleG", false)):
+   if not nv146.has("face"):
+    return {}
+   if not nv146.has("g0") and not nv146.has("gface"):
+    return {}
+ var pd146: float = sqrt((px146 - cx146) * (px146 - cx146) + (pz146 - cz146) * (pz146 - cz146))
+ var in_zone146: bool = (not player_dead_value) and pd146 < cr146
+ var warned146: float = float(c146.get("warned", 0.0)) - dt146
+ var said146: float = float(c146.get("said", 0.0)) - dt146
+ var alarm146: float = float(c146.get("alarm", 0.0))
+ var lost146: float = float(c146.get("lost", 0.0))
+ var clock146: float = float(c146.get("clock", 0.0)) + dt146
+ c146["warned"] = warned146
+ c146["said"] = said146
+ c146["alarm"] = alarm146
+ c146["lost"] = lost146
+ c146["clock"] = clock146
+ var night146: bool = night_val146 > 0.5
+ var vr146: float = 12.0 if night146 else 22.0
+ var fov146: float = cos(deg_to_rad(55.0))
+ var resp_keep146: Array = []
+ for rr2_146 in resp146:
+  var rdict146: Dictionary = rr2_146
+  if not bool(rdict146.get("dead", false)):
+   resp_keep146.append(rdict146)
+ c146["resp"] = resp_keep146
+ var seen146: bool = false
+ var has_spotter146: bool = false
+ var spotter146 = null
+ var mark_count146: int = 0
+ for ni2_146 in range(npcs146.size()):
+  var n146: Dictionary = npcs146[ni2_146]
+  if not bool(n146.get("guard", false)):
+   continue
+  if bool(n146.get("dead", false)):
+   continue
+  var palt146: float = float(n146.get("palT", 0.0))
+  if palt146 > 0.0:
+   palt146 -= dt146
+   n146["palT"] = palt146
+   if palt146 <= 0.0:
+    mark_cb.call(n146, null, 0.0)
+    mark_count146 += 1
+  if not bool(n146.get("castleG", false)):
+   continue
+  if not n146.has("g0"):
+   n146["g0"] = float(n146.get("gface", 0.0))
+  if not (alarm146 > 0.0):
+   n146["gface"] = float(n146["g0"]) + 0.75 * sin(clock146 * 0.33 + float(n146.get("ph", 0.0)))
+  var dx146: float = px146 - float(n146["x"])
+  var dz146: float = pz146 - float(n146["z"])
+  var d146: float = sqrt(dx146 * dx146 + dz146 * dz146)
+  var denom146: float = d146 if d146 != 0.0 else 1.0
+  var face146: float = float(n146["face"])
+  var cs146: float = (dx146 * (-sin(face146)) + dz146 * (-cos(face146))) / denom146
+  var los146: bool = false
+  if d146 < 45.0:
+   if n146.has("losOK"):
+    los146 = bool(n146["losOK"])
+   else:
+    los146 = bool(los_cb.call(n146, l146))
+  var sees146: bool = (not player_dead_value) and los146 and (d146 < 2.2 or (d146 < vr146 and cs146 > fov146))
+  if alarm146 > 0.0:
+   if sees146 or (los146 and d146 < 30.0):
+    seen146 = true
+   continue
+  if (bool(n146.get("angry", false)) or float(n146.get("hitT", 0.0)) > 0.0) and (not player_dead_value) and pd146 < chaser146:
+   spotter146 = n146
+   has_spotter146 = true
+   break
+  if sees146 and in_zone146:
+   var near146: bool = d146 < vr146 * 0.45 and cs146 > 0.85
+   var gsusp146: float = minf(1.0, float(n146.get("gsusp", 0.0)) + dt146 * (3.5 if near146 else 1.0))
+   n146["gsusp"] = gsusp146
+   if gsusp146 < 1.0:
+    if not (n146.has("palCh") and typeof(n146["palCh"]) == TYPE_STRING and String(n146["palCh"]) == "?"):
+     mark_cb.call(n146, "?", 0.0)
+     mark_count146 += 1
+    n146["palT"] = 0
+    n146["alertT"] = maxf(float(n146.get("alertT", 0.0)), 1.2)
+    n146["heard"] = null
+   else:
+    spotter146 = n146
+    has_spotter146 = true
+    break
+  elif float(n146.get("gsusp", 0.0)) > 0.0:
+   var gsusp_dec146: float = maxf(0.0, float(n146.get("gsusp", 0.0)) - dt146 * 0.4)
+   n146["gsusp"] = gsusp_dec146
+   if gsusp_dec146 <= 0.0 and n146.has("palCh") and typeof(n146["palCh"]) == TYPE_STRING and String(n146["palCh"]) == "?":
+    mark_cb.call(n146, null, 0.0)
+    mark_count146 += 1
+ var alarm_called146: bool = false
+ if has_spotter146:
+  alarm_cb.call(l146, c146, spotter146)
+  alarm_called146 = true
+ var alarm_now146: float = alarm146
+ if c146.has("alarm"):
+  var av_now146 = c146["alarm"]
+  if (typeof(av_now146) == TYPE_INT or typeof(av_now146) == TYPE_FLOAT) and is_finite(float(av_now146)):
+   alarm_now146 = float(av_now146)
+ var calmed146: bool = false
+ var stop_toast146: bool = false
+ var warn_toast146: bool = false
+ var toast_count146: int = 0
+ if alarm_now146 > 0.0:
+  var lost_now146: float = lost146
+  if c146.has("lost"):
+   var lv146 = c146["lost"]
+   if (typeof(lv146) == TYPE_INT or typeof(lv146) == TYPE_FLOAT) and is_finite(float(lv146)):
+    lost_now146 = float(lv146)
+  if (seen146 and pd146 < chaser146) or in_zone146:
+   lost_now146 = 0.0
+  else:
+   lost_now146 += dt146
+  c146["lost"] = lost_now146
+  if lost_now146 >= 17.0 or player_dead_value:
+   calm_cb.call(l146, c146)
+   calmed146 = true
+  else:
+   alarm_now146 += dt146
+   c146["alarm"] = alarm_now146
+   c146["threatT"] = 4
+   var said_now146: float = said146
+   if c146.has("said"):
+    var sv146 = c146["said"]
+    if (typeof(sv146) == TYPE_INT or typeof(sv146) == TYPE_FLOAT) and is_finite(float(sv146)):
+     said_now146 = float(sv146)
+   if said_now146 <= 0.0 and pd146 < chaser146:
+    c146["said"] = 20
+    toast_cb.call("حرس القصر: توقّف! الدخول إلى القصر ممنوع")
+    toast_count146 += 1
+    stop_toast146 = true
+ else:
+  c146["threatT"] = 0
+  c146["lost"] = 0
+  if pd146 < warnr146 and pd146 >= cr146 and warned146 <= 0.0:
+   c146["warned"] = 15
+   toast_cb.call("حارس القصر: منطقة القصر محظورة، ابتعد!")
+   toast_count146 += 1
+   warn_toast146 = true
+ var alarm_fin146: float = alarm_now146
+ if c146.has("alarm"):
+  var af146 = c146["alarm"]
+  if (typeof(af146) == TYPE_INT or typeof(af146) == TYPE_FLOAT) and is_finite(float(af146)):
+   alarm_fin146 = float(af146)
+ var lost_fin146: float = lost146
+ if c146.has("lost"):
+  var lf146 = c146["lost"]
+  if (typeof(lf146) == TYPE_INT or typeof(lf146) == TYPE_FLOAT) and is_finite(float(lf146)):
+   lost_fin146 = float(lf146)
+ var threat_fin146: float = 0.0
+ if c146.has("threatT"):
+  var tf146 = c146["threatT"]
+  if (typeof(tf146) == TYPE_INT or typeof(tf146) == TYPE_FLOAT) and is_finite(float(tf146)):
+   threat_fin146 = float(tf146)
+ var warned_fin146: float = warned146
+ if c146.has("warned"):
+  var wf146 = c146["warned"]
+  if (typeof(wf146) == TYPE_INT or typeof(wf146) == TYPE_FLOAT) and is_finite(float(wf146)):
+   warned_fin146 = float(wf146)
+ var said_fin146: float = said146
+ if c146.has("said"):
+  var sf146 = c146["said"]
+  if (typeof(sf146) == TYPE_INT or typeof(sf146) == TYPE_FLOAT) and is_finite(float(sf146)):
+   said_fin146 = float(sf146)
+ var clock_fin146: float = clock146
+ if c146.has("clock"):
+  var cf146 = c146["clock"]
+  if (typeof(cf146) == TYPE_INT or typeof(cf146) == TYPE_FLOAT) and is_finite(float(cf146)):
+   clock_fin146 = float(cf146)
+ var resp_now146: Array = resp_keep146
+ if c146.has("resp") and typeof(c146["resp"]) == TYPE_ARRAY:
+  resp_now146 = c146["resp"]
+ return {"applied": true, "pd": pd146, "in_zone": in_zone146, "night": night146, "view_r": vr146, "seen": seen146, "spotter": has_spotter146, "alarm_called": alarm_called146, "calmed": calmed146, "stop_toast": stop_toast146, "warn_toast": warn_toast146, "mark_count": mark_count146, "toast_count": toast_count146, "resp_size": resp_now146.size(), "alarm": alarm_fin146, "lost": lost_fin146, "threatT": threat_fin146, "warned": warned_fin146, "said": said_fin146, "clock": clock_fin146}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
