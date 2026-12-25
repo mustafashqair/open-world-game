@@ -13348,6 +13348,283 @@ func _mount_toggle_v192(mnt192, player192, height_cb192: Callable, defs192 = nul
  playerd192["y"] = py192
  playerd192["vy"] = 0
  return {"applied": true, "reason": "mounted", "toast": "ركبتَ " + name192t + ". اضغط تفاعل للنزول", "mount": best192d, "player_y": py192, "vy": 0}
+# Batch 193 (slice 85): v19 nature pure pieces at
+# part-002:392-424 over caller records: the NS
+# initial record, D2R, regionAt, gateAngle, blocked
+# and findCourts. No loader, scene, node or window
+# work: no import, no GLTFLoader, no camera or
+# player read, no toast or render call, no
+# production LIB, WORLD, CITY, VILLAGES, CAMPS,
+# SPAWN or L production read, and no production
+# caller. The caller supplies the now value for the
+# initial record (no clock read here), the coast and
+# regionW callables, the roads array and point
+# record, the villages, camps and spawn records, and
+# the city, hill, L solid and strips records plus
+# the sdist callback. Invalid caller shapes fail
+# closed with the documented empty value for each
+# helper: empty dict for the initial record, empty
+# string for regionAt, null for gateAngle, true
+# (blocked) for blocked, and an empty array for
+# findCourts. In findCourts the break at 14 courts
+# is literal source behaviour: the source breaks
+# only the inner gz loop, so the outer gx loop
+# continues exactly as written.
+func _nature_num_v193(value193) -> bool:
+ if typeof(value193) == TYPE_INT or typeof(value193) == TYPE_FLOAT:
+  return is_finite(float(value193))
+ return false
+func _nature_initial_v193(now193) -> Dictionary:
+ if not _nature_num_v193(now193):
+  return {}
+ return {"nat": null, "failed": false, "starting": false, "t0": now193, "court": [], "tmp": [], "err": null}
+func _nature_d2r_v193() -> float:
+ return PI / 180.0
+func _nature_region_at_v193(x193, z193, coast_cb193: Callable, regionw_cb193: Callable) -> String:
+ if not _nature_num_v193(x193) or not _nature_num_v193(z193):
+  return ""
+ if not coast_cb193.is_valid() or not regionw_cb193.is_valid():
+  return ""
+ var coast193 = coast_cb193.call(float(x193), float(z193))
+ if not _nature_num_v193(coast193):
+  return ""
+ if 0.0 > float(coast193):
+  return "sea"
+ var w193 = regionw_cb193.call(float(x193), float(z193))
+ if typeof(w193) != TYPE_ARRAY:
+  return ""
+ var wa193: Array = w193
+ if 6 > wa193.size():
+  return ""
+ for idx193 in range(6):
+  if not _nature_num_v193(wa193[idx193]):
+   return ""
+ var best193: int = 1
+ for i193 in range(2, 6):
+  if float(wa193[i193]) > float(wa193[best193]):
+   best193 = i193
+ var names193: Array = ["", "green", "desert", "snow", "red", "black"]
+ return String(names193[best193])
+func _nature_gate_angle_v193(point193, roads193):
+ if typeof(point193) != TYPE_DICTIONARY:
+  return null
+ var pointd193: Dictionary = point193
+ if not pointd193.has("x") or not pointd193.has("z"):
+  return null
+ if not _nature_num_v193(pointd193["x"]) or not _nature_num_v193(pointd193["z"]):
+  return null
+ if typeof(roads193) != TYPE_ARRAY:
+  return null
+ var px193: float = float(pointd193["x"])
+ var pz193: float = float(pointd193["z"])
+ var roads193a: Array = roads193
+ for road193 in roads193a:
+  if typeof(road193) != TYPE_ARRAY:
+   continue
+  var roada193: Array = road193
+  if 4 > roada193.size():
+   continue
+  if not _nature_num_v193(roada193[0]) or not _nature_num_v193(roada193[1]) or not _nature_num_v193(roada193[2]) or not _nature_num_v193(roada193[3]):
+   continue
+  if 0.6 > absf(float(roada193[0]) - px193) and 0.6 > absf(float(roada193[1]) - pz193):
+   return atan2(float(roada193[3]) - float(roada193[1]), float(roada193[2]) - float(roada193[0]))
+  var n193: int = roada193.size()
+  if not _nature_num_v193(roada193[n193 - 2]) or not _nature_num_v193(roada193[n193 - 1]) or not _nature_num_v193(roada193[n193 - 3]) or not _nature_num_v193(roada193[n193 - 4]):
+   continue
+  if 0.6 > absf(float(roada193[n193 - 2]) - px193) and 0.6 > absf(float(roada193[n193 - 1]) - pz193):
+   return atan2(float(roada193[n193 - 3]) - float(roada193[n193 - 1]), float(roada193[n193 - 4]) - float(roada193[n193 - 2]))
+ return null
+func _nature_blocked_v193(x193, z193, r193, villages193, camps193, spawn193) -> bool:
+ if not _nature_num_v193(x193) or not _nature_num_v193(z193) or not _nature_num_v193(r193):
+  return true
+ if typeof(villages193) != TYPE_ARRAY:
+  return true
+ var xf193: float = float(x193)
+ var zf193: float = float(z193)
+ var rf193: float = float(r193)
+ var vill193a: Array = villages193
+ for vent193 in vill193a:
+  if typeof(vent193) != TYPE_DICTIONARY:
+   continue
+  var ventd193: Dictionary = vent193
+  if _mount_truthy_v191(ventd193.get("city", false)):
+   continue
+  if not _nature_num_v193(ventd193.get("x", "bad")) or not _nature_num_v193(ventd193.get("z", "bad")):
+   continue
+  var rad193: float = 62.0
+  var rv193 = ventd193.get("R", null)
+  if _nature_num_v193(rv193) and float(rv193) != 0.0:
+   rad193 = float(rv193)
+  var vdx193: float = xf193 - float(ventd193["x"])
+  var vdz193: float = zf193 - float(ventd193["z"])
+  if rad193 + 7.0 + rf193 > sqrt(vdx193 * vdx193 + vdz193 * vdz193):
+   return true
+ if camps193 != null:
+  if typeof(camps193) != TYPE_ARRAY:
+   return true
+  var camps193a: Array = camps193
+  for cent193 in camps193a:
+   if typeof(cent193) != TYPE_DICTIONARY:
+    continue
+   var centd193: Dictionary = cent193
+   if not _nature_num_v193(centd193.get("x", "bad")) or not _nature_num_v193(centd193.get("z", "bad")):
+    continue
+   var cdx193: float = xf193 - float(centd193["x"])
+   var cdz193: float = zf193 - float(centd193["z"])
+   if 30.0 + rf193 > sqrt(cdx193 * cdx193 + cdz193 * cdz193):
+    return true
+ if typeof(spawn193) != TYPE_DICTIONARY:
+  return true
+ var spawnd193: Dictionary = spawn193
+ if not spawnd193.has("x") or not spawnd193.has("z"):
+  return true
+ if not _nature_num_v193(spawnd193["x"]) or not _nature_num_v193(spawnd193["z"]):
+  return true
+ var sdx193: float = xf193 - float(spawnd193["x"])
+ var sdz193: float = zf193 - float(spawnd193["z"])
+ if 10.0 + rf193 > sqrt(sdx193 * sdx193 + sdz193 * sdz193):
+  return true
+ return false
+func _nature_seg_dist_v193(x193, z193, strips193) -> float:
+ var m193: float = 1000000000.0
+ if typeof(strips193) != TYPE_ARRAY:
+  return m193
+ var strips193a: Array = strips193
+ for strip193 in strips193a:
+  if typeof(strip193) != TYPE_DICTIONARY:
+   continue
+  var stripd193: Dictionary = strip193
+  var pts193 = stripd193.get("pts", null)
+  if typeof(pts193) != TYPE_ARRAY:
+   continue
+  var wv193 = stripd193.get("w", null)
+  if not _nature_num_v193(wv193):
+   continue
+  var pts193a: Array = pts193
+  if 2 > pts193a.size():
+   continue
+  for pi193 in range(1, pts193a.size()):
+   var pa193 = pts193a[pi193 - 1]
+   var pb193 = pts193a[pi193]
+   if typeof(pa193) != TYPE_ARRAY or typeof(pb193) != TYPE_ARRAY:
+    continue
+   var paa193: Array = pa193
+   var pba193: Array = pb193
+   if 2 > paa193.size() or 2 > pba193.size():
+    continue
+   if not _nature_num_v193(paa193[0]) or not _nature_num_v193(paa193[1]) or not _nature_num_v193(pba193[0]) or not _nature_num_v193(pba193[1]):
+    continue
+   var ax193: float = float(paa193[0])
+   var az193: float = float(paa193[1])
+   var bx193: float = float(pba193[0])
+   var bz193: float = float(pba193[1])
+   var dx193: float = bx193 - ax193
+   var dz193: float = bz193 - az193
+   var denom193: float = dx193 * dx193 + dz193 * dz193
+   if denom193 == 0.0:
+    denom193 = 1.0
+   var t193: float = clampf(((x193 - ax193) * dx193 + (z193 - az193) * dz193) / denom193, 0.0, 1.0)
+   var ex193: float = x193 - ax193 - t193 * dx193
+   var ez193: float = z193 - az193 - t193 * dz193
+   var e193: float = sqrt(ex193 * ex193 + ez193 * ez193) - float(wv193) / 2.0
+   if m193 > e193:
+    m193 = e193
+ return m193
+func _nature_find_courts_v193(L193, city193, hill193, sdist_cb193: Callable) -> Array:
+ if typeof(L193) != TYPE_DICTIONARY:
+  return []
+ var ld193: Dictionary = L193
+ if not ld193.has("solid") or typeof(ld193["solid"]) != TYPE_ARRAY:
+  return []
+ if typeof(city193) != TYPE_DICTIONARY or typeof(hill193) != TYPE_DICTIONARY:
+  return []
+ var cityd193: Dictionary = city193
+ var hilld193: Dictionary = hill193
+ if not _nature_num_v193(cityd193.get("x", "bad")) or not _nature_num_v193(cityd193.get("z", "bad")):
+  return []
+ if not _nature_num_v193(hilld193.get("x", "bad")) or not _nature_num_v193(hilld193.get("z", "bad")) or not _nature_num_v193(hilld193.get("r2", "bad")):
+  return []
+ if not sdist_cb193.is_valid():
+  return []
+ var cx193: float = float(cityd193["x"])
+ var cz193: float = float(cityd193["z"])
+ var hx193: float = float(hilld193["x"])
+ var hz193: float = float(hilld193["z"])
+ var hr2193: float = float(hilld193["r2"])
+ var solid193a: Array = ld193["solid"]
+ var strips193b: Array = []
+ var v18_193 = ld193.get("v18", null)
+ if typeof(v18_193) == TYPE_DICTIONARY:
+  var v18d193: Dictionary = v18_193
+  var st193 = v18d193.get("strips", null)
+  if typeof(st193) == TYPE_ARRAY:
+   strips193b = st193
+ var d2r193v: float = _nature_d2r_v193()
+ var out193: Array = []
+ for gx193i in range(-132, 133, 3):
+  var gxf193: float = float(gx193i)
+  for gz193i in range(-132, 133, 3):
+   var gzf193: float = float(gz193i)
+   var rr193: float = sqrt(gxf193 * gxf193 + gzf193 * gzf193)
+   if rr193 > 136.0 or 67.0 > rr193:
+    continue
+   var x193c: float = cx193 + gxf193
+   var z193c: float = cz193 + gzf193
+   var skip193: bool = false
+   for dg193 in [19.5, 160.5]:
+    var trad193: float = float(dg193) * d2r193v
+    var tdx193: float = gxf193 - 131.0 * cos(trad193)
+    var tdz193: float = gzf193 + 131.0 * sin(trad193)
+    if 19.0 > sqrt(tdx193 * tdx193 + tdz193 * tdz193):
+     skip193 = true
+   if skip193:
+    continue
+   var hdx193: float = x193c - hx193
+   var hdz193: float = z193c - hz193
+   if hr2193 + 14.0 > sqrt(hdx193 * hdx193 + hdz193 * hdz193):
+    continue
+   if 60.0 > absf(gxf193) and gzf193 > -14.0 and 62.0 > gzf193:
+    continue
+   if (16.0 > absf(gxf193 + 40.0) or 16.0 > absf(gxf193 - 40.0)) and 16.0 > absf(gzf193 - 128.0):
+    continue
+   if 15.0 > absf(gxf193) and gzf193 > 60.0:
+    continue
+   if 21.0 > absf(gxf193) and gzf193 > 108.0:
+    continue
+   var m193c: float = 99.0
+   for entry193 in solid193a:
+    if typeof(entry193) != TYPE_ARRAY:
+     continue
+    var entrya193: Array = entry193
+    if 3 > entrya193.size():
+     continue
+    if not _nature_num_v193(entrya193[0]) or not _nature_num_v193(entrya193[1]) or not _nature_num_v193(entrya193[2]):
+     continue
+    if absf(x193c - float(entrya193[0])) > float(entrya193[2]) + 7.0 or absf(z193c - float(entrya193[1])) > float(entrya193[2]) + 7.0:
+     continue
+    var q193 = sdist_cb193.call(entry193, x193c, z193c)
+    if not _nature_num_v193(q193):
+     continue
+    if m193c > float(q193):
+     m193c = float(q193)
+   if 3.3 > m193c:
+    continue
+   if 3.5 > _nature_seg_dist_v193(x193c, z193c, strips193b):
+    continue
+   var near193: bool = false
+   for qd193 in out193:
+    var qdd193: Dictionary = qd193
+    var qdx193: float = float(qdd193.get("x", 0.0)) - x193c
+    var qdz193: float = float(qdd193.get("z", 0.0)) - z193c
+    if 22.0 > sqrt(qdx193 * qdx193 + qdz193 * qdz193):
+     near193 = true
+   if near193:
+    continue
+   var cr193: float = maxf(2.0, minf(5.0, m193c - 1.2))
+   out193.append({"x": x193c, "z": z193c, "r": cr193})
+   if out193.size() >= 14:
+    break
+ return out193
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

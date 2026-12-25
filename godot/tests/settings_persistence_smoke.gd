@@ -9859,6 +9859,111 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin192.get("dmg", -1.0)), 42.0), "mount rider exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 193: v19 nature pure pieces over
+	# caller records below. No production caller,
+	# no loader and no window read.
+	var init193: Dictionary = game._nature_initial_v193(123.5)
+	expect(init193.get("nat", "x") == null and bool(init193.get("failed", true)) == false and bool(init193.get("starting", true)) == false and is_equal_approx(float(init193.get("t0", -1.0)), 123.5) and init193.get("court", null) == [] and init193.get("tmp", null) == [] and init193.get("err", "x") == null, "nature initial record mirrors NS shape with caller supplied now value")
+	expect(game._nature_initial_v193("bad").is_empty() and game._nature_initial_v193(null).is_empty(), "nature initial record fails closed empty for invalid now value")
+	expect(is_equal_approx(game._nature_d2r_v193(), PI / 180.0), "nature d2r constant is pi over 180")
+	var coastneg193 := func(ax193, az193):
+		var dummy193: float = 0.0 * float(ax193) + 0.0 * float(az193)
+		return -1.0 + dummy193
+	var coastzero193 := func(ax193, az193):
+		var dummy193: float = 0.0 * float(ax193) + 0.0 * float(az193)
+		return 0.0 + dummy193
+	var coastbad193 := func(ax193, az193):
+		var dummy193: float = 0.0 * float(ax193) + 0.0 * float(az193)
+		return "bad" + str(int(dummy193))
+	var regiontie193 := func(ax193, az193):
+		var dummy193: float = 0.0 * float(ax193) + 0.0 * float(az193)
+		return [999.0 + dummy193, 1.0, 5.0, 3.0, 5.0, 2.0]
+	var regiongreen193 := func(ax193, az193):
+		var dummy193: float = 0.0 * float(ax193) + 0.0 * float(az193)
+		return [0.0 + dummy193, 10.0, 0.0, 0.0, 0.0, 0.0]
+	var regionshort193 := func(ax193, az193):
+		var dummy193: float = 0.0 * float(ax193) + 0.0 * float(az193)
+		return [1.0 + dummy193, 2.0, 3.0]
+	expect(String(game._nature_region_at_v193(1.0, 2.0, coastneg193, regiontie193)) == "sea", "nature region sea when caller coast distance is negative")
+	expect(String(game._nature_region_at_v193(1.0, 2.0, coastzero193, regiontie193)) == "desert", "nature region zero coast is not sea and strict scan keeps earlier index on tie")
+	expect(String(game._nature_region_at_v193(1.0, 2.0, coastzero193, regiongreen193)) == "green", "nature region keeps index one when its weight is the strict maximum")
+	expect(String(game._nature_region_at_v193("bad", 2.0, coastzero193, regiontie193)) == "" and String(game._nature_region_at_v193(1.0, 2.0, Callable(), regiontie193)) == "" and String(game._nature_region_at_v193(1.0, 2.0, coastzero193, regionshort193)) == "" and String(game._nature_region_at_v193(1.0, 2.0, coastbad193, regiontie193)) == "", "nature region invalid caller shapes fail closed empty string")
+	var roads193: Array = [[0.0, 0.0, 10.0, 0.0, 20.0, 0.0], [100.0, 100.0, 100.0, 110.0]]
+	var gate193a = game._nature_gate_angle_v193({"x": 0.2, "z": 0.1}, roads193)
+	var gate193av: float = float(gate193a) if gate193a != null else -999.0
+	expect(gate193a != null and is_equal_approx(gate193av, 0.0), "nature gate angle from road first point matches source atan2")
+	var gate193b = game._nature_gate_angle_v193({"x": 19.8, "z": -0.2}, roads193)
+	var gate193bv: float = float(gate193b) if gate193b != null else -999.0
+	expect(gate193b != null and is_equal_approx(gate193bv, PI), "nature gate angle from road last point matches source atan2")
+	expect(game._nature_gate_angle_v193({"x": 10.0, "z": 0.0}, roads193) == null and game._nature_gate_angle_v193({"x": "bad", "z": 0.0}, roads193) == null and game._nature_gate_angle_v193({"x": 0.2, "z": 0.1}, null) == null, "nature gate angle returns null for no match and invalid caller shapes")
+	var spawnfar193: Dictionary = {"x": 5000.0, "z": 5000.0}
+	var villr193: Array = [{"x": 100.0, "z": 0.0, "R": 10.0, "city": false}]
+	var villdef193: Array = [{"x": 0.0, "z": 0.0, "city": false}]
+	var villzero193: Array = [{"x": 0.0, "z": 0.0, "R": 0.0, "city": false}]
+	expect(bool(game._nature_blocked_v193(100.0, 0.0, 0.0, villr193, [], spawnfar193)) == true and bool(game._nature_blocked_v193(117.0, 0.0, 0.0, villr193, [], spawnfar193)) == false and bool(game._nature_blocked_v193(68.0, 0.0, 0.0, villdef193, [], spawnfar193)) == true and bool(game._nature_blocked_v193(69.0, 0.0, 0.0, villdef193, [], spawnfar193)) == false and bool(game._nature_blocked_v193(68.0, 0.0, 0.0, villzero193, [], spawnfar193)) == true, "nature blocked village radius edges default 62 and zero R fallback match source")
+	var villcity193: Array = [{"x": 0.0, "z": 0.0, "city": true}]
+	var camps193a: Array = [{"x": 0.0, "z": 0.0}]
+	expect(bool(game._nature_blocked_v193(0.0, 0.0, 0.0, villcity193, null, spawnfar193)) == false and bool(game._nature_blocked_v193(29.0, 0.0, 0.0, [], camps193a, spawnfar193)) == true and bool(game._nature_blocked_v193(30.0, 0.0, 0.0, [], camps193a, spawnfar193)) == false and bool(game._nature_blocked_v193(34.0, 0.0, 5.0, [], camps193a, spawnfar193)) == true, "nature blocked skips city villages and camp edge moves with caller radius")
+	var spawn193a: Dictionary = {"x": 0.0, "z": 0.0}
+	expect(bool(game._nature_blocked_v193(9.0, 0.0, 0.0, [], null, spawn193a)) == true and bool(game._nature_blocked_v193(10.0, 0.0, 0.0, [], null, spawn193a)) == false and bool(game._nature_blocked_v193(14.0, 0.0, 5.0, [], null, spawn193a)) == true, "nature blocked spawn edge is strict and moves with caller radius")
+	expect(bool(game._nature_blocked_v193("bad", 0.0, 0.0, [], null, spawnfar193)) == true and bool(game._nature_blocked_v193(0.0, 0.0, 0.0, null, null, spawnfar193)) == true and bool(game._nature_blocked_v193(0.0, 0.0, 0.0, [], null, null)) == true, "nature blocked invalid caller shapes fail closed blocked true")
+	var sdistfar193 := func(entry193l, sx193, sz193):
+		var dummy193: float = 0.0 * float(sx193) + 0.0 * float(sz193) + (0.0 if typeof(entry193l) == TYPE_ARRAY else 0.0)
+		return 90.0 + dummy193
+	var sdistfour193 := func(entry193l, sx193, sz193):
+		var dummy193: float = 0.0 * float(sx193) + 0.0 * float(sz193) + (0.0 if typeof(entry193l) == TYPE_ARRAY else 0.0)
+		return 4.0 + dummy193
+	var sdistlow193 := func(entry193l, sx193, sz193):
+		var dummy193: float = 0.0 * float(sx193) + 0.0 * float(sz193) + (0.0 if typeof(entry193l) == TYPE_ARRAY else 0.0)
+		return 1.0 + dummy193
+	var city193a: Dictionary = {"x": 0.0, "z": 0.0}
+	var hillfar193: Dictionary = {"x": 10000.0, "z": 0.0, "r2": 10.0}
+	var lbroad193: Dictionary = {"solid": [], "v18": {"strips": []}}
+	var courts193a: Array = game._nature_find_courts_v193(lbroad193, city193a, hillfar193, sdistfar193)
+	var court193a0: Dictionary = courts193a[0] if courts193a.size() > 0 else {}
+	var court193a1: Dictionary = courts193a[1] if courts193a.size() > 1 else {}
+	expect(courts193a.size() >= 2 and is_equal_approx(float(court193a0.get("x", -999.0)), -132.0) and is_equal_approx(float(court193a0.get("z", -999.0)), -24.0) and is_equal_approx(float(court193a0.get("r", -999.0)), 5.0) and is_equal_approx(float(court193a1.get("x", -999.0)), -132.0) and is_equal_approx(float(court193a1.get("z", -999.0)), 0.0), "nature courts first grid points skip training squares and keep 22 spacing in source order")
+	var courts193ok: bool = courts193a.size() >= 14
+	for ci193 in range(courts193a.size()):
+		var cid193: Dictionary = courts193a[ci193]
+		if 60.0 > absf(float(cid193.get("x", 0.0))) and float(cid193.get("z", 0.0)) > -14.0 and 62.0 > float(cid193.get("z", 0.0)):
+			courts193ok = false
+		for cj193 in range(ci193 + 1, courts193a.size()):
+			var cjd193: Dictionary = courts193a[cj193]
+			var cdx193: float = float(cid193.get("x", 0.0)) - float(cjd193.get("x", 0.0))
+			var cdz193: float = float(cid193.get("z", 0.0)) - float(cjd193.get("z", 0.0))
+			if 22.0 > sqrt(cdx193 * cdx193 + cdz193 * cdz193):
+				courts193ok = false
+	expect(courts193ok, "nature courts reach at least 14 courts with market exclusion and pairwise spacing over caller records")
+	var hillnear193: Dictionary = {"x": -132.0, "z": -24.0, "r2": 10.0}
+	var courtsh193: Array = game._nature_find_courts_v193(lbroad193, city193a, hillnear193, sdistfar193)
+	var courth1930: Dictionary = courtsh193[0] if courtsh193.size() > 0 else {}
+	expect(courtsh193.size() >= 1 and is_equal_approx(float(courth1930.get("x", -999.0)), -132.0) and is_equal_approx(float(courth1930.get("z", -999.0)), 0.0), "nature courts palace hill exclusion moves first court along the grid")
+	var lsolid193: Dictionary = {"solid": [[0.0, 0.0, 1000.0]], "v18": {"strips": []}}
+	var courts4_193: Array = game._nature_find_courts_v193(lsolid193, city193a, hillfar193, sdistfour193)
+	var court41930: Dictionary = courts4_193[0] if courts4_193.size() > 0 else {}
+	expect(courts4_193.size() >= 1 and is_equal_approx(float(court41930.get("x", -999.0)), -132.0) and is_equal_approx(float(court41930.get("z", -999.0)), -24.0) and is_equal_approx(float(court41930.get("r", -999.0)), 2.8), "nature courts caller sdist minimum drives court radius clamp")
+	expect(game._nature_find_courts_v193(lsolid193, city193a, hillfar193, sdistlow193).is_empty(), "nature courts caller sdist below threshold rejects every grid point")
+	var lstrip193: Dictionary = {"solid": [], "v18": {"strips": [{"pts": [[-200.0, 0.0], [200.0, 0.0]], "w": 4.0}]}}
+	var courts193s: Array = game._nature_find_courts_v193(lstrip193, city193a, hillfar193, sdistfar193)
+	var strips193ok: bool = courts193s.size() >= 1
+	for cs193 in range(courts193s.size()):
+		var csd193: Dictionary = courts193s[cs193]
+		if 5.5 > absf(float(csd193.get("z", 0.0))):
+			strips193ok = false
+	expect(strips193ok, "nature courts strip segment distance blocks courts near the caller strip")
+	var ldegen193: Dictionary = {"solid": [], "v18": {"strips": [{"pts": [[-1000.0, -1000.0], [-1000.0, -1000.0]], "w": 2.0}]}}
+	var courts193d: Array = game._nature_find_courts_v193(ldegen193, city193a, hillfar193, sdistfar193)
+	var court193d0: Dictionary = courts193d[0] if courts193d.size() > 0 else {}
+	expect(courts193d.size() >= 1 and is_equal_approx(float(court193d0.get("x", -999.0)), -132.0) and is_equal_approx(float(court193d0.get("z", -999.0)), -24.0), "nature courts degenerate strip segment uses source denom fallback without blocking")
+	expect(game._nature_find_courts_v193(null, city193a, hillfar193, sdistfar193).is_empty() and game._nature_find_courts_v193(lbroad193, null, hillfar193, sdistfar193).is_empty() and game._nature_find_courts_v193(lbroad193, city193a, {"x": 0.0, "z": 0.0}, sdistfar193).is_empty() and game._nature_find_courts_v193(lbroad193, city193a, hillfar193, Callable()).is_empty() and game._nature_find_courts_v193({}, city193a, hillfar193, sdistfar193).is_empty(), "nature courts invalid caller records fail closed empty array")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst193: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin193: Dictionary = game._gear_equip_item_v182(finst193, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin193.get("dmg", -1.0)), 42.0), "nature pieces exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
