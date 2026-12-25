@@ -9893,6 +9893,199 @@ func _update_npc_alert_greet_chat_v174(n174, dt174, pl174, say_cb174) -> Diction
    chat_cleared174 = true
  return {"applied": true, "branch": branch174, "guard": guard174, "sleeping": bool(nrec174.get("sleeping", false)), "alert_t": alert_out174, "greet": greet_out174, "has_heard": has_heard174, "heard_x": hx174 if has_heard174 else null, "heard_z": hz174 if has_heard174 else null, "has_chat": has_chat174, "chat_t": chat_t_out174 if has_chat174 else null, "chat_w_x": chat_wx174 if has_chat174 else null, "chat_w_z": chat_wz174 if has_chat174 else null, "chat_w_dead": chat_w_dead174, "chat_cleared": chat_cleared174, "face": face_out174, "face_x": face_tx174 if branch174 == "guard_alert" else (plx174 if branch174 == "greet" else (chat_wx174 if branch174 == "chat" else plx174)), "face_z": face_tz174 if branch174 == "guard_alert" else (plz174 if branch174 == "greet" else (chat_wz174 if branch174 == "chat" else plz174)), "st": nrec174.get("st", null), "d": d174, "dx": dx174, "dz": dz174, "say_calls": say_calls174, "face_to_calls": face_to_calls174}
 
+func _update_npc_default_a_num_v175(value175) -> bool:
+ if typeof(value175) == TYPE_INT or typeof(value175) == TYPE_FLOAT:
+  return is_finite(float(value175))
+ return false
+func _update_npc_default_a_v175(n175, dt175, gl175, rest175, rain175, night175, walk_cb175, rng_cb175) -> Dictionary:
+ if typeof(n175) != TYPE_DICTIONARY:
+  return {}
+ if typeof(dt175) != TYPE_INT and typeof(dt175) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_default_a_num_v175(dt175):
+  return {}
+ var dtf175: float = float(dt175)
+ if 0.0 > dtf175:
+  return {}
+ if typeof(gl175) != TYPE_ARRAY:
+  return {}
+ var gl_arr175: Array = gl175
+ if 3 > gl_arr175.size():
+  return {}
+ if not _update_npc_default_a_num_v175(gl_arr175[0]) or not _update_npc_default_a_num_v175(gl_arr175[1]):
+  return {}
+ if typeof(gl_arr175[2]) != TYPE_STRING:
+  return {}
+ if typeof(rest175) != TYPE_BOOL:
+  return {}
+ if typeof(rain175) != TYPE_INT and typeof(rain175) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_default_a_num_v175(rain175):
+  return {}
+ if typeof(night175) != TYPE_INT and typeof(night175) != TYPE_FLOAT:
+  return {}
+ if not _update_npc_default_a_num_v175(night175):
+  return {}
+ if typeof(walk_cb175) != TYPE_CALLABLE or not walk_cb175.is_valid():
+  return {}
+ if typeof(rng_cb175) != TYPE_CALLABLE or not rng_cb175.is_valid():
+  return {}
+ var nrec175: Dictionary = n175
+ for xzk175 in ["x", "z"]:
+  if not nrec175.has(xzk175) or not _update_npc_default_a_num_v175(nrec175[xzk175]):
+   return {}
+ for bok175 in ["guard", "sleeping"]:
+  if nrec175.has(bok175) and typeof(nrec175[bok175]) != TYPE_BOOL:
+   return {}
+ for nok175 in ["fk37", "chatCd", "stillT"]:
+  if nrec175.has(nok175) and not _update_npc_default_a_num_v175(nrec175[nok175]):
+   return {}
+ if nrec175.has("chat") and nrec175["chat"] != null and typeof(nrec175["chat"]) != TYPE_DICTIONARY:
+  return {}
+ var gm_grd175: bool = false
+ if nrec175.has("gm") and nrec175["gm"] != null:
+  if typeof(nrec175["gm"]) != TYPE_DICTIONARY:
+   return {}
+  var gmrec175: Dictionary = nrec175["gm"]
+  if gmrec175.has("grd") and typeof(gmrec175["grd"]) != TYPE_BOOL:
+   return {}
+  gm_grd175 = bool(gmrec175.get("grd", false))
+ var npcs175: Array = []
+ if nrec175.has("L") and nrec175["L"] != null:
+  if typeof(nrec175["L"]) != TYPE_DICTIONARY:
+   return {}
+  var lrec175: Dictionary = nrec175["L"]
+  if lrec175.has("npcs"):
+   if typeof(lrec175["npcs"]) != TYPE_ARRAY:
+    return {}
+   npcs175 = lrec175["npcs"]
+   var qi175: int = 0
+   while npcs175.size() > qi175:
+    var qrec175 = npcs175[qi175]
+    if typeof(qrec175) != TYPE_DICTIONARY:
+     return {}
+    var qd175: Dictionary = qrec175
+    for qbk175 in ["dead", "sleeping", "talking"]:
+     if qd175.has(qbk175) and typeof(qd175[qbk175]) != TYPE_BOOL:
+      return {}
+    for qnk175 in ["chatCd", "fk37", "x", "z"]:
+     if qd175.has(qnk175) and not _update_npc_default_a_num_v175(qd175[qnk175]):
+      return {}
+    if qd175.has("chat") and qd175["chat"] != null and typeof(qd175["chat"]) != TYPE_DICTIONARY:
+     return {}
+    qi175 = qi175 + 1
+ var x0_175: float = float(nrec175["x"])
+ var z0_175: float = float(nrec175["z"])
+ var gl_x175: float = float(gl_arr175[0])
+ var gl_z175: float = float(gl_arr175[1])
+ var gl_kind175: String = String(gl_arr175[2])
+ var rest_b175: bool = bool(rest175)
+ var rain_f175: float = float(rain175)
+ var night_f175: float = float(night175)
+ var guard175: bool = bool(nrec175.get("guard", false))
+ var sleeping175: bool = bool(nrec175.get("sleeping", false))
+ var fk37175: float = float(nrec175.get("fk37", 0.0))
+ var chat_cd175: float = float(nrec175.get("chatCd", 0.0))
+ var still_t175: float = float(nrec175.get("stillT", 0.0))
+ var has_chat175: bool = nrec175.has("chat") and nrec175["chat"] != null
+ var sleeping_reset175: bool = false
+ if sleeping175 and not rest_b175:
+  sleeping175 = false
+  nrec175["sleeping"] = false
+  sleeping_reset175 = true
+ var branch175: String = "sleeping_held"
+ var arrived175: bool = false
+ var walked175: bool = false
+ var speed175: float = 0.0
+ var walk_x175: float = 0.0
+ var walk_z175: float = 0.0
+ var walk_calls175: int = 0
+ var rng_calls175: int = 0
+ var chat_started175: bool = false
+ var chat_index175: int = -1
+ var chat_t175 = null
+ var partner_x175 = null
+ var partner_z175 = null
+ if not sleeping175:
+  branch175 = "awake"
+  var outer175: bool = (not has_chat175) and fk37175 != 1.0 and not (chat_cd175 > 0.0) and 1.5 > still_t175 and ["wander", "poi", "shop", "post"].has(gl_kind175)
+  if outer175:
+   var si175: int = 0
+   while npcs175.size() > si175:
+    var srec175 = npcs175[si175]
+    var sd175: Dictionary = srec175
+    var skip175: bool = false
+    if sd175 == nrec175:
+     skip175 = true
+    elif bool(sd175.get("dead", false)):
+     skip175 = true
+    elif bool(sd175.get("sleeping", false)):
+     skip175 = true
+    elif sd175.has("chat") and sd175["chat"] != null:
+     skip175 = true
+    elif sd175.has("chatCd") and float(sd175["chatCd"]) > 0.0:
+     skip175 = true
+    elif bool(sd175.get("talking", false)):
+     skip175 = true
+    elif sd175.has("fk37") and float(sd175["fk37"]) == 1.0:
+     skip175 = true
+    if not skip175 and sd175.has("x") and sd175.has("z"):
+     var mx175: float = float(sd175["x"])
+     var mz175: float = float(sd175["z"])
+     var mdx175: float = mx175 - x0_175
+     var mdz175: float = mz175 - z0_175
+     var mdist175: float = sqrt(mdx175 * mdx175 + mdz175 * mdz175)
+     if 5.0 > mdist175:
+      var draw1_175 = rng_cb175.call()
+      rng_calls175 = rng_calls175 + 1
+      if not _update_npc_default_a_num_v175(draw1_175):
+       return {}
+      var draw1f175: float = float(draw1_175)
+      if 0.0 > draw1f175 or draw1f175 >= 1.0:
+       return {}
+      if dtf175 * 0.5 > draw1f175:
+       var draw2_175 = rng_cb175.call()
+       rng_calls175 = rng_calls175 + 1
+       if not _update_npc_default_a_num_v175(draw2_175):
+        return {}
+       var draw2f175: float = float(draw2_175)
+       if 0.0 > draw2f175 or draw2f175 >= 1.0:
+        return {}
+       var t_out175: float = 3.0 + draw2f175 * 2.5
+       nrec175["chat"] = {"w": sd175, "t": t_out175}
+       sd175["chat"] = {"w": nrec175, "t": t_out175}
+       has_chat175 = true
+       chat_started175 = true
+       chat_index175 = si175
+       chat_t175 = t_out175
+       partner_x175 = mx175
+       partner_z175 = mz175
+       break
+    si175 = si175 + 1
+  if fk37175 != 0.0:
+   speed175 = 1.2
+  else:
+   var base175: float = 2.2
+   if guard175:
+    base175 = 1.8 if gm_grd175 else 2.8
+   speed175 = base175
+   if rain_f175 > 0.2:
+    speed175 = speed175 * 1.35
+   if night_f175 > 0.5:
+    speed175 = speed175 * 0.92
+  walk_x175 = gl_x175
+  walk_z175 = gl_z175
+  var walk_ret175 = walk_cb175.call(nrec175, walk_x175, walk_z175, speed175, dtf175)
+  walk_calls175 = 1
+  walked175 = true
+  if typeof(walk_ret175) != TYPE_BOOL:
+   return {}
+  arrived175 = bool(walk_ret175)
+  if rest_b175 and arrived175:
+   sleeping175 = true
+   nrec175["sleeping"] = true
+ return {"applied": true, "branch": branch175, "rest": rest_b175, "guard": guard175, "fk37": fk37175, "sleeping": bool(nrec175.get("sleeping", false)), "sleeping_reset": sleeping_reset175, "has_chat": has_chat175, "chat_started": chat_started175, "chat_index": chat_index175, "chat_t": chat_t175, "partner_x": partner_x175, "partner_z": partner_z175, "chat_cd": chat_cd175, "still_t": still_t175, "gl_x": gl_x175, "gl_z": gl_z175, "gl_kind": gl_kind175, "speed": speed175, "walk_x": walk_x175, "walk_z": walk_z175, "walked": walked175, "arrived": arrived175, "rain": rain_f175, "night": night_f175, "walk_calls": walk_calls175, "rng_calls": rng_calls175}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

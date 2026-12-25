@@ -8070,6 +8070,271 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_174.get("branch", "")) == "greet" and is_equal_approx(float(v16_174.get("greet", 99.0)), 0.75) and log174 == [["say", "chat"]], "updateNPC grouped exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 175 (#11 slice 67): source
+	# part-001:3814-3821 default else part A
+	# sleeping reset, adjacent chat start,
+	# speed and arrived computation and
+	# rest arrival sleep over caller records
+	# with caller walk and rng counterparts.
+	# Poi dwell, facing, arrived work idle
+	# wander and cart say from :3822, later
+	# branches, production reads and wiring
+	# not migrated, no caller.
+	var log175: Array = []
+	var rngq175: Array = []
+	var walkret175: Array = [false]
+	var walk175 := func(n175l, wx175l, wz175l, wsp175l, wdt175l):
+		log175.append(["walk", wx175l, wz175l, wsp175l, wdt175l])
+		return bool(walkret175[0])
+	var walkbad175 := func(n175l, wx175l, wz175l, wsp175l, wdt175l):
+		log175.append(["walk", wx175l, wz175l, wsp175l, wdt175l])
+		return "bad"
+	var rng175 := func():
+		if rngq175.is_empty():
+			return null
+		return rngq175.pop_front()
+	var rngbad175 := func():
+		return 2.0
+	var mk175 := func():
+		var v175: Dictionary = {"x": 0.0, "z": 0.0, "guard": false, "sleeping": false, "fk37": 0, "chatCd": 0.0, "stillT": 0.0, "chat": null, "gm": null, "L": {"npcs": []}}
+		return v175
+	var partner175 := func(px175, pz175):
+		var p175: Dictionary = {"x": px175, "z": pz175, "dead": false, "sleeping": false, "chat": null, "chatCd": 0.0, "talking": false, "fk37": 0}
+		return p175
+	var v1_175: Dictionary = mk175.call()
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var r1_175: Dictionary = game._update_npc_default_a_v175(v1_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	expect(String(r1_175.get("branch", "")) == "awake" and bool(r1_175.get("walked", false)) == true and bool(r1_175.get("arrived", true)) == false and is_equal_approx(float(r1_175.get("speed", -1.0)), 2.2) and is_equal_approx(float(r1_175.get("walk_x", -1.0)), 10.0) and is_equal_approx(float(r1_175.get("walk_z", -1.0)), 0.0) and int(r1_175.get("walk_calls", -1)) == 1 and int(r1_175.get("rng_calls", -1)) == 0 and bool(r1_175.get("chat_started", true)) == false and int(r1_175.get("chat_index", -9)) == -1 and r1_175.get("chat_t", "missing") == null and bool(r1_175.get("sleeping", true)) == false and bool(r1_175.get("sleeping_reset", true)) == false and log175 == [["walk", 10.0, 0.0, 2.2, 0.25]], "updateNPC default part A awake civilian walks at base speed 2.2 with no chat candidate and no rng draw")
+	var v2_175: Dictionary = mk175.call()
+	v2_175["sleeping"] = true
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var r2_175: Dictionary = game._update_npc_default_a_v175(v2_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	expect(String(r2_175.get("branch", "")) == "awake" and bool(r2_175.get("sleeping_reset", false)) == true and bool(r2_175.get("sleeping", true)) == false and bool(v2_175.get("sleeping", true)) == false and int(r2_175.get("walk_calls", -1)) == 1 and log175 == [["walk", 10.0, 0.0, 2.2, 0.25]], "updateNPC default part A sleeping without rest resets sleeping and then walks")
+	var v3_175: Dictionary = mk175.call()
+	v3_175["sleeping"] = true
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var r3_175: Dictionary = game._update_npc_default_a_v175(v3_175, 0.25, [10.0, 0.0, "sleep"], true, 0.0, 0.0, walk175, rng175)
+	expect(String(r3_175.get("branch", "")) == "sleeping_held" and bool(r3_175.get("sleeping_reset", true)) == false and bool(r3_175.get("sleeping", false)) == true and bool(v3_175.get("sleeping", false)) == true and bool(r3_175.get("walked", true)) == false and int(r3_175.get("walk_calls", -1)) == 0 and int(r3_175.get("rng_calls", -1)) == 0 and is_equal_approx(float(r3_175.get("speed", -1.0)), 0.0) and log175.is_empty(), "updateNPC default part A sleeping with rest stays held with no walk and no rng")
+	var v4_175: Dictionary = mk175.call()
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = true
+	var r4_175: Dictionary = game._update_npc_default_a_v175(v4_175, 0.25, [10.0, 0.0, "sleep"], true, 0.0, 0.0, walk175, rng175)
+	expect(String(r4_175.get("branch", "")) == "awake" and bool(r4_175.get("arrived", false)) == true and bool(r4_175.get("sleeping", false)) == true and bool(v4_175.get("sleeping", false)) == true and int(r4_175.get("walk_calls", -1)) == 1, "updateNPC default part A rest with arrived walk sets sleeping after the walk")
+	var v5_175: Dictionary = mk175.call()
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var r5_175: Dictionary = game._update_npc_default_a_v175(v5_175, 0.25, [10.0, 0.0, "sleep"], true, 0.0, 0.0, walk175, rng175)
+	expect(bool(r5_175.get("arrived", true)) == false and bool(r5_175.get("sleeping", true)) == false and bool(v5_175.get("sleeping", true)) == false and int(r5_175.get("walk_calls", -1)) == 1, "updateNPC default part A rest without arrival keeps sleeping false")
+	var s1_175: Dictionary = mk175.call()
+	s1_175["guard"] = true
+	s1_175["gm"] = {"grd": true}
+	var s2_175: Dictionary = mk175.call()
+	s2_175["guard"] = true
+	var s3_175: Dictionary = mk175.call()
+	var s4_175: Dictionary = mk175.call()
+	var s5_175: Dictionary = mk175.call()
+	var s6_175: Dictionary = mk175.call()
+	s6_175["guard"] = true
+	s6_175["gm"] = {"grd": false}
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var rs1_175: Dictionary = game._update_npc_default_a_v175(s1_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var rs2_175: Dictionary = game._update_npc_default_a_v175(s2_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var rs3_175: Dictionary = game._update_npc_default_a_v175(s3_175, 0.25, [10.0, 0.0, "wander"], false, 0.3, 0.0, walk175, rng175)
+	var rs4_175: Dictionary = game._update_npc_default_a_v175(s4_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.9, walk175, rng175)
+	var rs5_175: Dictionary = game._update_npc_default_a_v175(s5_175, 0.25, [10.0, 0.0, "wander"], false, 0.2, 0.5, walk175, rng175)
+	var rs6_175: Dictionary = game._update_npc_default_a_v175(s6_175, 0.25, [10.0, 0.0, "wander"], false, 0.3, 0.9, walk175, rng175)
+	expect(is_equal_approx(float(rs1_175.get("speed", -1.0)), 1.8) and is_equal_approx(float(rs2_175.get("speed", -1.0)), 2.8) and is_equal_approx(float(rs3_175.get("speed", -1.0)), 2.97) and is_equal_approx(float(rs4_175.get("speed", -1.0)), 2.024) and is_equal_approx(float(rs5_175.get("speed", -1.0)), 2.2) and is_equal_approx(float(rs6_175.get("speed", -1.0)), 3.4776), "updateNPC default part A speeds guard grd 1.8 guard plain 2.8 rain and night factors with exact 0.2 and 0.5 boundaries unscaled")
+	var f1_175: Dictionary = mk175.call()
+	f1_175["fk37"] = 2
+	var f2_175: Dictionary = mk175.call()
+	f2_175["fk37"] = 1
+	var fp_175: Dictionary = partner175.call(3.0, 0.0)
+	f2_175["L"] = {"npcs": [fp_175]}
+	log175.clear()
+	rngq175.assign([0.0, 0.0])
+	walkret175[0] = false
+	var rf1_175: Dictionary = game._update_npc_default_a_v175(f1_175, 0.25, [10.0, 0.0, "wander"], false, 1.0, 1.0, walk175, rng175)
+	var rf2_175: Dictionary = game._update_npc_default_a_v175(f2_175, 0.25, [10.0, 0.0, "wander"], false, 1.0, 1.0, walk175, rng175)
+	expect(is_equal_approx(float(rf1_175.get("speed", -1.0)), 1.2) and is_equal_approx(float(rf2_175.get("speed", -1.0)), 1.2) and int(rf2_175.get("rng_calls", -1)) == 0 and bool(rf2_175.get("chat_started", true)) == false, "updateNPC default part A fk37 truthy speed is unscaled 1.2 and fk37 one blocks the chat start scan")
+	var v8_175: Dictionary = mk175.call()
+	var p8_175: Dictionary = partner175.call(3.0, 0.0)
+	v8_175["L"] = {"npcs": [v8_175, p8_175]}
+	log175.clear()
+	rngq175.assign([0.1, 0.4])
+	walkret175[0] = false
+	var r8_175: Dictionary = game._update_npc_default_a_v175(v8_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var chat8_175 = v8_175.get("chat", null)
+	var pchat8_175 = p8_175.get("chat", null)
+	expect(bool(r8_175.get("chat_started", false)) == true and int(r8_175.get("chat_index", -1)) == 1 and is_equal_approx(float(r8_175.get("chat_t", -1.0)), 4.0) and is_equal_approx(float(r8_175.get("partner_x", -1.0)), 3.0) and int(r8_175.get("rng_calls", -1)) == 2 and int(r8_175.get("walk_calls", -1)) == 1 and chat8_175 != null and is_equal_approx(float(chat8_175.get("t", -1.0)), 4.0) and chat8_175.get("w", null) == p8_175 and pchat8_175 != null and is_equal_approx(float(pchat8_175.get("t", -1.0)), 4.0) and pchat8_175.get("w", null) == v8_175, "updateNPC default part A adjacent partner chat starts with reciprocal chats at t 4.0 after skipping self then still walks")
+	var v9_175: Dictionary = mk175.call()
+	var pa9_175: Dictionary = partner175.call(3.0, 0.0)
+	var pb9_175: Dictionary = partner175.call(4.0, 0.0)
+	v9_175["L"] = {"npcs": [pa9_175, pb9_175]}
+	log175.clear()
+	rngq175.assign([0.9, 0.0, 0.5])
+	walkret175[0] = false
+	var r9_175: Dictionary = game._update_npc_default_a_v175(v9_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	expect(bool(r9_175.get("chat_started", false)) == true and int(r9_175.get("chat_index", -1)) == 1 and is_equal_approx(float(r9_175.get("chat_t", -1.0)), 4.25) and int(r9_175.get("rng_calls", -1)) == 3 and pa9_175.get("chat", null) == null and pb9_175.get("chat", null) != null, "updateNPC default part A failed pattern draw continues to the next partner and starts there at t 4.25")
+	var ga_175: Dictionary = mk175.call()
+	ga_175["chat"] = {"t": 1.0, "w": {"x": 1.0, "z": 0.0, "dead": false}}
+	ga_175["L"] = {"npcs": [partner175.call(3.0, 0.0)]}
+	var gb_175: Dictionary = mk175.call()
+	gb_175["chatCd"] = 0.5
+	gb_175["L"] = {"npcs": [partner175.call(3.0, 0.0)]}
+	var gc_175: Dictionary = mk175.call()
+	gc_175["stillT"] = 1.5
+	gc_175["L"] = {"npcs": [partner175.call(3.0, 0.0)]}
+	var gd_175: Dictionary = mk175.call()
+	gd_175["L"] = {"npcs": [partner175.call(3.0, 0.0)]}
+	var ge_175: Dictionary = mk175.call()
+	ge_175["L"] = {"npcs": [partner175.call(3.0, 0.0)]}
+	log175.clear()
+	rngq175.assign([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	walkret175[0] = false
+	var rga_175: Dictionary = game._update_npc_default_a_v175(ga_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var rgb_175: Dictionary = game._update_npc_default_a_v175(gb_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var rgc_175: Dictionary = game._update_npc_default_a_v175(gc_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var rgd_175: Dictionary = game._update_npc_default_a_v175(gd_175, 0.25, [10.0, 0.0, "sleep"], false, 0.0, 0.0, walk175, rng175)
+	var rge_175: Dictionary = game._update_npc_default_a_v175(ge_175, 0.25, [10.0, 0.0, "work"], false, 0.0, 0.0, walk175, rng175)
+	expect(bool(rga_175.get("chat_started", true)) == false and bool(rgb_175.get("chat_started", true)) == false and bool(rgc_175.get("chat_started", true)) == false and bool(rgd_175.get("chat_started", true)) == false and bool(rge_175.get("chat_started", true)) == false and int(rga_175.get("rng_calls", -1)) == 0 and int(rgb_175.get("rng_calls", -1)) == 0 and int(rgc_175.get("rng_calls", -1)) == 0 and int(rgd_175.get("rng_calls", -1)) == 0 and int(rge_175.get("rng_calls", -1)) == 0 and int(rga_175.get("walk_calls", -1)) == 1 and int(rge_175.get("walk_calls", -1)) == 1, "updateNPC default part A outer gates existing chat positive chatCd stillT 1.5 and non listed kinds block the scan while the walk still runs")
+	var v11_175: Dictionary = mk175.call()
+	v11_175["stillT"] = 1.49
+	var p11_175: Dictionary = partner175.call(3.0, 0.0)
+	v11_175["L"] = {"npcs": [p11_175]}
+	log175.clear()
+	rngq175.assign([0.0, 0.0])
+	walkret175[0] = false
+	var r11_175: Dictionary = game._update_npc_default_a_v175(v11_175, 0.25, [10.0, 0.0, "poi"], false, 0.0, 0.0, walk175, rng175)
+	expect(bool(r11_175.get("chat_started", false)) == true and int(r11_175.get("chat_index", -1)) == 0 and is_equal_approx(float(r11_175.get("chat_t", -1.0)), 3.0) and int(r11_175.get("rng_calls", -1)) == 2, "updateNPC default part A stillT below 1.5 with poi kind starts the chat at t 3.0")
+	var v12_175: Dictionary = mk175.call()
+	var q0_175: Dictionary = partner175.call(3.0, 0.0)
+	q0_175["dead"] = true
+	var q1_175: Dictionary = partner175.call(3.0, 0.0)
+	q1_175["sleeping"] = true
+	var q2_175: Dictionary = partner175.call(3.0, 0.0)
+	q2_175["chat"] = {"t": 1.0, "w": {"x": 0.0, "z": 0.0}}
+	var q3_175: Dictionary = partner175.call(3.0, 0.0)
+	q3_175["chatCd"] = 0.5
+	var q4_175: Dictionary = partner175.call(3.0, 0.0)
+	q4_175["talking"] = true
+	var q5_175: Dictionary = partner175.call(3.0, 0.0)
+	q5_175["fk37"] = 1
+	var q6_175: Dictionary = partner175.call(5.0, 0.0)
+	var q7_175: Dictionary = {"z": 0.0, "dead": false, "sleeping": false, "chat": null, "chatCd": 0.0, "talking": false, "fk37": 0}
+	var q8_175: Dictionary = partner175.call(3.0, 0.0)
+	v12_175["L"] = {"npcs": [q0_175, q1_175, q2_175, q3_175, q4_175, q5_175, q6_175, q7_175, q8_175]}
+	log175.clear()
+	rngq175.assign([0.0, 0.2])
+	walkret175[0] = false
+	var r12_175: Dictionary = game._update_npc_default_a_v175(v12_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	expect(bool(r12_175.get("chat_started", false)) == true and int(r12_175.get("chat_index", -1)) == 8 and is_equal_approx(float(r12_175.get("chat_t", -1.0)), 3.5) and int(r12_175.get("rng_calls", -1)) == 2 and q7_175.get("chat", null) == null, "updateNPC default part A partner filters dead sleeping chatting cooling talking fk37 one distance 5 and missing x skip with no draw until the valid partner")
+	var v13_175: Dictionary = mk175.call()
+	var p13_175: Dictionary = partner175.call(3.0, 0.0)
+	v13_175["L"] = {"npcs": [p13_175]}
+	log175.clear()
+	rngq175.assign([0.0])
+	walkret175[0] = false
+	var r13_175: Dictionary = game._update_npc_default_a_v175(v13_175, 0.0, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	expect(bool(r13_175.get("chat_started", true)) == false and int(r13_175.get("rng_calls", -1)) == 1 and int(r13_175.get("walk_calls", -1)) == 1 and log175 == [["walk", 10.0, 0.0, 2.2, 0.0]], "updateNPC default part A zero dt still consumes the pattern draw for a nearby partner but never starts")
+	var sbad175: Dictionary = mk175.call()
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var bad1_175: Dictionary = game._update_npc_default_a_v175(sbad175, -0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad2_175: Dictionary = game._update_npc_default_a_v175(sbad175, 0.25, [10.0, 0.0], false, 0.0, 0.0, walk175, rng175)
+	var bad3_175: Dictionary = game._update_npc_default_a_v175(sbad175, 0.25, [10.0, 0.0, 5], false, 0.0, 0.0, walk175, rng175)
+	var bad4_175: Dictionary = game._update_npc_default_a_v175(sbad175, 0.25, [10.0, 0.0, "wander"], "bad", 0.0, 0.0, walk175, rng175)
+	var bad5_175: Dictionary = game._update_npc_default_a_v175(sbad175, 0.25, [10.0, 0.0, "wander"], false, "bad", 0.0, walk175, rng175)
+	var bad6_175: Dictionary = game._update_npc_default_a_v175(sbad175, 0.25, [10.0, 0.0, "wander"], false, 0.0, "bad", walk175, rng175)
+	var bad7_175: Dictionary = game._update_npc_default_a_v175(sbad175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, Callable(), rng175)
+	var bad8_175: Dictionary = game._update_npc_default_a_v175(sbad175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, Callable())
+	expect(bad1_175.is_empty() and bad2_175.is_empty() and bad3_175.is_empty() and bad4_175.is_empty() and bad5_175.is_empty() and bad6_175.is_empty() and bad7_175.is_empty() and bad8_175.is_empty() and bool(sbad175.get("sleeping", true)) == false and log175.is_empty(), "updateNPC default part A invalid dt gl rest rain night walk and rng return empty with no writes or calls")
+	var nb1_175: Dictionary = mk175.call()
+	nb1_175["guard"] = "bad"
+	var nb2_175: Dictionary = mk175.call()
+	nb2_175["sleeping"] = 1
+	var nb3_175: Dictionary = mk175.call()
+	nb3_175["fk37"] = "bad"
+	var nb4_175: Dictionary = mk175.call()
+	nb4_175["chatCd"] = "bad"
+	var nb5_175: Dictionary = mk175.call()
+	nb5_175["stillT"] = "bad"
+	var nb6_175: Dictionary = mk175.call()
+	nb6_175["chat"] = "bad"
+	var nb7_175: Dictionary = mk175.call()
+	nb7_175["gm"] = "bad"
+	var nb8_175: Dictionary = mk175.call()
+	nb8_175["gm"] = {"grd": "bad"}
+	var nb9_175: Dictionary = mk175.call()
+	nb9_175["L"] = "bad"
+	var nb10_175: Dictionary = mk175.call()
+	nb10_175["L"] = {"npcs": "bad"}
+	var nb11_175: Dictionary = mk175.call()
+	nb11_175["L"] = {"npcs": ["bad"]}
+	var nb12_175: Dictionary = mk175.call()
+	var nq12_175: Dictionary = partner175.call(3.0, 0.0)
+	nq12_175["dead"] = "bad"
+	nb12_175["L"] = {"npcs": [nq12_175]}
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var bad9_175: Dictionary = game._update_npc_default_a_v175(nb1_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad10_175: Dictionary = game._update_npc_default_a_v175(nb2_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad11_175: Dictionary = game._update_npc_default_a_v175(nb3_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad12_175: Dictionary = game._update_npc_default_a_v175(nb4_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad13_175: Dictionary = game._update_npc_default_a_v175(nb5_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad14_175: Dictionary = game._update_npc_default_a_v175(nb6_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad15_175: Dictionary = game._update_npc_default_a_v175(nb7_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad16_175: Dictionary = game._update_npc_default_a_v175(nb8_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad17_175: Dictionary = game._update_npc_default_a_v175(nb9_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad18_175: Dictionary = game._update_npc_default_a_v175(nb10_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad19_175: Dictionary = game._update_npc_default_a_v175(nb11_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var bad20_175: Dictionary = game._update_npc_default_a_v175(nb12_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	expect(bad9_175.is_empty() and bad10_175.is_empty() and bad11_175.is_empty() and bad12_175.is_empty() and bad13_175.is_empty() and bad14_175.is_empty() and bad15_175.is_empty() and bad16_175.is_empty() and bad17_175.is_empty() and bad18_175.is_empty() and bad19_175.is_empty() and bad20_175.is_empty() and log175.is_empty(), "updateNPC default part A invalid record fields gm L npcs and partner fields return empty with no writes or calls")
+	var v15a_175: Dictionary = mk175.call()
+	v15a_175["sleeping"] = true
+	log175.clear()
+	rngq175.clear()
+	var r15a_175: Dictionary = game._update_npc_default_a_v175(v15a_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walkbad175, rng175)
+	var v15b_175: Dictionary = mk175.call()
+	v15b_175["sleeping"] = true
+	var p15b_175: Dictionary = partner175.call(3.0, 0.0)
+	v15b_175["L"] = {"npcs": [p15b_175]}
+	log175.clear()
+	walkret175[0] = false
+	var r15b_175: Dictionary = game._update_npc_default_a_v175(v15b_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rngbad175)
+	expect(r15a_175.is_empty() and bool(v15a_175.get("sleeping", true)) == false and r15b_175.is_empty() and bool(v15b_175.get("sleeping", true)) == false and v15b_175.get("chat", null) == null and p15b_175.get("chat", null) == null, "updateNPC default part A non boolean walk return and out of range rng draw return empty at the call position after the sleeping reset write")
+	var v16_175: Dictionary = {"x": 0.0, "z": 0.0}
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var r16_175: Dictionary = game._update_npc_default_a_v175(v16_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	var v16b_175: Dictionary = {"x": 0.0, "z": 0.0}
+	walkret175[0] = true
+	var r16b_175: Dictionary = game._update_npc_default_a_v175(v16b_175, 0.25, [10.0, 0.0, "sleep"], true, 0.0, 0.0, walk175, rng175)
+	expect(String(r16_175.get("branch", "")) == "awake" and bool(r16_175.get("guard", true)) == false and is_equal_approx(float(r16_175.get("fk37", -1.0)), 0.0) and is_equal_approx(float(r16_175.get("chat_cd", -1.0)), 0.0) and is_equal_approx(float(r16_175.get("still_t", -1.0)), 0.0) and bool(r16_175.get("has_chat", true)) == false and is_equal_approx(float(r16_175.get("speed", -1.0)), 2.2) and v16_175.get("sleeping", "missing") == "missing" and v16_175.get("chat", "missing") == "missing" and bool(r16b_175.get("sleeping", false)) == true and bool(v16b_175.get("sleeping", false)) == true, "updateNPC default part A minimal record reads absent guard fk37 timers chat and gm as defaults and rest arrival writes sleeping")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var v17_175: Dictionary = mk175.call()
+	log175.clear()
+	rngq175.clear()
+	walkret175[0] = false
+	var r17_175: Dictionary = game._update_npc_default_a_v175(v17_175, 0.25, [10.0, 0.0, "wander"], false, 0.0, 0.0, walk175, rng175)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r17_175.get("branch", "")) == "awake" and is_equal_approx(float(r17_175.get("speed", -1.0)), 2.2) and log175 == [["walk", 10.0, 0.0, 2.2, 0.25]], "updateNPC default part A exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
