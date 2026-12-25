@@ -443,6 +443,56 @@ func _run() -> void:
 	game.preset_veg = 0.6
 
 	
+	# Batch 116 (#11 slice 8): preset wq drives the water-wave count
+	# through the same default-OFF gated path (source applySettings
+	# U.uWaves.value=S.wq at part-001.txt:4393; PRESETS wq 1/1/2/3/4;
+	# water loop breaks at fi>=uWaves part-000.txt:1912-1916). Godot
+	# production builds no water material yet, so the seam defaults
+	# null and a fake bare ShaderMaterial proves the gated write only
+	# (no-shader parameters store/read back headless-probed). No
+	# visual claim; prior state restored after.
+	var wq116 := ShaderMaterial.new()
+	wq116.set_shader_parameter("u_waves", -1)
+	expect(game.water_material_v116 == null, "renderer wq production seam defaults null (no water material built yet)")
+	game.water_material_v116 = wq116
+	game.preset_wq = 3
+	game._apply_preset_to_render_nodes()
+	expect(game.renderer_preset_apply_enabled == false and int(wq116.get_shader_parameter("u_waves")) == -1, "renderer wq OFF leaves water u_waves sentinel untouched at preset wq 3")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(int(wq116.get_shader_parameter("u_waves")) == 3, "renderer wq ON applies preset wq 3 to water u_waves")
+	expect(game.preset_wq == 3, "renderer wq ON leaves the preset wq value itself unchanged")
+	game.preset_wq = 1
+	game._apply_preset_to_render_nodes()
+	expect(int(wq116.get_shader_parameter("u_waves")) == 1, "renderer wq ON applies manual preset wq 1")
+	game.preset_wq = 4
+	game._apply_preset_to_render_nodes()
+	expect(int(wq116.get_shader_parameter("u_waves")) == 4, "renderer wq ON applies manual preset wq 4")
+	game.preset_wq = 2
+	game._apply_preset_to_render_nodes()
+	expect(int(wq116.get_shader_parameter("u_waves")) == 2, "renderer wq ON applies manual preset wq 2")
+	game._apply_preset_values("ultra")
+	game._apply_preset_to_render_nodes()
+	expect(game.preset_wq == 4, "renderer wq preset ultra sets preset wq 4")
+	expect(int(wq116.get_shader_parameter("u_waves")) == 4, "renderer wq ON applies preset ultra wq 4 to water u_waves")
+	game._apply_preset_values("vlow")
+	game._apply_preset_to_render_nodes()
+	expect(game.preset_wq == 1, "renderer wq preset vlow sets preset wq 1")
+	expect(int(wq116.get_shader_parameter("u_waves")) == 1, "renderer wq ON applies preset vlow wq 1 to water u_waves")
+	game.water_material_v116 = null
+	game.preset_wq = 3
+	game._apply_preset_to_render_nodes()
+	expect(game.water_material_v116 == null and game.preset_wq == 3, "renderer wq ON with null seam is a no-op keeping the preset value")
+	game.water_material_v116 = wq116
+	game.renderer_preset_apply_enabled = false
+	game.preset_wq = 4
+	game._apply_preset_to_render_nodes()
+	expect(int(wq116.get_shader_parameter("u_waves")) == 1, "renderer wq OFF again leaves the last applied u_waves untouched")
+	game.water_material_v116 = null
+	game.preset_wq = 2
+	expect(game.renderer_preset_apply_enabled == false, "renderer wq restoration leaves the applicator switch OFF")
+	expect(game.water_material_v116 == null, "renderer wq restoration leaves the production seam null")
+	expect(game.preset_wq == 2, "renderer wq restoration leaves preset wq at the medium default 2")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

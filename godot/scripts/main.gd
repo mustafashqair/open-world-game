@@ -1301,6 +1301,13 @@ var weather_tab
 var civilian_schedule
 var world_env_node: WorldEnvironment
 var sun_light_node: DirectionalLight3D
+# Batch 116 (#11 slice 8): preset wq water-wave seam. Source
+# applySettings sets U.uWaves.value = S.wq (part-001.txt:4393), the
+# count of wave terms in the water fragment loop (part-000.txt:
+# 1912-1916). Godot production has no water mesh/material yet, so
+# this stays null and the gated applicator below is a no-op for wq
+# until a future water slice assigns a material declaring u_waves.
+var water_material_v116: ShaderMaterial
 var tab_hud: GameHUD
 var tab_audio: OpenWorldAudioManager
 var tab_atmosphere: WorldAtmosphereTab
@@ -1643,7 +1650,8 @@ func _apply_preset_values(preset_name: String) -> void:
 # RADIUS=3, so existing callers are unchanged until this gated call.
 # Deliberately NOT ported: camera far (source far is the constant
 # 4000 at part-000.txt:966, so no view-following far is justified),
-# wq/pop (no proven counterparts yet). Batch 22: veg scatter density
+# pop (no proven renderer counterpart yet; the fauna live tick
+# gained its preset_pop default in batch 115). Batch 22: veg scatter density
 # follows the source pump (part-001.txt:268 worker / :270 main-thread
 # pass S.veg into chunk generation; scatter part-000.txt:661 counts
 # floor(260*veg) candidates) via set_vegetation_density(preset_veg) on
@@ -1656,6 +1664,14 @@ func _apply_preset_values(preset_name: String) -> void:
 # rock-exclusion cache at :2079-2081), has no Godot counterpart (no
 # treeCandidate/TREESET here; trees_v25 is a static city scatter), so
 # it is NOT wired in this slice.
+# Batch 116: wq wave count follows source applySettings
+# U.uWaves.value = S.wq (part-001.txt:4393; PRESETS wq 1/1/2/3/4 at
+# part-000.txt:174-178, uniform default 2 at :1876, water fragment
+# loop breaks at fi>=uWaves at :1912-1916, so wq is the number of
+# wave terms). Godot production builds no water mesh/material yet,
+# so the stored seam water_material_v116 stays null and this call
+# is a no-op until a future water slice assigns a ShaderMaterial
+# whose shader declares u_waves; nothing renders differently now.
 # pr-cap decision: the source cap is the browser devicePixelRatio,
 # which has no verified Godot/Android equivalent in this slice, so the
 # preset value is applied directly as the viewport 3D scaling (the
@@ -1685,6 +1701,7 @@ func _apply_preset_to_render_nodes() -> void:
  if weather_tab != null:weather_tab.set_fx_scale(preset_fx)
  if _source_chunk_stream_v84 != null and _source_chunk_stream_v84.has_method("set_radius_tiles"):_source_chunk_stream_v84.call("set_radius_tiles", preset_view)
  if _source_chunk_detail_v84 != null and _source_chunk_detail_v84.has_method("set_vegetation_density"):_source_chunk_detail_v84.call("set_vegetation_density", preset_veg)
+ if water_material_v116 != null:water_material_v116.set_shader_parameter("u_waves", preset_wq)
 
 func _restore_settings_snapshot(snap: Dictionary) -> void:
  var snap_preset=str(snap.get("preset",quality_preset))
