@@ -13150,6 +13150,204 @@ func _mount_find_stable_v191(live191):
    return null
   return [keeper191[0], keeper191[1]]
  return null
+# Batch 192 (slice 84): buyMount, mountToggle and
+# dismount over caller records at part-002:364-390.
+# The window.V19 delegation is excluded in all three.
+# Toast texts and render_inv are returned data only:
+# no toast call, no render call, no window, MODELS,
+# PL, ST or MNT production read or write, no
+# production caller and no switch consulted or
+# lifted. The caller owns appending a bought mount
+# pure record to its own list; the production MNT
+# list push and the mountMake instance/scene parts
+# stay excluded and the batch-191 pure record is
+# reused for the bought mount. In buy, the pure
+# record is built before gold is deducted so an
+# invalid height callback, wrap or placement fails
+# closed with no gold change (documented order
+# adaptation); duplicate and poor checks run first
+# in source order. In toggle, the caller height is
+# called once only on the success path after the
+# dead/swim check, and an invalid seat, height or
+# best mount definition fails closed before any
+# mutation. In dismount, an unknown mount kind
+# definition fails closed before any mutation.
+func _mount_js_number_v192(value192) -> String:
+ if typeof(value192) == TYPE_INT:
+  return str(int(value192))
+ if typeof(value192) == TYPE_FLOAT:
+  var fv192: float = float(value192)
+  if fv192 == float(int(fv192)):
+   return str(int(fv192))
+  return str(fv192)
+ return str(value192)
+func _mount_name_v192(kind192, defs192) -> String:
+ if typeof(kind192) != TYPE_STRING:
+  return ""
+ var defs192d: Dictionary = {}
+ if defs192 == null:
+  defs192d = _mount_defs_v191()
+ elif typeof(defs192) == TYPE_DICTIONARY:
+  defs192d = defs192
+ else:
+  return ""
+ if not defs192d.has(kind192):
+  return ""
+ var def192 = defs192d[kind192]
+ if typeof(def192) != TYPE_DICTIONARY:
+  return ""
+ var nm192 = (def192 as Dictionary).get("name", "")
+ if typeof(nm192) != TYPE_STRING:
+  return ""
+ if String(nm192).is_empty():
+  return ""
+ return String(nm192)
+func _mount_buy_v192(kind192, price192, gold192, list192, stable192, mix192, height_cb192: Callable, wrap192 = null, defs192 = null) -> Dictionary:
+ if typeof(kind192) != TYPE_STRING:
+  return {}
+ var kind192s: String = String(kind192)
+ if kind192s.is_empty():
+  return {}
+ var name192b: String = _mount_name_v192(kind192s, defs192)
+ if name192b.is_empty():
+  return {}
+ if not _mount_num_v191(price192):
+  return {}
+ if typeof(gold192) != TYPE_DICTIONARY:
+  return {}
+ var goldd192: Dictionary = gold192
+ if not goldd192.has("gold") or not _mount_num_v191(goldd192["gold"]):
+  return {}
+ if typeof(list192) != TYPE_ARRAY:
+  return {}
+ var list192a: Array = list192
+ if typeof(stable192) != TYPE_ARRAY:
+  return {}
+ var stable192a: Array = stable192
+ if 2 > stable192a.size():
+  return {}
+ if not _mount_num_v191(stable192a[0]) or not _mount_num_v191(stable192a[1]):
+  return {}
+ for entry192b in list192a:
+  if typeof(entry192b) != TYPE_DICTIONARY:
+   continue
+  var entry192bd: Dictionary = entry192b
+  if _mount_truthy_v191(entry192bd.get("owned", false)) and String(entry192bd.get("kind", "")) == kind192s:
+   return {"applied": false, "reason": "owned", "toast": "لديك " + name192b + " بالفعل", "render_inv": false, "mount": null, "gold_delta": 0}
+ var gold192n: float = float(goldd192["gold"])
+ var price192n: float = float(price192)
+ if price192n > gold192n:
+  return {"applied": false, "reason": "poor", "toast": "لا تملك ما يكفي من الذهب ثمن " + name192b + " (" + _mount_js_number_v192(price192) + ")", "render_inv": false, "mount": null, "gold_delta": 0}
+ var tx192: float = float(stable192a[0]) + 4.0
+ var tz192: float = float(stable192a[1]) + (10.0 if _mount_truthy_v191(mix192) else -6.0)
+ var rec192 = _mount_make_pure_v191(kind192s, tx192, tz192, true, false, height_cb192, wrap192)
+ if rec192 == null:
+  return {}
+ if typeof(rec192) != TYPE_DICTIONARY:
+  return {}
+ var rec192d: Dictionary = rec192
+ if rec192d.is_empty():
+  return {}
+ var newgold192: float = gold192n - price192n
+ var delta192: float = 0.0 - price192n
+ if newgold192 == float(int(newgold192)):
+  goldd192["gold"] = int(newgold192)
+ else:
+  goldd192["gold"] = newgold192
+ var delta_ret192 = delta192
+ if delta192 == float(int(delta192)):
+  delta_ret192 = int(delta192)
+ return {"applied": true, "reason": "", "toast": "اشتريتَ " + name192b + "! ادخل إلى ساحة الإسطبل واضغط تفاعل لركوبه", "render_inv": true, "mount": rec192d, "gold_delta": delta_ret192, "x": tx192, "z": tz192}
+func _mount_dismount_v192(mnt192, player192, defs192 = null) -> Dictionary:
+ if typeof(mnt192) != TYPE_DICTIONARY:
+  return {}
+ if typeof(player192) != TYPE_DICTIONARY:
+  return {}
+ var mntd192: Dictionary = mnt192
+ var playerd192: Dictionary = player192
+ if not mntd192.has("on"):
+  return {}
+ var on192 = mntd192["on"]
+ if on192 == null:
+  return {"applied": false, "reason": "no_mount", "toast": "", "mount": null}
+ if typeof(on192) != TYPE_DICTIONARY:
+  return {}
+ var ond192: Dictionary = on192
+ var name192d: String = _mount_name_v192(ond192.get("kind", ""), defs192)
+ if name192d.is_empty():
+  return {}
+ ond192["mounted"] = false
+ mntd192["on"] = null
+ playerd192["vx"] = 0
+ playerd192["vz"] = 0
+ playerd192["vy"] = 0
+ return {"applied": true, "reason": "", "toast": "نزلتَ عن " + name192d, "mount": ond192}
+func _mount_toggle_v192(mnt192, player192, height_cb192: Callable, defs192 = null) -> Dictionary:
+ if typeof(mnt192) != TYPE_DICTIONARY:
+  return {}
+ if typeof(player192) != TYPE_DICTIONARY:
+  return {}
+ var mntd192: Dictionary = mnt192
+ var playerd192: Dictionary = player192
+ if not mntd192.has("on"):
+  return {}
+ if mntd192["on"] != null:
+  var dis192: Dictionary = _mount_dismount_v192(mntd192, playerd192, defs192)
+  if dis192.is_empty():
+   return {}
+  return {"applied": true, "reason": "dismount", "toast": String(dis192.get("toast", "")), "mount": dis192.get("mount", null)}
+ if _mount_truthy_v191(mntd192.get("noRide", false)):
+  return {"applied": false, "reason": "no_ride", "toast": "", "mount": null}
+ if not mntd192.has("list") or typeof(mntd192["list"]) != TYPE_ARRAY:
+  return {}
+ if not playerd192.has("x") or not _mount_num_v191(playerd192["x"]):
+  return {}
+ if not playerd192.has("z") or not _mount_num_v191(playerd192["z"]):
+  return {}
+ var list192t: Array = mntd192["list"]
+ var px192: float = float(playerd192["x"])
+ var pz192: float = float(playerd192["z"])
+ var best192 = null
+ var bd192: float = 3.2
+ for entry192t in list192t:
+  if typeof(entry192t) != TYPE_DICTIONARY:
+   continue
+  var entry192td: Dictionary = entry192t
+  if not _mount_truthy_v191(entry192td.get("owned", false)):
+   continue
+  if _mount_truthy_v191(entry192td.get("disp", false)):
+   continue
+  if not _mount_num_v191(entry192td.get("x", "bad")) or not _mount_num_v191(entry192td.get("z", "bad")):
+   continue
+  var dx192: float = float(entry192td["x"]) - px192
+  var dz192: float = float(entry192td["z"]) - pz192
+  var dd192: float = sqrt(dx192 * dx192 + dz192 * dz192)
+  if bd192 > dd192:
+   bd192 = dd192
+   best192 = entry192td
+ if best192 == null:
+  return {"applied": false, "reason": "none", "toast": "", "mount": null}
+ var best192d: Dictionary = best192
+ if _mount_truthy_v191(playerd192.get("dead", false)) or _mount_truthy_v191(playerd192.get("swim", false)):
+  return {"applied": true, "reason": "blocked", "toast": "لا يمكن الركوب الآن", "mount": null}
+ var name192t: String = _mount_name_v192(best192d.get("kind", ""), defs192)
+ if name192t.is_empty():
+  return {}
+ if not mntd192.has("seat") or not _mount_num_v191(mntd192["seat"]):
+  return {}
+ if not height_cb192.is_valid():
+  return {}
+ var hv192 = height_cb192.call(px192, pz192)
+ if not _mount_num_v191(hv192):
+  return {}
+ var py192: float = float(hv192) + float(mntd192["seat"])
+ var face192 = playerd192.get("face", 0)
+ best192d["mounted"] = true
+ best192d["face"] = face192
+ mntd192["on"] = best192d
+ playerd192["y"] = py192
+ playerd192["vy"] = 0
+ return {"applied": true, "reason": "mounted", "toast": "ركبتَ " + name192t + ". اضغط تفاعل للنزول", "mount": best192d, "player_y": py192, "vy": 0}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

@@ -9776,6 +9776,89 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin191.get("dmg", -1.0)), 42.0), "mount stable exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 192: buyMount plus mountToggle plus
+	# dismount over caller records below. Toast
+	# texts and the render flag are returned data;
+	# no production caller.
+	var height192l := func(hx192l, hz192l):
+		return 2.5 + 0.0 * float(hx192l) + 0.0 * float(hz192l)
+	var gold192a: Dictionary = {"gold": 100}
+	var list192a: Array = [{"kind": "hbay", "owned": true, "disp": false, "x": 0.0, "z": 0.0}]
+	var buy192a: Dictionary = game._mount_buy_v192("hbay", 50.0, gold192a, list192a, [10.0, 20.0], false, height192l)
+	expect(bool(buy192a.get("applied", true)) == false and String(buy192a.get("reason", "")) == "owned" and String(buy192a.get("toast", "")) == "لديك الحصان الكميت بالفعل" and bool(buy192a.get("render_inv", true)) == false and buy192a.get("mount", "x") == null and int(gold192a["gold"]) == 100, "mount buy duplicate owned kind refuses with toast and no gold change")
+	var gold192b: Dictionary = {"gold": 10}
+	var buy192b: Dictionary = game._mount_buy_v192("hbay", 50.0, gold192b, [], [10.0, 20.0], false, height192l)
+	expect(bool(buy192b.get("applied", true)) == false and String(buy192b.get("reason", "")) == "poor" and String(buy192b.get("toast", "")) == "لا تملك ما يكفي من الذهب ثمن الحصان الكميت (50)" and bool(buy192b.get("render_inv", true)) == false and buy192b.get("mount", "x") == null and int(gold192b["gold"]) == 10, "mount buy insufficient gold refuses with toast and no gold change")
+	var gold192c: Dictionary = {"gold": 100}
+	var list192c: Array = []
+	var buy192c: Dictionary = game._mount_buy_v192("hbay", 30.0, gold192c, list192c, [10.0, 20.0], false, height192l)
+	var bmount192c: Dictionary = buy192c.get("mount", {})
+	expect(bool(buy192c.get("applied", false)) == true and String(buy192c.get("toast", "")) == "اشتريتَ الحصان الكميت! ادخل إلى ساحة الإسطبل واضغط تفاعل لركوبه" and bool(buy192c.get("render_inv", false)) == true and int(gold192c["gold"]) == 70 and int(buy192c.get("gold_delta", 999)) == -30 and bmount192c.size() > 0 and String(bmount192c.get("kind", "")) == "hbay" and is_equal_approx(float(bmount192c.get("x", -1.0)), 14.0) and is_equal_approx(float(bmount192c.get("z", -1.0)), 14.0) and is_equal_approx(float(bmount192c.get("y", -1.0)), 2.5) and bool(bmount192c.get("owned", false)) == true and bool(bmount192c.get("disp", true)) == false and list192c.size() == 0, "mount buy success deducts gold and places mount at stable offset minus six as returned data")
+	var gold192d: Dictionary = {"gold": 100}
+	var buy192d: Dictionary = game._mount_buy_v192("hgrey", 30.0, gold192d, [], [10.0, 20.0], true, height192l)
+	var bmount192d: Dictionary = buy192d.get("mount", {})
+	expect(bool(buy192d.get("applied", false)) == true and String(buy192d.get("toast", "")) == "اشتريتَ الحصان الأشهب! ادخل إلى ساحة الإسطبل واضغط تفاعل لركوبه" and int(gold192d["gold"]) == 70 and bmount192d.size() > 0 and is_equal_approx(float(bmount192d.get("x", -1.0)), 14.0) and is_equal_approx(float(bmount192d.get("z", -1.0)), 30.0), "mount buy success with stable mix flag places mount at stable offset plus ten")
+	var gold192e: Dictionary = {"gold": 100}
+	var buy192e: Dictionary = game._mount_buy_v192("nope192", 30.0, gold192e, [], [10.0, 20.0], false, height192l)
+	expect(buy192e.is_empty() and int(gold192e["gold"]) == 100, "mount buy unknown kind fails closed empty with no gold change")
+	var gold192f: Dictionary = {"gold": 100}
+	var buy192fa: Dictionary = game._mount_buy_v192("hbay", "x", gold192f, [], [10.0, 20.0], false, height192l)
+	var buy192fb: Dictionary = game._mount_buy_v192("hbay", 30.0, null, [], [10.0, 20.0], false, height192l)
+	var buy192fc: Dictionary = game._mount_buy_v192("hbay", 30.0, gold192f, [], ["x", 20.0], false, height192l)
+	var buy192fd: Dictionary = game._mount_buy_v192("hbay", 30.0, gold192f, [], [10.0, 20.0], false, Callable())
+	expect(buy192fa.is_empty() and buy192fb.is_empty() and buy192fc.is_empty() and buy192fd.is_empty() and int(gold192f["gold"]) == 100, "mount buy invalid caller inputs fail closed empty with no gold change")
+	var tmount192far: Dictionary = {"kind": "hgrey", "owned": true, "disp": false, "x": 10.0, "z": 0.0, "mounted": false, "face": 0}
+	var tmount192near: Dictionary = {"kind": "hbay", "owned": true, "disp": false, "x": 2.0, "z": 0.0, "mounted": false, "face": 0}
+	var tmount192disp: Dictionary = {"kind": "hblack", "owned": true, "disp": true, "x": 0.5, "z": 0.0, "mounted": false, "face": 0}
+	var tmount192unown: Dictionary = {"kind": "hblack", "owned": false, "disp": false, "x": 0.2, "z": 0.0, "mounted": false, "face": 0}
+	var mnt192t: Dictionary = {"on": null, "list": [tmount192far, tmount192near, tmount192disp, tmount192unown], "seat": 1.15, "noRide": false}
+	var player192t: Dictionary = {"x": 0.0, "z": 0.0, "y": 0.0, "vy": 9.0, "vx": 3.0, "vz": 4.0, "face": 1.25}
+	var tog192a: Dictionary = game._mount_toggle_v192(mnt192t, player192t, height192l)
+	expect(bool(tog192a.get("applied", false)) == true and String(tog192a.get("reason", "")) == "mounted" and String(tog192a.get("toast", "")) == "ركبتَ الحصان الكميت. اضغط تفاعل للنزول" and mnt192t.get("on", null) == tmount192near and bool(tmount192near.get("mounted", false)) == true and is_equal_approx(float(tmount192near.get("face", -1.0)), 1.25) and is_equal_approx(float(player192t.get("y", -1.0)), 3.65) and int(player192t.get("vy", -1)) == 0 and bool(tmount192far.get("mounted", true)) == false, "mount toggle mounts nearest owned shown mount and sets caller player height data")
+	var tog192b: Dictionary = game._mount_toggle_v192(mnt192t, player192t, height192l)
+	expect(bool(tog192b.get("applied", false)) == true and String(tog192b.get("reason", "")) == "dismount" and String(tog192b.get("toast", "")) == "نزلتَ عن الحصان الكميت" and mnt192t.get("on", "x") == null and bool(tmount192near.get("mounted", true)) == false and int(player192t.get("vx", -1)) == 0 and int(player192t.get("vz", -1)) == 0 and int(player192t.get("vy", -1)) == 0, "mount toggle while mounted delegates to dismount over caller records")
+	var tmount192nr: Dictionary = {"kind": "hbay", "owned": true, "disp": false, "x": 1.0, "z": 0.0, "mounted": false, "face": 0}
+	var mnt192nr: Dictionary = {"on": null, "list": [tmount192nr], "seat": 1.15, "noRide": true}
+	var player192nr: Dictionary = {"x": 0.0, "z": 0.0, "y": 0.0, "vy": 0, "face": 0.5}
+	var tog192nr: Dictionary = game._mount_toggle_v192(mnt192nr, player192nr, height192l)
+	expect(bool(tog192nr.get("applied", true)) == false and String(tog192nr.get("reason", "")) == "no_ride" and String(tog192nr.get("toast", "x")) == "" and tog192nr.get("mount", "x") == null and mnt192nr.get("on", "x") == null and bool(tmount192nr.get("mounted", true)) == false, "mount toggle no ride refuses without changing caller mount")
+	var tmount192edge: Dictionary = {"kind": "hbay", "owned": true, "disp": false, "x": 3.5, "z": 0.0, "mounted": false, "face": 0}
+	var mnt192none: Dictionary = {"on": null, "list": [tmount192edge], "seat": 1.15, "noRide": false}
+	var player192none: Dictionary = {"x": 0.0, "z": 0.0, "y": 7.0, "vy": 2.0, "face": 0.5}
+	var tog192none: Dictionary = game._mount_toggle_v192(mnt192none, player192none, height192l)
+	expect(bool(tog192none.get("applied", true)) == false and String(tog192none.get("reason", "")) == "none" and tog192none.get("mount", "x") == null and mnt192none.get("on", "x") == null and bool(tmount192edge.get("mounted", true)) == false and is_equal_approx(float(player192none.get("y", -1.0)), 7.0), "mount toggle finds no mount beyond the 3.2 bound")
+	var tmount192dead: Dictionary = {"kind": "hbay", "owned": true, "disp": false, "x": 1.0, "z": 0.0, "mounted": false, "face": 0}
+	var mnt192dead: Dictionary = {"on": null, "list": [tmount192dead], "seat": 1.15, "noRide": false}
+	var player192dead: Dictionary = {"x": 0.0, "z": 0.0, "y": 5.0, "vy": 3.0, "face": 0.5, "dead": true}
+	var tog192dead: Dictionary = game._mount_toggle_v192(mnt192dead, player192dead, height192l)
+	var player192swim: Dictionary = {"x": 0.0, "z": 0.0, "y": 6.0, "vy": 3.0, "face": 0.5, "swim": true}
+	var tog192swim: Dictionary = game._mount_toggle_v192(mnt192dead, player192swim, height192l)
+	expect(bool(tog192dead.get("applied", false)) == true and String(tog192dead.get("reason", "")) == "blocked" and String(tog192dead.get("toast", "")) == "لا يمكن الركوب الآن" and bool(tog192swim.get("applied", false)) == true and String(tog192swim.get("toast", "")) == "لا يمكن الركوب الآن" and mnt192dead.get("on", "x") == null and bool(tmount192dead.get("mounted", true)) == false and is_equal_approx(float(player192dead.get("y", -1.0)), 5.0) and is_equal_approx(float(player192swim.get("y", -1.0)), 6.0), "mount toggle dead or swimming returns source toast as data without mounting")
+	var dmount192noop: Dictionary = {"kind": "hbay", "owned": true, "disp": false, "x": 0.0, "z": 0.0, "mounted": false, "face": 0}
+	var mnt192noop: Dictionary = {"on": null, "list": [dmount192noop], "seat": 1.15, "noRide": false}
+	var player192noop: Dictionary = {"x": 0.0, "z": 0.0, "vy": 5.0, "vx": 6.0, "vz": 7.0}
+	var dis192noop: Dictionary = game._mount_dismount_v192(mnt192noop, player192noop)
+	expect(bool(dis192noop.get("applied", true)) == false and String(dis192noop.get("reason", "")) == "no_mount" and String(dis192noop.get("toast", "x")) == "" and dis192noop.get("mount", "x") == null and int(player192noop.get("vx", -1)) == 6 and int(player192noop.get("vy", -1)) == 5, "mount dismount without a mounted mount is a no-op over caller records")
+	var dmount192a: Dictionary = {"kind": "hblack", "owned": true, "disp": false, "x": 0.0, "z": 0.0, "mounted": true, "face": 2.0}
+	var mnt192dis: Dictionary = {"on": dmount192a, "list": [dmount192a], "seat": 1.15, "noRide": false}
+	var player192dis: Dictionary = {"x": 0.0, "z": 0.0, "vy": 3.0, "vx": 1.0, "vz": 2.0}
+	var dis192a: Dictionary = game._mount_dismount_v192(mnt192dis, player192dis)
+	expect(bool(dis192a.get("applied", false)) == true and String(dis192a.get("toast", "")) == "نزلتَ عن الحصان الأدهم" and bool(dmount192a.get("mounted", true)) == false and mnt192dis.get("on", "x") == null and int(player192dis.get("vx", -1)) == 0 and int(player192dis.get("vz", -1)) == 0 and int(player192dis.get("vy", -1)) == 0, "mount dismount clears caller mount and player velocities with source toast as data")
+	var player192badx: Dictionary = {"x": "bad", "z": 0.0, "face": 0.5}
+	var tog192bad: Dictionary = game._mount_toggle_v192(mnt192none, player192badx, height192l)
+	var dis192bad: Dictionary = game._mount_dismount_v192(null, player192dis)
+	var umount192: Dictionary = {"kind": "nope192", "owned": true, "disp": false, "mounted": true}
+	var mnt192unk: Dictionary = {"on": umount192, "list": [umount192], "seat": 1.15, "noRide": false}
+	var player192unk: Dictionary = {"x": 0.0, "z": 0.0, "vy": 4.0, "vx": 1.0, "vz": 1.0}
+	var dis192unk: Dictionary = game._mount_dismount_v192(mnt192unk, player192unk)
+	expect(tog192bad.is_empty() and dis192bad.is_empty() and dis192unk.is_empty() and mnt192unk.get("on", null) == umount192 and bool(umount192.get("mounted", false)) == true and int(player192unk.get("vy", -1)) == 4, "mount toggle and dismount invalid caller records fail closed without partial mutation")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst192: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin192: Dictionary = game._gear_equip_item_v182(finst192, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin192.get("dmg", -1.0)), 42.0), "mount rider exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
