@@ -3795,6 +3795,262 @@ func _city_tick_v137(city_name: String, city_x: float, city_z: float, player_x: 
  castle_tick.call(city, dt)
  return {"applied": true, "night": night137, "dist": dist137, "bulbs_visible": bulbs_visible137, "bulbs_written": bulbs_written137, "greeted": greeted137, "greet_toast": greet_toast137, "gate_count": gates.size(), "near_reset_count": near_reset_count137, "opened_count": opened_count137, "transition_count": transition_count137, "mesh_gate_count": mesh_gate_count137, "solid_push_count": solid_push_count137, "obst_push_count": obst_push_count137, "solid_remove_count": solid_remove_count137, "obst_remove_count": obst_remove_count137, "toast_count": toast_count137, "castle_called": true}
 
+# Batch 138 (v15 guards, source part-001:3347
+# onward, first slice :3348-3385): the GRD_IMP /
+# GRD_GAIT / PAL constants, grdGlbInstance model
+# selection (:3351-3361) and the caller-record
+# skeleton it returns, grdPlay clip-state writes
+# (:3362-3372) over caller clip dictionaries, and
+# grdStartAtk/grdStrike actual writes (:3373-3385)
+# over caller guard/npc records with caller play
+# and hurt callables replacing the source mixer
+# play and hurt(). The injected rng01 replaces
+# Math.random() deterministically. Everything is
+# validated before any write or call (dictionary
+# record shapes, string keys, finite numbers,
+# rng01 in [0,1), valid callables, bool/String
+# field shapes); any invalid input returns {}
+# with no writes and no calls. Explicitly
+# excluded: THREE/skClone/AnimationMixer/material
+# and bounding-sphere creation itself (caller
+# npc/clips availability snapshots only), the
+# source hurt() implementation, grdAnim (:3386
+# onward), grdRider, pal symbols/marks/horn/
+# notice/alarm/calm and castleTick (next slices
+# in source order), and production ENV/PL/U
+# reading. No production caller exists and no
+# switch is consulted or lifted.
+func _guard_constants_v138() -> Dictionary:
+ return {"applied": true, "imp": {"grdSw": {"Attack1": 0.77, "Attack2": 1.10, "Attack3": 1.57, "Attack": 1.10}, "grdSp": {"Attack1": 0.83, "Attack2": 0.77, "Attack3": 1.10, "Attack": 0.77}}, "gait": {"Walk": 1.12, "Run": 2.66, "CombatWalk": 0.74, "CombatWalkBack": 0.68}, "pal": {"FOV": cos(deg_to_rad(55.0)), "RD": 22, "RN": 12, "ALARM_R": 38, "CALM_T": 17, "SUSP_T": 1.0}}
+
+func _guard_instance_plan_v138(opts_value, models_value) -> Dictionary:
+ if typeof(opts_value) != TYPE_DICTIONARY or typeof(models_value) != TYPE_DICTIONARY:
+  return {}
+ var opts138: Dictionary = opts_value
+ var models138: Dictionary = models_value
+ if opts138.has("gate") and typeof(opts138["gate"]) != TYPE_BOOL:
+  return {}
+ if opts138.has("slot") and typeof(opts138["slot"]) != TYPE_INT:
+  return {}
+ if opts138.has("royal") and opts138["royal"] != null and typeof(opts138["royal"]) != TYPE_STRING:
+  return {}
+ var npc_flags138: Dictionary = {}
+ for mkey138 in models138:
+  if typeof(mkey138) != TYPE_STRING:
+   return {}
+  var ment138 = models138[mkey138]
+  if typeof(ment138) != TYPE_DICTIONARY:
+   return {}
+  if ment138.has("npc") and typeof(ment138["npc"]) != TYPE_BOOL:
+   return {}
+  if ment138.has("clips"):
+   var clips138 = ment138["clips"]
+   if typeof(clips138) == TYPE_DICTIONARY:
+    for ckey138 in clips138:
+     if typeof(ckey138) != TYPE_STRING:
+      return {}
+   elif typeof(clips138) == TYPE_ARRAY:
+    for cname138 in clips138:
+     if typeof(cname138) != TYPE_STRING:
+      return {}
+   else:
+    return {}
+  npc_flags138[String(mkey138)] = bool(ment138.get("npc", false))
+ var slot138: int = int(opts138.get("slot", 0))
+ var gate138: bool = bool(opts138.get("gate", false))
+ var royal_in138: String = ""
+ if opts138.has("royal") and typeof(opts138["royal"]) == TYPE_STRING:
+  royal_in138 = String(opts138["royal"])
+ var want138: String = "grdSp" if gate138 and slot138 <= 7 else "grdSw"
+ var alt138: String = "grdSw" if want138 == "grdSp" else "grdSp"
+ var roy138: String = ""
+ if royal_in138 != "" or (gate138 and slot138 > 7):
+  if royal_in138 == "archer":
+   roy138 = "rgA"
+  elif slot138 % 2 != 0:
+   roy138 = "rgS"
+  else:
+   roy138 = "rgG"
+ var key138: String = ""
+ if roy138 != "" and bool(npc_flags138.get(roy138, false)):
+  key138 = roy138
+ elif bool(npc_flags138.get(want138, false)):
+  key138 = want138
+ elif bool(npc_flags138.get(alt138, false)):
+  key138 = alt138
+ var acts138: Array = []
+ if key138 != "":
+  var chosen138: Dictionary = models138[key138]
+  if chosen138.has("clips"):
+   if typeof(chosen138["clips"]) == TYPE_DICTIONARY:
+    for ckey138b in chosen138["clips"]:
+     acts138.append(String(ckey138b))
+   elif typeof(chosen138["clips"]) == TYPE_ARRAY:
+    acts138 = chosen138["clips"].duplicate()
+ var record138: Dictionary = {}
+ if key138 != "":
+  record138 = {"grd": true, "key": key138, "cur": null, "acc": 0, "px": null, "pz": 0, "vs": 0, "pAtk": 0, "pHit": 0, "atkLeft": 0, "hitAt": 0, "dmg": 0, "react": 0, "dead": false, "lastAtk": null}
+ var scale138: float = 0.0
+ if key138 == "grdSp" or key138 == "rgA":
+  scale138 = 1.7
+ elif key138 != "":
+  scale138 = 1.4
+ return {"applied": true, "key": key138, "want": want138, "alt": alt138, "royal": roy138, "bounding_scale": scale138, "has_model": key138 != "", "acts": acts138, "record": record138}
+func _guard_play_v138(guard_value, clip_name: String, fade: float, once: bool, force: bool, time_scale_opt: float, has_t0: bool, t0_value: float, rng01: float) -> Dictionary:
+ if typeof(guard_value) != TYPE_DICTIONARY:
+  return {}
+ if not is_finite(rng01) or rng01 < 0.0 or rng01 >= 1.0:
+  return {}
+ if not is_finite(fade) or fade < 0.0:
+  return {}
+ if not is_finite(time_scale_opt):
+  return {}
+ if has_t0 and (not is_finite(t0_value) or t0_value < 0.0):
+  return {}
+ var guard138p: Dictionary = guard_value
+ if not guard138p.has("acts") or typeof(guard138p["acts"]) != TYPE_DICTIONARY:
+  return {}
+ var acts138p: Dictionary = guard138p["acts"]
+ var cur138p: String = ""
+ if guard138p.has("cur") and guard138p["cur"] != null:
+  if typeof(guard138p["cur"]) != TYPE_STRING:
+   return {}
+  cur138p = String(guard138p["cur"])
+ for cname138p in acts138p:
+  if typeof(cname138p) != TYPE_STRING:
+   return {}
+  var cent138p = acts138p[cname138p]
+  if typeof(cent138p) != TYPE_DICTIONARY:
+   return {}
+  if cent138p.has("duration"):
+   var dval138p = cent138p["duration"]
+   if typeof(dval138p) != TYPE_INT and typeof(dval138p) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(dval138p)) or float(dval138p) < 0.0:
+    return {}
+ if not acts138p.has(clip_name):
+  return {"applied": true, "played": false, "reason": "missing_clip", "clip": clip_name, "previous_clip": cur138p, "time": 0.0, "time_scale": 1.0, "loop": "", "clamp": false, "crossfade_from": null, "fade_applied": false}
+ var a138p: Dictionary = acts138p[clip_name]
+ if cur138p == clip_name and not force:
+  return {"applied": true, "played": false, "reason": "same_clip", "clip": clip_name, "previous_clip": cur138p, "time": float(a138p.get("time", 0.0)) if typeof(a138p.get("time", 0.0)) == TYPE_INT or typeof(a138p.get("time", 0.0)) == TYPE_FLOAT else 0.0, "time_scale": float(a138p.get("time_scale", 1.0)) if typeof(a138p.get("time_scale", 1.0)) == TYPE_INT or typeof(a138p.get("time_scale", 1.0)) == TYPE_FLOAT else 1.0, "loop": String(a138p.get("loop", "")), "clamp": bool(a138p.get("clamp", false)), "crossfade_from": null, "fade_applied": false}
+ var prev_name138p: String = ""
+ if cur138p != "" and acts138p.has(cur138p):
+  prev_name138p = cur138p
+ var dur138p: float = float(a138p.get("duration", 0.0))
+ var ts138p: float = time_scale_opt if time_scale_opt != 0.0 else 1.0
+ a138p["enabled"] = true
+ a138p["weight"] = 1.0
+ a138p["loop"] = "once_clamp" if once else "repeat_inf"
+ a138p["clamp"] = once
+ a138p["time_scale"] = ts138p
+ a138p["played"] = true
+ var start138p: float = t0_value if has_t0 else (0.0 if prev_name138p != "" else rng01 * dur138p)
+ a138p["time"] = start138p
+ var faded138p: bool = false
+ if prev_name138p != "" and prev_name138p != clip_name:
+  a138p["crossfade_from"] = prev_name138p
+  a138p["fade"] = fade
+  faded138p = true
+ guard138p["cur"] = clip_name
+ return {"applied": true, "played": true, "reason": "", "clip": clip_name, "previous_clip": prev_name138p, "time": start138p, "time_scale": ts138p, "loop": String(a138p["loop"]), "clamp": once, "crossfade_from": prev_name138p if faded138p else null, "fade_applied": faded138p}
+func _guard_strike_v138(npc_value, dmg: float, rng01: float, play_cb: Callable, hurt_cb: Callable) -> Dictionary:
+ if typeof(npc_value) != TYPE_DICTIONARY:
+  return {}
+ if not is_finite(dmg) or dmg < 0.0:
+  return {}
+ if not is_finite(rng01) or rng01 < 0.0 or rng01 >= 1.0:
+  return {}
+ if not play_cb.is_valid() or not hurt_cb.is_valid():
+  return {}
+ var npc138s: Dictionary = npc_value
+ for nnum138s in ["atkT", "cool"]:
+  if npc138s.has(nnum138s):
+   var nval138s = npc138s[nnum138s]
+   if typeof(nval138s) != TYPE_INT and typeof(nval138s) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(nval138s)):
+    return {}
+ var gm138s = npc138s.get("gm", null)
+ if gm138s != null and typeof(gm138s) != TYPE_DICTIONARY:
+  return {}
+ var is_guard138s: bool = false
+ if typeof(gm138s) == TYPE_DICTIONARY:
+  var gm_pre138s: Dictionary = gm138s
+  if gm_pre138s.has("grd") and typeof(gm_pre138s["grd"]) != TYPE_BOOL:
+   return {}
+  is_guard138s = bool(gm_pre138s.get("grd", false))
+ if not is_guard138s:
+  npc138s["atkT"] = 0.6
+  hurt_cb.call(dmg, npc138s)
+  return {"applied": true, "branch": "fallback", "key": "", "clip": "", "pool_size": 0, "ti": 0.0, "lead": 0.0, "atk_left": 0.0, "hit_at": 0.0, "hurt_called": true, "play_called": false, "atk_t": 0.6, "cool": float(npc138s.get("cool", 0.0))}
+ var gm138s2: Dictionary = gm138s
+ if gm138s2.has("key") and typeof(gm138s2["key"]) != TYPE_STRING:
+  return {}
+ if gm138s2.has("lastAtk") and gm138s2["lastAtk"] != null and typeof(gm138s2["lastAtk"]) != TYPE_STRING:
+  return {}
+ for gnum138s in ["atkLeft", "hitAt", "dmg", "react", "pAtk"]:
+  if gm138s2.has(gnum138s):
+   var gval138s = gm138s2[gnum138s]
+   if typeof(gval138s) != TYPE_INT and typeof(gval138s) != TYPE_FLOAT:
+    return {}
+   if not is_finite(float(gval138s)):
+    return {}
+ if not gm138s2.has("acts") or typeof(gm138s2["acts"]) != TYPE_DICTIONARY:
+  return {}
+ var acts138s: Dictionary = gm138s2["acts"]
+ for cname138s in acts138s:
+  if typeof(acts138s[cname138s]) != TYPE_DICTIONARY:
+   return {}
+ var key138s: String = String(gm138s2.get("key", "grdSw"))
+ var last138s: String = ""
+ if gm138s2.has("lastAtk") and typeof(gm138s2["lastAtk"]) == TYPE_STRING:
+  last138s = String(gm138s2["lastAtk"])
+ var imp_all138s: Dictionary = _guard_constants_v138().get("imp", {})
+ var imp138s: Dictionary = imp_all138s.get(key138s, imp_all138s.get("grdSw", {}))
+ var pool138s: Array = []
+ for cand138s in ["Attack1", "Attack2", "Attack3"]:
+  if acts138s.has(cand138s):
+   pool138s.append(cand138s)
+ if pool138s.is_empty() and acts138s.has("Attack"):
+  pool138s.append("Attack")
+ var nm138s: String = ""
+ var ti138s: float = 0.0
+ var lead138s: float = 0.0
+ var t138s: float = 0.0
+ var hurt_called138s: bool = false
+ var play_called138s: bool = false
+ if pool138s.is_empty():
+  if dmg != 0.0:
+   hurt_cb.call(dmg, npc138s)
+   hurt_called138s = true
+ else:
+  var idx138s: int = int(floor(rng01 * float(pool138s.size())))
+  if idx138s >= pool138s.size():
+   idx138s = pool138s.size() - 1
+  nm138s = String(pool138s[idx138s])
+  if pool138s.size() > 1 and last138s == nm138s:
+   nm138s = String(pool138s[(idx138s + 1) % pool138s.size()])
+  ti138s = 0.8
+  if imp138s.has(nm138s):
+   var tival138s: float = float(imp138s[nm138s])
+   if tival138s != 0.0:
+    ti138s = tival138s
+  lead138s = float(min(ti138s, 0.5))
+  gm138s2["lastAtk"] = nm138s
+  play_cb.call(gm138s2, nm138s, 0.08, true, true, 1.5, true, ti138s - lead138s, rng01)
+  play_called138s = true
+  gm138s2["atkLeft"] = (lead138s + 0.6) / 1.5
+  gm138s2["hitAt"] = lead138s / 1.5 if dmg != 0.0 else 0.0
+  gm138s2["dmg"] = dmg
+  gm138s2["react"] = 0.0
+  t138s = float(gm138s2["atkLeft"])
+ var atk_t138s: float = maxf(0.6, t138s)
+ npc138s["atkT"] = atk_t138s
+ gm138s2["pAtk"] = atk_t138s
+ var cool138s: float = maxf(float(npc138s.get("cool", 0.0)), t138s + 0.3)
+ npc138s["cool"] = cool138s
+ return {"applied": true, "branch": "guard", "key": key138s, "clip": nm138s, "pool_size": pool138s.size(), "ti": ti138s, "lead": lead138s, "atk_left": t138s, "hit_at": float(gm138s2.get("hitAt", 0.0)), "hurt_called": hurt_called138s, "play_called": play_called138s, "atk_t": atk_t138s, "cool": cool138s}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

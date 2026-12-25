@@ -1557,6 +1557,123 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and bool(res137tick.get("applied", false)) and int(res137tick.get("opened_count", -1)) == 1, "city tick restoration leaves switch OFF preset pop medium 0.7 main tick still applied")
 	
+	# Batch 138 (#11 slice 30): source
+	# part-001:3347 onward first slice
+	# :3348-3385 constants, grdGlbInstance
+	# selection, grdPlay and grdStartAtk/
+	# grdStrike actual consumption over
+	# caller guard/npc/clip records with
+	# caller play and hurt callables and
+	# injected rng01. THREE/skClone/mixer,
+	# hurt itself, grdAnim/grdRider/pal/
+	# castleTick and production ENV/PL/U
+	# not migrated, no production caller,
+	# no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_villager_count_v121(9, 3, game.preset_pop) == 9, "guard preset ultra pop 1.0 city villager count tot 9 residential 3 is 9")
+	var consts138: Dictionary = game._guard_constants_v138()
+	expect(bool(consts138.get("applied", false)) and is_equal_approx(float(consts138["imp"]["grdSw"]["Attack1"]), 0.77) and is_equal_approx(float(consts138["imp"]["grdSw"]["Attack2"]), 1.10) and is_equal_approx(float(consts138["imp"]["grdSw"]["Attack3"]), 1.57) and is_equal_approx(float(consts138["imp"]["grdSw"]["Attack"]), 1.10) and is_equal_approx(float(consts138["imp"]["grdSp"]["Attack1"]), 0.83) and is_equal_approx(float(consts138["imp"]["grdSp"]["Attack2"]), 0.77) and is_equal_approx(float(consts138["imp"]["grdSp"]["Attack3"]), 1.10) and is_equal_approx(float(consts138["imp"]["grdSp"]["Attack"]), 0.77) and is_equal_approx(float(consts138["gait"]["Walk"]), 1.12) and is_equal_approx(float(consts138["gait"]["Run"]), 2.66) and is_equal_approx(float(consts138["gait"]["CombatWalk"]), 0.74) and is_equal_approx(float(consts138["gait"]["CombatWalkBack"]), 0.68) and int(consts138["pal"]["RD"]) == 22 and int(consts138["pal"]["RN"]) == 12 and int(consts138["pal"]["ALARM_R"]) == 38 and int(consts138["pal"]["CALM_T"]) == 17 and is_equal_approx(float(consts138["pal"]["SUSP_T"]), 1.0) and is_equal_approx(float(consts138["pal"]["FOV"]), cos(deg_to_rad(55.0))), "guard constants imp gait pal exact source values")
+	var models138main: Dictionary = {"grdSp": {"npc": true, "clips": ["Idle", "Walk", "Attack1"]}, "grdSw": {"npc": true, "clips": ["Idle"]}}
+	var res138inst: Dictionary = game._guard_instance_plan_v138({"gate": true, "slot": 3}, models138main)
+	expect(bool(res138inst.get("applied", false)) and String(res138inst.get("key", "")) == "grdSp" and String(res138inst.get("want", "")) == "grdSp" and String(res138inst.get("alt", "")) == "grdSw" and String(res138inst.get("royal", "x")) == "" and is_equal_approx(float(res138inst.get("bounding_scale", -1.0)), 1.7) and bool(res138inst.get("has_model", false)) and res138inst.get("acts", []).size() == 3 and String(res138inst["acts"][0]) == "Idle" and bool(res138inst["record"].get("grd", false)) and String(res138inst["record"].get("key", "")) == "grdSp" and res138inst["record"].has("cur") and res138inst["record"]["cur"] == null and res138inst["record"].has("px") and res138inst["record"]["px"] == null and res138inst["record"].has("lastAtk") and res138inst["record"]["lastAtk"] == null and bool(res138inst["record"].get("dead", true)) == false and int(res138inst["record"].get("vs", -1)) == 0, "guard instance gate slot 3 picks grdSp scale 1.7 skeleton record")
+	var res138royal: Dictionary = game._guard_instance_plan_v138({"gate": true, "slot": 9, "royal": "archer"}, {"rgA": {"npc": true, "clips": ["Guard"]}, "grdSw": {"npc": true}})
+	var res138royalg: Dictionary = game._guard_instance_plan_v138({"gate": true, "slot": 8}, {"rgG": {"npc": false}, "grdSp": {"npc": true}, "grdSw": {"npc": true, "clips": ["Idle"]}})
+	expect(String(res138royal.get("key", "")) == "rgA" and String(res138royal.get("royal", "")) == "rgA" and is_equal_approx(float(res138royal.get("bounding_scale", -1.0)), 1.7) and String(res138royalg.get("royal", "")) == "rgG" and String(res138royalg.get("want", "")) == "grdSw" and String(res138royalg.get("key", "")) == "grdSw" and is_equal_approx(float(res138royalg.get("bounding_scale", -1.0)), 1.4), "guard instance royal archer rgA and unavailable rgG falls back to want")
+	var res138alt: Dictionary = game._guard_instance_plan_v138({"gate": true, "slot": 2}, {"grdSp": {"npc": false}, "grdSw": {"npc": true, "clips": {"Idle": {}, "Walk": {}}}})
+	var res138none: Dictionary = game._guard_instance_plan_v138({}, {})
+	var res138bad1: Dictionary = game._guard_instance_plan_v138([], models138main)
+	var res138bad2: Dictionary = game._guard_instance_plan_v138({}, [])
+	var res138bad3: Dictionary = game._guard_instance_plan_v138({"slot": "x"}, models138main)
+	var res138bad4: Dictionary = game._guard_instance_plan_v138({"gate": 1}, models138main)
+	var res138bad5: Dictionary = game._guard_instance_plan_v138({}, {5: {"npc": true}})
+	var res138bad6: Dictionary = game._guard_instance_plan_v138({}, {"grdSw": "no"})
+	var res138bad7: Dictionary = game._guard_instance_plan_v138({}, {"grdSw": {"npc": "yes"}})
+	var res138bad8: Dictionary = game._guard_instance_plan_v138({}, {"grdSw": {"clips": [1]}})
+	expect(String(res138alt.get("key", "")) == "grdSw" and res138alt.get("acts", []).size() == 2 and String(res138alt["acts"][1]) == "Walk" and bool(res138none.get("applied", false)) and String(res138none.get("key", "x")) == "" and bool(res138none.get("has_model", true)) == false and is_equal_approx(float(res138none.get("bounding_scale", -1.0)), 0.0) and res138none.get("record", {"x": 1}).is_empty() and res138bad1.is_empty() and res138bad2.is_empty() and res138bad3.is_empty() and res138bad4.is_empty() and res138bad5.is_empty() and res138bad6.is_empty() and res138bad7.is_empty() and res138bad8.is_empty(), "guard instance alt fallback dict clips no-model applied empty and invalid inputs empty")
+	var guard138play: Dictionary = {"key": "grdSw", "cur": "Idle", "acts": {"Idle": {"duration": 2.0, "time": 0.5, "enabled": true, "weight": 0.4, "time_scale": 1.0, "loop": "repeat_inf", "clamp": false, "played": true}, "Attack1": {"duration": 1.2, "time": 0.0, "enabled": false, "weight": 0.0, "time_scale": 1.0}}}
+	var res138play: Dictionary = game._guard_play_v138(guard138play, "Attack1", 0.08, true, false, 1.5, true, 0.27, 0.99)
+	expect(bool(res138play.get("applied", false)) and bool(res138play.get("played", false)) and String(res138play.get("clip", "")) == "Attack1" and String(res138play.get("previous_clip", "")) == "Idle" and is_equal_approx(float(res138play.get("time", -1.0)), 0.27) and is_equal_approx(float(res138play.get("time_scale", -1.0)), 1.5) and String(res138play.get("loop", "")) == "once_clamp" and bool(res138play.get("clamp", false)) and String(res138play.get("crossfade_from", "")) == "Idle" and bool(res138play.get("fade_applied", false)) and String(guard138play.get("cur", "")) == "Attack1" and bool(guard138play["acts"]["Attack1"].get("enabled", false)) and is_equal_approx(float(guard138play["acts"]["Attack1"].get("weight", -1.0)), 1.0) and bool(guard138play["acts"]["Attack1"].get("played", false)) and is_equal_approx(float(guard138play["acts"]["Attack1"].get("time", -1.0)), 0.27) and is_equal_approx(float(guard138play["acts"]["Idle"].get("time", -1.0)), 0.5) and is_equal_approx(float(guard138play["acts"]["Idle"].get("weight", -1.0)), 0.4), "guard play crossfade once explicit t0 writes clip and cur")
+	var res138same: Dictionary = game._guard_play_v138(guard138play, "Attack1", 0.08, true, false, 2.0, true, 0.9, 0.5)
+	var res138force: Dictionary = game._guard_play_v138(guard138play, "Attack1", 0.08, true, true, 2.0, false, 0.9, 0.5)
+	var guard138init: Dictionary = {"key": "grdSp", "cur": null, "acts": {"Walk": {"duration": 2.0, "time": 0.0}}}
+	var res138init: Dictionary = game._guard_play_v138(guard138init, "Walk", 0.2, false, false, 0.0, false, 0.0, 0.25)
+	var res138missing: Dictionary = game._guard_play_v138(guard138init, "Nope", 0.2, false, false, 1.0, false, 0.0, 0.5)
+	expect(bool(res138same.get("played", true)) == false and String(res138same.get("reason", "")) == "same_clip" and is_equal_approx(float(res138same.get("time", -1.0)), 0.27) and bool(res138force.get("played", false)) and is_equal_approx(float(res138force.get("time", -1.0)), 0.0) and is_equal_approx(float(res138force.get("time_scale", -1.0)), 2.0) and bool(res138force.get("fade_applied", true)) == false and bool(res138init.get("played", false)) and String(res138init.get("loop", "")) == "repeat_inf" and bool(res138init.get("clamp", true)) == false and is_equal_approx(float(res138init.get("time", -1.0)), 0.5) and is_equal_approx(float(res138init.get("time_scale", -1.0)), 1.0) and res138init.get("crossfade_from", "x") == null and String(guard138init.get("cur", "")) == "Walk" and bool(res138missing.get("played", true)) == false and String(res138missing.get("reason", "")) == "missing_clip" and String(guard138init.get("cur", "")) == "Walk" and is_equal_approx(float(guard138init["acts"]["Walk"].get("time", -1.0)), 0.5), "guard play same no-force force resets initial random t0 and missing clip no write")
+	var guard138victim: Dictionary = {"cur": "Idle", "acts": {"Idle": {"duration": 2.0, "time": 0.5}}}
+	var res138pbad1: Dictionary = game._guard_play_v138(guard138victim, "Idle", INF, true, false, 1.0, true, 0.0, 0.0)
+	var res138pbad2: Dictionary = game._guard_play_v138(guard138victim, "Idle", 0.1, true, false, 1.0, true, 0.0, 1.0)
+	var res138pbad3: Dictionary = game._guard_play_v138(guard138victim, "Idle", 0.1, true, false, 1.0, true, 0.0, -0.1)
+	var res138pbad4: Dictionary = game._guard_play_v138(guard138victim, "Idle", 0.1, true, false, 1.0, true, -0.5, 0.0)
+	var res138pbad5: Dictionary = game._guard_play_v138([], "Idle", 0.1, true, false, 1.0, true, 0.0, 0.0)
+	var res138pbad6: Dictionary = game._guard_play_v138({"acts": []}, "Idle", 0.1, true, false, 1.0, true, 0.0, 0.0)
+	var res138pbad7: Dictionary = game._guard_play_v138({"cur": 5, "acts": {"Idle": {"duration": 1.0}}}, "Idle", 0.1, true, false, 1.0, true, 0.0, 0.0)
+	var res138pbad8: Dictionary = game._guard_play_v138({"acts": {"Idle": {"duration": "x"}}}, "Idle", 0.1, true, false, 1.0, true, 0.0, 0.0)
+	var res138pbad9: Dictionary = game._guard_play_v138({"acts": {"Idle": "no"}}, "Idle", 0.1, true, false, 1.0, true, 0.0, 0.0)
+	expect(res138pbad1.is_empty() and res138pbad2.is_empty() and res138pbad3.is_empty() and res138pbad4.is_empty() and res138pbad5.is_empty() and res138pbad6.is_empty() and res138pbad7.is_empty() and res138pbad8.is_empty() and res138pbad9.is_empty() and String(guard138victim.get("cur", "")) == "Idle" and is_equal_approx(float(guard138victim["acts"]["Idle"].get("time", -1.0)), 0.5), "guard play invalid inputs return empty and write nothing")
+
+	var plays138: Array = []
+	var hurts138: Array = []
+	var play138cb := func(g138, nm138, fade138, once138, force138, ts138, has_t0_138, t0_138, rng138):
+		plays138.append({"clip": String(nm138), "fade": float(fade138), "once": bool(once138), "force": bool(force138), "ts": float(ts138), "t0": float(t0_138)})
+		return game._guard_play_v138(g138, String(nm138), float(fade138), bool(once138), bool(force138), float(ts138), bool(has_t0_138), float(t0_138), float(rng138))
+	var hurt138cb := func(dmg138, n138):
+		hurts138.append(float(dmg138))
+	var guard138main: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "lastAtk": "Attack1", "acts": {"Idle": {"duration": 2.0, "time": 0.1}, "Attack1": {"duration": 1.0, "time": 0.0}, "Attack2": {"duration": 1.0, "time": 0.0}, "Attack3": {"duration": 1.4, "time": 0.0}}}
+	var npc138main: Dictionary = {"gm": guard138main, "atkT": 0.0, "cool": 1.0}
+	var res138main: Dictionary = game._guard_strike_v138(npc138main, 14.0, 0.99, play138cb, hurt138cb)
+	expect(bool(res138main.get("applied", false)) and String(res138main.get("branch", "")) == "guard" and String(res138main.get("clip", "")) == "Attack3" and int(res138main.get("pool_size", -1)) == 3 and is_equal_approx(float(res138main.get("ti", -1.0)), 1.57) and is_equal_approx(float(res138main.get("lead", -1.0)), 0.5) and is_equal_approx(float(res138main.get("atk_left", -1.0)), 1.1 / 1.5) and is_equal_approx(float(res138main.get("hit_at", -1.0)), 0.5 / 1.5) and bool(res138main.get("play_called", false)) and bool(res138main.get("hurt_called", true)) == false and plays138.size() == 1 and String(plays138[0].get("clip", "")) == "Attack3" and is_equal_approx(float(plays138[0].get("fade", -1.0)), 0.08) and bool(plays138[0].get("once", false)) and bool(plays138[0].get("force", false)) and is_equal_approx(float(plays138[0].get("ts", -1.0)), 1.5) and is_equal_approx(float(plays138[0].get("t0", -1.0)), 1.07) and hurts138.is_empty() and String(guard138main.get("lastAtk", "")) == "Attack3" and is_equal_approx(float(guard138main.get("atkLeft", -1.0)), 1.1 / 1.5) and is_equal_approx(float(guard138main.get("hitAt", -1.0)), 0.5 / 1.5) and is_equal_approx(float(guard138main.get("dmg", -1.0)), 14.0) and is_equal_approx(float(guard138main.get("react", -1.0)), 0.0) and is_equal_approx(float(npc138main.get("atkT", -1.0)), 1.1 / 1.5) and is_equal_approx(float(guard138main.get("pAtk", -1.0)), 1.1 / 1.5) and is_equal_approx(float(npc138main.get("cool", -1.0)), 1.1 / 1.5 + 0.3) and String(guard138main.get("cur", "")) == "Attack3" and is_equal_approx(float(guard138main["acts"]["Attack3"].get("time", -1.0)), 1.07), "guard strike Attack3 lead capped play params writes atk hit cool")
+	var guard138avoid: Dictionary = {"grd": true, "key": "grdSw", "cur": "Idle", "lastAtk": "Attack1", "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Attack1": {"duration": 1.0, "time": 0.0}, "Attack2": {"duration": 1.0, "time": 0.0}, "Attack3": {"duration": 1.0, "time": 0.0}}}
+	var npc138avoid: Dictionary = {"gm": guard138avoid, "atkT": 0.0, "cool": 0.0}
+	var plays_before138avoid: int = plays138.size()
+	var res138avoid: Dictionary = game._guard_strike_v138(npc138avoid, 0.0, 0.0, play138cb, hurt138cb)
+	expect(String(res138avoid.get("clip", "")) == "Attack2" and String(guard138avoid.get("lastAtk", "")) == "Attack2" and is_equal_approx(float(res138avoid.get("ti", -1.0)), 1.10) and is_equal_approx(float(res138avoid.get("hit_at", -1.0)), 0.0) and is_equal_approx(float(guard138avoid.get("hitAt", -1.0)), 0.0) and is_equal_approx(float(guard138avoid.get("dmg", -1.0)), 0.0) and plays138.size() == plays_before138avoid + 1 and String(plays138[plays138.size() - 1].get("clip", "")) == "Attack2" and is_equal_approx(float(plays138[plays138.size() - 1].get("t0", -1.0)), 0.6) and hurts138.is_empty(), "guard strike lastAtk avoidance next clip and dmg zero hitAt zero")
+	var guard138atkonly: Dictionary = {"grd": true, "key": "grdSp", "cur": "Idle", "lastAtk": "Attack", "acts": {"Idle": {"duration": 2.0, "time": 0.0}, "Attack": {"duration": 0.9, "time": 0.0}}}
+	var npc138atkonly: Dictionary = {"gm": guard138atkonly, "atkT": 0.0, "cool": 0.5}
+	var res138atkonly: Dictionary = game._guard_strike_v138(npc138atkonly, 7.0, 0.9, play138cb, hurt138cb)
+	expect(String(res138atkonly.get("clip", "")) == "Attack" and int(res138atkonly.get("pool_size", -1)) == 1 and is_equal_approx(float(res138atkonly.get("ti", -1.0)), 0.77) and String(guard138atkonly.get("lastAtk", "")) == "Attack" and bool(guard138atkonly["acts"]["Attack"].get("played", false)) and is_equal_approx(float(guard138atkonly["acts"]["Attack"].get("time", -1.0)), 0.27) and is_equal_approx(float(npc138atkonly.get("cool", -1.0)), 1.1 / 1.5 + 0.3), "guard strike Attack-only fallback pool size one no avoidance")
+	var guard138empty: Dictionary = {"grd": true, "key": "grdSw", "hitAt": 0.25, "acts": {"Idle": {"duration": 1.0, "time": 0.0}}}
+	var npc138empty: Dictionary = {"gm": guard138empty, "atkT": 0.0, "cool": 2.0}
+	var plays_before138empty: int = plays138.size()
+	var hurts_before138empty: int = hurts138.size()
+	var res138empty: Dictionary = game._guard_strike_v138(npc138empty, 9.0, 0.3, play138cb, hurt138cb)
+	expect(String(res138empty.get("branch", "")) == "guard" and String(res138empty.get("clip", "x")) == "" and int(res138empty.get("pool_size", -1)) == 0 and bool(res138empty.get("hurt_called", false)) and bool(res138empty.get("play_called", true)) == false and hurts138.size() == hurts_before138empty + 1 and is_equal_approx(float(hurts138[hurts138.size() - 1]), 9.0) and plays138.size() == plays_before138empty and is_equal_approx(float(res138empty.get("atk_left", -1.0)), 0.0) and is_equal_approx(float(npc138empty.get("atkT", -1.0)), 0.6) and is_equal_approx(float(guard138empty.get("pAtk", -1.0)), 0.6) and is_equal_approx(float(npc138empty.get("cool", -1.0)), 2.0) and is_equal_approx(float(guard138empty.get("hitAt", -1.0)), 0.25), "guard strike empty pool dmg hurts once tail atkT pAtk cool hitAt unchanged")
+	var guard138empty0: Dictionary = {"grd": true, "key": "grdSw", "acts": {"Idle": {"duration": 1.0, "time": 0.0}}}
+	var npc138empty0: Dictionary = {"gm": guard138empty0, "atkT": 0.0, "cool": 0.1}
+	var npc138nogm: Dictionary = {"atkT": 0.0, "cool": 5.0}
+	var npc138notgrd: Dictionary = {"gm": {"grd": false, "acts": {}}, "atkT": 0.0, "cool": 1.0}
+	var plays_before138fb: int = plays138.size()
+	var hurts_before138fb: int = hurts138.size()
+	var res138empty0: Dictionary = game._guard_strike_v138(npc138empty0, 0.0, 0.3, play138cb, hurt138cb)
+	var res138nogm: Dictionary = game._guard_strike_v138(npc138nogm, 14.0, 0.3, play138cb, hurt138cb)
+	var res138notgrd: Dictionary = game._guard_strike_v138(npc138notgrd, 3.0, 0.3, play138cb, hurt138cb)
+	expect(bool(res138empty0.get("applied", false)) and bool(res138empty0.get("hurt_called", true)) == false and is_equal_approx(float(npc138empty0.get("atkT", -1.0)), 0.6) and is_equal_approx(float(npc138empty0.get("cool", -1.0)), 0.3) and String(res138nogm.get("branch", "")) == "fallback" and bool(res138nogm.get("hurt_called", false)) and is_equal_approx(float(npc138nogm.get("atkT", -1.0)), 0.6) and is_equal_approx(float(npc138nogm.get("cool", -1.0)), 5.0) and String(res138notgrd.get("branch", "")) == "fallback" and is_equal_approx(float(npc138notgrd.get("cool", -1.0)), 1.0) and not npc138notgrd["gm"].has("pAtk") and plays138.size() == plays_before138fb and hurts138.size() == hurts_before138fb + 2 and is_equal_approx(float(hurts138[hurts138.size() - 2]), 14.0) and is_equal_approx(float(hurts138[hurts138.size() - 1]), 3.0), "guard strike empty pool dmg zero no hurt and non-guard fallback hurt atkT only")
+	var guard138victim2: Dictionary = {"grd": true, "key": "grdSw", "lastAtk": "Attack1", "hitAt": 0.25, "acts": {"Attack1": {"duration": 1.0, "time": 0.0}}}
+	var npc138victim: Dictionary = {"gm": guard138victim2, "atkT": 0.2, "cool": 1.5}
+	var plays_before138bad: int = plays138.size()
+	var hurts_before138bad: int = hurts138.size()
+	var res138sbad1: Dictionary = game._guard_strike_v138(npc138victim, INF, 0.5, play138cb, hurt138cb)
+	var res138sbad2: Dictionary = game._guard_strike_v138(npc138victim, 5.0, 1.0, play138cb, hurt138cb)
+	var res138sbad3: Dictionary = game._guard_strike_v138(npc138victim, 5.0, -0.25, play138cb, hurt138cb)
+	var res138sbad4: Dictionary = game._guard_strike_v138([], 5.0, 0.5, play138cb, hurt138cb)
+	var res138sbad5: Dictionary = game._guard_strike_v138({"gm": "no"}, 5.0, 0.5, play138cb, hurt138cb)
+	var res138sbad6: Dictionary = game._guard_strike_v138({"gm": {"grd": "yes"}}, 5.0, 0.5, play138cb, hurt138cb)
+	var res138sbad7: Dictionary = game._guard_strike_v138({"gm": {"grd": true, "key": 3, "acts": {}}}, 5.0, 0.5, play138cb, hurt138cb)
+	var res138sbad8: Dictionary = game._guard_strike_v138({"gm": {"grd": true, "acts": {"Attack1": "no"}}}, 5.0, 0.5, play138cb, hurt138cb)
+	var res138sbad9: Dictionary = game._guard_strike_v138({"gm": {"grd": true, "acts": {}, "hitAt": "x"}}, 5.0, 0.5, play138cb, hurt138cb)
+	var res138sbad10: Dictionary = game._guard_strike_v138(npc138victim, 5.0, 0.5, Callable(), hurt138cb)
+	var res138sbad11: Dictionary = game._guard_strike_v138(npc138victim, 5.0, 0.5, play138cb, Callable())
+	expect(res138sbad1.is_empty() and res138sbad2.is_empty() and res138sbad3.is_empty() and res138sbad4.is_empty() and res138sbad5.is_empty() and res138sbad6.is_empty() and res138sbad7.is_empty() and res138sbad8.is_empty() and res138sbad9.is_empty() and res138sbad10.is_empty() and res138sbad11.is_empty() and is_equal_approx(float(npc138victim.get("atkT", -1.0)), 0.2) and is_equal_approx(float(npc138victim.get("cool", -1.0)), 1.5) and String(guard138victim2.get("lastAtk", "")) == "Attack1" and is_equal_approx(float(guard138victim2.get("hitAt", -1.0)), 0.25) and not guard138victim2.has("atkLeft") and plays138.size() == plays_before138bad and hurts138.size() == hurts_before138bad, "guard strike invalid inputs return empty write nothing call nothing")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var plays_before138on: int = plays138.size()
+	var res138on: Dictionary = game._guard_strike_v138({"gm": {"grd": true, "key": "grdSw", "acts": {"Attack2": {"duration": 1.0, "time": 0.0}}}, "cool": 0.0}, 0.0, 0.0, play138cb, hurt138cb)
+	expect(is_equal_approx(game.preset_pop, 0.35) and bool(res138on.get("applied", false)) and String(res138on.get("branch", "")) == "guard" and String(res138on.get("clip", "")) == "Attack2" and plays138.size() == plays_before138on + 1, "guard strike ON applicator leaves preset pop and plays attack")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and bool(res138main.get("applied", false)) and String(res138main.get("clip", "")) == "Attack3", "guard strike restoration leaves switch OFF preset pop medium 0.7 main strike still applied")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
