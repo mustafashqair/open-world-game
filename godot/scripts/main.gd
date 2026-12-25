@@ -2748,6 +2748,13 @@ func _fauna_pop_v70(s_pop: float) -> float:
 func _village_stall_count_v118(s_pop: float) -> int:
  return 3 if s_pop > 0.5 else 2
 
+# Source village villager count (part-001:1398): total is the sum
+# of house caps and nv = min(total, max(6, round(total*S.pop*0.45))).
+# Pure use-site decision only (batch 119); no Godot village builder
+# consumes it yet and no switch is consulted or lifted.
+func _village_villager_count_v119(total_cap: int, s_pop: float) -> int:
+ return mini(total_cap, maxi(6, int(round(float(total_cap) * s_pop * 0.45))))
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

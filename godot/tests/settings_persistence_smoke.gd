@@ -559,6 +559,41 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "village stall restoration leaves switch OFF and preset pop at medium default 0.7")
+	# Batch 119 (#11 pop use site): village villager count nv =
+	# min(total, max(6, round(total * S.pop * 0.45))) where total is
+	# the sum of house caps (source part-001:1398, second remaining
+	# pop use site named in the batch-118 tail, in source order after
+	# the stall count at :1359). Pure decision helper
+	# _village_villager_count_v119 beside _village_stall_count_v118;
+	# no Godot village builder consumes it yet and no switch is
+	# consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "village villager preset ultra sets preset pop 1.0")
+	expect(game._village_villager_count_v119(40, game.preset_pop) == 18, "village villager ultra pop 1.0 total 40 gives 18 villagers")
+	game._apply_preset_values("vlow")
+	expect(is_equal_approx(game.preset_pop, 0.35), "village villager preset vlow sets preset pop 0.35")
+	expect(game._village_villager_count_v119(40, game.preset_pop) == 6, "village villager vlow pop 0.35 total 40 gives 6 villagers")
+	game._apply_preset_values("low")
+	expect(is_equal_approx(game.preset_pop, 0.4), "village villager preset low sets preset pop 0.4")
+	expect(game._village_villager_count_v119(40, game.preset_pop) == 7, "village villager low pop 0.4 total 40 gives 7 villagers")
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7), "village villager preset medium sets preset pop 0.7")
+	expect(game._village_villager_count_v119(40, game.preset_pop) == 13, "village villager medium pop 0.7 total 40 gives 13 villagers")
+	game._apply_preset_values("high")
+	expect(is_equal_approx(game.preset_pop, 1.0), "village villager preset high sets preset pop 1.0")
+	expect(game._village_villager_count_v119(40, game.preset_pop) == 18, "village villager high pop 1.0 total 40 gives 18 villagers")
+	expect(game._village_villager_count_v119(20, 0.35) == 6, "village villager floor 6 applies when rounding gives 3 at total 20 pop 0.35")
+	expect(game._village_villager_count_v119(4, 1.0) == 4, "village villager cap total applies below the floor at total 4 pop 1.0")
+	expect(game._village_villager_count_v119(30, 1.0) == 14, "village villager half-up rounding gives 14 at total 30 pop 1.0")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "village villager OFF applicator leaves preset pop unchanged")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._village_villager_count_v119(40, game.preset_pop) == 6, "village villager ON applicator leaves preset pop and count unchanged for pop 0.35 total 40")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "village villager restoration leaves switch OFF and preset pop at medium default 0.7")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
