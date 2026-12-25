@@ -11886,6 +11886,289 @@ func _shop_icon_paths_v184() -> Dictionary:
  # Source Object.assign(ICONS, {...}) additions at part-001:5400-5406 as
  # plain data; the caller owns the ICONS table they merge into.
  return {"applied": true, "branch": "shop_icon_paths", "icons": {"helmet": "<path d=\"M4 15a8 8 0 0 1 16 0v2H4z\"/><path d=\"M12 7v4M8.5 17v3M15.5 17v3\"/>", "horse": "<path d=\"M7 21v-4c0-1.6-1.2-2.6-1.2-4.8C5.8 8 8.6 4.8 12.4 4.3L13.6 2l1.3 2.6c2.6 1 4.6 3.4 5 6.2l-1.6 1.6-2.6-.9-1.9 2.4V21\"/><path d=\"M12.4 4.3c-.6 2.4-.4 4.6.6 6.6\"/><circle cx=\"15.6\" cy=\"8.4\" r=\".6\" fill=\"currentColor\"/>", "axe": "<path d=\"M5 20L15.5 9.5\"/><path d=\"M13 4.5a7 7 0 0 1 6.5 6.5l-4-1.5-1-1z\"/>", "spear": "<path d=\"M4 20L16 8\"/><path d=\"M15 4l5 0 0 5-3 2-4-4z\"/>", "whet": "<path d=\"M4 15l8-8 5 5-8 8z\"/><path d=\"M15 3l1.2 2.3L18.5 6l-2.3 1.2L15 9.5l-1.2-2.3L11.5 6l2.3-.7z\"/>"}}
+# Batch 185 (#11 slice 77): source
+# part-002:1-69 shop title, categories,
+# descriptions, mount descriptions,
+# shopCat, name/status text helpers,
+# Arabic numbers, LTR/signed numbers,
+# coin image, shopIcon, shopArt and
+# shopRare with RARE_NM, read literally
+# before any grouping. The slice runs
+# to RARE_NM at :69 and stops before
+# shopCard at :71, the following
+# state/DOM-coupled card material.
+# ITEMS and MOUNT_DEF here are
+# caller-supplied tables only (their
+# production counterparts are not yet
+# migrated); the gear tables default to
+# the migrated _gear_tables_v179 tables
+# when the caller omits them, and
+# SHOP_ART coin/art values stay
+# caller-supplied embedded data.
+# losClear (part-001:5200-5216) stays
+# excluded. No production caller and no
+# switch is consulted or lifted; the
+# production EQUIPMENT dictionary and
+# shop UI are untouched.
+func _shop_title_v185() -> Dictionary:
+ # Source SHOP_TITLE at part-002:1 as plain data.
+ return {"smith": "متجر الحدّاد"}
+func _shop_cats_v185() -> Array:
+ # Source SHOP_CATS at part-002:2 as plain data:
+ # key, label, icon rows in source order.
+ return [["w", "أسلحة", "sword-knight"], ["s", "دروع يدوية", "shield-heater-lion"], ["h", "خوذ", "helmet-knight"], ["b", "دروع", "armour-heavy"], ["set", "أطقم", "set-royal"]]
+func _shop_descriptions_v185() -> Dictionary:
+ # Source SHOP_DESC at part-002:4-43 as plain data.
+ return {
+ "blade": "يصقل الحدّاد نصل سلاحك ويشحذه، فيزيد ضرر كل سيوفك ٨ نقاط. حتى ثلاث مرات.",
+ "swLight": "سيف رشيق بنصل رفيع، سريع وخفيف في اليد. أرخص سيف عند الحدّاد.",
+ "swCombat": "سيف قصير متين للاشتباك القريب، بقبضة ملفوفة بالجلد.",
+ "swCurved": "سيف منحنٍ بحدّ واحد وواقية للأصابع، قطعه نظيف وسريع.",
+ "swLong": "نصل طويل مستقيم بواقية ذهبية، مداه أبعد وضربته أثقل.",
+ "swBroad": "سيف عريض النصل ثقيل الضربة، يشقّ الدروع الخفيفة.",
+ "swKnight": "سيف الفرسان بمقبض ذهبي وجوهرة حمراء، متوازن وقاتل.",
+ "swTwo": "سيف ضخم يُمسك باليدين، أعلى ضرر عند الحدّاد — لكن لا يمكن حمل درع يدوي معه.",
+ "bowMedium": "قوس خشبي متوسط، سريع الرمي ودقيق على المسافات القريبة.",
+ "bowLong": "قوس طويل بشدّ قوي، سهمه أبعد وأشدّ ضرراً.",
+ "xbowLight": "نبال خفيف يرمي سهاماً قصيرة قوية، أبطأ من القوس.",
+ "xbow": "قوس نبل ثقيل بإطار معدني، أقوى رمية في السوق لكنه بطيء التلقيم.",
+ "quArrows": "جعبة سهام بريش أحمر. تزيد ضرر الأقواس ٦ نقاط.",
+ "quBolts": "جعبة سهام النبال القصيرة. تزيد ضرر النبال ٨ نقاط.",
+ "shRound": "درع خشبي دائري بقُبّة حديدية، رخيص وخفيف.",
+ "shWooden": "درع خشبي على شكل شعار، مدعّم بإطار وقُبّة من الحديد.",
+ "shOval": "درع بيضاوي أزرق عليه الأسد الذهبي.",
+ "shMetal": "درع من صفائح الفولاذ المنقوشة، صلب ومتين.",
+ "shHeater": "درع كبير أزرق وذهبي بشعار الأسد، يحمي معظم الجسد.",
+ "shTower": "درع مستطيل طويل يغطي من الكتف إلى الركبة.",
+ "shLegend": "درع أسطوري مزخرف بالذهب والأسد الملكي، أفضل حماية محمولة.",
+ "hmLight": "خوذة حديدية بسيطة خفيفة الوزن.",
+ "hmHood": "غطاء رأس من القماش الداكن يخفي الوجه، خفيف وصامت.",
+ "hmMedium": "خوذة بواقي أنف وحلقات مسمّرة.",
+ "hmFace": "خوذة فولاذية بغطاء وجه من القماش الأزرق.",
+ "hmHeavy": "خوذة ثقيلة مغلقة بفتحات للرؤية.",
+ "hmKnight": "خوذة الفرسان المغلقة، صلبة ومهيبة.",
+ "hmRoyal": "خوذة ملكية بحواف ذهبية وعباءة زرقاء.",
+ "bdLight": "درع جلدي بني خفيف ومريح للحركة.",
+ "bdHidden": "درع داكن بقلنسوة للتخفي، خفيف بحماية معقولة.",
+ "bdMedium": "زرد وصفائح فوق الجلد، توازن بين الحماية والخفة.",
+ "bdHeavy": "درع صفائح فولاذية كامل يحمي الجذع والأطراف.",
+ "bdRoyal": "درع ملكي أزرق بزخارف ذهبية، لا يرتديه إلا النبلاء.",
+ "stLight": "طقم كامل خفيف: خوذة ودرع جلدي معاً.",
+ "stDesert": "طقم صحراوي بعمامة ولثام، خفيف ومناسب للحرّ.",
+ "stMedium": "طقم كامل متوسط: خوذة وزرد وصفائح.",
+ "stHeavy": "طقم صفائح ثقيل من الرأس إلى القدم.",
+ "stRoyal": "طقم الحرس الملكي الأزرق والذهبي، أعلى حماية."
+ }
+func _shop_mount_descriptions_v185() -> Dictionary:
+ # Source MOUNT_DESC at part-002:44 as plain data.
+ return {"hbay": "حصان عربي كميت بسرج ولجام، صبور وقوي — رفيق السفر الطويل.", "hgrey": "حصان عربي أشهب مرقّط بسرج مزخرف، أسرع من الكميت.", "hblack": "حصان عربي أدهم أصيل، أسرع خيول الإسطبل وأغلاها."}
+func _shop_table_v185(tables_value185, key185: String, fallback185: Dictionary) -> Dictionary:
+ if typeof(tables_value185) == TYPE_DICTIONARY:
+  var got185 = (tables_value185 as Dictionary).get(key185, null)
+  if typeof(got185) == TYPE_DICTIONARY:
+   return got185
+ return fallback185
+func _shop_category_v185(id_value185, slots185) -> String:
+ # Source shopCat at part-002:3 over a caller
+ # GEAR_SLOT map: a missing slot, ranged and
+ # quiver slots all read as the weapons slot.
+ var slot185 = null
+ if typeof(id_value185) == TYPE_STRING and typeof(slots185) == TYPE_DICTIONARY:
+  slot185 = (slots185 as Dictionary).get(String(id_value185), null)
+ if typeof(slot185) != TYPE_STRING or String(slot185).is_empty():
+  return "w"
+ var s185: String = String(slot185)
+ if s185 == "r" or s185 == "q":
+  return "w"
+ return s185
+func _shop_name_v185(name185) -> String:
+ # Source shopNm at part-002:45: strip a
+ # trailing parenthesised suffix and the
+ # whitespace before it, mirroring the
+ # greedy source pattern. Non-strings give "".
+ if typeof(name185) != TYPE_STRING:
+  return ""
+ var s185: String = String(name185)
+ var open_idx185: int = -1
+ var i185: int = 0
+ while s185.length() > i185:
+  if s185[i185] == "(":
+   var tail185: String = s185.substr(i185).strip_edges()
+   if tail185.ends_with(")"):
+    open_idx185 = i185
+    break
+  i185 = i185 + 1
+ if 0 > open_idx185:
+  return s185
+ var end_idx185: int = open_idx185
+ while end_idx185 > 0:
+  var prev185: String = s185[end_idx185 - 1]
+  if prev185 == " " or prev185 == char(9) or prev185 == char(13) or prev185 == char(10):
+   end_idx185 = end_idx185 - 1
+  else:
+   break
+ return s185.substr(0, end_idx185)
+func _shop_status_v185(name185) -> String:
+ # Source shopSt at part-002:46: contents of
+ # the last trailing parenthesised group
+ # (no closing paren inside), else "".
+ if typeof(name185) != TYPE_STRING:
+  return ""
+ var s185: String = String(name185).strip_edges()
+ if not s185.ends_with(")"):
+  return ""
+ var open_idx185: int = -1
+ var i185: int = 0
+ while s185.length() > i185:
+  if s185[i185] == "(":
+   open_idx185 = i185
+  i185 = i185 + 1
+ if 0 > open_idx185:
+  return ""
+ var content185: String = s185.substr(open_idx185 + 1, s185.length() - open_idx185 - 2)
+ if content185.find(")") >= 0:
+  return ""
+ return content185
+func _arabic_number_v185(value185) -> String:
+ # Source arN at part-002:47: ASCII digits
+ # become Arabic-Indic digits and the decimal
+ # point becomes the Arabic decimal separator.
+ var s185: String = String(value185) if typeof(value185) == TYPE_STRING else str(value185)
+ var digits185: String = "٠١٢٣٤٥٦٧٨٩"
+ var out185: String = ""
+ var i185: int = 0
+ while s185.length() > i185:
+  var ch185: String = s185[i185]
+  if ch185 >= "0" and "9" >= ch185:
+   out185 = out185 + digits185[int(ch185)]
+  elif ch185 == ".":
+   out185 = out185 + "٫"
+  else:
+   out185 = out185 + ch185
+  i185 = i185 + 1
+ return out185
+func _ltr_text_v185(text185) -> String:
+ # Source LTR at part-002:48: isolate the
+ # text between the two unicode marks.
+ var t185: String = String(text185) if typeof(text185) == TYPE_STRING else ""
+ return char(0x2066) + t185 + char(0x2069)
+func _signed_number_v185(value185) -> String:
+ # Source sgn at part-002:49 over numeric
+ # caller values: plus or minus sign with
+ # the Arabic-Indic absolute value, isolated.
+ var fv185: float = 0.0
+ var mag185 = 0
+ if typeof(value185) == TYPE_INT:
+  fv185 = float(int(value185))
+  mag185 = absi(int(value185))
+ elif typeof(value185) == TYPE_FLOAT:
+  fv185 = float(value185)
+  mag185 = absf(float(value185))
+ var sign185: String = "+" if fv185 > 0.0 else ("−" if 0.0 > fv185 else "")
+ return _ltr_text_v185(sign185 + _arabic_number_v185(mag185))
+func _shop_coin_image_v185(cls185, shop_art185) -> String:
+ # Source coinImg at part-002:50 over a
+ # caller SHOP_ART map (coin value supplied
+ # by the caller) and a caller class string.
+ var coin185: String = ""
+ if typeof(shop_art185) == TYPE_DICTIONARY:
+  var coin_raw185 = (shop_art185 as Dictionary).get("coin", null)
+  if coin_raw185 != null:
+   coin185 = str(coin_raw185)
+ var cls_s185: String = String(cls185) if typeof(cls185) == TYPE_STRING else ""
+ return char(60) + 'img src="' + coin185 + '" alt="" class="' + cls_s185 + '">'
+func _shop_icon_v185(id185, tables185) -> String:
+ # Source shopIcon at part-002:51-62 over
+ # caller tables: items and mount_def are
+ # caller-supplied only, the gear tables
+ # default to the migrated v179 tables.
+ var id_s185: String = String(id185) if typeof(id185) == TYPE_STRING else ""
+ var gear_tables185: Dictionary = _gear_tables_v179()
+ var weapons185: Dictionary = _shop_table_v185(tables185, "weapons", gear_tables185["weapons"])
+ var ranged185: Dictionary = _shop_table_v185(tables185, "ranged", gear_tables185["ranged"])
+ var quivers185: Dictionary = _shop_table_v185(tables185, "quivers", gear_tables185["quivers"])
+ var shields185: Dictionary = _shop_table_v185(tables185, "shields", gear_tables185["shields"])
+ var helms185: Dictionary = _shop_table_v185(tables185, "helms", gear_tables185["helms"])
+ var bodys185: Dictionary = _shop_table_v185(tables185, "bodys", gear_tables185["bodys"])
+ var sets185: Dictionary = _shop_table_v185(tables185, "sets", gear_tables185["sets"])
+ var items185: Dictionary = _shop_table_v185(tables185, "items", {})
+ var mount185: Dictionary = _shop_table_v185(tables185, "mount_def", {})
+ var item185 = items185.get(id_s185, null)
+ if _gear_truthy_v180(item185):
+  if typeof(item185) == TYPE_DICTIONARY:
+   return String((item185 as Dictionary).get("icon", ""))
+  return ""
+ if weapons185.has(id_s185) or ranged185.has(id_s185) or quivers185.has(id_s185):
+  return "sword"
+ if helms185.has(id_s185):
+  return "helmet"
+ if bodys185.has(id_s185) or sets185.has(id_s185):
+  return "body"
+ if _gear_truthy_v180(mount185.get(id_s185, null)):
+  return "horse"
+ if id_s185 == "blade":
+  return "whet"
+ if id_s185 == "axe":
+  return "axe"
+ if id_s185 == "spear" or id_s185 == "longspear":
+  return "spear"
+ if id_s185 == "helmet":
+  return "helmet"
+ if bodys185.has(id_s185):
+  return "body"
+ if shields185.has(id_s185) or id_s185 == "armor":
+  return "shield"
+ return "sword"
+func _shop_art_v185(id185, tables185, gear_image185, shop_art185, ic_bodies185) -> String:
+ # Source shopArt at part-002:63: the caller
+ # passes the gear image html only when its
+ # GEAR_ICON check is truthy (for example the
+ # _gear_image_v182 result), else an SHOP_ART
+ # caller value wins, else the caller ic body
+ # for the shopIcon name is returned as-is.
+ if typeof(gear_image185) == TYPE_STRING and not String(gear_image185).is_empty():
+  return String(gear_image185)
+ var id_s185: String = String(id185) if typeof(id185) == TYPE_STRING else ""
+ if typeof(shop_art185) == TYPE_DICTIONARY:
+  var art185 = (shop_art185 as Dictionary).get(id_s185, null)
+  if _gear_truthy_v180(art185):
+   return char(60) + 'img src="' + str(art185) + '" alt="" draggable="false">'
+ var icon185: String = _shop_icon_v185(id185, tables185)
+ if typeof(ic_bodies185) == TYPE_DICTIONARY and (ic_bodies185 as Dictionary).has(icon185):
+  return str((ic_bodies185 as Dictionary)[icon185])
+ return ""
+func _shop_rare_v185(id185, price185, tables185) -> int:
+ # Source shopRare at part-002:64-68:
+ # items and mounts are 0, a known gear
+ # piece keeps its migrated v179 rarity
+ # (0 or missing reads as 1), anything
+ # else falls back to the price tiers.
+ var id_s185: String = String(id185) if typeof(id185) == TYPE_STRING else ""
+ var items185: Dictionary = _shop_table_v185(tables185, "items", {})
+ var mount185: Dictionary = _shop_table_v185(tables185, "mount_def", {})
+ if _gear_truthy_v180(items185.get(id_s185, null)) or _gear_truthy_v180(mount185.get(id_s185, null)):
+  return 0
+ var def185: Dictionary = _gear_def_v179(id185)
+ if not def185.is_empty():
+  var r185 = def185.get("r", null)
+  if _gear_truthy_v180(r185):
+   return int(r185)
+  return 1
+ var pr185: float = 0.0
+ if typeof(price185) == TYPE_INT or typeof(price185) == TYPE_FLOAT:
+  pr185 = float(price185)
+ if pr185 >= 200.0:
+  return 5
+ if pr185 >= 160.0:
+  return 4
+ if pr185 >= 120.0:
+  return 3
+ if pr185 >= 90.0:
+  return 2
+ return 1
+func _shop_rare_names_v185() -> Array:
+ # Source RARE_NM at part-002:69 as plain data.
+ return ["مؤونة", "عادي", "متقن", "نادر", "ملحمي", "أسطوري"]
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

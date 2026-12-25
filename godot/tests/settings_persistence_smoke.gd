@@ -9365,6 +9365,42 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin184.get("dmg", -1.0)), 42.0), "vis sync and shop data exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 185 (#11 slice 77): source
+	# part-002:1-69 shop title/cats/descs,
+	# category, name/status, Arabic numbers,
+	# coin image, icon/art/rare helpers. No
+	# shopCard/DOM/window, no ITEMS/BAG/ST
+	# production counterparts; SHOP_ART,
+	# items and mount tables caller only.
+	var title185: Dictionary = game._shop_title_v185()
+	var cats185: Array = game._shop_cats_v185()
+	expect(String(title185.get("smith", "")) == "متجر الحدّاد" and cats185.size() == 5 and String((cats185[0] as Array)[1]) == "أسلحة" and String((cats185[4] as Array)[2]) == "set-royal", "shop title and cats carry smith title and five rows ending set-royal")
+	var desc185: Dictionary = game._shop_descriptions_v185()
+	expect(desc185.size() == 38 and String(desc185.get("blade", "")) == "يصقل الحدّاد نصل سلاحك ويشحذه، فيزيد ضرر كل سيوفك ٨ نقاط. حتى ثلاث مرات." and String(desc185.get("stRoyal", "")) == "طقم الحرس الملكي الأزرق والذهبي، أعلى حماية.", "shop descriptions carry 38 exact entries from blade to stRoyal")
+	var mountdesc185: Dictionary = game._shop_mount_descriptions_v185()
+	expect(mountdesc185.size() == 3 and String(mountdesc185.get("hgrey", "")) == "حصان عربي أشهب مرقّط بسرج مزخرف، أسرع من الكميت." and String(mountdesc185.get("hblack", "")) == "حصان عربي أدهم أصيل، أسرع خيول الإسطبل وأغلاها.", "mount descriptions carry three exact horse entries")
+	var slots185: Dictionary = game._gear_slots_v179()
+	expect(game._shop_category_v185("swLight", slots185) == "w" and game._shop_category_v185("bowMedium", slots185) == "w" and game._shop_category_v185("quArrows", slots185) == "w" and game._shop_category_v185("shRound", slots185) == "s" and game._shop_category_v185("hmLight", slots185) == "h" and game._shop_category_v185("bdLight", slots185) == "b" and game._shop_category_v185("stLight", slots185) == "set" and game._shop_category_v185("blade", slots185) == "w" and game._shop_category_v185("swLight", null) == "w", "shop category maps ranged quiver and unknown to weapons and keeps gear slots")
+	expect(game._shop_name_v185("سيف خفيف (سريع)") == "سيف خفيف" and game._shop_name_v185("سيف خفيف") == "سيف خفيف" and game._shop_name_v185("سيف (أ) (ب) ") == "سيف" and game._shop_name_v185("اسم (وصف) زائد") == "اسم (وصف) زائد", "shop name strips only a trailing parenthesised suffix greedily")
+	expect(game._shop_status_v185("سيف (سريع)") == "سريع" and game._shop_status_v185("سيف") == "" and game._shop_status_v185("سيف (أ) (ب)") == "ب" and game._shop_status_v185("سيف (أ)ب)") == "", "shop status reads last trailing parenthesis contents only")
+	expect(game._arabic_number_v185(123) == "١٢٣" and game._arabic_number_v185(1.5) == "١٫٥" and game._arabic_number_v185("A12") == "A١٢", "arabic numbers convert digits and decimal point")
+	expect(game._ltr_text_v185("x") == char(0x2066) + "x" + char(0x2069) and game._signed_number_v185(8) == char(0x2066) + "+٨" + char(0x2069) and game._signed_number_v185(-3) == char(0x2066) + "−٣" + char(0x2069) and game._signed_number_v185(0) == char(0x2066) + "٠" + char(0x2069), "ltr isolation and signed arabic numbers carry source signs")
+	expect(game._shop_coin_image_v185('big', {'coin': 'coin.webp'}) == '<img src="coin.webp" alt="" class="big">' and game._shop_coin_image_v185(null, {'coin': 'coin.webp'}) == '<img src="coin.webp" alt="" class="">', "coin image uses caller shop art value and class fallback")
+	var shoptab185: Dictionary = {"items": {"potion": {"icon": "flask"}}, "mount_def": {"hbay": {"walk": 6}}}
+	expect(game._shop_icon_v185("potion", shoptab185) == "flask" and game._shop_icon_v185("swLight", shoptab185) == "sword" and game._shop_icon_v185("hmLight", shoptab185) == "helmet" and game._shop_icon_v185("bdLight", shoptab185) == "body" and game._shop_icon_v185("stLight", shoptab185) == "body" and game._shop_icon_v185("hbay", shoptab185) == "horse", "shop icon resolves items gear defaults and mount tables")
+	expect(game._shop_icon_v185("blade", {}) == "whet" and game._shop_icon_v185("axe", {}) == "axe" and game._shop_icon_v185("spear", {}) == "spear" and game._shop_icon_v185("longspear", {}) == "spear" and game._shop_icon_v185("helmet", {}) == "helmet" and game._shop_icon_v185("shRound", {}) == "shield" and game._shop_icon_v185("armor", {}) == "shield" and game._shop_icon_v185("unknownX", {}) == "sword", "shop icon resolves special ids shields armor and default sword")
+	expect(game._shop_art_v185("swLight", {}, "GEARHTML", {"swLight": "art.webp"}, {}) == "GEARHTML" and game._shop_art_v185("coinArt", {}, "", {"coinArt": "art.webp"}, {}) == '<img src="art.webp" alt="" draggable="false">' and game._shop_art_v185("unknownX", {}, "", {}, {"sword": "SVGBODY"}) == "SVGBODY" and game._shop_art_v185("unknownX", {}, "", {}, {}) == "", "shop art prefers caller gear image then shop art value then caller ic body")
+	expect(game._shop_rare_v185("potion", 500, shoptab185) == 0 and game._shop_rare_v185("hbay", 500, shoptab185) == 0 and game._shop_rare_v185("swLight", 500, shoptab185) == 1 and game._shop_rare_v185("swKnight", 10, shoptab185) == 4 and game._shop_rare_v185("shLegend", 10, {}) == 5, "shop rare reads items mounts zero and migrated gear rarity")
+	expect(game._shop_rare_v185("unknownX", 200, {}) == 5 and game._shop_rare_v185("unknownX", 160, {}) == 4 and game._shop_rare_v185("unknownX", 120, {}) == 3 and game._shop_rare_v185("unknownX", 90, {}) == 2 and game._shop_rare_v185("unknownX", 89, {}) == 1, "shop rare falls back to source price tiers")
+	var rarenames185: Array = game._shop_rare_names_v185()
+	expect(rarenames185.size() == 6 and String(rarenames185[0]) == "مؤونة" and String(rarenames185[5]) == "أسطوري", "shop rare names carry six source labels")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst185: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin185: Dictionary = game._gear_equip_item_v182(finst185, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin185.get("dmg", -1.0)), 42.0), "shop helpers exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
