@@ -1191,6 +1191,75 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._village_villager_count_v119(40, game.preset_pop) == 13 and int(res132.get("assigned_count", -1)) == 6 and game._npcf_next_v126(41) == 42, "village occupancy restoration leaves switch OFF preset pop medium 0.7")
 
+	# Batch 133 (#11 city guards slice): source
+	# part-001:3327-3333 guards after the stall loop
+	# and the NPCK gate. Actual-consumption helper
+	# _city_guards_npck_v133 after batch 132;
+	# caller-owned npc records fully validated
+	# before any call, mk133 is the caller
+	# makeNPC analogue, palace_z_base is the
+	# caller-resolved PAL3D branch. NPCK
+	# sd/ensure/rehome internals, roles :3334
+	# and L.stat :3335 not migrated, no
+	# production caller, no switch lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0) and game._city_open_shop_count_v122(game.preset_pop) == 16, "city guards preset ultra pop 1.0 shop count 16")
+	var calls133: Array = []
+	var specs133: Array = []
+	var mk133 := func(spec133: Dictionary):
+		specs133.append(spec133.duplicate())
+		var kind133: String = "patrol"
+		if spec133.has("gate"):
+			kind133 = "gate"
+		elif spec133.has("royal"):
+			kind133 = "court"
+		calls133.append(kind133)
+		var slot133: int = int(spec133.get("slot", -1))
+		var made133: Dictionary = {"id": kind133 + str(slot133), "guard": true, "slot": slot133, "x": 100.0 + float(slot133), "z": 200.0 + float(slot133), "maxHp": 100}
+		if kind133 == "gate":
+			made133["gate"] = true
+		if spec133.has("royal"):
+			made133["royal"] = spec133["royal"]
+		return made133
+	var reh133: Array = []
+	var rehfn133 := func(arr133: Array):
+		reh133.append(arr133.size())
+		return null
+	var npcs133: Array = [{"id": "gate-old-8", "guard": true, "gate": true, "slot": 8, "x": 11.0, "z": 12.0, "maxHp": 100}, {"id": "gate-old-7", "guard": true, "gate": true, "slot": 7, "x": 13.0, "z": 14.0, "maxHp": 100}, {"id": "rg-old", "guard": true, "slot": 1, "x": 15.0, "z": 16.0, "maxHp": 50, "gm": {"key": "rg_patrol"}}, {"id": "civ", "guard": false, "gate": true, "slot": 9, "castleG": true, "x": 17.0, "z": 18.0, "maxHp": 100}, {"id": "patrol-old", "guard": true, "slot": 2, "x": 19.0, "z": 20.0, "maxHp": 100}]
+	var res133: Dictionary = game._city_guards_npck_v133(npcs133, mk133, 1000.0, 2000.0, true, true, rehfn133)
+	expect(bool(res133.get("applied", false)) and int(res133.get("initial_count", -1)) == 5 and int(res133.get("count", -1)) == 23 and int(res133.get("gate_created", -1)) == 10 and int(res133.get("patrol_created", -1)) == 4 and int(res133.get("courtyard_created", -1)) == 4 and int(res133.get("created_count", -1)) == 18 and bool(res133.get("rehome_called", false)), "city guards applied initial 5 count 23 gate 10 patrol 4 courtyard 4 created 18 rehome called")
+	expect(int(res133.get("castle_marked_count", -1)) == 3 and int(res133.get("courtyard_positioned_count", -1)) == 4 and int(res133.get("royal16_count", -1)) == 8 and reh133.size() == 1 and int(reh133[0]) == 23, "city guards castle marked 3 courtyard positioned 4 royal16 8 rehome once with 23")
+	expect(calls133.size() == 18 and String(calls133[0]) == "gate" and String(calls133[9]) == "gate" and String(calls133[10]) == "patrol" and String(calls133[13]) == "patrol" and String(calls133[14]) == "court" and String(calls133[17]) == "court" and specs133.size() == 18 and bool(specs133[0].get("gate", false)) and specs133[14].get("royal", false) == true and String(specs133[17].get("royal", "")) == "archer", "city guards calls 18 in gate patrol court order with royal specs")
+	expect(bool(npcs133[0].get("castleG", false)) and float(npcs133[0]["post"][0]) == 11.0 and float(npcs133[0]["post"][1]) == 12.0 and bool(npcs133[0].get("royal16", false)) and int(npcs133[0].get("maxHp", -1)) == 160 and int(npcs133[0].get("hp", -1)) == 160, "city guards existing slot 8 marked post and royal 160")
+	expect(not bool(npcs133[1].get("castleG", false)) and not bool(npcs133[1].get("royal16", false)) and int(npcs133[1].get("maxHp", -1)) == 100 and bool(npcs133[2].get("royal16", false)) and int(npcs133[2].get("maxHp", -1)) == 80 and int(npcs133[2].get("hp", -1)) == 80 and not bool(npcs133[2].get("castleG", false)) and bool(npcs133[3].get("castleG", false)) and not bool(npcs133[3].get("royal16", false)) and int(npcs133[3].get("maxHp", -1)) == 100, "city guards slot 7 unmarked rg royal 80 non-guard not royal")
+	expect(bool(npcs133[5].get("guard", false)) and bool(npcs133[5].get("gate", false)) and int(npcs133[5].get("slot", -1)) == 0 and not bool(npcs133[5].get("castleG", false)) and int(npcs133[5].get("maxHp", -1)) == 100 and bool(npcs133[15].get("guard", false)) and not bool(npcs133[15].get("gate", false)) and int(npcs133[15].get("slot", -1)) == 0 and not bool(npcs133[15].get("castleG", false)) and not bool(npcs133[15].get("royal16", false)), "city guards created gate slot 0 and patrol slot 0 unmarked")
+	expect(bool(npcs133[13].get("castleG", false)) and float(npcs133[13]["post"][0]) == 108.0 and float(npcs133[13]["post"][1]) == 208.0 and int(npcs133[13].get("maxHp", -1)) == 160 and bool(npcs133[14].get("castleG", false)) and float(npcs133[14]["post"][0]) == 109.0 and float(npcs133[14]["post"][1]) == 209.0 and int(npcs133[14].get("maxHp", -1)) == 160, "city guards created palace gate slots 8 and 9 marked and royal")
+	expect(int(npcs133[19].get("slot", -1)) == 0 and npcs133[19].get("royal", false) == true and bool(npcs133[19].get("castleG", false)) and float(npcs133[19]["post"][0]) == 990.0 and float(npcs133[19]["post"][1]) == 2026.0 and float(npcs133[19].get("x", 0.0)) == 990.0 and float(npcs133[19].get("lx", 0.0)) == 990.0 and float(npcs133[19].get("chkX", 0.0)) == 990.0 and float(npcs133[19].get("tx", 0.0)) == 990.0 and float(npcs133[19].get("z", 0.0)) == 2026.0 and float(npcs133[19].get("lz", 0.0)) == 2026.0 and float(npcs133[19].get("chkZ", 0.0)) == 2026.0 and float(npcs133[19].get("tz", 0.0)) == 2026.0 and is_equal_approx(float(npcs133[19].get("gface", 0.0)), PI) and is_equal_approx(float(npcs133[19].get("face", 0.0)), PI) and int(npcs133[19].get("maxHp", -1)) == 160, "city guards courtyard first positioned 990 2026 PI royal true slot 0")
+	expect(int(npcs133[22].get("slot", -1)) == 1 and String(npcs133[22].get("royal", "")) == "archer" and float(npcs133[22]["post"][0]) == 1026.0 and float(npcs133[22]["post"][1]) == 2018.0 and float(npcs133[22].get("x", 0.0)) == 1026.0 and float(npcs133[22].get("z", 0.0)) == 2018.0 and is_equal_approx(float(npcs133[22].get("face", 0.0)), PI) and int(npcs133[22].get("maxHp", -1)) == 160 and int(npcs133[21].get("slot", -1)) == 0 and String(npcs133[21].get("royal", "")) == "archer" and float(npcs133[21]["post"][0]) == 974.0 and float(npcs133[21]["post"][1]) == 2018.0, "city guards courtyard archers positioned slot 1 and slot 0")
+	var npcs133e: Array = []
+	var res133e: Dictionary = game._city_guards_npck_v133(npcs133e, mk133, 1000.0, 2000.0, false, true, Callable())
+	expect(bool(res133e.get("applied", false)) and int(res133e.get("initial_count", -1)) == 0 and int(res133e.get("count", -1)) == 18 and int(res133e.get("created_count", -1)) == 18 and int(res133e.get("castle_marked_count", -1)) == 2 and int(res133e.get("royal16_count", -1)) == 6 and not bool(res133e.get("rehome_called", true)) and reh133.size() == 1 and calls133.size() == 36, "city guards npck off empty applied created 18 rehome not consulted invalid tolerated")
+	var npcs133x: Array = [{"id": "x", "guard": false, "x": 1.0, "z": 2.0}]
+	var res133x: Dictionary = game._city_guards_npck_v133(npcs133x, mk133, 1000.0, 2000.0, true, false, rehfn133)
+	expect(bool(res133x.get("applied", false)) and int(res133x.get("initial_count", -1)) == 1 and int(res133x.get("count", -1)) == 19 and int(res133x.get("created_count", -1)) == 18 and int(res133x.get("castle_marked_count", -1)) == 2 and int(res133x.get("royal16_count", -1)) == 6 and not bool(res133x.get("rehome_called", true)) and reh133.size() == 1 and calls133.size() == 54, "city guards not city applied created 18 rehome not called")
+	var victim133: Dictionary = {"id": "v", "guard": true, "gate": true, "slot": 9, "x": 1.0, "z": 2.0, "maxHp": 10}
+	var res133inf: Dictionary = game._city_guards_npck_v133([victim133], mk133, INF, 2000.0, true, true, rehfn133)
+	var res133nd: Dictionary = game._city_guards_npck_v133([123], mk133, 1000.0, 2000.0, true, true, rehfn133)
+	expect(res133inf.is_empty() and res133nd.is_empty() and calls133.size() == 54 and not victim133.has("castleG"), "city guards non-finite palace and non-dict record return empty call nothing")
+	var victim2_133: Dictionary = {"id": "v2", "guard": true, "gate": true, "slot": 8, "x": 1.0, "z": 2.0}
+	var res133wm: Dictionary = game._city_guards_npck_v133([victim2_133], mk133, 1000.0, 2000.0, false, true, rehfn133)
+	var res133nr: Dictionary = game._city_guards_npck_v133([], mk133, 1000.0, 2000.0, true, true, Callable())
+	expect(res133wm.is_empty() and res133nr.is_empty() and calls133.size() == 54 and not victim2_133.has("castleG"), "city guards marked record without maxHp and gated invalid rehome return empty")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var reson133: Dictionary = game._city_guards_npck_v133([], mk133, 1000.0, 2000.0, false, true, rehfn133)
+	expect(is_equal_approx(game.preset_pop, 0.35) and int(reson133.get("created_count", -1)) == 18 and int(reson133.get("castle_marked_count", -1)) == 2 and int(reson133.get("royal16_count", -1)) == 6 and not bool(reson133.get("rehome_called", true)) and reh133.size() == 1 and calls133.size() == 72, "city guards ON applicator leaves preset pop and creates 18")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._city_open_shop_count_v122(game.preset_pop) == 11 and int(res133.get("created_count", -1)) == 18 and game._npcf_next_v126(41) == 42, "city guards restoration leaves switch OFF preset pop medium 0.7")
+	
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

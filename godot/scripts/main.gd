@@ -3187,6 +3187,162 @@ func _village_occupancy_loop_v132(houses: Array, s_pop: float, make_npc: Callabl
    created132 += 1
  return {"applied": true, "count": houses.size(), "total_cap": total132, "nv": nv132, "assigned_count": asg132.size(), "first_count": first132, "second_count": second132, "created_count": created132, "assignments": asg132, "occupancy": occ132}
 
+# Source city guards and NPCK gate (part-001:3327-3333,
+# right after the city stall loop at :3326 in the city
+# build). Actual consumption (batch 133) over
+# caller-owned npc record dictionaries only: ten gate
+# guards slot 0-9 with gate true (:3327), four patrol
+# guards slot 0-3 (:3328), the palace-gate marking of
+# guard records with gate and slot above 7 (castleG
+# true and post = [x, z], :3329), four courtyard
+# guards at offsets [-10, 26], [10, 26], [-26, 18]
+# and [26, 18] with slot 0 for negative px else 1
+# and royal archer when abs(px) exceeds 20 else true,
+# each positioned at post [palace_x + px,
+# palace_z_base + pz] with x/lx/chkX/tx and
+# z/lz/chkZ/tz set to the post and gface/face PI
+# (:3330-3331; palace_z_base is the caller-resolved
+# PAL3D cz-71 else pcz branch), the royal16 loop
+# (:3332: guard with castleG or gm key starting rg
+# gets royal16 true, maxHp round(maxHp * 1.6) and
+# hp = maxHp), and the NPCK gate (:3333: npck_on and
+# in_city calls the caller rehome analogue once with
+# the caller npcs; when the gate is false the rehome
+# callable is not consulted). Dictionary returns
+# from make_guard are appended to the caller npcs,
+# matching L.npcs growth in source, and count as
+# created; courtyard positioning applies only to
+# Dictionary returns. All existing records are
+# validated before any call or write; an invalid
+# record, an invalid needed callable or a
+# non-finite palace coordinate returns {} with no
+# calls. Explicitly excluded: makeNPC itself,
+# production L.npcs and hs[0] reading, PAL3D/cz/pcz
+# computation, NPCK sd/ensure/rehome internals
+# (nearest-house selection and poi counts in
+# part-000:827-834), the roles count at :3334 and
+# L.stat at :3335. No production caller exists and
+# no switch is consulted or lifted.
+func _city_guards_npck_v133(npcs: Array, make_guard: Callable, palace_x: float, palace_z_base: float, npck_on: bool, in_city: bool, rehome_npcs: Callable) -> Dictionary:
+ if not make_guard.is_valid() or not is_finite(palace_x) or not is_finite(palace_z_base):
+  return {}
+ if npck_on and in_city and not rehome_npcs.is_valid():
+  return {}
+ for rec133 in npcs:
+  if typeof(rec133) != TYPE_DICTIONARY:
+   return {}
+  if rec133.has("guard") and typeof(rec133["guard"]) != TYPE_BOOL:
+   return {}
+  if rec133.has("gate") and typeof(rec133["gate"]) != TYPE_BOOL:
+   return {}
+  if rec133.has("castleG") and typeof(rec133["castleG"]) != TYPE_BOOL:
+   return {}
+  if rec133.has("slot") and not (rec133["slot"] is int or rec133["slot"] is float):
+   return {}
+  if rec133.has("slot") and not is_finite(float(rec133["slot"])):
+   return {}
+  if rec133.has("x") and not (rec133["x"] is int or rec133["x"] is float):
+   return {}
+  if rec133.has("x") and not is_finite(float(rec133["x"])):
+   return {}
+  if rec133.has("z") and not (rec133["z"] is int or rec133["z"] is float):
+   return {}
+  if rec133.has("z") and not is_finite(float(rec133["z"])):
+   return {}
+  if rec133.has("maxHp") and not (rec133["maxHp"] is int or rec133["maxHp"] is float):
+   return {}
+  if rec133.has("maxHp") and not is_finite(float(rec133["maxHp"])):
+   return {}
+  if rec133.has("gm") and rec133["gm"] != null and typeof(rec133["gm"]) != TYPE_DICTIONARY:
+   return {}
+  if rec133.has("gm") and typeof(rec133["gm"]) == TYPE_DICTIONARY:
+   var gmv133: Dictionary = rec133["gm"]
+   if gmv133.has("key") and typeof(gmv133["key"]) != TYPE_STRING:
+    return {}
+  var is_guard133: bool = bool(rec133.get("guard", false))
+  var will_mark133: bool = is_guard133 and bool(rec133.get("gate", false)) and rec133.has("slot") and float(rec133.get("slot", 0)) > 7.0
+  if will_mark133 and (not rec133.has("x") or not rec133.has("z") or not rec133.has("maxHp")):
+   return {}
+  var gm_royal133: bool = false
+  if rec133.has("gm") and typeof(rec133["gm"]) == TYPE_DICTIONARY:
+   var gmd133: Dictionary = rec133["gm"]
+   gm_royal133 = String(gmd133.get("key", "")).begins_with("rg")
+  var will_royal133: bool = is_guard133 and (bool(rec133.get("castleG", false)) or gm_royal133)
+  if will_royal133 and not rec133.has("maxHp"):
+   return {}
+ var initial133: int = npcs.size()
+ var gate133c: int = 0
+ for i133 in range(10):
+  var madeg133 = make_guard.call({"guard": true, "gate": true, "slot": i133})
+  if typeof(madeg133) == TYPE_DICTIONARY:
+   npcs.append(madeg133)
+   gate133c += 1
+ var patrol133c: int = 0
+ for i133p in range(4):
+  var madep133 = make_guard.call({"guard": true, "slot": i133p})
+  if typeof(madep133) == TYPE_DICTIONARY:
+   npcs.append(madep133)
+   patrol133c += 1
+ var castle133c: int = 0
+ for recm133 in npcs:
+  if typeof(recm133) != TYPE_DICTIONARY:
+   continue
+  var rmd133: Dictionary = recm133
+  if bool(rmd133.get("guard", false)) and bool(rmd133.get("gate", false)) and rmd133.has("slot") and (rmd133["slot"] is int or rmd133["slot"] is float) and float(rmd133["slot"]) > 7.0:
+   rmd133["castleG"] = true
+   rmd133["post"] = [float(rmd133.get("x", 0.0)), float(rmd133.get("z", 0.0))]
+   castle133c += 1
+ var court133c: int = 0
+ var courtpos133c: int = 0
+ var court_off133: Array = [[-10, 26], [10, 26], [-26, 18], [26, 18]]
+ for pair133 in court_off133:
+  var px133: float = float(pair133[0])
+  var pz133: float = float(pair133[1])
+  var slotc133: int = 0 if px133 < 0.0 else 1
+  var madec133 = make_guard.call({"guard": true, "slot": slotc133, "royal": "archer" if abs(px133) > 20.0 else true})
+  if typeof(madec133) == TYPE_DICTIONARY:
+   npcs.append(madec133)
+   court133c += 1
+   var cd133: Dictionary = madec133
+   var postx133: float = palace_x + px133
+   var postz133: float = palace_z_base + pz133
+   cd133["castleG"] = true
+   cd133["post"] = [postx133, postz133]
+   cd133["x"] = postx133
+   cd133["lx"] = postx133
+   cd133["chkX"] = postx133
+   cd133["tx"] = postx133
+   cd133["z"] = postz133
+   cd133["lz"] = postz133
+   cd133["chkZ"] = postz133
+   cd133["tz"] = postz133
+   cd133["gface"] = PI
+   cd133["face"] = PI
+   courtpos133c += 1
+ var royal133c: int = 0
+ for recr133 in npcs:
+  if typeof(recr133) != TYPE_DICTIONARY:
+   continue
+  var rd133: Dictionary = recr133
+  if not bool(rd133.get("guard", false)):
+   continue
+  var gmok133: bool = false
+  if rd133.has("gm") and typeof(rd133["gm"]) == TYPE_DICTIONARY:
+   var gmr133: Dictionary = rd133["gm"]
+   gmok133 = String(gmr133.get("key", "")).begins_with("rg")
+  if bool(rd133.get("castleG", false)) or gmok133:
+   if rd133.has("maxHp") and (rd133["maxHp"] is int or rd133["maxHp"] is float) and is_finite(float(rd133["maxHp"])):
+    var newhp133: int = int(round(float(rd133["maxHp"]) * 1.6))
+    rd133["royal16"] = true
+    rd133["maxHp"] = newhp133
+    rd133["hp"] = newhp133
+    royal133c += 1
+ var rehome_called133: bool = false
+ if npck_on and in_city:
+  rehome_npcs.call(npcs)
+  rehome_called133 = true
+ return {"applied": true, "initial_count": initial133, "count": npcs.size(), "gate_created": gate133c, "patrol_created": patrol133c, "courtyard_created": court133c, "created_count": gate133c + patrol133c + court133c, "castle_marked_count": castle133c, "courtyard_positioned_count": courtpos133c, "royal16_count": royal133c, "rehome_called": rehome_called133}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
