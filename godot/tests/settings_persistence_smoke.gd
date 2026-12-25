@@ -665,6 +665,41 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "city villager restoration leaves switch OFF and preset pop at medium default 0.7")
+	# Batch 122 (#11 pop use site): open city shops nOpen =
+	# max(6, round(16 * S.pop)) (source part-001:3325, next pop use
+	# site named in the batch-121 tail, in source order after the
+	# city villager count at :3321). Pure decision helper
+	# _city_open_shop_count_v122 beside _city_villager_count_v121;
+	# the stall loop, must/hm exceptions and shopkeeper creation are
+	# not migrated here, no Godot city builder consumes it yet and
+	# no switch is consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "city shops preset ultra sets preset pop 1.0")
+	expect(game._city_open_shop_count_v122(game.preset_pop) == 16, "city shops ultra pop 1.0 gives 16 open shops")
+	game._apply_preset_values("vlow")
+	expect(is_equal_approx(game.preset_pop, 0.35), "city shops preset vlow sets preset pop 0.35")
+	expect(game._city_open_shop_count_v122(game.preset_pop) == 6, "city shops vlow pop 0.35 gives floor 6 open shops")
+	game._apply_preset_values("low")
+	expect(is_equal_approx(game.preset_pop, 0.4), "city shops preset low sets preset pop 0.4")
+	expect(game._city_open_shop_count_v122(game.preset_pop) == 6, "city shops low pop 0.4 gives floor 6 open shops")
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(game.preset_pop, 0.7), "city shops preset medium sets preset pop 0.7")
+	expect(game._city_open_shop_count_v122(game.preset_pop) == 11, "city shops medium pop 0.7 gives 11 open shops")
+	game._apply_preset_values("high")
+	expect(is_equal_approx(game.preset_pop, 1.0), "city shops preset high sets preset pop 1.0")
+	expect(game._city_open_shop_count_v122(game.preset_pop) == 16, "city shops high pop 1.0 gives 16 open shops")
+	expect(game._city_open_shop_count_v122(0.35) == 6, "city shops floor 6 applies at pop 0.35")
+	expect(game._city_open_shop_count_v122(0.0) == 6, "city shops floor 6 applies at pop 0")
+	expect(game._city_open_shop_count_v122(0.41) == 7, "city shops rounding 6.56 to 7 at pop 0.41")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35), "city shops OFF applicator leaves preset pop unchanged")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._city_open_shop_count_v122(game.preset_pop) == 6, "city shops ON applicator leaves preset pop and count unchanged for pop 0.35")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7), "city shops restoration leaves switch OFF and preset pop at medium default 0.7")
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered

@@ -2770,6 +2770,14 @@ func _village_corral_horse_count_v120(s_pop: float) -> int:
 # consumes it yet and no switch is consulted or lifted.
 func _city_villager_count_v121(total_cap: int, residential_count: int, s_pop: float) -> int:
  return mini(total_cap, maxi(residential_count, int(round(90.0 * s_pop))))
+# Source open city shops (part-001:3325): must = {smith: 1, fruit: 1,
+# pharm: 1, general: 1}, nOpen = max(6, round(16 * S.pop)). Pure
+# use-site decision only (batch 122); the stall loop consuming
+# nOpen - 4, the must/hm stall exceptions and makeNPC shopkeeper
+# creation are not migrated here, no Godot city builder consumes
+# it yet and no switch is consulted or lifted.
+func _city_open_shop_count_v122(s_pop: float) -> int:
+ return maxi(6, int(round(16.0 * s_pop)))
 
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
