@@ -4887,6 +4887,359 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(pr16_156.get("branch", "")) == "play", "glbPlay exercised with preset_pop on and off restores renderer off and preset 0.7")
 
+	# Batch 157 (#11 slice 49): source
+	# part-001:3662-3684 glbAnim over caller
+	# npc/G/piv records with caller grd/play/
+	# lod/mixer/emissive counterparts and
+	# caller idle_nm/talk_nm callables.
+	# makeNoise onward, rigAnim/npcAnim,
+	# npcLod internals, THREE mixer/material
+	# and production wiring not migrated,
+	# no production caller, no switch lifted.
+	var anim_log157: Array = []
+	var idle_ret157: Array = ["Idle"]
+	var talk_ret157: Array = ["Talk"]
+	var play_mode157: Array = ["dict"]
+	var play_last157: Array = [null]
+	var lod_freeze157: Array = [false]
+	var grd157cb := func(n157a, dt157a, d157a):
+		anim_log157.append(["grd", float(dt157a), float(d157a)])
+	var play157cb := func(g157a, nm157a, fade157a):
+		anim_log157.append(["play", String(nm157a), float(fade157a)])
+		if String(play_mode157[0]) == "null":
+			return null
+		if String(play_mode157[0]) == "other":
+			return "other"
+		var act157: Dictionary = {"name": String(nm157a)}
+		play_last157[0] = act157
+		return act157
+	var lod157cb := func(g157a, d157a):
+		anim_log157.append(["lod", float(d157a)])
+		if bool(lod_freeze157[0]):
+			g157a["freeze_far"] = true
+	var mixer157cb := func(amt157a, n157a, g157a):
+		anim_log157.append(["mixer", float(amt157a)])
+	var emis157cb := func(r157a, g157a2, b157a, n157a):
+		anim_log157.append(["emis", float(r157a), float(g157a2), float(b157a)])
+	var idle157cb := func(n157a, dt157a):
+		anim_log157.append(["idle", float(dt157a)])
+		return idle_ret157[0]
+	var talk157cb := func(dt157a):
+		anim_log157.append(["talk", float(dt157a)])
+		return talk_ret157[0]
+	var anim_reset157 := func():
+		anim_log157.clear()
+		idle_ret157[0] = "Idle"
+		talk_ret157[0] = "Talk"
+		play_mode157[0] = "dict"
+		play_last157[0] = null
+		lod_freeze157[0] = false
+	var mk157 := func():
+		var mg157: Dictionary = {"grd": false, "acc": 0.0, "acts": {}}
+		var mn157: Dictionary = {"gm": mg157, "kind": "male", "flash": 0.0, "dead": false, "deadA": 0.0, "mv": false, "spd": 0.0, "st": "", "chat": false, "greet": 0.0, "talking": false, "hitT": 0.0, "atkT": 0.0, "si": 0, "skel": false, "group_visible": true}
+		var mp157: Dictionary = {"rotation_x": 0.0, "rotation_z": 0.0, "position_y": 0.0}
+		return [mn157, mp157]
+	anim_reset157.call()
+	var c1_157: Array = mk157.call()
+	var n1_157: Dictionary = c1_157[0]
+	var p1_157: Dictionary = c1_157[1]
+	var g1_157: Dictionary = n1_157["gm"]
+	g1_157["grd"] = true
+	n1_157["flash"] = 0.8
+	n1_157["deadA"] = 0.3
+	p1_157["rotation_x"] = 0.7
+	p1_157["rotation_z"] = -0.2
+	p1_157["position_y"] = 1.5
+	var r1_157: Dictionary = game._glb_anim_v157(n1_157, p1_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r1_157.get("branch", "")) == "guard" and int(r1_157.get("grd_calls", -1)) == 1 and int(r1_157.get("play_calls", -1)) == 0 and anim_log157 == [["grd", 0.1, 10.0]] and is_equal_approx(float(n1_157.get("flash", -1.0)), 0.8) and is_equal_approx(float(n1_157.get("deadA", -1.0)), 0.3) and is_equal_approx(float(p1_157.get("rotation_x", -1.0)), 0.7) and is_equal_approx(float(p1_157.get("position_y", -1.0)), 1.5), "glbAnim grd delegate returns guard branch with one grd call and no writes")
+	anim_reset157.call()
+	var c2_157: Array = mk157.call()
+	var n2_157: Dictionary = c2_157[0]
+	var p2_157: Dictionary = c2_157[1]
+	n2_157["dead"] = true
+	n2_157["deadA"] = 0.5
+	n2_157["flash"] = 0.8
+	p2_157["rotation_x"] = 0.2
+	var r2_157: Dictionary = game._glb_anim_v157(n2_157, p2_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r2_157.get("branch", "")) == "dead" and String(r2_157.get("nm", "")) == "Idle" and is_equal_approx(float(r2_157.get("flash", -1.0)), 0.4) and is_equal_approx(float(r2_157.get("dead_a", -1.0)), 0.74) and is_equal_approx(float(r2_157.get("rx", -1.0)), 1.49328448) and is_equal_approx(float(p2_157.get("rotation_x", -1.0)), 1.49328448) and is_equal_approx(float(p2_157.get("rotation_z", -1.0)), 0.0) and is_equal_approx(float(p2_157.get("position_y", -1.0)), 0.0491212) and int(r2_157.get("play_calls", -1)) == 1 and int(r2_157.get("mixer_calls", -1)) == 1 and is_equal_approx(float(r2_157.get("mixer_dt", -1.0)), 0.1) and anim_log157 == [["emis", 0.0, 0.0, 0.0], ["play", "Idle", 0.2], ["mixer", 0.1]], "glbAnim dead was under 1 falls with black emissive then Idle play and mixer dt")
+	anim_reset157.call()
+	var c3_157: Array = mk157.call()
+	var n3_157: Dictionary = c3_157[0]
+	var p3_157: Dictionary = c3_157[1]
+	n3_157["dead"] = true
+	n3_157["deadA"] = 1.0
+	n3_157["flash"] = 0.4
+	var r3_157: Dictionary = game._glb_anim_v157(n3_157, p3_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r3_157.get("branch", "")) == "dead" and String(r3_157.get("nm", "x")) == "" and is_equal_approx(float(r3_157.get("flash", -1.0)), 0.0) and is_equal_approx(float(r3_157.get("dead_a", -1.0)), 1.0) and is_equal_approx(float(p3_157.get("rotation_x", -1.0)), 1.52) and is_equal_approx(float(p3_157.get("position_y", -1.0)), 0.05) and int(r3_157.get("play_calls", -1)) == 0 and int(r3_157.get("mixer_calls", -1)) == 0 and anim_log157 == [["emis", 0.0, 0.0, 0.0]], "glbAnim dead was at 1 keeps full fall with only black emissive and no play or mixer")
+	anim_reset157.call()
+	var c4_157: Array = mk157.call()
+	var n4_157: Dictionary = c4_157[0]
+	var p4_157: Dictionary = c4_157[1]
+	n4_157["flash"] = 0.8
+	p4_157["rotation_x"] = 0.7
+	p4_157["rotation_z"] = -0.2
+	p4_157["position_y"] = 1.5
+	var r4_157: Dictionary = game._glb_anim_v157(n4_157, p4_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var a4_157: Dictionary = play_last157[0]
+	expect(String(r4_157.get("branch", "")) == "mixer" and String(r4_157.get("nm", "")) == "Idle" and is_equal_approx(float(r4_157.get("ts", -1.0)), 1.0) and is_equal_approx(float(a4_157.get("time_scale", -1.0)), 1.0) and is_equal_approx(float(p4_157.get("rotation_x", -1.0)), 0.0) and is_equal_approx(float(p4_157.get("rotation_z", -1.0)), 0.0) and is_equal_approx(float(p4_157.get("position_y", -1.0)), 0.0) and is_equal_approx(float(r4_157.get("emissive_r", -1.0)), 0.32) and is_equal_approx(float(r4_157.get("emissive_g", -1.0)), 0.024) and is_equal_approx(float(r4_157.get("emissive_b", -1.0)), 0.012) and is_equal_approx(float(r4_157.get("mixer_dt", -1.0)), 0.1) and is_equal_approx(float(r4_157.get("acc", -1.0)), 0.0) and bool(r4_157.get("idle_called", true)) == false and anim_log157.size() == 4 and String(anim_log157[0][0]) == "play" and String(anim_log157[0][1]) == "Idle" and is_equal_approx(float(anim_log157[0][2]), 0.35) and String(anim_log157[1][0]) == "emis" and String(anim_log157[2][0]) == "lod" and String(anim_log157[3][0]) == "mixer", "glbAnim alive default Idle lerps pivot to rest with flash emissive lod then mixer acc")
+	anim_reset157.call()
+	var c5_157: Array = mk157.call()
+	var n5_157: Dictionary = c5_157[0]
+	var p5_157: Dictionary = c5_157[1]
+	n5_157["mv"] = true
+	n5_157["spd"] = 2.5
+	var r5_157: Dictionary = game._glb_anim_v157(n5_157, p5_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var a5_157: Dictionary = play_last157[0]
+	expect(String(r5_157.get("nm", "")) == "Walk" and is_equal_approx(float(r5_157.get("ts", -1.0)), 1.6) and is_equal_approx(float(a5_157.get("time_scale", -1.0)), 1.6) and anim_log157.size() == 4 and String(anim_log157[0][0]) == "play" and String(anim_log157[0][1]) == "Walk" and is_equal_approx(float(anim_log157[0][2]), 0.22), "glbAnim moving male at spd 2.5 plays Walk fade 0.22 with timeScale capped 1.6 written on action")
+	anim_reset157.call()
+	var c6_157: Array = mk157.call()
+	var n6_157: Dictionary = c6_157[0]
+	var p6_157: Dictionary = c6_157[1]
+	n6_157["mv"] = true
+	n6_157["spd"] = 3.3
+	var r6_157: Dictionary = game._glb_anim_v157(n6_157, p6_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var a6_157: Dictionary = play_last157[0]
+	expect(String(r6_157.get("nm", "")) == "Run" and is_equal_approx(float(r6_157.get("ts", -1.0)), 1.0) and is_equal_approx(float(a6_157.get("time_scale", -1.0)), 1.0) and String(anim_log157[0][1]) == "Run", "glbAnim moving male above 2.8 plays Run with Run gait timeScale 1.0 at spd 3.3")
+	anim_reset157.call()
+	var c7a_157: Array = mk157.call()
+	var n7a_157: Dictionary = c7a_157[0]
+	var p7a_157: Dictionary = c7a_157[1]
+	n7a_157["kind"] = "female"
+	n7a_157["mv"] = true
+	n7a_157["spd"] = 5.0
+	var r7a_157: Dictionary = game._glb_anim_v157(n7a_157, p7a_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	anim_reset157.call()
+	var c7b_157: Array = mk157.call()
+	var n7b_157: Dictionary = c7b_157[0]
+	var p7b_157: Dictionary = c7b_157[1]
+	n7b_157["kind"] = "female"
+	n7b_157["mv"] = true
+	n7b_157["spd"] = 0.5
+	var r7b_157: Dictionary = game._glb_anim_v157(n7b_157, p7b_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(bool(r7a_157.get("fem", false)) and String(r7a_157.get("nm", "")) == "Walk" and is_equal_approx(float(r7a_157.get("ts", -1.0)), 2.1) and String(r7b_157.get("nm", "")) == "Walk" and is_equal_approx(float(r7b_157.get("ts", -1.0)), 0.55), "glbAnim moving female never runs Walk with WalkF gait cap 2.1 above spd 4 and floor 0.55 at spd 0.5")
+	var c8a_157: Array = mk157.call()
+	var n8a_157: Dictionary = c8a_157[0]
+	var p8a_157: Dictionary = c8a_157[1]
+	var g8a_157: Dictionary = n8a_157["gm"]
+	n8a_157["mv"] = true
+	n8a_157["spd"] = 2.5
+	g8a_157["gait"] = 2.0
+	var r8a_157: Dictionary = game._glb_anim_v157(n8a_157, p8a_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var c8b_157: Array = mk157.call()
+	var n8b_157: Dictionary = c8b_157[0]
+	var p8b_157: Dictionary = c8b_157[1]
+	var g8b_157: Dictionary = n8b_157["gm"]
+	n8b_157["mv"] = true
+	n8b_157["spd"] = 2.5
+	g8b_157["gait"] = 0.5
+	var r8b_157: Dictionary = game._glb_anim_v157(n8b_157, p8b_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var c8c_157: Array = mk157.call()
+	var n8c_157: Dictionary = c8c_157[0]
+	var p8c_157: Dictionary = c8c_157[1]
+	var g8c_157: Dictionary = n8c_157["gm"]
+	n8c_157["mv"] = true
+	n8c_157["spd"] = 2.5
+	g8c_157["gait"] = 0.0
+	var r8c_157: Dictionary = game._glb_anim_v157(n8c_157, p8c_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r8a_157.get("nm", "")) == "Walk" and is_equal_approx(float(r8a_157.get("ts", -1.0)), 1.25) and is_equal_approx(float(r8b_157.get("ts", -1.0)), 2.6) and is_equal_approx(float(r8c_157.get("ts", -1.0)), 1.6), "glbAnim gait override on Walk clamps spd over gait to 0.3..2.6 and falsy gait 0 keeps normal capped timeScale")
+	anim_reset157.call()
+	idle_ret157[0] = "IdleCustom"
+	talk_ret157[0] = "TalkCustom"
+	var c9a_157: Array = mk157.call()
+	var n9a_157: Dictionary = c9a_157[0]
+	var p9a_157: Dictionary = c9a_157[1]
+	var g9a_157: Dictionary = n9a_157["gm"]
+	g9a_157["idle_nm"] = idle157cb
+	g9a_157["talk_nm"] = talk157cb
+	n9a_157["st"] = "talk"
+	var r9a_157: Dictionary = game._glb_anim_v157(n9a_157, p9a_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var log9a_157: Array = anim_log157.duplicate()
+	anim_reset157.call()
+	var c9b_157: Array = mk157.call()
+	var n9b_157: Dictionary = c9b_157[0]
+	var p9b_157: Dictionary = c9b_157[1]
+	n9b_157["chat"] = true
+	var r9b_157: Dictionary = game._glb_anim_v157(n9b_157, p9b_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r9a_157.get("nm", "")) == "TalkCustom" and bool(r9a_157.get("idle_called", false)) and bool(r9a_157.get("talk_called", false)) and log9a_157.size() == 6 and String(log9a_157[0][0]) == "idle" and String(log9a_157[1][0]) == "talk" and String(log9a_157[2][0]) == "play" and anim_log157.size() == 4 and String(r9b_157.get("nm", "")) == "Talk" and bool(r9b_157.get("idle_called", true)) == false and bool(r9b_157.get("talk_called", true)) == false, "glbAnim talk state calls idle_nm then talk_nm overriding to its clip and chat truthy falls back to Talk without callables")
+	anim_reset157.call()
+	var c10_157: Array = mk157.call()
+	var n10_157: Dictionary = c10_157[0]
+	var p10_157: Dictionary = c10_157[1]
+	n10_157["hitT"] = 0.2
+	n10_157["atkT"] = 0.3
+	p10_157["position_y"] = 1.0
+	var r10_157: Dictionary = game._glb_anim_v157(n10_157, p10_157, 0.05, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(is_equal_approx(float(r10_157.get("rx", -1.0)), 0.3) and is_equal_approx(float(r10_157.get("rz", -1.0)), 0.0) and is_equal_approx(float(p10_157.get("rotation_x", -1.0)), 0.15) and is_equal_approx(float(p10_157.get("rotation_z", -1.0)), 0.0) and is_equal_approx(float(p10_157.get("position_y", -1.0)), 0.5), "glbAnim hitT branch wins over atkT with rx 0.3 sin peak lerped halfway at dt 0.05")
+	anim_reset157.call()
+	var c11_157: Array = mk157.call()
+	var n11_157: Dictionary = c11_157[0]
+	var p11_157: Dictionary = c11_157[1]
+	n11_157["atkT"] = 0.3
+	p11_157["rotation_x"] = 0.5
+	p11_157["rotation_z"] = 0.5
+	p11_157["position_y"] = 2.0
+	var r11_157: Dictionary = game._glb_anim_v157(n11_157, p11_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(is_equal_approx(float(r11_157.get("rx", -1.0)), -0.35) and is_equal_approx(float(r11_157.get("rz", -1.0)), 0.12) and is_equal_approx(float(p11_157.get("rotation_x", -1.0)), -0.35) and is_equal_approx(float(p11_157.get("rotation_z", -1.0)), 0.12) and is_equal_approx(float(p11_157.get("position_y", -1.0)), 0.0), "glbAnim atkT branch at k 0.5 gives rx -0.35 rz 0.12 fully lerped at dt 0.1")
+	anim_reset157.call()
+	lod_freeze157[0] = true
+	var c12a_157: Array = mk157.call()
+	var n12a_157: Dictionary = c12a_157[0]
+	var p12a_157: Dictionary = c12a_157[1]
+	var g12a_157: Dictionary = n12a_157["gm"]
+	g12a_157["acc"] = 0.5
+	var r12a_157: Dictionary = game._glb_anim_v157(n12a_157, p12a_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	anim_reset157.call()
+	var c12b_157: Array = mk157.call()
+	var n12b_157: Dictionary = c12b_157[0]
+	var p12b_157: Dictionary = c12b_157[1]
+	var g12b_157: Dictionary = n12b_157["gm"]
+	g12b_157["acc"] = 0.5
+	var r12b_157: Dictionary = game._glb_anim_v157(n12b_157, p12b_157, 0.1, 80.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	anim_reset157.call()
+	var c12c_157: Array = mk157.call()
+	var n12c_157: Dictionary = c12c_157[0]
+	var p12c_157: Dictionary = c12c_157[1]
+	var g12c_157: Dictionary = n12c_157["gm"]
+	g12c_157["acc"] = 0.5
+	n12c_157["group_visible"] = false
+	var r12c_157: Dictionary = game._glb_anim_v157(n12c_157, p12c_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r12a_157.get("branch", "")) == "far_hidden" and int(r12a_157.get("lod_calls", -1)) == 1 and int(r12a_157.get("mixer_calls", -1)) == 0 and is_equal_approx(float(g12a_157.get("acc", -1.0)), 0.0) and String(r12b_157.get("branch", "")) == "far_hidden" and is_equal_approx(float(g12b_157.get("acc", -1.0)), 0.0) and String(r12c_157.get("branch", "")) == "far_hidden" and is_equal_approx(float(g12c_157.get("acc", -1.0)), 0.0), "glbAnim far_hidden after lod on freezeFar set by lod and on d above 75 and on group hidden zeroes acc with no mixer")
+	anim_reset157.call()
+	var c13a_157: Array = mk157.call()
+	var n13a_157: Dictionary = c13a_157[0]
+	var p13a_157: Dictionary = c13a_157[1]
+	var r13a_157: Dictionary = game._glb_anim_v157(n13a_157, p13a_157, 0.1, 40.0, 1, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	anim_reset157.call()
+	var c13b_157: Array = mk157.call()
+	var n13b_157: Dictionary = c13b_157[0]
+	var p13b_157: Dictionary = c13b_157[1]
+	var r13b_157: Dictionary = game._glb_anim_v157(n13b_157, p13b_157, 0.1, 40.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	anim_reset157.call()
+	var c13c_157: Array = mk157.call()
+	var n13c_157: Dictionary = c13c_157[0]
+	var p13c_157: Dictionary = c13c_157[1]
+	n13c_157["skel"] = true
+	var r13c_157: Dictionary = game._glb_anim_v157(n13c_157, p13c_157, 0.1, 40.0, 1, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r13a_157.get("branch", "")) == "skel_throttle" and is_equal_approx(float(r13a_157.get("acc", -1.0)), 0.1) and int(r13a_157.get("mixer_calls", -1)) == 0 and String(r13b_157.get("branch", "")) == "mixer" and String(r13c_157.get("branch", "")) == "mixer", "glbAnim skel throttle at d 40 keeps acc when npcf plus si mod 3 nonzero and mixes when zero or skel true")
+	anim_reset157.call()
+	play_mode157[0] = "null"
+	var c14a_157: Array = mk157.call()
+	var n14a_157: Dictionary = c14a_157[0]
+	var p14a_157: Dictionary = c14a_157[1]
+	var g14a_157: Dictionary = n14a_157["gm"]
+	g14a_157["acc"] = 0.25
+	var r14a_157: Dictionary = game._glb_anim_v157(n14a_157, p14a_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	anim_reset157.call()
+	play_mode157[0] = "other"
+	var c14b_157: Array = mk157.call()
+	var n14b_157: Dictionary = c14b_157[0]
+	var p14b_157: Dictionary = c14b_157[1]
+	var r14b_157: Dictionary = game._glb_anim_v157(n14b_157, p14b_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	expect(String(r14a_157.get("branch", "")) == "mixer" and is_equal_approx(float(r14a_157.get("mixer_dt", -1.0)), 0.35) and is_equal_approx(float(g14a_157.get("acc", -1.0)), 0.0) and int(r14a_157.get("play_calls", -1)) == 1 and String(r14b_157.get("branch", "")) == "mixer" and int(r14b_157.get("play_calls", -1)) == 1, "glbAnim final mixer uses accumulated acc 0.35 then zeroes it and null or other play returns are ignored")
+	anim_reset157.call()
+	var bcv_157: Array = mk157.call()
+	var bn_157: Dictionary = bcv_157[0]
+	var bp_157: Dictionary = bcv_157[1]
+	var bnc2_157: Array = mk157.call()
+	var bn2_157: Dictionary = bnc2_157[0]
+	bn2_157["flash"] = "bad"
+	var bnc3_157: Array = mk157.call()
+	var bn3_157: Dictionary = bnc3_157[0]
+	bn3_157["dead"] = "bad"
+	var bnc4_157: Array = mk157.call()
+	var bn4_157: Dictionary = bnc4_157[0]
+	bn4_157["chat"] = "bad"
+	var bnc5_157: Array = mk157.call()
+	var bn5_157: Dictionary = bnc5_157[0]
+	bn5_157["si"] = INF
+	var bnc6_157: Array = mk157.call()
+	var bn6_157: Dictionary = bnc6_157[0]
+	var bg6_157: Dictionary = bn6_157["gm"]
+	bg6_157["grd"] = "bad"
+	var bnc7_157: Array = mk157.call()
+	var bn7_157: Dictionary = bnc7_157[0]
+	var bg7_157: Dictionary = bn7_157["gm"]
+	bg7_157["acc"] = "bad"
+	var bnc8_157: Array = mk157.call()
+	var bn8_157: Dictionary = bnc8_157[0]
+	var bg8_157: Dictionary = bn8_157["gm"]
+	bg8_157["gait"] = "bad"
+	var bnc9_157: Array = mk157.call()
+	var bn9_157: Dictionary = bnc9_157[0]
+	var bg9_157: Dictionary = bn9_157["gm"]
+	bg9_157["idle_nm"] = "bad"
+	var bad157: Array = []
+	bad157.append(game._glb_anim_v157("bad", bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, "bad", 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157({}, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157({"gm": "bad"}, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, INF, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, -0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, -1.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, "bad", 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, 10.0, -1, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, 10.0, 0.5, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, 10.0, 0, Callable(), play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, 10.0, 0, grd157cb, Callable(), lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, Callable(), mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, Callable(), emis157cb))
+	bad157.append(game._glb_anim_v157(bn_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, Callable()))
+	bad157.append(game._glb_anim_v157(bn2_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn3_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn4_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn5_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn6_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn7_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn8_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	bad157.append(game._glb_anim_v157(bn9_157, bp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb))
+	var bad_ok157: bool = true
+	for bv157 in bad157:
+		if typeof(bv157) != TYPE_DICTIONARY or not (bv157 as Dictionary).is_empty():
+			bad_ok157 = false
+	var sentc_157: Array = mk157.call()
+	var sentn_157: Dictionary = sentc_157[0]
+	var sentp_157: Dictionary = sentc_157[1]
+	sentn_157["flash"] = 0.8
+	sentn_157["deadA"] = 0.3
+	sentp_157["rotation_x"] = 0.7
+	var sentr_157: Dictionary = game._glb_anim_v157(sentn_157, sentp_157, -1.0, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var sent_ok157: bool = sentr_157.is_empty() and is_equal_approx(float(sentn_157.get("flash", -1.0)), 0.8) and is_equal_approx(float(sentn_157.get("deadA", -1.0)), 0.3) and is_equal_approx(float(sentp_157.get("rotation_x", -1.0)), 0.7) and anim_log157.is_empty()
+	anim_reset157.call()
+	idle_ret157[0] = 1
+	var ibc_157: Array = mk157.call()
+	var ibn_157: Dictionary = ibc_157[0]
+	var ibp_157: Dictionary = ibc_157[1]
+	var ibg_157: Dictionary = ibn_157["gm"]
+	ibg_157["idle_nm"] = idle157cb
+	ibn_157["flash"] = 0.8
+	ibn_157["deadA"] = 0.3
+	var ibr_157: Dictionary = game._glb_anim_v157(ibn_157, ibp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var idle_bad_ok157: bool = ibr_157.is_empty() and is_equal_approx(float(ibn_157.get("flash", -1.0)), 0.4) and is_equal_approx(float(ibn_157.get("deadA", -1.0)), 0.0) and anim_log157 == [["idle", 0.1]]
+	anim_reset157.call()
+	talk_ret157[0] = 1
+	var tbc_157: Array = mk157.call()
+	var tbn_157: Dictionary = tbc_157[0]
+	var tbp_157: Dictionary = tbc_157[1]
+	var tbg_157: Dictionary = tbn_157["gm"]
+	tbg_157["talk_nm"] = talk157cb
+	tbn_157["st"] = "talk"
+	tbn_157["flash"] = 0.8
+	var tbr_157: Dictionary = game._glb_anim_v157(tbn_157, tbp_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	var talk_bad_ok157: bool = tbr_157.is_empty() and is_equal_approx(float(tbn_157.get("flash", -1.0)), 0.4) and anim_log157 == [["talk", 0.1]]
+	expect(bad_ok157 and sent_ok157 and idle_bad_ok157 and talk_bad_ok157, "glbAnim invalid matrix and sentinel return empty with no calls and invalid idle or talk returns return empty after flash decay at call point documented deviation")
+	anim_reset157.call()
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var c16_157: Array = mk157.call()
+	var n16_157: Dictionary = c16_157[0]
+	var p16_157: Dictionary = c16_157[1]
+	var r16_157: Dictionary = game._glb_anim_v157(n16_157, p16_157, 0.1, 10.0, 0, grd157cb, play157cb, lod157cb, mixer157cb, emis157cb)
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and String(r16_157.get("branch", "")) == "mixer", "glbAnim exercised with preset_pop on and off restores renderer off and preset 0.7")
+
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

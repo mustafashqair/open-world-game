@@ -7428,6 +7428,179 @@ func _glb_play_v156(g156, nm156, fade156, rng156, reset_cb156: Callable, start_c
   action156d["time"] = phase156
  g156d["cur"] = nm156s
  return {"applied": true, "branch": "play", "nm": nm156s, "fade": fade156f, "cur_before": cur156, "had_prev": had_prev156, "phase": phase156, "reset_calls": 1, "start_calls": 1, "cross_calls": 1 if had_prev156 else 0, "duration_calls": duration_calls156, "action_present": true}
+func _glb_anim_num_v157(value157) -> bool:
+ if typeof(value157) == TYPE_INT or typeof(value157) == TYPE_FLOAT:
+  return is_finite(float(value157))
+ return false
+func _glb_anim_v157(npc157, piv157, dt157, d157, npcf157, grd_cb157: Callable, play_cb157: Callable, lod_cb157: Callable, mixer_cb157: Callable, emissive_cb157: Callable) -> Dictionary:
+ if typeof(npc157) != TYPE_DICTIONARY or typeof(piv157) != TYPE_DICTIONARY:
+  return {}
+ if not _glb_anim_num_v157(dt157) or not _glb_anim_num_v157(d157):
+  return {}
+ var dt157f: float = float(dt157)
+ var d157f: float = float(d157)
+ if dt157f < 0.0 or d157f < 0.0:
+  return {}
+ if typeof(npcf157) != TYPE_INT or int(npcf157) < 0:
+  return {}
+ if not grd_cb157.is_valid() or not play_cb157.is_valid() or not lod_cb157.is_valid() or not mixer_cb157.is_valid() or not emissive_cb157.is_valid():
+  return {}
+ var npc157d: Dictionary = npc157
+ var piv157d: Dictionary = piv157
+ for pivk157 in ["rotation_x", "rotation_z", "position_y"]:
+  if piv157d.has(pivk157) and not _glb_anim_num_v157(piv157d[pivk157]):
+   return {}
+ if not npc157d.has("gm") or typeof(npc157d["gm"]) != TYPE_DICTIONARY:
+  return {}
+ var g157d: Dictionary = npc157d["gm"]
+ for nu157 in ["flash", "deadA", "spd", "greet", "hitT", "atkT", "si"]:
+  if npc157d.has(nu157) and not _glb_anim_num_v157(npc157d[nu157]):
+   return {}
+ for bo157 in ["dead", "mv", "talking", "skel", "group_visible", "chat"]:
+  if npc157d.has(bo157) and typeof(npc157d[bo157]) != TYPE_BOOL:
+   return {}
+ if npc157d.has("kind") and npc157d["kind"] != null and typeof(npc157d["kind"]) != TYPE_STRING:
+  return {}
+ if npc157d.has("st") and npc157d["st"] != null and typeof(npc157d["st"]) != TYPE_STRING:
+  return {}
+ if g157d.has("grd") and typeof(g157d["grd"]) != TYPE_BOOL:
+  return {}
+ if g157d.has("freeze_far") and typeof(g157d["freeze_far"]) != TYPE_BOOL:
+  return {}
+ if g157d.has("acc") and not _glb_anim_num_v157(g157d["acc"]):
+  return {}
+ if g157d.has("gait") and g157d["gait"] != null and not _glb_anim_num_v157(g157d["gait"]):
+  return {}
+ var idle_cb157 = null
+ if g157d.has("idle_nm"):
+  var ival157 = g157d["idle_nm"]
+  if ival157 != null:
+   if typeof(ival157) != TYPE_CALLABLE:
+    return {}
+   var icb157: Callable = ival157
+   if not icb157.is_valid():
+    return {}
+   idle_cb157 = icb157
+ var talk_cb157 = null
+ if g157d.has("talk_nm"):
+  var tval157 = g157d["talk_nm"]
+  if tval157 != null:
+   if typeof(tval157) != TYPE_CALLABLE:
+    return {}
+   var tcb157: Callable = tval157
+   if not tcb157.is_valid():
+    return {}
+   talk_cb157 = tcb157
+ var kindv157 = npc157d.get("kind", null)
+ var fem157: bool = typeof(kindv157) == TYPE_STRING and String(kindv157) == "female"
+ var ef157: float = minf(1.0, dt157f * 10.0)
+ if bool(g157d.get("grd", false)):
+  grd_cb157.call(npc157d, dt157f, d157f)
+  return {"applied": true, "branch": "guard", "nm": "", "ts": 1.0, "fem": fem157, "flash": float(npc157d.get("flash", 0.0)), "dead_a": float(npc157d.get("deadA", 0.0)), "rx": 0.0, "rz": 0.0, "rotation_x": float(piv157d.get("rotation_x", 0.0)), "rotation_z": float(piv157d.get("rotation_z", 0.0)), "position_y": float(piv157d.get("position_y", 0.0)), "emissive_r": 0.0, "emissive_g": 0.0, "emissive_b": 0.0, "acc": float(g157d.get("acc", 0.0)), "grd_calls": 1, "play_calls": 0, "lod_calls": 0, "mixer_calls": 0, "emissive_calls": 0, "mixer_dt": 0.0, "idle_called": false, "talk_called": false}
+ var flash157: float = maxf(0.0, float(npc157d.get("flash", 0.0)) - dt157f * 4.0)
+ npc157d["flash"] = flash157
+ if bool(npc157d.get("dead", false)):
+  var was157: float = float(npc157d.get("deadA", 0.0))
+  var dead_a157: float = minf(1.0, was157 + dt157f * 2.4)
+  npc157d["deadA"] = dead_a157
+  var kf157: float = 1.0 - pow(1.0 - dead_a157, 3.0)
+  var frx157: float = 1.52 * kf157
+  var fry157: float = 0.05 * kf157
+  piv157d["rotation_x"] = frx157
+  piv157d["rotation_z"] = 0.0
+  piv157d["position_y"] = fry157
+  emissive_cb157.call(0.0, 0.0, 0.0, npc157d)
+  var dplay157: int = 0
+  var dmix157: int = 0
+  var dmixdt157: float = 0.0
+  var dnm157: String = ""
+  if was157 < 1.0:
+   play_cb157.call(g157d, "Idle", 0.2)
+   dplay157 = 1
+   dnm157 = "Idle"
+   mixer_cb157.call(dt157f, npc157d, g157d)
+   dmix157 = 1
+   dmixdt157 = dt157f
+  return {"applied": true, "branch": "dead", "nm": dnm157, "ts": 1.0, "fem": fem157, "flash": flash157, "dead_a": dead_a157, "rx": frx157, "rz": 0.0, "rotation_x": frx157, "rotation_z": 0.0, "position_y": fry157, "emissive_r": 0.0, "emissive_g": 0.0, "emissive_b": 0.0, "acc": float(g157d.get("acc", 0.0)), "grd_calls": 0, "play_calls": dplay157, "lod_calls": 0, "mixer_calls": dmix157, "emissive_calls": 1, "mixer_dt": dmixdt157, "idle_called": false, "talk_called": false}
+ npc157d["deadA"] = 0.0
+ var nm157: String = "Idle"
+ var ts157: float = 1.0
+ var idle_called157: bool = false
+ var talk_called157: bool = false
+ if idle_cb157 != null:
+  idle_called157 = true
+  var icb2_157: Callable = idle_cb157
+  var idle_ret157 = icb2_157.call(npc157d, dt157f)
+  if typeof(idle_ret157) != TYPE_STRING or String(idle_ret157).is_empty():
+   return {}
+  nm157 = String(idle_ret157)
+ var mv157: bool = bool(npc157d.get("mv", false))
+ if mv157:
+  var spd157: float = float(npc157d.get("spd", 0.0))
+  var run157: bool = spd157 > 2.8 and not fem157
+  nm157 = "Run" if run157 else "Walk"
+  var cap157: float = 1.6
+  if fem157:
+   cap157 = 2.1 if spd157 > 4.0 else 1.7
+  var gkey157: String = "WalkF" if fem157 else nm157
+  var gait_consts157: Dictionary = _npc_gait_constants_v156()
+  ts157 = minf(cap157, maxf(0.55, spd157 / float(gait_consts157[gkey157])))
+  var gait_val157 = g157d.get("gait", null)
+  if gait_val157 != null and float(gait_val157) != 0.0 and nm157 == "Walk":
+   ts157 = minf(2.6, maxf(0.3, spd157 / float(gait_val157)))
+ else:
+  var stv157 = npc157d.get("st", null)
+  var st157: String = String(stv157) if typeof(stv157) == TYPE_STRING else ""
+  var talk_cond157: bool = st157 == "talk" or st157 == "work" or bool(npc157d.get("chat", false)) or float(npc157d.get("greet", 0.0)) > 0.0 or bool(npc157d.get("talking", false))
+  if talk_cond157:
+   if talk_cb157 != null:
+    talk_called157 = true
+    var tcb2_157: Callable = talk_cb157
+    var talk_ret157 = tcb2_157.call(dt157f)
+    if typeof(talk_ret157) != TYPE_STRING or String(talk_ret157).is_empty():
+     return {}
+    nm157 = String(talk_ret157)
+   else:
+    nm157 = "Talk"
+ var fade157: float = 0.22 if mv157 else 0.35
+ var play_ret157 = play_cb157.call(g157d, nm157, fade157)
+ if typeof(play_ret157) == TYPE_DICTIONARY:
+  var play_act157: Dictionary = play_ret157
+  play_act157["time_scale"] = ts157
+ var rx157: float = 0.0
+ var rz157: float = 0.0
+ var hit157: float = float(npc157d.get("hitT", 0.0))
+ var atk157: float = float(npc157d.get("atkT", 0.0))
+ if hit157 > 0.0:
+  rx157 = 0.3 * sin(PI * minf(1.0, hit157 / 0.4))
+ elif atk157 > 0.0:
+  var ak157: float = 1.0 - atk157 / 0.6
+  var as157: float = sin(PI * ak157)
+  rx157 = -0.35 * as157
+  rz157 = 0.12 * as157
+ var crx157: float = float(piv157d.get("rotation_x", 0.0))
+ var crz157: float = float(piv157d.get("rotation_z", 0.0))
+ var cry157: float = float(piv157d.get("position_y", 0.0))
+ piv157d["rotation_x"] = crx157 + (rx157 - crx157) * ef157
+ piv157d["rotation_z"] = crz157 + (rz157 - crz157) * ef157
+ piv157d["position_y"] = cry157 + (0.0 - cry157) * ef157
+ var er157: float = flash157 * 0.8
+ var eg157: float = flash157 * 0.06
+ var eb157: float = flash157 * 0.03
+ emissive_cb157.call(er157, eg157, eb157, npc157d)
+ lod_cb157.call(g157d, d157f)
+ if bool(g157d.get("freeze_far", false)) or d157f > 75.0 or not bool(npc157d.get("group_visible", true)):
+  g157d["acc"] = 0.0
+  return {"applied": true, "branch": "far_hidden", "nm": nm157, "ts": ts157, "fem": fem157, "flash": flash157, "dead_a": 0.0, "rx": rx157, "rz": rz157, "rotation_x": float(piv157d["rotation_x"]), "rotation_z": float(piv157d["rotation_z"]), "position_y": float(piv157d["position_y"]), "emissive_r": er157, "emissive_g": eg157, "emissive_b": eb157, "acc": 0.0, "grd_calls": 0, "play_calls": 1, "lod_calls": 1, "mixer_calls": 0, "emissive_calls": 1, "mixer_dt": 0.0, "idle_called": idle_called157, "talk_called": talk_called157}
+ var acc157: float = float(g157d.get("acc", 0.0)) + dt157f
+ g157d["acc"] = acc157
+ var skel157: bool = bool(npc157d.get("skel", false))
+ var si157: int = int(float(npc157d.get("si", 0.0)))
+ if not skel157 and d157f > 30.0 and ((int(npcf157) + si157) % 3) != 0:
+  return {"applied": true, "branch": "skel_throttle", "nm": nm157, "ts": ts157, "fem": fem157, "flash": flash157, "dead_a": 0.0, "rx": rx157, "rz": rz157, "rotation_x": float(piv157d["rotation_x"]), "rotation_z": float(piv157d["rotation_z"]), "position_y": float(piv157d["position_y"]), "emissive_r": er157, "emissive_g": eg157, "emissive_b": eb157, "acc": acc157, "grd_calls": 0, "play_calls": 1, "lod_calls": 1, "mixer_calls": 0, "emissive_calls": 1, "mixer_dt": 0.0, "idle_called": idle_called157, "talk_called": talk_called157}
+ mixer_cb157.call(acc157, npc157d, g157d)
+ g157d["acc"] = 0.0
+ return {"applied": true, "branch": "mixer", "nm": nm157, "ts": ts157, "fem": fem157, "flash": flash157, "dead_a": 0.0, "rx": rx157, "rz": rz157, "rotation_x": float(piv157d["rotation_x"]), "rotation_z": float(piv157d["rotation_z"]), "position_y": float(piv157d["position_y"]), "emissive_r": er157, "emissive_g": eg157, "emissive_b": eb157, "acc": 0.0, "grd_calls": 0, "play_calls": 1, "lod_calls": 1, "mixer_calls": 1, "emissive_calls": 1, "mixer_dt": acc157, "idle_called": idle_called157, "talk_called": talk_called157}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
