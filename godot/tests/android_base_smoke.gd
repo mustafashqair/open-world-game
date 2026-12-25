@@ -6947,5 +6947,92 @@ func run():
  expect(not game._fauna_camp_at_v98(1000.0, 2000.0) and not game._fauna_camp_at_v98(1000.0, 2000.0, 150.0), "fauna batch-114 camp adapter returns to the empty-list false result after the retained camps are cleared")
  expect(game.get_child_count() == children_before_b114 and game.bandit_camps.is_empty() and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna batch-114 camp exercise restores the retained camp list leaving every switch off with no nodes added")
 
+ # Batch 115 (FAUNA pop/city_wall_r production defaults):
+ # _fauna_live_tick_v97 now supplies pop from preset_pop
+ # (source S.pop; PRESETS.medium 0.7) and city_wall_r
+ # 210.0 (source CITY_WR default, CITY_DR=60 pairing)
+ # when the containers supply neither, instead of the
+ # hard-coded 1.0/0.0. Containers-supplied values win
+ # exactly; invalid supplied values still return {}
+ # before any effect; a non-finite or negative
+ # preset_pop falls back to 1.0. Downstream spawn-pop
+ # factor and vis consumers are already proven in
+ # batches 70/74; this block proves the supply/default
+ # seam itself through the threaded persistent state.
+ var children_before_b115: int = game.get_child_count()
+ var parent_b115 := Node3D.new()
+ var saved_preset_pop_b115: float = game.preset_pop
+ var saved_player_pos_b115: Vector3 = game.player.position
+ var saved_player_vel_b115: Vector3 = game.player.velocity
+ game.player.velocity = Vector3.ZERO
+ game._fauna_live_state_v97 = {}
+ var cont1_b115: Dictionary = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true}
+ game._fauna_live_containers_v97 = cont1_b115
+ var tick1_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop1_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ var wall1_b115: float = float(game._fauna_live_state_v97.get("city_wall_r", -9.0))
+ expect(not tick1_b115.is_empty() and is_equal_approx(saved_preset_pop_b115, 0.7) and is_equal_approx(pop1_b115, 0.7) and is_equal_approx(wall1_b115, 210.0) and not cont1_b115.has("pop") and not cont1_b115.has("city_wall_r"), "fauna batch-115 live tick with neither containers key supplies preset_pop 0.7 and city wall 210 without writing the keys into the containers")
+ game.preset_pop = 0.35
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true}
+ var tick2_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop2_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ expect(not tick2_b115.is_empty() and is_equal_approx(pop2_b115, 0.35), "fauna batch-115 lowered preset_pop 0.35 is supplied as the live tick pop instead of the old hard-coded 1.0")
+ expect(is_equal_approx(game._fauna_pop_v70(pop2_b115), 0.6), "fauna batch-115 supplied preset_pop below the source 0.5 threshold feeds the spawn-pop factor 0.6")
+ game.preset_pop = 0.7
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true}
+ var tick3_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop3_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ expect(not tick3_b115.is_empty() and is_equal_approx(pop3_b115, 0.7) and is_equal_approx(game._fauna_pop_v70(pop3_b115), 1.0), "fauna batch-115 restored preset_pop 0.7 is supplied and feeds the spawn-pop factor 1.0 at or above the source threshold")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "pop": 0.9}
+ var tick4_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop4_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ var wall4_b115: float = float(game._fauna_live_state_v97.get("city_wall_r", -9.0))
+ expect(not tick4_b115.is_empty() and is_equal_approx(pop4_b115, 0.9) and is_equal_approx(wall4_b115, 210.0), "fauna batch-115 containers-supplied pop 0.9 wins over preset_pop while the absent city_wall_r still defaults to 210")
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "city_wall_r": 150.0}
+ var tick5_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop5_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ var wall5_b115: float = float(game._fauna_live_state_v97.get("city_wall_r", -9.0))
+ expect(not tick5_b115.is_empty() and is_equal_approx(wall5_b115, 150.0) and is_equal_approx(pop5_b115, 0.7), "fauna batch-115 containers-supplied city_wall_r 150 wins over the 210 default while the absent pop still defaults to preset_pop")
+ game.preset_pop = 0.0
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true}
+ var tick6_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop6_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ expect(not tick6_b115.is_empty() and is_equal_approx(pop6_b115, 0.0) and is_equal_approx(game._fauna_pop_v70(pop6_b115), 0.6), "fauna batch-115 preset_pop zero is a valid supplied pop and feeds the spawn-pop factor 0.6")
+ game.preset_pop = -1.0
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true}
+ var tick7_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop7_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ expect(not tick7_b115.is_empty() and is_equal_approx(pop7_b115, 1.0), "fauna batch-115 negative preset_pop falls back to pop 1.0 instead of poisoning the tick")
+ game.preset_pop = INF
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true}
+ var tick8_b115: Dictionary = game._fauna_live_tick_v97(0.01, {})
+ var pop8_b115: float = float(game._fauna_live_state_v97.get("pop", -9.0))
+ expect(not tick8_b115.is_empty() and is_equal_approx(pop8_b115, 1.0), "fauna batch-115 infinite preset_pop falls back to pop 1.0 instead of poisoning the tick")
+ game.preset_pop = saved_preset_pop_b115
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "pop": -1.0}
+ expect(game._fauna_live_tick_v97(0.01, {}).is_empty(), "fauna batch-115 containers-supplied negative pop still returns empty before any effect")
+ expect(is_equal_approx(float(game._fauna_live_state_v97.get("pop", -9.0)), 1.0), "fauna batch-115 invalid supplied pop leaves the threaded persistent state pop untouched")
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "pop": "bad"}
+ expect(game._fauna_live_tick_v97(0.01, {}).is_empty(), "fauna batch-115 containers-supplied non-numeric pop still returns empty before any effect")
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "city_wall_r": -1.0}
+ expect(game._fauna_live_tick_v97(0.01, {}).is_empty(), "fauna batch-115 containers-supplied negative city_wall_r still returns empty before any effect")
+ expect(is_equal_approx(float(game._fauna_live_state_v97.get("city_wall_r", -9.0)), 210.0), "fauna batch-115 invalid supplied city_wall_r leaves the threaded persistent state wall untouched at the 210 default")
+ game._fauna_live_containers_v97 = {"parent": parent_b115, "prod_wolves": [], "live_list": [], "groups": [], "live_map": {}, "villages": villages_b105, "roads": far_road_b98, "manage_plan": empty_plan_b105.duplicate(), "world_lists_loaded_v98": true, "city_wall_r": "bad"}
+ expect(game._fauna_live_tick_v97(0.01, {}).is_empty(), "fauna batch-115 containers-supplied non-numeric city_wall_r still returns empty before any effect")
+ game.preset_pop = saved_preset_pop_b115
+ game.player.position = saved_player_pos_b115
+ game.player.velocity = saved_player_vel_b115
+ game._fauna_live_state_v97 = {}
+ game._fauna_live_containers_v97 = {}
+ parent_b115.free()
+ expect(game.get_child_count() == children_before_b115 and is_equal_approx(game.preset_pop, saved_preset_pop_b115) and game.enable_fauna_live_loop_v97 == false and game.enable_bandit_camps == false and game.enable_wolf_ai == false and game.enable_weather == false and game.renderer_preset_apply_enabled == false, "fauna batch-115 defaults exercise restores preset_pop and the player leaving every switch off with no nodes added")
+
  print("ANDROID_BASE_SMOKE failures=", failures)
  quit(1 if failures else 0)

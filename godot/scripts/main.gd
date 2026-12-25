@@ -6271,7 +6271,22 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
  # wild_at_production_v100, erases the old key and runs the
  # production branch or fallback instead of the strict caller
  # path; a genuine caller wild_at keeps exact strict
- # semantics. wolfTick (batch 94)
+ # semantics. Batch 115 also supplies the production
+ # pop / city_wall_r defaults when the containers
+ # supply neither: pop97 falls back to preset_pop
+ # (the source S.pop settings value; PRESETS.medium
+ # 0.7 at :292, loaded/saved by the settings path)
+ # instead of a hard-coded 1.0, and city_wall97 falls
+ # back to 210.0, the source CITY_WR default
+ # (part-000:682-683: CITY2 on by default with
+ # PAL3D default on at :681, so CITY_WR=210 and
+ # CITY_DR=60, pairing the existing city_dr98
+ # default 60.0), instead of 0.0. A containers-
+ # supplied pop / city_wall_r always wins exactly
+ # as before, an invalid supplied value still
+ # returns {} before any effect, and a non-finite
+ # or negative preset_pop falls back to 1.0. No
+ # switch is consulted or lifted. wolfTick (batch 94)
  # and the reskin (batch 95) execute with wolf_w36 false (the
  # normal tables; HUNT36 deferred). {} on any invalid input
  # with persistent timers/frame untouched; huntTick/HUNT36,
@@ -6312,13 +6327,13 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
   return {}
  if containers97.has("peacock_solid14_at") and not containers97["peacock_solid14_at"] is Callable:
   return {}
- var pop97 := 1.0
+ var pop97 := preset_pop if is_finite(preset_pop) and preset_pop >= 0.0 else 1.0
  if containers97.has("pop"):
   var pop_v97: Variant = _fauna_num_v73(containers97["pop"])
   if pop_v97 == null or float(pop_v97) < 0.0:
    return {}
   pop97 = float(pop_v97)
- var city_wall97 := 0.0
+ var city_wall97 := 210.0
  if containers97.has("city_wall_r"):
   var wall_v97: Variant = _fauna_num_v73(containers97["city_wall_r"])
   if wall_v97 == null or float(wall_v97) < 0.0:
@@ -6503,7 +6518,7 @@ func _fauna_live_tick_v97(dt: float, live: Dictionary) -> Dictionary:
     containers97["spawn_groups"] = spawn_groups98
 
  if state97.is_empty():
-  state97 = {"started": false, "load_done": true, "models_ready": true, "elapsed_ms": 0.0, "wq_done": false, "sp_t": 0.0, "vis_t": 0.0, "dt": 0.0, "wolf_ok": false, "has_fly": false, "has_flap": false, "shadow_on": true, "pop": 1.0, "frame_n": 0, "manage_plan": {}, "spawn_groups": {}, "live_map": {}, "live_list": [], "groups": [], "parent": null, "think_members": [], "ground_ys": [], "frustum_ons": [], "wolves": [], "player_pos": Vector2.ZERO, "org": Vector2.ZERO, "rand_at": Callable()}
+  state97 = {"started": false, "load_done": true, "models_ready": true, "elapsed_ms": 0.0, "wq_done": false, "sp_t": 0.0, "vis_t": 0.0, "dt": 0.0, "wolf_ok": false, "has_fly": false, "has_flap": false, "shadow_on": true, "pop": pop97, "frame_n": 0, "manage_plan": {}, "spawn_groups": {}, "live_map": {}, "live_list": [], "groups": [], "parent": null, "think_members": [], "ground_ys": [], "frustum_ons": [], "wolves": [], "player_pos": Vector2.ZERO, "org": Vector2.ZERO, "rand_at": Callable()}
   if persistent97:
    _fauna_live_state_v97 = state97
  var elapsed_prev97: Variant = _fauna_num_v73(state97.get("elapsed_ms", 0.0))
