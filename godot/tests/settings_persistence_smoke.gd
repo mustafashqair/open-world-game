@@ -9565,6 +9565,80 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin187.get("dmg", -1.0)), 42.0), "shop card html and stats exercised with preset_pop on and off restores renderer off and preset_pop 0.7")
+	# Batch 188: shopDetailHTML over
+	# the v186 card records plus caller
+	# sell, food, tables, bag, st, ui,
+	# art, coin and ic bodies below.
+	# No DOM, no window read and no click
+	# wiring; shopMode stays excluded.
+	var lt188t: String = char(60)
+	var gt188t: String = char(62)
+	var coin188t: String = lt188t + "COIN" + gt188t
+	var art188t: String = lt188t + "ART" + gt188t
+	var ui188off: Dictionary = {"act": false, "fail": -1}
+	var ui188on: Dictionary = {"act": true, "fail": 0}
+	var icbodies188: Dictionary = {"coin": "C", "cart": "K", "sword": "SW", "zap": "ZAP", "heart": "H", "bag": "B", "shield": "SH", "activity": "A", "wind": "W", "up": "U"}
+	var shoptab188: Dictionary = {"items": {"potion": {"heal": 15, "icon": "flask", "desc": "جرعة شفاء ساخنة"}}, "mount_def": {"hbay": {"walk": 6, "run": 11}, "hgrey": {"walk": 7, "run": 13}}, "mount_desc": {"hbay": "حصان كميت أصيل"}, "shop_desc": {"swKnight": "سيف الفرسان الفولاذي"}}
+	var html188empty: String = game._shop_detail_html_v188(null, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	var html188empty2: String = game._shop_detail_html_v188("x", false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188empty == lt188t + "aside class=\"shDet\"" + gt188t + lt188t + "div class=\"shEmpty\"" + gt188t + coin188t + lt188t + "b" + gt188t + "اختر غرضاً" + lt188t + "/b" + gt188t + "اضغط على بطاقة لترى تفاصيلها." + lt188t + "/div" + gt188t + lt188t + "/aside" + gt188t and html188empty2 == html188empty, "shop detail empty card and non-dict card carry empty aside with caller coin")
+	var card188item: Dictionary = game._shop_card_v186("potion", "جرعة (شفاء)", 30, 2, shoptab188, shopbag186, shopst186, [], [])
+	card188item["qty"] = 2
+	var html188buy: String = game._shop_detail_html_v188(card188item, false, true, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188buy.find(lt188t + "aside class=\"shDet r0\" aria-live=\"polite\"" + gt188t) > -1 and html188buy.find(lt188t + "div class=\"sdArt\"" + gt188t + art188t) > -1 and html188buy.find("sdDesc\">جرعة شفاء ساخنة") > -1 and html188buy.find("يُستهلك من شريط المخزون") > -1 and html188buy.find("sdFoot\"") > -1 and html188buy.find("disabled") == -1 and html188buy.find(lt188t + "output" + gt188t + "2" + lt188t + "/output" + gt188t) > -1 and html188buy.find("الإجمالي") > -1 and html188buy.find(coin188t + "60") > -1 and html188buy.find(lt188t + "svg class=\"ic \" viewBox=\"0 0 24 24\"" + gt188t + "K" + lt188t + "/svg" + gt188t + "شراء") > -1, "shop detail buy item with food carries desc stats foot controls total and cart buy action")
+	var card188toolbuy: Dictionary = game._shop_card_v186("toolX", "أداة (تلمع)", 100, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188noq: String = game._shop_detail_html_v188(card188toolbuy, false, true, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188noq.find("sdFoot noq") > -1 and html188noq.find("data-d=\"-1\" aria-label=\"أقل\" disabled") > -1 and html188noq.find("data-d=\"1\" aria-label=\"أكثر\" disabled") > -1, "shop detail food without caller item disables both quantity buttons with noq foot")
+	var card188sell: Dictionary = game._shop_card_v186("potion", "جرعة (شفاء)", 30, 2, shoptab188, shopbag186, shopst186, [], [])
+	card188sell["qty"] = 2
+	card188sell["unit"] = 15
+	var html188sell: String = game._shop_detail_html_v188(card188sell, true, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188sell.find("sdFoot\"") > -1 and html188sell.find("data-d=\"-1\" aria-label=\"أقل\" disabled") == -1 and html188sell.find("data-d=\"1\" aria-label=\"أكثر\" disabled") > -1 and html188sell.find("التاجر يشتري بنصف السعر") > -1 and html188sell.find("ستحصل على") > -1 and html188sell.find(lt188t + "svg class=\"ic \" viewBox=\"0 0 24 24\"" + gt188t + "C" + lt188t + "/svg" + gt188t + "بيع ") > -1 and html188sell.find("×٢") > -1 and html188sell.find("class=\"shAct sellb\"") > -1, "shop detail sell carries bag capped plus button receive label coin sell action with arabic qty")
+	var card188eqw: Dictionary = game._shop_card_v186("swLight", "سيف خفيف", 100, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188eqw: String = game._shop_detail_html_v188(card188eqw, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188eqw.find("class=\"shAct off\" id=\"shAct\" aria-disabled=\"true\"") > -1 and html188eqw.find("✓ مُجهَّز") > -1 and html188eqw.find("sdTot") == -1 and html188eqw.find("sdHint") == -1, "shop detail equipped weapon carries equipped off action aria disabled and no total or hint")
+	var card188eqsh: Dictionary = game._shop_card_v186("shRound", "درع مستدير", 100, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188eqsh: String = game._shop_detail_html_v188(card188eqsh, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188eqsh.find("class=\"shAct eqb\"") > -1 and html188eqsh.find("إنزال الدرع") > -1 and html188eqsh.find("aria-disabled") == -1, "shop detail equipped shield carries lower shield action without aria disabled")
+	var card188eqr: Dictionary = game._shop_card_v186("bowMedium", "قوس متوسط", 200, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188eqr: String = game._shop_detail_html_v188(card188eqr, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188eqr.find("class=\"shAct eqb\"") > -1 and html188eqr.find(lt188t + "button class=\"shAct eqb\" id=\"shAct\"" + gt188t + "إنزال" + lt188t + "/button" + gt188t) > -1, "shop detail equipped ranged carries lower action with eqb class")
+	var card188ownw: Dictionary = game._shop_card_v186("swKnight", "سيف فارس", 500, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188ownw: String = game._shop_detail_html_v188(card188ownw, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188ownw.find("class=\"shAct eqb\"") > -1 and html188ownw.find(lt188t + "button class=\"shAct eqb\" id=\"shAct\"" + gt188t + "تجهيز" + lt188t + "/button" + gt188t) > -1 and html188ownw.find(lt188t + "div class=\"sdHint\"" + gt188t + "تملكه — التجهيز مجاني" + lt188t + "/div" + gt188t) > -1 and html188ownw.find("sdTot") == -1, "shop detail owned weapon carries equip action free equip hint and no total")
+	var card188ownsh: Dictionary = game._shop_card_v186("shLegend", "درع أسطوري", 800, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188ownsh: String = game._shop_detail_html_v188(card188ownsh, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188ownsh.find("class=\"shAct eqb\"") > -1 and html188ownsh.find("حمل الدرع") > -1 and html188ownsh.find("تملكه — التجهيز مجاني") > -1, "shop detail owned shield carries carry shield action and free equip hint")
+	var card188mountown: Dictionary = game._shop_card_v186("hbay", "حصان عربي", 700, 1, shoptab188, shopbag186, shopst186, [], [{"kind": "hbay", "owned": true}])
+	var html188mountown: String = game._shop_detail_html_v188(card188mountown, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188mountown.find("class=\"shAct off\" id=\"shAct\" aria-disabled=\"true\"") > -1 and html188mountown.find("تملكه") > -1 and html188mountown.find("sdHint") == -1 and html188mountown.find("sdDesc\">حصان كميت أصيل") > -1, "shop detail owned mount carries owned off action no hint and mount desc")
+	var card188max: Dictionary = game._shop_card_v186("blade", "صقل النصل", 10, 1, shoptab188, shopbag186, shopst186max, [], [])
+	var html188max: String = game._shop_detail_html_v188(card188max, false, false, shoptab188, shopbag186, shopst186max, ui188off, art188t, coin188t, icbodies188)
+	expect(html188max.find("class=\"shAct off\" id=\"shAct\" aria-disabled=\"true\"") > -1 and html188max.find("أقصى صقل") > -1 and html188max.find(coin188t + "10") > -1, "shop detail max blade carries note as off action with total")
+	var card188poor: Dictionary = game._shop_card_v186("toolX", "أداة (تلمع)", 100, 1, shoptab188, shopbag186, shopst186p, [], [])
+	var html188poor: String = game._shop_detail_html_v188(card188poor, false, false, shoptab188, shopbag186, shopst186p, ui188off, art188t, coin188t, icbodies188)
+	expect(html188poor.find("class=\"shAct off poor\" id=\"shAct\" aria-disabled=\"true\"") > -1 and html188poor.find("ينقصك " + game._ltr_text_v185("90") + " " + coin188t) > -1 and html188poor.find("sdTot poor") > -1, "shop detail poor carries ltr shortfall off poor action and poor total class")
+	var card188mount: Dictionary = game._shop_card_v186("hgrey", "حصان أشهب", 600, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188mountmiss: String = game._shop_detail_html_v188(card188mount, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188mountmiss.find("sdDesc\">" + lt188t + "/p" + gt188t) > -1 and html188mountmiss.find("السرعة (م/ث)") > -1, "shop detail mount without caller mount desc carries empty desc and mount stats")
+	var card188descshop: Dictionary = game._shop_card_v186("swKnight", "سيف فارس", 500, 1, shoptab188, shopbag186, shopst186, [], [])
+	var html188descshop: String = game._shop_detail_html_v188(card188descshop, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188descshop.find("sdDesc\">سيف الفرسان الفولاذي") > -1, "shop detail desc falls back to caller shop desc")
+	var card188toolnm: Dictionary = game._shop_card_v186("toolX", "أداة (تلمع)", 100, 1, shoptab188, shopbag186, shopst186, [], [])
+	card188toolnm["nmFull"] = "أداة (تلمع)"
+	var html188toolnm: String = game._shop_detail_html_v188(card188toolnm, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	var html188toolnonm: String = game._shop_detail_html_v188(card188toolbuy, false, false, shoptab188, shopbag186, shopst186, ui188off, art188t, coin188t, icbodies188)
+	expect(html188toolnm.find("sdDesc\">تلمع") > -1 and html188toolnonm.find("sdDesc\">" + lt188t + "/p" + gt188t) > -1, "shop detail desc falls back to shop status over caller nmFull and empty without it")
+	var html188no: String = game._shop_detail_html_v188(card188item, false, true, shoptab188, shopbag186, shopst186, ui188on, art188t, coin188t, icbodies188)
+	expect(html188no.find("class=\"shAct  no\"") > -1 and html188buy.find("class=\"shAct  no\"") == -1, "shop detail action no class only when caller ui act truthy and fail at least zero")
+	expect(html188buy.find("aria-disabled") == -1 and html188poor.find("aria-disabled=\"true\"") > -1 and html188sell.find("aria-disabled") == -1, "shop detail aria disabled only on off action branches")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst188: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin188: Dictionary = game._gear_equip_item_v182(finst188, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin188.get("dmg", -1.0)), 42.0), "shop detail exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

@@ -12661,6 +12661,188 @@ func _shop_stat_html_v187(stats187, ic_bodies187) -> String:
   html187 = html187 + lt187 + "div class=\"sdRow" + k187 + "\"" + gt187 + ic187 + lt187 + "span" + gt187 + lb187 + lt187 + "/span" + gt187 + lt187 + "span class=\"sdBar\"" + gt187 + lt187 + "i style=\"width:" + _shop_fixed1_v187(width_pct187) + "%\"" + gt187 + lt187 + "/i" + gt187 + marker187 + lt187 + "/span" + gt187 + lt187 + "span class=\"sdV\"" + gt187 + _shop_js_number_v187(v187) + suf_out187 + em187 + lt187 + "/span" + gt187 + lt187 + "/div" + gt187
  html187 = html187 + lt187 + "/div" + gt187
  return html187
+# Batch 188 (slice 80): shopDetailHTML
+# at v50g3/code/part-002.txt:144-163,
+# over caller card, sell, food, tables,
+# bag, st and ui records, reusing the
+# batch 187 stats formatters. art, coin
+# and ic bodies are caller supplied
+# strings; no DOM, window read or click
+# wiring. Excluded: shopMode at
+# :164-168 (DOM), shopSellP at :169 and
+# sellItem at :170-175 (later sell
+# slice), openShopDlg at :176-252
+# (DOM), SHOP_ART at part-001:5407-5408
+# (caller owned) and losClear at
+# part-001:5200-5216. No production
+# caller and no switch is consulted or
+# lifted; the production shop UI is
+# untouched.
+func _shop_ic_v188(icon_name188, ic_bodies188) -> String:
+ var lt188: String = char(60)
+ var gt188: String = char(62)
+ var name_s188: String = String(icon_name188) if typeof(icon_name188) == TYPE_STRING else ""
+ var body188: String = ""
+ if typeof(ic_bodies188) == TYPE_DICTIONARY:
+  var raw188 = (ic_bodies188 as Dictionary).get(name_s188, null)
+  if typeof(raw188) == TYPE_STRING:
+   body188 = String(raw188)
+  elif raw188 != null:
+   body188 = str(raw188)
+ return lt188 + "svg class=\"ic \" viewBox=\"0 0 24 24\"" + gt188 + body188 + lt188 + "/svg" + gt188
+func _shop_detail_html_v188(card188, sell188, food188, tables188, bag188, st188, ui188, art188, coin188, ic_bodies188) -> String:
+ var lt188: String = char(60)
+ var gt188: String = char(62)
+ var coin_s188: String = String(coin188) if typeof(coin188) == TYPE_STRING else ""
+ var art_s188: String = String(art188) if typeof(art188) == TYPE_STRING else ""
+ if typeof(card188) != TYPE_DICTIONARY:
+  return lt188 + "aside class=\"shDet\"" + gt188 + lt188 + "div class=\"shEmpty\"" + gt188 + coin_s188 + lt188 + "b" + gt188 + "اختر غرضاً" + lt188 + "/b" + gt188 + "اضغط على بطاقة لترى تفاصيلها." + lt188 + "/div" + gt188 + lt188 + "/aside" + gt188
+ var card_d188: Dictionary = card188
+ var id_s188: String = String(card_d188.get("id", "")) if typeof(card_d188.get("id", null)) == TYPE_STRING else ""
+ var nm188: String = String(card_d188.get("nm", "")) if typeof(card_d188.get("nm", null)) == TYPE_STRING else ""
+ var tier188: String = String(card_d188.get("tier", "")) if typeof(card_d188.get("tier", null)) == TYPE_STRING else ""
+ var st_s188: String = String(card_d188.get("st", "")) if typeof(card_d188.get("st", null)) == TYPE_STRING else ""
+ var note188: String = String(card_d188.get("note", "")) if typeof(card_d188.get("note", null)) == TYPE_STRING else ""
+ var nm_full188: String = String(card_d188.get("nmFull", "")) if typeof(card_d188.get("nmFull", null)) == TYPE_STRING else ""
+ var r_raw188 = card_d188.get("r", 0)
+ var r188: String = _shop_js_number_v187(r_raw188) if _gear_truthy_v180(r_raw188) else "0"
+ var qty_num188 = _shop_card_number_v186(card_d188.get("qty", 1))
+ var total_num188 = _shop_card_number_v186(card_d188.get("total", 0))
+ var sell_t188: bool = _gear_truthy_v180(sell188)
+ var food_t188: bool = _gear_truthy_v180(food188)
+ var items188: Dictionary = _shop_table_v185(tables188, "items", {})
+ var mount188: Dictionary = _shop_table_v185(tables188, "mount_def", {})
+ var mount_desc188: Dictionary = _shop_table_v185(tables188, "mount_desc", {})
+ var shop_desc188: Dictionary = _shop_table_v185(tables188, "shop_desc", {})
+ var bag_d188: Dictionary = bag188 if typeof(bag188) == TYPE_DICTIONARY else {}
+ var st_d188: Dictionary = st188 if typeof(st188) == TYPE_DICTIONARY else {}
+ var ui_d188: Dictionary = ui188 if typeof(ui188) == TYPE_DICTIONARY else {}
+ var item188 = items188.get(id_s188, null)
+ var is_item188: bool = _gear_truthy_v180(item188)
+ var own188: bool = st_s188 == "own" or st_s188 == "eq"
+ var can_q188: bool = sell_t188 or (food_t188 and is_item188)
+ var desc188: String = ""
+ if is_item188:
+  if typeof(item188) == TYPE_DICTIONARY:
+   var desc_raw188 = (item188 as Dictionary).get("desc", "")
+   desc188 = String(desc_raw188) if typeof(desc_raw188) == TYPE_STRING else ""
+ elif _gear_truthy_v180(mount188.get(id_s188, null)):
+  var md188 = mount_desc188.get(id_s188, null)
+  desc188 = String(md188) if typeof(md188) == TYPE_STRING and _gear_truthy_v180(md188) else ""
+ else:
+  var sd188 = shop_desc188.get(id_s188, null)
+  if typeof(sd188) == TYPE_STRING and _gear_truthy_v180(sd188):
+   desc188 = String(sd188)
+  else:
+   desc188 = _shop_status_v185(nm_full188)
+ var q_max188 = _shop_card_number_v186(bag_d188.get(id_s188, 0)) if sell_t188 else 99
+ var gold188 = _shop_card_number_v186(st_d188.get("gold", 0))
+ var gear_tables188: Dictionary = _gear_tables_v179()
+ var weapons188: Dictionary = gear_tables188["weapons"]
+ var ranged188: Dictionary = gear_tables188["ranged"]
+ var quivers188: Dictionary = gear_tables188["quivers"]
+ var shields188: Dictionary = gear_tables188["shields"]
+ var is_weapon188: bool = _gear_truthy_v180(weapons188.get(id_s188, null))
+ var is_shield188: bool = _gear_truthy_v180(shields188.get(id_s188, null))
+ var is_ranged188: bool = _gear_truthy_v180(ranged188.get(id_s188, null))
+ var is_quiver188: bool = _gear_truthy_v180(quivers188.get(id_s188, null))
+ var is_mount188: bool = _gear_truthy_v180(mount188.get(id_s188, null))
+ var qty_small188: String = ""
+ if float(qty_num188) > 1.0:
+  qty_small188 = " " + lt188 + "small" + gt188 + "×" + _arabic_number_v185(qty_num188) + lt188 + "/small" + gt188
+ var act188: String = ""
+ var a_cls188: String = ""
+ var hint188: String = ""
+ if sell_t188:
+  act188 = _shop_ic_v188("coin", ic_bodies188) + "بيع" + qty_small188
+  a_cls188 = "sellb"
+ elif st_s188 == "eq":
+  if is_weapon188:
+   act188 = "✓ مُجهَّز"
+   a_cls188 = "off"
+  elif is_shield188:
+   act188 = "إنزال الدرع"
+   a_cls188 = "eqb"
+  elif is_ranged188 or is_quiver188:
+   act188 = "إنزال"
+   a_cls188 = "eqb"
+  else:
+   act188 = "خلع"
+   a_cls188 = "eqb"
+ elif st_s188 == "own":
+  if is_mount188:
+   act188 = "تملكه"
+   a_cls188 = "off"
+  elif is_weapon188:
+   act188 = "تجهيز"
+   a_cls188 = "eqb"
+   hint188 = "تملكه — التجهيز مجاني"
+  elif is_shield188:
+   act188 = "حمل الدرع"
+   a_cls188 = "eqb"
+   hint188 = "تملكه — التجهيز مجاني"
+  elif is_ranged188 or is_quiver188:
+   act188 = "حمل"
+   a_cls188 = "eqb"
+   hint188 = "تملكه — التجهيز مجاني"
+  else:
+   act188 = "ارتداء"
+   a_cls188 = "eqb"
+   hint188 = "تملكه — التجهيز مجاني"
+ elif st_s188 == "max":
+  act188 = note188
+  a_cls188 = "off"
+ elif st_s188 == "poor":
+  var short188: float = float(total_num188) - float(gold188)
+  act188 = "ينقصك " + _ltr_text_v185(_shop_js_number_v187(short188)) + " " + coin_s188
+  a_cls188 = "off poor"
+ else:
+  act188 = _shop_ic_v188("cart", ic_bodies188) + "شراء" + qty_small188
+ var stats_html188: String = _shop_stat_html_v187(_shop_stats_v187(card_d188, sell188, tables188, bag_d188, st_d188), ic_bodies188)
+ var minus_dis188: bool = false
+ if not can_q188:
+  minus_dis188 = true
+ elif 1.0 >= float(qty_num188):
+  minus_dis188 = true
+ var plus_dis188: bool = false
+ if not can_q188:
+  plus_dis188 = true
+ elif float(qty_num188) >= float(q_max188):
+  plus_dis188 = true
+ var total_html188: String = ""
+ if not own188:
+  var tot_cls188: String = "sdTot" + (" poor" if st_s188 == "poor" else "")
+  var tot_lb188: String = "ستحصل على" if sell_t188 else "الإجمالي"
+  total_html188 = lt188 + "div class=\"" + tot_cls188 + "\"" + gt188 + lt188 + "span class=\"lb\"" + gt188 + tot_lb188 + lt188 + "/span" + gt188 + lt188 + "b" + gt188 + coin_s188 + _shop_js_number_v187(total_num188) + lt188 + "/b" + gt188 + lt188 + "/div" + gt188
+ var fail_raw188 = ui_d188.get("fail", null)
+ var no_cls188: bool = false
+ if _gear_truthy_v180(ui_d188.get("act", false)) and typeof(fail_raw188) == TYPE_INT:
+  no_cls188 = float(fail_raw188) >= 0.0
+ elif _gear_truthy_v180(ui_d188.get("act", false)) and typeof(fail_raw188) == TYPE_FLOAT:
+  no_cls188 = float(fail_raw188) >= 0.0
+ var aria_dis188: bool = a_cls188.find("off") > -1
+ var hint_html188: String = ""
+ if not hint188.is_empty():
+  hint_html188 = lt188 + "div class=\"sdHint\"" + gt188 + hint188 + lt188 + "/div" + gt188
+ var foot_cls188: String = "sdFoot" + ("" if can_q188 else " noq")
+ var html188: String = lt188 + "aside class=\"shDet r" + r188 + "\" aria-live=\"polite\"" + gt188
+ html188 = html188 + lt188 + "div class=\"sdArt\"" + gt188 + art_s188 + lt188 + "/div" + gt188
+ html188 = html188 + lt188 + "div class=\"sdHd\"" + gt188 + lt188 + "b class=\"sdN\"" + gt188 + nm188 + lt188 + "/b" + gt188 + lt188 + "span class=\"sdTier\"" + gt188 + tier188 + lt188 + "/span" + gt188 + lt188 + "p class=\"sdDesc\"" + gt188 + desc188 + lt188 + "/p" + gt188 + lt188 + "/div" + gt188
+ html188 = html188 + stats_html188
+ html188 = html188 + lt188 + "div class=\"" + foot_cls188 + "\"" + gt188
+ html188 = html188 + lt188 + "div class=\"sdBuy\"" + gt188
+ html188 = html188 + lt188 + "div class=\"sdQ\"" + gt188 + lt188 + "span class=\"lb\"" + gt188 + "الكمية" + lt188 + "/span" + gt188 + lt188 + "div class=\"shQty\" role=\"group\" aria-label=\"الكمية\"" + gt188
+ html188 = html188 + lt188 + "button data-d=\"-1\" aria-label=\"أقل\"" + (" disabled" if minus_dis188 else "") + gt188 + "−" + lt188 + "/button" + gt188
+ html188 = html188 + lt188 + "output" + gt188 + _shop_js_number_v187(qty_num188) + lt188 + "/output" + gt188
+ html188 = html188 + lt188 + "button data-d=\"1\" aria-label=\"أكثر\"" + (" disabled" if plus_dis188 else "") + gt188 + "+" + lt188 + "/button" + gt188
+ html188 = html188 + lt188 + "/div" + gt188 + lt188 + "/div" + gt188
+ html188 = html188 + total_html188
+ html188 = html188 + lt188 + "/div" + gt188
+ html188 = html188 + lt188 + "button class=\"shAct " + a_cls188 + (" no" if no_cls188 else "") + "\" id=\"shAct\"" + (" aria-disabled=\"true\"" if aria_dis188 else "") + gt188 + act188 + lt188 + "/button" + gt188
+ html188 = html188 + lt188 + "/div" + gt188
+ html188 = html188 + hint_html188
+ html188 = html188 + lt188 + "/aside" + gt188
+ return html188
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
