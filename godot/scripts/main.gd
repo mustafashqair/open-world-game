@@ -2824,6 +2824,48 @@ func _near_g2v_selection_v125(near_count: int, g2n: bool) -> Array:
   out.append(g2n and i < 6)
  return out
 
+# Source NPCF counter (part-001:4331, first statement of the
+# near-scan in updateVillages, before collection): NPCF++.
+# Pure next-value decision only (batch 126); the caller owns
+# the running NPCF value and increments it once per scan.
+# The near collection/sort, skel writes and the G2V stamp
+# writes consuming this value are not migrated here, no
+# Godot near-scan consumes it yet and no switch is
+# consulted or lifted.
+func _npcf_next_v126(npcf_before: int) -> int:
+ return npcf_before + 1
+
+# Source downstream g2n throttling branch (part-001:4335,
+# inside the per-village NPC loop, right after the near-scan
+# at :4331-4332): if (g2n and not angry and not talking and
+# __g2f !== NPCF) { const dd = dist to player; const k =
+# dd < 30 ? 2 : dd < 80 ? 6 : 0; if (!k) hide and continue;
+# if ((NPCF + i) % k) continue; updateNPC(n, dt * k);
+# if (dd > 50 and visible) hide; continue; }. Pure decision
+# only (batch 126): the caller supplies g2n, the angry and
+# talking flags, stamped = (__g2f == NPCF after the :4331
+# increment), dd, the incremented NPCF and the live-list
+# index i, and receives applies/k/action/dt_factor (the
+# source updateNPC dt multiplier, meaningful only on
+# update) / hide_after_update (source dd > 50, meaningful
+# only on update). When the branch does not apply the
+# action is fallthrough to the later source branches.
+# Evaluating G2V itself, reading or writing NPC records,
+# actual __g2f stamps, actual updateNPC calls, visibility
+# writes, the near collection/sort, skel writes and the
+# later branches at :4336-4338 are not migrated here, no
+# Godot near-scan consumes it yet and no switch is
+# consulted or lifted.
+func _g2n_throttle_decision_v126(g2n: bool, angry: bool, talking: bool, stamped: bool, dist: float, npcf: int, index: int) -> Dictionary:
+ if not g2n or angry or talking or stamped:
+  return {"applies": false, "k": 0, "action": "fallthrough", "dt_factor": 1.0, "hide_after_update": false}
+ var k: int = 2 if dist < 30.0 else (6 if dist < 80.0 else 0)
+ if k == 0:
+  return {"applies": true, "k": 0, "action": "hide_continue", "dt_factor": 0.0, "hide_after_update": true}
+ if (npcf + index) % k != 0:
+  return {"applies": true, "k": k, "action": "skip_continue", "dt_factor": 0.0, "hide_after_update": false}
+ return {"applies": true, "k": k, "action": "update", "dt_factor": float(k), "hide_after_update": dist > 50.0}
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

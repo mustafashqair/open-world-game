@@ -806,6 +806,53 @@ func _run() -> void:
 	game._apply_preset_values("medium")
 	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._near_g2v_selection_v125(20, true).size() == 20 and game._near_g2v_selection_v125(20, true)[5] == true, "near g2v restoration leaves switch OFF preset pop medium 0.7")
 
+	# Batch 126 (#11 near-scan NPCF/g2n slice): the NPCF counter
+	# at source part-001:4331 (NPCF++ before collection) and
+	# the downstream g2n throttling branch at :4335:
+	# if (g2n and not angry and not talking and __g2f !== NPCF)
+	# { k = dd < 30 ? 2 : dd < 80 ? 6 : 0; if (!k) hide and
+	# continue; if ((NPCF + i) % k) continue; updateNPC(n,
+	# dt * k); if (dd > 50 and visible) hide; continue; }.
+	# Pure helpers _npcf_next_v126 and
+	# _g2n_throttle_decision_v126 beside
+	# _near_g2v_selection_v125; caller supplies flags, stamped
+	# equality, dd, incremented NPCF and index; evaluating
+	# G2V, record reads/writes, actual stamps, updateNPC,
+	# visibility writes, collection/sort and skel writes are
+	# not migrated here, no Godot near-scan consumes them yet,
+	# no switch consulted or lifted.
+	game._apply_preset_values("ultra")
+	expect(is_equal_approx(game.preset_pop, 1.0), "npcf g2n preset ultra sets preset pop 1.0")
+	expect(game._skeleton_animation_budget_v123(game.preset_pop, false) == 14, "npcf g2n budget ultra pop 1.0 without npc4 gives 14")
+	expect(game._npcf_next_v126(0) == 1, "npcf counter increments 0 to 1")
+	expect(game._npcf_next_v126(41) == 42, "npcf counter increments 41 to 42")
+	var dec126: Dictionary = game._g2n_throttle_decision_v126(true, false, false, false, 20.0, 42, 0)
+	expect(dec126["applies"] == true and dec126["k"] == 2 and dec126["action"] == "update" and is_equal_approx(float(dec126["dt_factor"]), 2.0) and dec126["hide_after_update"] == false, "npcf g2n near eligible at dist 20 frame 42 index 0 updates with k 2")
+	dec126 = game._g2n_throttle_decision_v126(true, false, false, false, 20.0, 42, 1)
+	expect(dec126["applies"] == true and dec126["k"] == 2 and dec126["action"] == "skip_continue", "npcf g2n near off-frame at dist 20 frame 42 index 1 skips with k 2")
+	dec126 = game._g2n_throttle_decision_v126(true, false, false, false, 30.0, 42, 0)
+	expect(dec126["k"] == 6 and dec126["action"] == "update" and is_equal_approx(float(dec126["dt_factor"]), 6.0) and dec126["hide_after_update"] == false, "npcf g2n boundary dist 30 gives k 6 update without hide")
+	dec126 = game._g2n_throttle_decision_v126(true, false, false, false, 55.0, 42, 0)
+	expect(dec126["k"] == 6 and dec126["action"] == "update" and dec126["hide_after_update"] == true, "npcf g2n dist 55 update hides after update")
+	dec126 = game._g2n_throttle_decision_v126(true, false, false, false, 60.0, 42, 1)
+	expect(dec126["k"] == 6 and dec126["action"] == "skip_continue", "npcf g2n mid off-frame at dist 60 frame 42 index 1 skips with k 6")
+	dec126 = game._g2n_throttle_decision_v126(true, false, false, false, 80.0, 42, 0)
+	expect(dec126["applies"] == true and dec126["k"] == 0 and dec126["action"] == "hide_continue", "npcf g2n boundary dist 80 hides and continues with k 0")
+	dec126 = game._g2n_throttle_decision_v126(true, false, false, false, 120.0, 42, 0)
+	expect(dec126["k"] == 0 and dec126["action"] == "hide_continue", "npcf g2n far dist 120 hides and continues with k 0")
+	dec126 = game._g2n_throttle_decision_v126(true, false, false, true, 20.0, 42, 0)
+	expect(dec126["applies"] == false and dec126["action"] == "fallthrough", "npcf g2n stamped this frame falls through")
+	expect(game._g2n_throttle_decision_v126(false, false, false, false, 20.0, 42, 0)["action"] == "fallthrough" and game._g2n_throttle_decision_v126(true, true, false, false, 20.0, 42, 0)["action"] == "fallthrough" and game._g2n_throttle_decision_v126(true, false, true, false, 20.0, 42, 0)["action"] == "fallthrough", "npcf g2n gate off angry or talking falls through")
+	expect(game._near_skel_selection_v124(20, 14)[13] == true and game._near_g2v_selection_v125(20, true)[5] == true, "npcf g2n skel and g2v chain boundaries unchanged")
+	game.preset_pop = 0.35
+	game._apply_preset_to_render_nodes()
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	expect(is_equal_approx(game.preset_pop, 0.35) and game._npcf_next_v126(41) == 42 and game._g2n_throttle_decision_v126(true, false, false, false, 20.0, 42, 0)["action"] == "update", "npcf g2n ON applicator leaves preset pop counter and decision unchanged")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(game.renderer_preset_apply_enabled == false and is_equal_approx(game.preset_pop, 0.7) and game._skeleton_animation_budget_v123(game.preset_pop, false) == 14 and game._npcf_next_v126(41) == 42, "npcf g2n restoration leaves switch OFF preset pop medium 0.7")
+
 	# Batch 23 (#11 slice 6): gated lowAuto on load. Switch default OFF;
 	# ON runs the batch-3 decision once with collected/entered signals
 	# (source part-000.txt:187-199) and saves markers. Headless entered
