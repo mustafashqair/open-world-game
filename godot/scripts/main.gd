@@ -20957,6 +20957,152 @@ func _update_mounts_dispatch_plan_v243(rec243) -> Dictionary:
  out243["horses_warn_text"] = horses_warn_text243
  out243["actions"] = actions243
  return out243
+func _update_mounts0_prologue_plan_v244(rec244) -> Dictionary:
+ var failed244: Dictionary = {"ok": true, "branch": "mounts0_prologue_failed", "result": false, "dt_consulted": false, "dt": 0.0, "soldier_horse_called": false, "soldier_horse_error_consulted": false, "soldier_horse_error_present": false, "solh_err_consulted": false, "solh_err_present": false, "soldier_horse_error_text": "", "solh_err_after_present": false, "solh_err_after_text": "", "set_solh_err_recorded": false, "warn_soldier_horses_recorded": false, "soldier_warn_text": "", "dead_consulted": false, "dead_present": false, "mnt_on_consulted": false, "mnt_on_present": false, "dismount_now_null_called": false, "disp_done_consulted": false, "disp_done_present": false, "find_stable_consulted": false, "stable_present": false, "stable_x_consulted": false, "stable_x": 0.0, "stable_z_consulted": false, "stable_z": 0.0, "disp_done_after": false, "set_disp_done_recorded": false, "empty_array_for_each_consulted": false, "mount_make_count": 0, "mount_make_calls": [], "actions": []}
+ if typeof(rec244) != TYPE_DICTIONARY:
+  var outnr244: Dictionary = failed244.duplicate()
+  outnr244["ok"] = false
+  outnr244["branch"] = "no_record"
+  return outnr244
+ var rd244: Dictionary = rec244
+ var actions244: Array = []
+ var dt244: float = 0.0
+ var dt_consulted244: bool = true
+ if not rd244.has("dt"):
+  return failed244
+ var dchk244: Array = _rider_pose_finite_v222(rd244.get("dt"))
+ if not bool(dchk244[0]):
+  return failed244
+ dt244 = float(dchk244[1])
+ var soldier_called244: bool = true
+ actions244.append("call_update_soldier_horses")
+ var soldier_err_consulted244: bool = true
+ var soldier_err244: bool = false
+ if rd244.has("soldier_horse_error_present"):
+  if typeof(rd244.get("soldier_horse_error_present")) != TYPE_BOOL:
+   return failed244
+  soldier_err244 = bool(rd244.get("soldier_horse_error_present"))
+ var solh_err_consulted244: bool = false
+ var solh_err244: bool = false
+ var soldier_text244: String = ""
+ var solh_after244: bool = false
+ var solh_after_text244: String = ""
+ var set_solh244: bool = false
+ var warn_soldier244: bool = false
+ var soldier_warn_text244: String = ""
+ if soldier_err244:
+  solh_err_consulted244 = true
+  if rd244.has("solh_err_present"):
+   if typeof(rd244.get("solh_err_present")) != TYPE_BOOL:
+    return failed244
+   solh_err244 = bool(rd244.get("solh_err_present"))
+  solh_after244 = true
+  if not solh_err244:
+   if rd244.has("soldier_horse_error_text"):
+    if typeof(rd244.get("soldier_horse_error_text")) != TYPE_STRING:
+     return failed244
+    soldier_text244 = String(rd244.get("soldier_horse_error_text"))
+   solh_after_text244 = soldier_text244
+   set_solh244 = true
+   actions244.append("set_solh_err")
+   warn_soldier244 = true
+   soldier_warn_text244 = "[خيول الجنود] " + soldier_text244
+   actions244.append("warn_soldier_horses")
+ var dead_consulted244: bool = true
+ var dead244: bool = false
+ if rd244.has("dead_present"):
+  if typeof(rd244.get("dead_present")) != TYPE_BOOL:
+   return failed244
+  dead244 = bool(rd244.get("dead_present"))
+ var mnt_consulted244: bool = false
+ var mnt244: bool = false
+ var dismount_called244: bool = false
+ if dead244:
+  mnt_consulted244 = true
+  if rd244.has("mnt_on_present"):
+   if typeof(rd244.get("mnt_on_present")) != TYPE_BOOL:
+    return failed244
+   mnt244 = bool(rd244.get("mnt_on_present"))
+  if mnt244:
+   dismount_called244 = true
+   actions244.append("call_dismount_now_null")
+ var disp_consulted244: bool = true
+ var disp244: bool = false
+ if rd244.has("disp_done_present"):
+  if typeof(rd244.get("disp_done_present")) != TYPE_BOOL:
+   return failed244
+  disp244 = bool(rd244.get("disp_done_present"))
+ var find_consulted244: bool = false
+ var stable244: bool = false
+ var stable_x_consulted244: bool = false
+ var stable_x244: float = 0.0
+ var stable_z_consulted244: bool = false
+ var stable_z244: float = 0.0
+ var disp_after244: bool = disp244
+ var set_disp244: bool = false
+ var empty_each244: bool = false
+ if not disp244:
+  find_consulted244 = true
+  actions244.append("call_find_stable")
+  if rd244.has("stable_present"):
+   if typeof(rd244.get("stable_present")) != TYPE_BOOL:
+    return failed244
+   stable244 = bool(rd244.get("stable_present"))
+  if stable244:
+   stable_x_consulted244 = true
+   if not rd244.has("stable_x"):
+    return failed244
+   var xchk244: Array = _rider_pose_finite_v222(rd244.get("stable_x"))
+   if not bool(xchk244[0]):
+    return failed244
+   stable_x244 = float(xchk244[1])
+   stable_z_consulted244 = true
+   if not rd244.has("stable_z"):
+    return failed244
+   var zchk244: Array = _rider_pose_finite_v222(rd244.get("stable_z"))
+   if not bool(zchk244[0]):
+    return failed244
+   stable_z244 = float(zchk244[1])
+   disp_after244 = true
+   set_disp244 = true
+   actions244.append("set_disp_done_true")
+   empty_each244 = true
+ var out244: Dictionary = failed244.duplicate()
+ out244["branch"] = "mounts0_prologue_recorded"
+ out244["result"] = true
+ out244["dt_consulted"] = dt_consulted244
+ out244["dt"] = dt244
+ out244["soldier_horse_called"] = soldier_called244
+ out244["soldier_horse_error_consulted"] = soldier_err_consulted244
+ out244["soldier_horse_error_present"] = soldier_err244
+ out244["solh_err_consulted"] = solh_err_consulted244
+ out244["solh_err_present"] = solh_err244
+ out244["soldier_horse_error_text"] = soldier_text244
+ out244["solh_err_after_present"] = solh_after244
+ out244["solh_err_after_text"] = solh_after_text244
+ out244["set_solh_err_recorded"] = set_solh244
+ out244["warn_soldier_horses_recorded"] = warn_soldier244
+ out244["soldier_warn_text"] = soldier_warn_text244
+ out244["dead_consulted"] = dead_consulted244
+ out244["dead_present"] = dead244
+ out244["mnt_on_consulted"] = mnt_consulted244
+ out244["mnt_on_present"] = mnt244
+ out244["dismount_now_null_called"] = dismount_called244
+ out244["disp_done_consulted"] = disp_consulted244
+ out244["disp_done_present"] = disp244
+ out244["find_stable_consulted"] = find_consulted244
+ out244["stable_present"] = stable244
+ out244["stable_x_consulted"] = stable_x_consulted244
+ out244["stable_x"] = stable_x244
+ out244["stable_z_consulted"] = stable_z_consulted244
+ out244["stable_z"] = stable_z244
+ out244["disp_done_after"] = disp_after244
+ out244["set_disp_done_recorded"] = set_disp244
+ out244["empty_array_for_each_consulted"] = empty_each244
+ out244["mount_make_count"] = 0
+ out244["mount_make_calls"] = []
+ out244["actions"] = actions244
+ return out244
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
