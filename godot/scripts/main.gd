@@ -25223,6 +25223,154 @@ func _phys_restore_plan_v260(rec260) -> Dictionary:
  outa260["actions"] = actions260
  return outa260
 
+func _phys_steps_plan_v261(rec261) -> Dictionary:
+ # physSteps part-002:1087-1091 as caller-record data plan, batch 261.
+ var failed261: Dictionary = {}
+ failed261["branch"] = "physsteps_failed"
+ failed261["ok"] = true
+ failed261["result"] = false
+ failed261["dt"] = null
+ failed261["phys_dt"] = null
+ failed261["phys_max"] = null
+ failed261["phys_acc_in"] = null
+ failed261["peak_in"] = null
+ failed261["acc_sum"] = null
+ failed261["cap"] = null
+ failed261["clamped_acc"] = null
+ failed261["iterations"] = []
+ failed261["n"] = 0
+ failed261["steps_written"] = 0
+ failed261["final_acc"] = null
+ failed261["final_peak"] = null
+ failed261["actions"] = []
+ if typeof(rec261) != TYPE_DICTIONARY:
+  var nr261: Dictionary = failed261.duplicate()
+  nr261["ok"] = false
+  nr261["branch"] = "no_record"
+  return nr261
+ var rd261: Dictionary = rec261 as Dictionary
+ var dtchk261: Array = _rider_pose_finite_v222(rd261.get("dt"))
+ if not bool(dtchk261[0]):
+  return failed261.duplicate()
+ var dt261: float = float(dtchk261[1])
+ var accchk261: Array = _rider_pose_finite_v222(rd261.get("phys_acc"))
+ if not bool(accchk261[0]):
+  return failed261.duplicate()
+ var accin261: float = float(accchk261[1])
+ var accsum261: float = accin261 + dt261
+ if not is_finite(accsum261):
+  return failed261.duplicate()
+ var pdtchk261: Array = _rider_pose_finite_v222(rd261.get("phys_dt"))
+ if not bool(pdtchk261[0]):
+  return failed261.duplicate()
+ var physdt261: float = float(pdtchk261[1])
+ if not (physdt261 > 0.0):
+  return failed261.duplicate()
+ var maxchk261: Array = _rider_pose_finite_v222(rd261.get("phys_max"))
+ if not bool(maxchk261[0]):
+  return failed261.duplicate()
+ var physmax261: float = float(maxchk261[1])
+ var cap261: float = physdt261 * physmax261
+ if not is_finite(cap261):
+  return failed261.duplicate()
+ var clamped261: float = minf(accsum261, cap261)
+ var iterations261: Array = []
+ var actions261: Array = ["accumulator_clamp"]
+ var accwork261: float = clamped261
+ var peakrun261: float = 0.0
+ var peakin261: float = 0.0
+ var peakready261: bool = false
+ var idx261: int = 0
+ while accwork261 >= physdt261:
+  var beforelist261 = rd261.get("pl_before")
+  if typeof(beforelist261) != TYPE_ARRAY:
+   return failed261.duplicate()
+  var beforearr261: Array = beforelist261 as Array
+  if idx261 >= beforearr261.size():
+   return failed261.duplicate()
+  var entry261 = beforearr261[idx261]
+  if typeof(entry261) != TYPE_DICTIONARY:
+   return failed261.duplicate()
+  var entryd261: Dictionary = entry261 as Dictionary
+  var pxchk261: Array = _rider_pose_finite_v222(entryd261.get("x"))
+  if not bool(pxchk261[0]):
+   return failed261.duplicate()
+  var px261: float = float(pxchk261[1])
+  var pychk261: Array = _rider_pose_finite_v222(entryd261.get("y"))
+  if not bool(pychk261[0]):
+   return failed261.duplicate()
+  var py261: float = float(pychk261[1])
+  var pzchk261: Array = _rider_pose_finite_v222(entryd261.get("z"))
+  if not bool(pzchk261[0]):
+   return failed261.duplicate()
+  var pz261: float = float(pzchk261[1])
+  var accbefore261: float = accwork261
+  actions261.append("step_call")
+  var afterlist261 = rd261.get("pl_y_after")
+  if typeof(afterlist261) != TYPE_ARRAY:
+   return failed261.duplicate()
+  var afterarr261: Array = afterlist261 as Array
+  if idx261 >= afterarr261.size():
+   return failed261.duplicate()
+  var yachk261: Array = _rider_pose_finite_v222(afterarr261[idx261])
+  if not bool(yachk261[0]):
+   return failed261.duplicate()
+  var ya261: float = float(yachk261[1])
+  var accafter261: float = accwork261 - physdt261
+  if not is_finite(accafter261):
+   return failed261.duplicate()
+  var peakbefore261: float = peakrun261
+  var peakafter261: float = peakrun261
+  var peakchanged261: bool = false
+  if not peakready261:
+   var peakchk261: Array = _rider_pose_finite_v222(rd261.get("peak"))
+   if not bool(peakchk261[0]):
+    return failed261.duplicate()
+   peakrun261 = float(peakchk261[1])
+   peakin261 = peakrun261
+   peakbefore261 = peakrun261
+   peakafter261 = peakrun261
+   peakready261 = true
+  if ya261 > peakrun261:
+   peakrun261 = ya261
+   peakafter261 = ya261
+   peakchanged261 = true
+  var it261: Dictionary = {}
+  it261["i"] = idx261
+  it261["acc_before"] = accbefore261
+  it261["p_x"] = px261
+  it261["p_y"] = py261
+  it261["p_z"] = pz261
+  it261["step_dt"] = physdt261
+  it261["pl_y_after"] = ya261
+  it261["acc_after"] = accafter261
+  it261["peak_before"] = peakbefore261
+  it261["peak_after"] = peakafter261
+  it261["peak_changed"] = peakchanged261
+  iterations261.append(it261)
+  accwork261 = accafter261
+  idx261 += 1
+ actions261.append("write_steps")
+ var out261: Dictionary = failed261.duplicate()
+ out261["branch"] = "physsteps_recorded"
+ out261["result"] = true
+ out261["dt"] = dt261
+ out261["phys_dt"] = physdt261
+ out261["phys_max"] = physmax261
+ out261["phys_acc_in"] = accin261
+ out261["acc_sum"] = accsum261
+ out261["cap"] = cap261
+ out261["clamped_acc"] = clamped261
+ out261["iterations"] = iterations261
+ out261["n"] = idx261
+ out261["steps_written"] = idx261
+ out261["final_acc"] = accwork261
+ out261["actions"] = actions261
+ if peakready261:
+  out261["peak_in"] = peakin261
+  out261["final_peak"] = peakrun261
+ return out261
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

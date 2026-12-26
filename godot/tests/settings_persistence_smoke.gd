@@ -15873,6 +15873,159 @@ func _run() -> void:
 	var res260fr2: Dictionary = game._phys_restore_plan_v260(rec260fr)
 	expect(res260fr2["branch"] == "restore_logic" and res260fr2["next_pl_x"] == 1.0 and res260fr2["restored"] == true and res260fr2["eq_x"] == true, "260r1 fresh")
 	expect(rec260fr.size() == 10 and rec260fr["sw"] == true and rec260fr["pl_x"] == 10.0 and rec260fr.has("branch") == false and rec260fr.has("next_pl_x") == false and rec260fr.has("eq_x") == false, "260r2 caller untouched")
+	var before261one: Array = [{"x": 1.0, "y": 2.0, "z": 3.0}]
+	var before261two: Array = [{"x": 1.0, "y": 10.0, "z": 3.0}, {"x": 2.0, "y": 20.0, "z": 3.0}]
+	var before261four: Array = [{"x": 1.0, "y": 10.0, "z": 3.0}, {"x": 2.0, "y": 20.0, "z": 3.0}, {"x": 3.0, "y": 30.0, "z": 3.0}, {"x": 4.0, "y": 40.0, "z": 3.0}]
+	var base261: Dictionary = {"dt": 0.25, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 10.0, "pl_before": before261one, "pl_y_after": [5.0]}
+	var res261a1: Dictionary = game._phys_steps_plan_v261(base261)
+	expect(res261a1["branch"] == "physsteps_recorded" and res261a1["ok"] and res261a1["result"] and res261a1["n"] == 1 and res261a1["steps_written"] == 1, "261a1 recorded flags")
+	expect(res261a1["dt"] == 0.25 and res261a1["phys_dt"] == 0.25 and res261a1["phys_max"] == 4.0 and res261a1["phys_acc_in"] == 0.0 and res261a1["peak_in"] == 10.0, "261a2 entry fields")
+	expect(res261a1["acc_sum"] == 0.25 and res261a1["cap"] == 1.0 and res261a1["clamped_acc"] == 0.25 and res261a1["final_acc"] == 0.0, "261a3 sums clamped")
+	expect(res261a1["iterations"].size() == 1 and res261a1["iterations"][0]["i"] == 0 and res261a1["iterations"][0]["acc_before"] == 0.25 and res261a1["iterations"][0]["acc_after"] == 0.0, "261a4 iteration acc")
+	expect(res261a1["iterations"][0]["p_x"] == 1.0 and res261a1["iterations"][0]["p_y"] == 2.0 and res261a1["iterations"][0]["p_z"] == 3.0 and res261a1["iterations"][0]["step_dt"] == 0.25 and res261a1["iterations"][0]["pl_y_after"] == 5.0, "261a5 p step ya")
+	expect(res261a1["iterations"][0]["peak_before"] == 10.0 and res261a1["iterations"][0]["peak_after"] == 10.0 and res261a1["iterations"][0]["peak_changed"] == false and res261a1["final_peak"] == 10.0, "261a6 peak unchanged")
+	expect(res261a1["actions"] == ["accumulator_clamp", "step_call", "write_steps"] and res261a1.size() == 17, "261a7 actions keys")
+	expect(res261a1["iterations"][0].size() == 11, "261a8 iteration keys")
+	var rec261z: Dictionary = {"dt": 0.0625, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.125, "peak": "bad", "pl_before": "bad", "pl_y_after": "bad", "steps": "bad"}
+	var res261z: Dictionary = game._phys_steps_plan_v261(rec261z)
+	expect(res261z["branch"] == "physsteps_recorded" and res261z["result"] and res261z["n"] == 0 and res261z["steps_written"] == 0 and res261z.size() == 17, "261z1 zero recorded")
+	expect(res261z["acc_sum"] == 0.1875 and res261z["cap"] == 1.0 and res261z["clamped_acc"] == 0.1875 and res261z["final_acc"] == 0.1875 and res261z["peak_in"] == null and res261z["final_peak"] == null, "261z2 zero sums peak null")
+	expect(res261z["iterations"] == [] and res261z["actions"] == ["accumulator_clamp", "write_steps"], "261z3 zero iterations actions")
+	var rec261cap: Dictionary = {"dt": 10.0, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 0.0, "pl_before": before261four, "pl_y_after": [1.0, 2.0, 3.0, 4.0]}
+	var res261cap: Dictionary = game._phys_steps_plan_v261(rec261cap)
+	expect(res261cap["clamped_acc"] == 1.0 and res261cap["cap"] == 1.0 and res261cap["acc_sum"] == 10.0 and res261cap["n"] == 4 and res261cap["steps_written"] == 4 and res261cap["final_acc"] == 0.0, "261c1 cap counts")
+	expect(res261cap["iterations"][0]["acc_before"] == 1.0 and res261cap["iterations"][3]["acc_before"] == 0.25 and res261cap["iterations"][3]["acc_after"] == 0.0, "261c2 cap acc seq")
+	expect(res261cap["iterations"][0]["p_x"] == 1.0 and res261cap["iterations"][0]["p_y"] == 10.0 and res261cap["iterations"][0]["p_z"] == 3.0 and res261cap["iterations"][3]["p_x"] == 4.0 and res261cap["iterations"][3]["p_y"] == 40.0, "261c3 cap p seq")
+	expect(res261cap["iterations"][0]["peak_after"] == 1.0 and res261cap["iterations"][0]["peak_changed"] == true and res261cap["iterations"][3]["peak_after"] == 4.0 and res261cap["final_peak"] == 4.0, "261c4 cap peak seq")
+	expect(res261cap["actions"].size() == 6 and res261cap["actions"][0] == "accumulator_clamp" and res261cap["actions"][1] == "step_call" and res261cap["actions"][5] == "write_steps", "261c5 cap actions")
+	var rec261above: Dictionary = {"dt": 5.0, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 5.0, "peak": 0.0, "pl_before": before261four, "pl_y_after": [0.0, 0.0, 0.0, 0.0]}
+	var res261above: Dictionary = game._phys_steps_plan_v261(rec261above)
+	expect(res261above["acc_sum"] == 10.0 and res261above["clamped_acc"] == 1.0 and res261above["n"] == 4 and res261above["final_acc"] == 0.0, "261c6 above cap")
+	var rec261p: Dictionary = {"dt": 0.375, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.5, "peak": 10.0, "pl_before": before261four.slice(0, 3), "pl_y_after": [5.0, 15.0, 15.0]}
+	var res261p: Dictionary = game._phys_steps_plan_v261(rec261p)
+	expect(res261p["clamped_acc"] == 0.875 and res261p["n"] == 3 and res261p["steps_written"] == 3 and res261p["final_acc"] == 0.125, "261p1 partial counts")
+	expect(res261p["iterations"][1]["peak_before"] == 10.0 and res261p["iterations"][1]["peak_after"] == 15.0 and res261p["iterations"][1]["peak_changed"] == true and res261p["iterations"][2]["peak_before"] == 15.0 and res261p["iterations"][2]["peak_after"] == 15.0 and res261p["iterations"][2]["peak_changed"] == false and res261p["final_peak"] == 15.0, "261p2 peak equality")
+	var rec261pk: Dictionary = {"dt": 0.5, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 100.0, "pl_before": before261two, "pl_y_after": [50.0, 90.0]}
+	var res261pk: Dictionary = game._phys_steps_plan_v261(rec261pk)
+	expect(res261pk["iterations"][0]["peak_changed"] == false and res261pk["iterations"][1]["peak_changed"] == false and res261pk["final_peak"] == 100.0 and res261pk["peak_in"] == 100.0, "261p3 peak never falls")
+	var rec261extra: Dictionary = {"dt": 0.25, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 1.0, "pl_before": [{"x": 9.0, "y": 8.0, "z": 7.0}, "bad", 7], "pl_y_after": [3.0, "bad"]}
+	var res261extra: Dictionary = game._phys_steps_plan_v261(rec261extra)
+	expect(res261extra["branch"] == "physsteps_recorded" and res261extra["n"] == 1 and res261extra["iterations"][0]["pl_y_after"] == 3.0 and res261extra["final_peak"] == 3.0, "261e1 extra unconsulted")
+	expect(res261extra["iterations"].size() == 1 and res261extra["iterations"][0]["p_x"] == 9.0 and res261extra["iterations"][0]["p_y"] == 8.0, "261e2 extra p kept")
+	var rec261int: Dictionary = {"dt": 1, "phys_dt": 0.25, "phys_max": 4, "phys_acc": 0, "peak": -1000000000, "pl_before": before261four, "pl_y_after": [0, 0, 0, 0]}
+	var res261int: Dictionary = game._phys_steps_plan_v261(rec261int)
+	expect(res261int["n"] == 4 and res261int["final_acc"] == 0.0 and res261int["peak_in"] == -1000000000.0 and res261int["final_peak"] == 0.0 and res261int["iterations"][0]["step_dt"] == 0.25, "261i1 ints accepted")
+	var rec261neg: Dictionary = {"dt": -1.0, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 10.0, "pl_before": "bad", "pl_y_after": "bad"}
+	var res261neg: Dictionary = game._phys_steps_plan_v261(rec261neg)
+	expect(res261neg["branch"] == "physsteps_recorded" and res261neg["n"] == 0 and res261neg["clamped_acc"] == -1.0 and res261neg["final_acc"] == -1.0 and res261neg["acc_sum"] == -1.0, "261n1 negative dt zero")
+	var rec261nmax: Dictionary = {"dt": 0.0, "phys_dt": 0.25, "phys_max": -4.0, "phys_acc": 0.0, "peak": 10.0, "pl_before": [], "pl_y_after": []}
+	var res261nmax: Dictionary = game._phys_steps_plan_v261(rec261nmax)
+	expect(res261nmax["branch"] == "physsteps_recorded" and res261nmax["n"] == 0 and res261nmax["cap"] == -1.0 and res261nmax["clamped_acc"] == -1.0 and res261nmax["final_acc"] == -1.0, "261n2 negative max zero")
+	var rec261st: Dictionary = base261.duplicate()
+	rec261st["steps"] = "bad"
+	rec261st["phys_steps_in"] = "bad"
+	var res261st: Dictionary = game._phys_steps_plan_v261(rec261st)
+	expect(res261st["branch"] == "physsteps_recorded" and res261st["n"] == 1 and res261st["steps_written"] == 1, "261s1 steps input ignored")
+	var rec261b1: Dictionary = base261.duplicate()
+	rec261b1.erase("dt")
+	expect(game._phys_steps_plan_v261(rec261b1)["branch"] == "physsteps_failed", "261b1 dt absent")
+	var rec261b2: Dictionary = base261.duplicate()
+	rec261b2["dt"] = "bad"
+	var res261b2: Dictionary = game._phys_steps_plan_v261(rec261b2)
+	expect(res261b2["branch"] == "physsteps_failed", "261b2 dt bad")
+	var rec261b3: Dictionary = base261.duplicate()
+	rec261b3["dt"] = INF
+	expect(game._phys_steps_plan_v261(rec261b3)["branch"] == "physsteps_failed", "261b3 dt inf")
+	var rec261b4: Dictionary = base261.duplicate()
+	rec261b4.erase("phys_acc")
+	expect(game._phys_steps_plan_v261(rec261b4)["branch"] == "physsteps_failed", "261b4 acc absent")
+	var rec261b5: Dictionary = base261.duplicate()
+	rec261b5["phys_acc"] = "bad"
+	expect(game._phys_steps_plan_v261(rec261b5)["branch"] == "physsteps_failed", "261b5 acc bad")
+	var rec261b6: Dictionary = base261.duplicate()
+	rec261b6["phys_acc"] = INF
+	expect(game._phys_steps_plan_v261(rec261b6)["branch"] == "physsteps_failed", "261b6 acc inf")
+	var rec261b7: Dictionary = base261.duplicate()
+	rec261b7["phys_dt"] = "bad"
+	expect(game._phys_steps_plan_v261(rec261b7)["branch"] == "physsteps_failed", "261b7 physdt bad")
+	var rec261b8: Dictionary = base261.duplicate()
+	rec261b8.erase("phys_dt")
+	expect(game._phys_steps_plan_v261(rec261b8)["branch"] == "physsteps_failed", "261b8 physdt absent")
+	var rec261b9: Dictionary = base261.duplicate()
+	rec261b9["phys_dt"] = INF
+	expect(game._phys_steps_plan_v261(rec261b9)["branch"] == "physsteps_failed", "261b9 physdt inf")
+	var rec261b10: Dictionary = base261.duplicate()
+	rec261b10["phys_dt"] = 0.0
+	expect(game._phys_steps_plan_v261(rec261b10)["branch"] == "physsteps_failed", "261b10 physdt zero")
+	var rec261b11: Dictionary = base261.duplicate()
+	rec261b11["phys_dt"] = -0.25
+	expect(game._phys_steps_plan_v261(rec261b11)["branch"] == "physsteps_failed", "261b11 physdt negative")
+	var rec261b12: Dictionary = base261.duplicate()
+	rec261b12.erase("phys_max")
+	expect(game._phys_steps_plan_v261(rec261b12)["branch"] == "physsteps_failed", "261b12 max absent")
+	var rec261b13: Dictionary = base261.duplicate()
+	rec261b13["phys_max"] = "bad"
+	expect(game._phys_steps_plan_v261(rec261b13)["branch"] == "physsteps_failed", "261b13 max bad")
+	var rec261b14: Dictionary = base261.duplicate()
+	rec261b14["phys_max"] = INF
+	expect(game._phys_steps_plan_v261(rec261b14)["branch"] == "physsteps_failed", "261b14 max inf")
+	var rec261b15: Dictionary = base261.duplicate()
+	rec261b15["peak"] = "bad"
+	expect(game._phys_steps_plan_v261(rec261b15)["branch"] == "physsteps_failed", "261b15 peak bad")
+	var rec261b16: Dictionary = base261.duplicate()
+	rec261b16.erase("peak")
+	expect(game._phys_steps_plan_v261(rec261b16)["branch"] == "physsteps_failed", "261b16 peak absent")
+	var rec261b17: Dictionary = base261.duplicate()
+	rec261b17.erase("pl_before")
+	expect(game._phys_steps_plan_v261(rec261b17)["branch"] == "physsteps_failed", "261b17 before absent")
+	var rec261b18: Dictionary = base261.duplicate()
+	rec261b18["pl_before"] = "bad"
+	expect(game._phys_steps_plan_v261(rec261b18)["branch"] == "physsteps_failed", "261b18 before bad type")
+	var rec261b19: Dictionary = base261.duplicate()
+	rec261b19["pl_before"] = [7]
+	expect(game._phys_steps_plan_v261(rec261b19)["branch"] == "physsteps_failed", "261b19 entry non-dict")
+	var entry261m: Dictionary = {"x": 1.0, "z": 3.0}
+	var rec261b20: Dictionary = base261.duplicate()
+	rec261b20["pl_before"] = [entry261m]
+	expect(game._phys_steps_plan_v261(rec261b20)["branch"] == "physsteps_failed", "261b20 entry y absent")
+	var rec261b21: Dictionary = {"dt": 0.25, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 10.0, "pl_before": [{"x": 1.0, "y": 2.0, "z": "bad"}], "pl_y_after": [5.0]}
+	expect(game._phys_steps_plan_v261(rec261b21)["branch"] == "physsteps_failed", "261b21 entry z bad")
+	var rec261b22: Dictionary = {"dt": 0.5, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 10.0, "pl_before": before261one, "pl_y_after": [1.0, 2.0]}
+	expect(game._phys_steps_plan_v261(rec261b22)["branch"] == "physsteps_failed", "261b22 before shorter")
+	var rec261b23: Dictionary = base261.duplicate()
+	rec261b23.erase("pl_y_after")
+	expect(game._phys_steps_plan_v261(rec261b23)["branch"] == "physsteps_failed", "261b23 after absent")
+	var rec261b24: Dictionary = base261.duplicate()
+	rec261b24["pl_y_after"] = "bad"
+	expect(game._phys_steps_plan_v261(rec261b24)["branch"] == "physsteps_failed", "261b24 after bad type")
+	var rec261b25: Dictionary = {"dt": 0.5, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 10.0, "pl_before": before261two, "pl_y_after": [1.0]}
+	expect(game._phys_steps_plan_v261(rec261b25)["branch"] == "physsteps_failed", "261b25 after shorter")
+	var rec261b26: Dictionary = base261.duplicate()
+	rec261b26["pl_y_after"] = ["bad"]
+	expect(game._phys_steps_plan_v261(rec261b26)["branch"] == "physsteps_failed", "261b26 after bad entry")
+	var rec261b27: Dictionary = base261.duplicate()
+	rec261b27["pl_y_after"] = [INF]
+	expect(game._phys_steps_plan_v261(rec261b27)["branch"] == "physsteps_failed", "261b27 after inf entry")
+	var rec261b28: Dictionary = {"dt": 1e308, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 1e308, "peak": 0.0, "pl_before": [], "pl_y_after": []}
+	expect(game._phys_steps_plan_v261(rec261b28)["branch"] == "physsteps_failed", "261b28 sum overflow")
+	var rec261b29: Dictionary = {"dt": 0.0, "phys_dt": 1e308, "phys_max": 4.0, "phys_acc": 0.0, "peak": 0.0, "pl_before": [], "pl_y_after": []}
+	expect(game._phys_steps_plan_v261(rec261b29)["branch"] == "physsteps_failed", "261b29 cap overflow")
+	expect(res261b2["ok"] == true and res261b2["result"] == false and res261b2["dt"] == null and res261b2["phys_dt"] == null and res261b2["phys_max"] == null and res261b2["phys_acc_in"] == null and res261b2["peak_in"] == null and res261b2["acc_sum"] == null and res261b2["cap"] == null and res261b2["clamped_acc"] == null and res261b2["iterations"] == [] and res261b2["n"] == 0 and res261b2["steps_written"] == 0 and res261b2["final_acc"] == null and res261b2["final_peak"] == null and res261b2["actions"] == [] and res261b2.size() == 17, "261b30 failed shape")
+	var res261y1: Dictionary = game._phys_steps_plan_v261(null)
+	expect(res261y1["branch"] == "no_record" and res261y1["ok"] == false and res261y1["result"] == false, "261y1 null")
+	var res261y2: Dictionary = game._phys_steps_plan_v261([1, 2])
+	expect(res261y2["branch"] == "no_record" and res261y2["ok"] == false, "261y2 array")
+	var res261y3: Dictionary = game._phys_steps_plan_v261("bad")
+	expect(res261y3["branch"] == "no_record" and res261y3["ok"] == false and res261y3["result"] == false, "261y3 string")
+	var rec261fr: Dictionary = {"dt": 0.25, "phys_dt": 0.25, "phys_max": 4.0, "phys_acc": 0.0, "peak": 10.0, "pl_before": [{"x": 1.0, "y": 2.0, "z": 3.0}], "pl_y_after": [5.0]}
+	var res261fr1: Dictionary = game._phys_steps_plan_v261(rec261fr)
+	res261fr1["iterations"][0]["p_x"] = 99.0
+	res261fr1["n"] = 99
+	var acts261fr: Array = res261fr1["actions"]
+	acts261fr.append("bad261")
+	var res261fr2: Dictionary = game._phys_steps_plan_v261(rec261fr)
+	expect(res261fr2["branch"] == "physsteps_recorded" and res261fr2["n"] == 1 and res261fr2["iterations"][0]["p_x"] == 1.0 and res261fr2["actions"].size() == 3, "261r1 fresh")
+	expect(rec261fr.size() == 7 and rec261fr["pl_before"][0]["x"] == 1.0 and rec261fr.has("branch") == false and rec261fr.has("iterations") == false and rec261fr.has("n") == false and rec261fr.has("clamped_acc") == false, "261r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
