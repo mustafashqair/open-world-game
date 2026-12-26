@@ -17523,6 +17523,81 @@ func _run() -> void:
 	var res275r3: Dictionary = game._wrap_registrations_plan_v275(rec275a)
 	expect(res275r3["wolf_mx_fallbacks"] == [60] and res275r3["actions"] == ["wolf_wrap_wording", "animal_wrap_wording", "npc_wrap_wording", "npc_hurt_wrap_wording", "ban_hit_wrap_wording"], "275r1 fresh return")
 	expect(rec275a.size() == 5 and rec275a["wolf_present"] == true and rec275a.has("branch") == false and rec275a.has("actions") == false, "275r2 caller untouched")
+	var rec276a: Dictionary = {"hurt_present": true, "hp_before_in": 80.0, "hp_after_in": 50.0, "hurt_result_in": {"r": 7}, "angle_in": 0.0, "pl_x_in": 10.0, "pl_y_in": 20.0, "pl_z_in": 30.0}
+	var res276a: Dictionary = game._hurt_wrapper_plan_v276(rec276a)
+	expect(res276a["branch"] == "hurt_wrapper_recorded" and res276a["ok"] and res276a["result"] and res276a.size() == 24 and res276a["hurt_present"] == true, "276a1 recorded size24 present")
+	expect(res276a["hp_before"] == 80.0 and res276a["hp_after"] == 50.0 and res276a["hp_diff"] == 30.0 and res276a["gate_taken"] == true, "276a2 snapshots diff gate taken")
+	expect(res276a["blood_x"] == 10.0 and res276a["blood_z"] == 30.0 and res276a["cos_component"] == 1.0 and res276a["sin_component"] == 0.0 and res276a["intensity"] == 1.5, "276a3 blood and trig and intensity")
+	expect(res276a["blood_y"] >= 21.14 and not (res276a["blood_y"] >= 21.16) and res276a["hurt_result"] == {"r": 7}, "276a4 blood_y and hurt result data")
+	expect(res276a["snapshot_wording"] != null and res276a["call_wording"] != null and res276a["gate_wording"] != null and res276a["angle_wording"] != null and res276a["blood_wording"] != null and res276a["catch_wording"] != null and res276a["return_wording"] != null, "276a5 all wordings present")
+	expect(res276a["actions"] == ["snapshot_wording", "call_wording", "gate_wording", "angle_wording", "blood_wording", "catch_wording", "return_wording"], "276a6 actions taken literal order")
+	var rec276b: Dictionary = rec276a.duplicate(true)
+	rec276b["hp_after_in"] = 80.0
+	rec276b["angle_in"] = INF
+	rec276b["pl_x_in"] = INF
+	var res276b: Dictionary = game._hurt_wrapper_plan_v276(rec276b)
+	expect(res276b["gate_taken"] == false and res276b["angle_in"] == null and res276b["blood_x"] == null and res276b["intensity"] == null, "276b1 equal closed junk unconsulted")
+	expect(res276b["actions"] == ["snapshot_wording", "call_wording", "gate_wording", "catch_wording", "return_wording"] and res276b["blood_wording"] == null and res276b["angle_wording"] == null and res276b["catch_wording"] != null and res276b["return_wording"] != null, "276b2 closed actions")
+	var rec276c: Dictionary = rec276a.duplicate(true)
+	rec276c["hp_after_in"] = 90.0
+	var res276c: Dictionary = game._hurt_wrapper_plan_v276(rec276c)
+	expect(res276c["gate_taken"] == false and res276c["hp_diff"] == -10.0 and res276c["blood_wording"] == null, "276c1 above closed")
+	var rec276d: Dictionary = {}
+	var res276d: Dictionary = game._hurt_wrapper_plan_v276(rec276d)
+	expect(res276d["branch"] == "hurt_wrapper_recorded" and res276d["result"] and res276d["hurt_present"] == false and res276d["hp_before"] == null and res276d["gate_taken"] == null and res276d["hurt_result"] == null and res276d["actions"] == [], "276d1 skipped absent recorded")
+	expect(res276d["snapshot_wording"] == null and res276d["call_wording"] == null and res276d["gate_wording"] == null and res276d["angle_wording"] == null and res276d["blood_wording"] == null and res276d["catch_wording"] == null and res276d["return_wording"] == null, "276d2 skipped wordings null")
+	var rec276e: Dictionary = {"hurt_present": false, "hp_before_in": INF, "hp_after_in": INF, "hurt_result_in": INF, "angle_in": NAN, "pl_x_in": INF, "hurt": "bad", "R": 5, "blood": "bad", "Math": [1], "ST": {"hp": 1}, "PL": INF, "F": {"err": 1}, "S": "bad", "window": true, "THREE": [1], "scene": null, "document": "bad", "canvas": INF, "LIB": true}
+	var res276e: Dictionary = game._hurt_wrapper_plan_v276(rec276e)
+	expect(res276e["branch"] == "hurt_wrapper_recorded" and res276e["hurt_present"] == false and res276e["snapshot_wording"] == null and res276e["call_wording"] == null and res276e["blood_wording"] == null, "276e1 skipped junk unconsulted")
+	expect(rec276e["hurt"] == "bad" and rec276e["R"] == 5 and rec276e["F"]["err"] == 1 and rec276e["hp_before_in"] == INF, "276e2 garbage caller untouched")
+	var rec276f: Dictionary = rec276a.duplicate(true)
+	rec276f["hurt_present"] = "yes"
+	var res276f: Dictionary = game._hurt_wrapper_plan_v276(rec276f)
+	expect(res276f["branch"] == "hurt_wrapper_failed" and res276f["ok"] and res276f["result"] == false and res276f.size() == 24 and res276f["hurt_present"] == null and res276f["actions"] == [], "276f1 nonbool failed template")
+	var rec276g: Dictionary = {"hurt_present": true}
+	expect(game._hurt_wrapper_plan_v276(rec276g)["branch"] == "hurt_wrapper_failed", "276g1 missing hp_before failed")
+	var rec276h: Dictionary = {"hurt_present": true, "hp_before_in": INF, "hp_after_in": 1.0}
+	expect(game._hurt_wrapper_plan_v276(rec276h)["branch"] == "hurt_wrapper_failed", "276h1 inf hp_before failed")
+	var rec276i: Dictionary = {"hurt_present": true, "hp_before_in": 10.0, "hp_after_in": NAN}
+	expect(game._hurt_wrapper_plan_v276(rec276i)["branch"] == "hurt_wrapper_failed", "276i1 nan hp_after failed")
+	var rec276j: Dictionary = rec276a.duplicate(true)
+	rec276j.erase("angle_in")
+	expect(game._hurt_wrapper_plan_v276(rec276j)["branch"] == "hurt_wrapper_failed", "276j1 missing angle taken failed")
+	var rec276k: Dictionary = rec276a.duplicate(true)
+	rec276k["pl_y_in"] = INF
+	expect(game._hurt_wrapper_plan_v276(rec276k)["branch"] == "hurt_wrapper_failed", "276k1 inf pl_y taken failed")
+	var rec276l: Dictionary = rec276a.duplicate(true)
+	rec276l["hp_before_in"] = 1.0e308
+	rec276l["hp_after_in"] = -1.0e308
+	expect(game._hurt_wrapper_plan_v276(rec276l)["branch"] == "hurt_wrapper_failed", "276l1 diff overflow failed")
+	var rec276m: Dictionary = rec276a.duplicate(true)
+	rec276m["angle_in"] = INF
+	rec276m["pl_x_in"] = INF
+	expect(game._hurt_wrapper_plan_v276(rec276m)["branch"] == "hurt_wrapper_failed", "276m1 inf angle failed")
+	var rec276n: Dictionary = rec276a.duplicate(true)
+	rec276n["hurt"] = "bad"
+	rec276n["R"] = INF
+	rec276n["blood"] = [1]
+	rec276n["Math"] = "bad"
+	rec276n["ST"] = null
+	rec276n["PL"] = "bad"
+	rec276n["F"] = [1]
+	var res276n: Dictionary = game._hurt_wrapper_plan_v276(rec276n)
+	expect(res276n["branch"] == "hurt_wrapper_recorded" and res276n["gate_taken"] == true and res276n["intensity"] == 1.5, "276n1 garbage names unconsulted taken")
+	var res276y1: Dictionary = game._hurt_wrapper_plan_v276(null)
+	expect(res276y1["branch"] == "no_record" and res276y1["ok"] == false and res276y1["result"] == false, "276y1 null record")
+	var res276y2: Dictionary = game._hurt_wrapper_plan_v276([1, 2])
+	expect(res276y2["branch"] == "no_record" and res276y2["ok"] == false, "276y2 array record")
+	var res276y3: Dictionary = game._hurt_wrapper_plan_v276("bad")
+	expect(res276y3["branch"] == "no_record" and res276y3["ok"] == false and res276y3["result"] == false, "276y3 string record")
+	var rec276r: Dictionary = rec276a.duplicate(true)
+	var res276r: Dictionary = game._hurt_wrapper_plan_v276(rec276r)
+	var hr276r: Dictionary = res276r["hurt_result"]
+	hr276r["r"] = 999
+	res276r["actions"].append("bad276")
+	var res276r3: Dictionary = game._hurt_wrapper_plan_v276(rec276r)
+	expect(res276r3["hurt_result"] == {"r": 7} and res276r3["actions"] == ["snapshot_wording", "call_wording", "gate_wording", "angle_wording", "blood_wording", "catch_wording", "return_wording"], "276r1 fresh return")
+	expect(rec276a.size() == 8 and rec276a["hurt_result_in"] == {"r": 7} and rec276a.has("branch") == false and rec276a.has("actions") == false, "276r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

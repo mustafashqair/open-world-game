@@ -27969,6 +27969,158 @@ func _wrap_registrations_plan_v275(rec275) -> Dictionary:
  out275["actions"] = actions275
  return out275
 
+func _hurt_wrapper_plan_v276(rec276) -> Dictionary:
+ # Hurt wrapper part-002:1202-1203 as caller-record data plan, batch 276.
+ # The five wrap registrations :1197-1201 are the preceding bound (batch 275); the player bar block from the :1204 comment onward, bars, bHp, mk, HB, paint, the hpPaint wrapper :1226 and tick from :1227 onward are following bounds, never executed here.
+ # Executor decision: the hurt wrapper as one caller-record plan, because the typeof gate, the ST.hp snapshot, the original hurt call, the try gate, the R angle, the blood call and the return of the original result flow in one literal sequence, so no split at the :1202 to :1203 line break is taken.
+ # Gate: hurt_present is an optional bool substitute for the typeof function test of hurt; absent or false records the skipped branch with no snapshot, call or blood wording, and a non-bool value fails closed as a documented deviation.
+ # Snapshots: hp_before_in models ST.hp before the original call and hp_after_in models the later ST.hp, consulted only on the function-present path in literal order, each required finite at its own stage; hp_diff is the staged before minus after difference with its own finite check; gate_taken records the later ST.hp below h0 by greater-or-equal negation, so exactly equal values do not open the branch.
+ # Original result: hurt_result_in is recorded as data only on the function-present path, deep-copied when dictionary or array, absent records null, and always returned as recorded data on that path, with the original call recorded in words only; on the skipped path it stays null and is proven unconsulted.
+ # Angle and blood: angle_in models the R(0, 6.28) result, and pl_x_in, pl_y_in and pl_z_in model PL.x, PL.y and PL.z; they are consulted only on the taken gate path in literal order, angle first then x, y, z, each required finite at its stage, with blood_y as pl_y plus 1.15, cos and sin components from the angle, and intensity as 0.5 plus hp_diff over 30, every computed value staged finite; any finite angle is accepted because the caller substitute models the R result and no range check is invented. The empty catch is recorded in words only on the function-present path.
+ # No original hurt call, R call, blood call or Math.cos or Math.sin call is executed; no production read or write on hurt, S, PL, ST, F, window, THREE, scene, document, canvas, LIB, R or Math beyond recorded caller data.
+ var failed276: Dictionary = {}
+ failed276["branch"] = "hurt_wrapper_failed"
+ failed276["ok"] = true
+ failed276["result"] = false
+ failed276["hurt_present"] = null
+ failed276["gate_wording"] = null
+ failed276["snapshot_wording"] = null
+ failed276["call_wording"] = null
+ failed276["hurt_result"] = null
+ failed276["hp_before"] = null
+ failed276["hp_after"] = null
+ failed276["hp_diff"] = null
+ failed276["gate_taken"] = null
+ failed276["angle_in"] = null
+ failed276["angle_wording"] = null
+ failed276["blood_wording"] = null
+ failed276["blood_x"] = null
+ failed276["blood_y"] = null
+ failed276["blood_z"] = null
+ failed276["cos_component"] = null
+ failed276["sin_component"] = null
+ failed276["intensity"] = null
+ failed276["catch_wording"] = null
+ failed276["return_wording"] = null
+ failed276["actions"] = []
+ if typeof(rec276) != TYPE_DICTIONARY:
+  var nr276: Dictionary = failed276.duplicate()
+  nr276["ok"] = false
+  nr276["branch"] = "no_record"
+  return nr276
+ var rd276: Dictionary = rec276 as Dictionary
+ var hurtpres276: bool = false
+ if rd276.has("hurt_present"):
+  if typeof(rd276["hurt_present"]) != TYPE_BOOL:
+   return failed276.duplicate()
+  hurtpres276 = bool(rd276["hurt_present"])
+ var out276: Dictionary = failed276.duplicate()
+ out276["branch"] = "hurt_wrapper_recorded"
+ out276["result"] = true
+ out276["hurt_present"] = hurtpres276
+ if not hurtpres276:
+  return out276
+ var beforchk276: Array = _rider_pose_finite_v222(rd276.get("hp_before_in"))
+ if not bool(beforchk276[0]):
+  return failed276.duplicate()
+ var before276: float = float(beforchk276[1])
+ var hres276 = null
+ if rd276.has("hurt_result_in"):
+  var hraw276 = rd276["hurt_result_in"]
+  if typeof(hraw276) == TYPE_DICTIONARY:
+   hres276 = (hraw276 as Dictionary).duplicate(true)
+  elif typeof(hraw276) == TYPE_ARRAY:
+   hres276 = (hraw276 as Array).duplicate(true)
+  else:
+   hres276 = hraw276
+ var afterchk276: Array = _rider_pose_finite_v222(rd276.get("hp_after_in"))
+ if not bool(afterchk276[0]):
+  return failed276.duplicate()
+ var after276: float = float(afterchk276[1])
+ var diff276: float = before276 - after276
+ var diffchk276: Array = _rider_pose_finite_v222(diff276)
+ if not bool(diffchk276[0]):
+  return failed276.duplicate()
+ var gate276: bool = not (after276 >= before276)
+ var angleout276 = null
+ var angleword276 = null
+ var bloodword276 = null
+ var bloodx276 = null
+ var bloody276 = null
+ var bloodz276 = null
+ var coscomp276 = null
+ var sincomp276 = null
+ var inten276 = null
+ var actions276: Array = ["snapshot_wording", "call_wording", "gate_wording"]
+ if gate276:
+  var anglechk276: Array = _rider_pose_finite_v222(rd276.get("angle_in"))
+  if not bool(anglechk276[0]):
+   return failed276.duplicate()
+  var angle276: float = float(anglechk276[1])
+  var plxchk276: Array = _rider_pose_finite_v222(rd276.get("pl_x_in"))
+  if not bool(plxchk276[0]):
+   return failed276.duplicate()
+  var plychk276: Array = _rider_pose_finite_v222(rd276.get("pl_y_in"))
+  if not bool(plychk276[0]):
+   return failed276.duplicate()
+  var plzchk276: Array = _rider_pose_finite_v222(rd276.get("pl_z_in"))
+  if not bool(plzchk276[0]):
+   return failed276.duplicate()
+  var bloodyraw276: float = float(plychk276[1]) + 1.15
+  var bloodychk276: Array = _rider_pose_finite_v222(bloodyraw276)
+  if not bool(bloodychk276[0]):
+   return failed276.duplicate()
+  var cosraw276: float = cos(angle276)
+  var coschk276: Array = _rider_pose_finite_v222(cosraw276)
+  if not bool(coschk276[0]):
+   return failed276.duplicate()
+  var sinraw276: float = sin(angle276)
+  var sinchk276: Array = _rider_pose_finite_v222(sinraw276)
+  if not bool(sinchk276[0]):
+   return failed276.duplicate()
+  var div276: float = diff276 / 30.0
+  var divchk276: Array = _rider_pose_finite_v222(div276)
+  if not bool(divchk276[0]):
+   return failed276.duplicate()
+  var intenraw276: float = 0.5 + div276
+  var intenchk276: Array = _rider_pose_finite_v222(intenraw276)
+  if not bool(intenchk276[0]):
+   return failed276.duplicate()
+  angleout276 = angle276
+  angleword276 = "R(0, 6.28) angle wording only; R never executed"
+  bloodword276 = "blood(PL.x, PL.y + 1.15, PL.z, cos(a), sin(a), 0.5 + (h0 - ST.hp) / 30) wording only; blood and Math.cos and Math.sin never executed"
+  bloodx276 = float(plxchk276[1])
+  bloody276 = bloodyraw276
+  bloodz276 = float(plzchk276[1])
+  coscomp276 = cosraw276
+  sincomp276 = sinraw276
+  inten276 = intenraw276
+  actions276.append("angle_wording")
+  actions276.append("blood_wording")
+ actions276.append("catch_wording")
+ actions276.append("return_wording")
+ out276["gate_wording"] = "ST.hp below h0 wording only; gate recorded by greater-or-equal negation"
+ out276["snapshot_wording"] = "h0 = ST.hp before original hurt wording only; snapshots recorded as data"
+ out276["call_wording"] = "original hurt apply wording only; original hurt never executed"
+ out276["hurt_result"] = hres276
+ out276["hp_before"] = before276
+ out276["hp_after"] = after276
+ out276["hp_diff"] = diff276
+ out276["gate_taken"] = gate276
+ out276["angle_in"] = angleout276
+ out276["angle_wording"] = angleword276
+ out276["blood_wording"] = bloodword276
+ out276["blood_x"] = bloodx276
+ out276["blood_y"] = bloody276
+ out276["blood_z"] = bloodz276
+ out276["cos_component"] = coscomp276
+ out276["sin_component"] = sincomp276
+ out276["intensity"] = inten276
+ out276["catch_wording"] = "empty catch wording only; no error value recorded"
+ out276["return_wording"] = "return r wording only; original hurt result recorded as data"
+ out276["actions"] = actions276
+ return out276
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
