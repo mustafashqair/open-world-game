@@ -22073,6 +22073,141 @@ func _clock_phys_state_plan_v249(rec249) -> Dictionary:
  out249["actions"] = actions249
  return out249
 
+func _gather_solids_plan_v250(rec250) -> Dictionary:
+ var failed250: Dictionary = {}
+ failed250["ok"] = true
+ failed250["branch"] = "gathersolids_failed"
+ failed250["result"] = false
+ failed250["x"] = 0.0
+ failed250["z"] = 0.0
+ failed250["ext"] = 0.0
+ failed250["pal3d"] = false
+ failed250["out"] = []
+ failed250["pushed"] = []
+ failed250["actions"] = []
+ if typeof(rec250) != TYPE_DICTIONARY:
+  var nr250: Dictionary = failed250.duplicate()
+  nr250["ok"] = false
+  nr250["branch"] = "no_record"
+  return nr250
+ var xchk250: Array = _rider_pose_finite_v222(rec250.get("x"))
+ if not bool(xchk250[0]):
+  return failed250.duplicate()
+ var x250: float = float(xchk250[1])
+ var zchk250: Array = _rider_pose_finite_v222(rec250.get("z"))
+ if not bool(zchk250[0]):
+  return failed250.duplicate()
+ var z250: float = float(zchk250[1])
+ var extchk250: Array = _rider_pose_finite_v222(rec250.get("ext"))
+ if not bool(extchk250[0]):
+  return failed250.duplicate()
+ var ext250: float = float(extchk250[1])
+ var out250: Array = []
+ if rec250.has("out"):
+  if typeof(rec250["out"]) != TYPE_ARRAY:
+   return failed250.duplicate()
+  out250 = (rec250["out"] as Array).duplicate(true)
+ var villages250: Array = []
+ if rec250.has("villages"):
+  if typeof(rec250["villages"]) != TYPE_ARRAY:
+   return failed250.duplicate()
+  villages250 = rec250["villages"] as Array
+ var pal3d250: bool = false
+ var pal3dseen250: bool = false
+ var pushed250: Array = []
+ var actions250: Array = []
+ for vent250 in villages250:
+  if typeof(vent250) != TYPE_DICTIONARY:
+   return failed250.duplicate()
+  var vil250: Dictionary = vent250 as Dictionary
+  var live250: bool = false
+  if vil250.has("live_present"):
+   if typeof(vil250["live_present"]) != TYPE_BOOL:
+    return failed250.duplicate()
+   live250 = bool(vil250["live_present"])
+  if not live250:
+   continue
+  var vxchk250: Array = _rider_pose_finite_v222(vil250.get("vx"))
+  if not bool(vxchk250[0]):
+   return failed250.duplicate()
+  var vx250: float = float(vxchk250[1])
+  var vzchk250: Array = _rider_pose_finite_v222(vil250.get("vz"))
+  if not bool(vzchk250[0]):
+   return failed250.duplicate()
+  var vz250: float = float(vzchk250[1])
+  var city250: bool = false
+  if vil250.has("city_present"):
+   if typeof(vil250["city_present"]) != TYPE_BOOL:
+    return failed250.duplicate()
+   city250 = bool(vil250["city_present"])
+  var use275250: bool = false
+  if city250:
+   if not pal3dseen250:
+    pal3dseen250 = true
+    if rec250.has("pal3d"):
+     if typeof(rec250["pal3d"]) != TYPE_BOOL:
+      return failed250.duplicate()
+     pal3d250 = bool(rec250["pal3d"])
+   if pal3d250:
+    use275250 = true
+  var base250: float = 62.0
+  if use275250:
+   base250 = 275.0
+  elif vil250.has("r"):
+   var rchk250: Array = _rider_pose_finite_v222(vil250["r"])
+   if not bool(rchk250[0]):
+    return failed250.duplicate()
+   var r250: float = float(rchk250[1])
+   if r250 != 0.0:
+    base250 = r250
+  var limit250: float = base250 + 45.0
+  var dx250: float = x250 - vx250
+  var dz250: float = z250 - vz250
+  var dist250: float = sqrt(dx250 * dx250 + dz250 * dz250)
+  if dist250 > limit250:
+   continue
+  if not vil250.has("solid"):
+   return failed250.duplicate()
+  if typeof(vil250["solid"]) != TYPE_ARRAY:
+   return failed250.duplicate()
+  var solids250: Array = vil250["solid"] as Array
+  for sent250 in solids250:
+   if typeof(sent250) != TYPE_ARRAY:
+    return failed250.duplicate()
+   var sol250: Array = sent250 as Array
+   if 3 > sol250.size():
+    return failed250.duplicate()
+   var o0chk250: Array = _rider_pose_finite_v222(sol250[0])
+   if not bool(o0chk250[0]):
+    return failed250.duplicate()
+   var o0250: float = float(o0chk250[1])
+   var o1chk250: Array = _rider_pose_finite_v222(sol250[1])
+   if not bool(o1chk250[0]):
+    return failed250.duplicate()
+   var o1250: float = float(o1chk250[1])
+   var o2chk250: Array = _rider_pose_finite_v222(sol250[2])
+   if not bool(o2chk250[0]):
+    return failed250.duplicate()
+   var o2250: float = float(o2chk250[1])
+   var e250: float = o2250 + ext250
+   if e250 > absf(x250 - o0250) and e250 > absf(z250 - o1250):
+    var dup250: Array = sol250.duplicate(true)
+    out250.append(dup250)
+    pushed250.append(dup250)
+    actions250.append("push_solid")
+ actions250.append("gather_tree_call")
+ var outres250: Dictionary = failed250.duplicate()
+ outres250["branch"] = "gathersolids_recorded"
+ outres250["result"] = true
+ outres250["x"] = x250
+ outres250["z"] = z250
+ outres250["ext"] = ext250
+ outres250["pal3d"] = pal3d250
+ outres250["out"] = out250
+ outres250["pushed"] = pushed250
+ outres250["actions"] = actions250
+ return outres250
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
