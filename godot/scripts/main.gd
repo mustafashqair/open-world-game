@@ -15635,6 +15635,124 @@ func _rail_solids_plan_v210(rec210) -> Dictionary:
  var box2_210: Array = [x210, cz2_210, rad2_210, hw2_210, hd2_210, 0.0, 1.0, 0.0]
  var o2_210: Dictionary = {"center_x": x210, "center_z": cz2_210, "width": 0.7, "depth": 2.2, "yaw": 0.0, "pad": 0.0, "half_width": hw2_210, "half_depth": hd2_210, "radius": rad2_210, "box": box2_210, "top": y210 + 0.46}
  return {"ok": true, "branch": "solids_planned", "result": true, "x": x210, "y": y210, "obstacles": [o1_210, o2_210], "solids": [o1_210, o2_210], "obst": [o1_210, o2_210], "actions": ["push_solid", "push_obst", "push_solid", "push_obst"]}
+func _populate_plan_v211(rec211) -> Dictionary:
+ if typeof(rec211) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd211: Dictionary = rec211
+ var failed211: Dictionary = {"ok": true, "branch": "populate_failed", "result": false, "city_x": 0.0, "city_z": 0.0, "hq": false, "lite": true, "calls": [], "owned_kinds": [], "active_kind_result": null, "populated": false, "actions": []}
+ if not rd211.has("city_x") or not rd211.has("city_z") or not rd211.has("own_ox") or not rd211.has("own_oz"):
+  return failed211
+ if not (typeof(rd211.get("city_x")) == TYPE_INT or typeof(rd211.get("city_x")) == TYPE_FLOAT) or not is_finite(float(rd211.get("city_x"))):
+  return failed211
+ if not (typeof(rd211.get("city_z")) == TYPE_INT or typeof(rd211.get("city_z")) == TYPE_FLOAT) or not is_finite(float(rd211.get("city_z"))):
+  return failed211
+ if not (typeof(rd211.get("own_ox")) == TYPE_INT or typeof(rd211.get("own_ox")) == TYPE_FLOAT) or not is_finite(float(rd211.get("own_ox"))):
+  return failed211
+ if not (typeof(rd211.get("own_oz")) == TYPE_INT or typeof(rd211.get("own_oz")) == TYPE_FLOAT) or not is_finite(float(rd211.get("own_oz"))):
+  return failed211
+ var city_x211: float = float(rd211.get("city_x"))
+ var city_z211: float = float(rd211.get("city_z"))
+ var own_ox211: float = float(rd211.get("own_ox"))
+ var own_oz211: float = float(rd211.get("own_oz"))
+ var hq211: bool = false
+ if rd211.has("hq"):
+  if typeof(rd211.get("hq")) != TYPE_BOOL:
+   return failed211
+  hq211 = bool(rd211.get("hq"))
+ var lite211: bool = not hq211
+ var active_kind211 = null
+ var has_active211: bool = false
+ if rd211.has("active_kind"):
+  var akv211 = rd211.get("active_kind", null)
+  if akv211 != null and typeof(akv211) != TYPE_STRING:
+   return failed211
+  if typeof(akv211) == TYPE_STRING:
+   active_kind211 = String(akv211)
+   has_active211 = true
+ if not rd211.has("sale") or typeof(rd211.get("sale")) != TYPE_ARRAY:
+  return failed211
+ if not rd211.has("owned") or typeof(rd211.get("owned")) != TYPE_ARRAY:
+  return failed211
+ var sale211: Array = rd211.get("sale")
+ var owned211: Array = rd211.get("owned")
+ var sale_norm211: Array = []
+ for se211 in sale211:
+  if typeof(se211) != TYPE_DICTIONARY:
+   return failed211
+  var sed211: Dictionary = se211
+  var skv211 = sed211.get("kind", null)
+  if typeof(skv211) != TYPE_STRING or String(skv211).length() == 0:
+   return failed211
+  var sbare211: bool = false
+  if sed211.has("bare"):
+   if typeof(sed211.get("bare")) != TYPE_BOOL:
+    return failed211
+   sbare211 = bool(sed211.get("bare"))
+  if not sed211.has("ox") or not sed211.has("oz") or not sed211.has("random_value"):
+   return failed211
+  if not (typeof(sed211.get("ox")) == TYPE_INT or typeof(sed211.get("ox")) == TYPE_FLOAT) or not is_finite(float(sed211.get("ox"))):
+   return failed211
+  if not (typeof(sed211.get("oz")) == TYPE_INT or typeof(sed211.get("oz")) == TYPE_FLOAT) or not is_finite(float(sed211.get("oz"))):
+   return failed211
+  if not (typeof(sed211.get("random_value")) == TYPE_INT or typeof(sed211.get("random_value")) == TYPE_FLOAT) or not is_finite(float(sed211.get("random_value"))):
+   return failed211
+  var srv211: float = float(sed211.get("random_value"))
+  if 0.0 > srv211 or srv211 > 1.0:
+   return failed211
+  sale_norm211.append({"kind": String(skv211), "bare": sbare211, "ox": float(sed211.get("ox")), "oz": float(sed211.get("oz")), "random_value": srv211})
+ var owned_norm211: Array = []
+ var owned_kinds211: Array = []
+ for oe211 in owned211:
+  if typeof(oe211) != TYPE_DICTIONARY:
+   return failed211
+  var oed211: Dictionary = oe211
+  var okv211 = oed211.get("kind", null)
+  if typeof(okv211) != TYPE_STRING or String(okv211).length() == 0:
+   return failed211
+  var o_def211: bool = false
+  if oed211.has("in_def"):
+   if typeof(oed211.get("in_def")) != TYPE_BOOL:
+    return failed211
+   o_def211 = bool(oed211.get("in_def"))
+  var opos211 = null
+  if oed211.has("pos"):
+   var opv211 = oed211.get("pos", null)
+   if opv211 != null:
+    if typeof(opv211) != TYPE_ARRAY or opv211.size() != 3:
+     return failed211
+    for pv211 in opv211:
+     if not (typeof(pv211) == TYPE_INT or typeof(pv211) == TYPE_FLOAT) or not is_finite(float(pv211)):
+      return failed211
+    opos211 = opv211
+  if o_def211 and not owned_kinds211.has(String(okv211)):
+   owned_kinds211.append(String(okv211))
+   owned_norm211.append({"kind": String(okv211), "pos": opos211})
+ var calls211: Array = []
+ for sn211 in sale_norm211:
+  var skind211: String = String(sn211.get("kind", ""))
+  var sb211: bool = bool(sn211.get("bare", false))
+  if not sb211 and owned_kinds211.has(skind211):
+   continue
+  calls211.append({"kind": skind211, "x": city_x211 + float(sn211.get("ox", 0.0)), "z": city_z211 + float(sn211.get("oz", 0.0)), "h": PI / 2.0 + (float(sn211.get("random_value", 0.0)) - 0.5) * 0.12, "sale": not sb211, "bare": sb211, "lite": lite211})
+ for on211 in owned_norm211:
+  var okind211: String = String(on211.get("kind", ""))
+  var ox211: float = city_x211 + own_ox211
+  var oz211: float = city_z211 + own_oz211
+  var oh211: float = PI / 2.0
+  var oposv211 = on211.get("pos", null)
+  if oposv211 != null:
+   ox211 = float(oposv211[0])
+   oz211 = float(oposv211[1])
+   oh211 = float(oposv211[2])
+  calls211.append({"kind": okind211, "x": ox211, "z": oz211, "h": oh211, "owned": true, "lite": lite211})
+ var active_result211 = null
+ if owned_kinds211.size() > 0:
+  active_result211 = owned_kinds211[0]
+  if has_active211:
+   for ak211 in owned_kinds211:
+    if String(ak211) == String(active_kind211):
+     active_result211 = ak211
+ return {"ok": true, "branch": "populate_planned", "result": true, "city_x": city_x211, "city_z": city_z211, "hq": hq211, "lite": lite211, "calls": calls211, "owned_kinds": owned_kinds211, "active_kind_result": active_result211, "populated": true, "actions": ["ui_sync"]}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

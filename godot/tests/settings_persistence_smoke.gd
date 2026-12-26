@@ -11243,6 +11243,71 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin210.get("dmg", -1.0)), 42.0), "railSolids plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 211: populate data plan at
+	# part-002:643-651 over a caller record below. No
+	# CITY or H.saved read, DEF lookup, Set construction,
+	# Math.random call, makeHorse execution, H.active
+	# write or uiSync call; sale calls in source order
+	# skipping only non-bare owned kinds, then owned calls
+	# from pos or the OWN fallback, with active result,
+	# populated flag and ui_sync action recorded as data
+	# only, with buy at :653 as the boundary.
+	var rec211: Dictionary = {"city_x": 100.0, "city_z": 50.0, "own_ox": -1.5, "own_oz": 2.5, "active_kind": "owned2", "sale": [{"kind": "saleA", "bare": false, "ox": 1.0, "oz": 2.0, "random_value": 0.5}, {"kind": "owned1", "bare": false, "ox": 9.0, "oz": 9.0, "random_value": 0.5}, {"kind": "owned1", "bare": true, "ox": 3.0, "oz": 4.0, "random_value": 1.0}, {"kind": "saleB", "ox": -2.0, "oz": -3.0, "random_value": 0.0}], "owned": [{"kind": "outside", "in_def": false, "pos": [9.0, 9.0, 9.0]}, {"kind": "owned1", "in_def": true, "pos": [10.0, 20.0, 0.25]}, {"kind": "owned1", "in_def": true, "pos": [99.0, 99.0, 99.0]}, {"kind": "owned2", "in_def": true, "pos": null}, {"kind": "owned3"}]}
+	var res211: Dictionary = game._populate_plan_v211(rec211)
+	var calls211t: Array = res211.get("calls", [])
+	var c0t211: Dictionary = calls211t[0] if calls211t.size() == 5 else {}
+	var c1t211: Dictionary = calls211t[1] if calls211t.size() == 5 else {}
+	var c2t211: Dictionary = calls211t[2] if calls211t.size() == 5 else {}
+	var c3t211: Dictionary = calls211t[3] if calls211t.size() == 5 else {}
+	var c4t211: Dictionary = calls211t[4] if calls211t.size() == 5 else {}
+	expect(bool(res211.get("ok", false)) and String(res211.get("branch", "")) == "populate_planned" and bool(res211.get("result", false)) and is_equal_approx(float(res211.get("city_x", -999.0)), 100.0) and is_equal_approx(float(res211.get("city_z", -999.0)), 50.0) and calls211t.size() == 5 and res211.get("owned_kinds", []) == ["owned1", "owned2"], "populate plan records sale calls then owned calls in source order with deduplicated in-def owned kinds")
+	expect(String(c0t211.get("kind", "")) == "saleA" and is_equal_approx(float(c0t211.get("x", -999.0)), 101.0) and is_equal_approx(float(c0t211.get("z", -999.0)), 52.0) and is_equal_approx(float(c0t211.get("h", -999.0)), PI / 2.0) and bool(c0t211.get("sale", false)) and bool(c0t211.get("bare", true)) == false and bool(c0t211.get("lite", false)), "populate plan records the first sale call with city offset position PI/2 heading at random 0.5 and sale lite flags")
+	expect(String(c1t211.get("kind", "")) == "owned1" and is_equal_approx(float(c1t211.get("x", -999.0)), 103.0) and is_equal_approx(float(c1t211.get("z", -999.0)), 54.0) and is_equal_approx(float(c1t211.get("h", -999.0)), PI / 2.0 + 0.06) and bool(c1t211.get("sale", true)) == false and bool(c1t211.get("bare", false)) and bool(c1t211.get("lite", false)), "populate plan keeps a bare sale entry even when its kind is owned and skips the earlier non-bare entry of the same owned kind")
+	expect(String(c2t211.get("kind", "")) == "saleB" and is_equal_approx(float(c2t211.get("x", -999.0)), 98.0) and is_equal_approx(float(c2t211.get("z", -999.0)), 47.0) and is_equal_approx(float(c2t211.get("h", -999.0)), PI / 2.0 - 0.06) and bool(c2t211.get("sale", false)) and bool(c2t211.get("bare", true)) == false, "populate plan records an absent-bare sale entry as non-bare with the random 0 heading rule")
+	expect(String(c3t211.get("kind", "")) == "owned1" and is_equal_approx(float(c3t211.get("x", -999.0)), 10.0) and is_equal_approx(float(c3t211.get("z", -999.0)), 20.0) and is_equal_approx(float(c3t211.get("h", -999.0)), 0.25) and bool(c3t211.get("owned", false)) and bool(c3t211.get("lite", false)), "populate plan records the first owned call from its saved pos triplet by the first occurrence after deduplication")
+	expect(String(c4t211.get("kind", "")) == "owned2" and is_equal_approx(float(c4t211.get("x", -999.0)), 98.5) and is_equal_approx(float(c4t211.get("z", -999.0)), 52.5) and is_equal_approx(float(c4t211.get("h", -999.0)), PI / 2.0) and bool(c4t211.get("owned", false)), "populate plan records a null-pos owned call from the city plus OWN fallback position with PI/2 heading")
+	expect(String(res211.get("active_kind_result", "")) == "owned2" and bool(res211.get("populated", false)) and res211.get("actions", []) == ["ui_sync"] and bool(res211.get("hq", true)) == false and bool(res211.get("lite", false)), "populate plan records the explicit active owned kind populated true and the ui_sync action as data with lite from absent hq")
+	var res211b: Dictionary = game._populate_plan_v211({"city_x": 0, "city_z": 0, "own_ox": 1.0, "own_oz": 1.0, "hq": true, "sale": [], "owned": [{"kind": "first", "in_def": true}]})
+	var calls211b: Array = res211b.get("calls", [])
+	expect(String(res211b.get("branch", "")) == "populate_planned" and String(res211b.get("active_kind_result", "")) == "first" and calls211b.size() == 1 and bool((calls211b[0] as Dictionary).get("lite", true)) == false and bool(res211b.get("hq", false)) and bool(res211b.get("lite", true)) == false, "populate plan falls back to the first owned kind for active and normalizes hq true to lite false")
+	var res211c: Dictionary = game._populate_plan_v211({"city_x": 5.0, "city_z": 6.0, "own_ox": 0.0, "own_oz": 0.0, "active_kind": "ghost", "sale": [{"kind": "only", "ox": 1.0, "oz": 1.0, "random_value": 0.5}], "owned": [{"kind": "filtered", "in_def": false}]})
+	expect(String(res211c.get("branch", "")) == "populate_planned" and res211c.get("active_kind_result", "x") == null and (res211c.get("calls", []) as Array).size() == 1 and (res211c.get("owned_kinds", [1]) as Array) == [], "populate plan returns null active result when no owned kind remains while still recording the sale call")
+	var res211m1: Dictionary = game._populate_plan_v211({"city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "sale": [], "owned": []})
+	expect(bool(res211m1.get("ok", false)) and String(res211m1.get("branch", "")) == "populate_failed" and bool(res211m1.get("result", true)) == false and res211m1.get("calls", [1]) == [] and res211m1.get("actions", [1]) == [] and bool(res211m1.get("populated", true)) == false, "populate plan fails closed when city_x is missing")
+	var res211m2: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "sale": [], "owned": []})
+	expect(String(res211m2.get("branch", "")) == "populate_failed" and bool(res211m2.get("result", true)) == false and res211m2.get("owned_kinds", [1]) == [], "populate plan fails closed when own_oz is missing")
+	var res211inf: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": INF, "own_ox": 0.0, "own_oz": 0.0, "sale": [], "owned": []})
+	expect(String(res211inf.get("branch", "")) == "populate_failed" and bool(res211inf.get("result", true)) == false and res211inf.get("calls", [1]) == [], "populate plan fails closed for a non-finite city_z field")
+	var res211hq: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "hq": 1, "sale": [], "owned": []})
+	expect(String(res211hq.get("branch", "")) == "populate_failed" and bool(res211hq.get("result", true)) == false and res211hq.get("calls", [1]) == [], "populate plan fails closed for a present non-boolean hq field")
+	var res211sale: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "sale": "x", "owned": []})
+	expect(String(res211sale.get("branch", "")) == "populate_failed" and bool(res211sale.get("result", true)) == false and res211sale.get("calls", [1]) == [], "populate plan fails closed when sale is not an array")
+	var res211kind: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "sale": [{"kind": "", "ox": 0.0, "oz": 0.0, "random_value": 0.5}], "owned": []})
+	expect(String(res211kind.get("branch", "")) == "populate_failed" and bool(res211kind.get("result", true)) == false and res211kind.get("calls", [1]) == [], "populate plan fails closed for an empty sale kind")
+	var res211rv: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "sale": [{"kind": "k", "ox": 0.0, "oz": 0.0, "random_value": 1.5}], "owned": []})
+	expect(String(res211rv.get("branch", "")) == "populate_failed" and bool(res211rv.get("result", true)) == false and res211rv.get("calls", [1]) == [], "populate plan fails closed for a random_value outside zero to one")
+	var res211pos: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "sale": [], "owned": [{"kind": "k", "in_def": true, "pos": [1.0, 2.0]}]})
+	expect(String(res211pos.get("branch", "")) == "populate_failed" and bool(res211pos.get("result", true)) == false and res211pos.get("calls", [1]) == [], "populate plan fails closed for a pos that is not a three number array")
+	var res211ak: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "active_kind": 5, "sale": [], "owned": []})
+	expect(String(res211ak.get("branch", "")) == "populate_failed" and bool(res211ak.get("result", true)) == false and res211ak.get("calls", [1]) == [], "populate plan fails closed for a present non-text active_kind")
+	var res211bad: Dictionary = game._populate_plan_v211({"city_x": 100.0, "city_z": 50.0, "own_ox": 0.0, "own_oz": 0.0, "sale": [], "owned": ["x"]})
+	expect(String(res211bad.get("branch", "")) == "populate_failed" and bool(res211bad.get("result", true)) == false and res211bad.get("calls", [1]) == [], "populate plan fails closed for a non-dictionary owned entry")
+	var resnr211: Dictionary = game._populate_plan_v211(null)
+	expect(bool(resnr211.get("ok", true)) == false and String(resnr211.get("branch", "")) == "no_record", "populate plan returns no_record as data for a non dictionary caller record")
+	var calls_mut211: Array = res211.get("calls", [])
+	var c0_mut211: Dictionary = calls_mut211[0]
+	c0_mut211["kind"] = "Changed"
+	var resfresh211: Dictionary = game._populate_plan_v211(rec211)
+	var callsfresh211: Array = resfresh211.get("calls", [])
+	var c0fresh211: Dictionary = callsfresh211[0] if callsfresh211.size() == 5 else {}
+	expect(is_equal_approx(float(rec211.get("city_x", -1.0)), 100.0) and (rec211.get("sale", []) as Array).size() == 4 and String(c0fresh211.get("kind", "")) == "saleA" and String(resfresh211.get("branch", "")) == "populate_planned", "populate plan leaves the caller record unmutated and returns fresh calls each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst211: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin211: Dictionary = game._gear_equip_item_v182(finst211, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin211.get("dmg", -1.0)), 42.0), "populate plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
