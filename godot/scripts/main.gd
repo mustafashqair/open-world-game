@@ -24142,6 +24142,445 @@ func _step_facing_ground_plan_v257(rec257) -> Dictionary:
  out257["actions"] = actions257
  return out257
 
+func _cam_ray_hit_plan_v258(rec258) -> Dictionary:
+ var failed258: Dictionary = {}
+ failed258["branch"] = "camrayhit_failed"
+ failed258["ok"] = true
+ failed258["result"] = false
+ failed258["ox"] = null
+ failed258["oy"] = null
+ failed258["oz"] = null
+ failed258["dx"] = null
+ failed258["dy"] = null
+ failed258["dz"] = null
+ failed258["len"] = null
+ failed258["cam_r"] = null
+ failed258["csol_count"] = 0
+ failed258["csol"] = []
+ failed258["csolt"] = []
+ failed258["cpt_x"] = 0.0
+ failed258["cpt_z"] = 0.0
+ failed258["entries"] = []
+ failed258["hit_count"] = 0
+ failed258["best"] = null
+ failed258["actions"] = []
+ if typeof(rec258) != TYPE_DICTIONARY:
+  var nr258: Dictionary = failed258.duplicate()
+  nr258["ok"] = false
+  nr258["branch"] = "no_record"
+  return nr258
+ var rd258: Dictionary = rec258 as Dictionary
+ var oxchk258: Array = _rider_pose_finite_v222(rd258.get("ox"))
+ if not bool(oxchk258[0]):
+  return failed258.duplicate()
+ var ox258: float = float(oxchk258[1])
+ var oy819258: Array = _rider_pose_finite_v222(rd258.get("oy"))
+ if not bool(oy819258[0]):
+  return failed258.duplicate()
+ var oy258: float = float(oy819258[1])
+ var ozchk258: Array = _rider_pose_finite_v222(rd258.get("oz"))
+ if not bool(ozchk258[0]):
+  return failed258.duplicate()
+ var oz258: float = float(ozchk258[1])
+ var dxchk258: Array = _rider_pose_finite_v222(rd258.get("dx"))
+ if not bool(dxchk258[0]):
+  return failed258.duplicate()
+ var dx258: float = float(dxchk258[1])
+ var dychk258: Array = _rider_pose_finite_v222(rd258.get("dy"))
+ if not bool(dychk258[0]):
+  return failed258.duplicate()
+ var dy258: float = float(dychk258[1])
+ var dzchk258: Array = _rider_pose_finite_v222(rd258.get("dz"))
+ if not bool(dzchk258[0]):
+  return failed258.duplicate()
+ var dz258: float = float(dzchk258[1])
+ var lenchk258: Array = _rider_pose_finite_v222(rd258.get("len"))
+ if not bool(lenchk258[0]):
+  return failed258.duplicate()
+ var len258: float = float(lenchk258[1])
+ var csol258: Array = []
+ if rd258.has("csol"):
+  if typeof(rd258["csol"]) != TYPE_ARRAY:
+   return failed258.duplicate()
+  csol258 = (rd258["csol"] as Array).duplicate(true)
+ var best258: float = len258
+ var camr258 = null
+ var camrseen258: bool = false
+ var entries258: Array = []
+ var hitcount258: int = 0
+ for idx258 in range(csol258.size()):
+  var ent258: Dictionary = {"i": idx258, "outcome": null, "branch_kind": null, "tree": false, "o0": null, "o1": null, "px": null, "pz": null, "entry_len": null, "o2": null, "r": null, "a": null, "b": null, "c_disc": null, "disc": null, "q": null, "o6": null, "o7": null, "lx": null, "lz": null, "ux": null, "uz": null, "o3": null, "o4": null, "hx": null, "hz": null, "inside": null, "x_near": null, "x_a": null, "x_b": null, "x_swapped": null, "z_near": null, "z_a": null, "z_b": null, "z_swapped": null, "t0_present": false, "t0": null, "t1_present": false, "t1": null, "gate_neg": null, "gate_before_best": null, "top_present": false, "top": null, "y0": null, "y1": null, "t1_capped": null, "min_y": null, "below_top": null, "best_after": null}
+  var rawent258 = csol258[idx258]
+  if typeof(rawent258) != TYPE_DICTIONARY:
+   return failed258.duplicate()
+  var entd258: Dictionary = rawent258 as Dictionary
+  var tree258: bool = false
+  if entd258.has("tree"):
+   if typeof(entd258.get("tree")) != TYPE_BOOL:
+    return failed258.duplicate()
+   tree258 = bool(entd258.get("tree"))
+  ent258["tree"] = tree258
+  if tree258:
+   ent258["outcome"] = "skipped_tree"
+   entries258.append(ent258)
+   continue
+  var o0chk258: Array = _rider_pose_finite_v222(entd258.get("o0"))
+  if not bool(o0chk258[0]):
+   return failed258.duplicate()
+  var o0258: float = float(o0chk258[1])
+  var o1chk258: Array = _rider_pose_finite_v222(entd258.get("o1"))
+  if not bool(o1chk258[0]):
+   return failed258.duplicate()
+  var o1258: float = float(o1chk258[1])
+  var px258: float = ox258 - o0258
+  if not is_finite(px258):
+   return failed258.duplicate()
+  var pz258: float = oz258 - o1258
+  if not is_finite(pz258):
+   return failed258.duplicate()
+  ent258["o0"] = o0258
+  ent258["o1"] = o1258
+  ent258["px"] = px258
+  ent258["pz"] = pz258
+  var lenentchk258: Array = _rider_pose_finite_v222(entd258.get("length"))
+  if not bool(lenentchk258[0]):
+   return failed258.duplicate()
+  var elen258: float = float(lenentchk258[1])
+  ent258["entry_len"] = elen258
+  var t0inf258: bool = true
+  var t0v258: float = 0.0
+  var t1inf258: bool = true
+  var t1v258: float = 0.0
+  if 6.0 > elen258:
+   ent258["branch_kind"] = "circle"
+   var o2chk258: Array = _rider_pose_finite_v222(entd258.get("o2"))
+   if not bool(o2chk258[0]):
+    return failed258.duplicate()
+   var o2258: float = float(o2chk258[1])
+   ent258["o2"] = o2258
+   var cr258: float = 0.3
+   if not camrseen258:
+    if rd258.has("cam_r"):
+     var crchk258: Array = _rider_pose_finite_v222(rd258.get("cam_r"))
+     if not bool(crchk258[0]):
+      return failed258.duplicate()
+     cr258 = float(crchk258[1])
+    camr258 = cr258
+    camrseen258 = true
+   else:
+    cr258 = float(camr258)
+   var r258: float = o2258 + cr258
+   if not is_finite(r258):
+    return failed258.duplicate()
+   ent258["r"] = r258
+   var dxdx258: float = dx258 * dx258
+   if not is_finite(dxdx258):
+    return failed258.duplicate()
+   var dzdz258: float = dz258 * dz258
+   if not is_finite(dzdz258):
+    return failed258.duplicate()
+   var a258: float = dxdx258 + dzdz258
+   if not is_finite(a258):
+    return failed258.duplicate()
+   ent258["a"] = a258
+   if 1e-9 > a258:
+    ent258["outcome"] = "skipped_circle_a"
+    entries258.append(ent258)
+    continue
+   var bx1_258: float = px258 * dx258
+   if not is_finite(bx1_258):
+    return failed258.duplicate()
+   var bz1_258: float = pz258 * dz258
+   if not is_finite(bz1_258):
+    return failed258.duplicate()
+   var b258: float = bx1_258 + bz1_258
+   if not is_finite(b258):
+    return failed258.duplicate()
+   ent258["b"] = b258
+   var pxpx258: float = px258 * px258
+   if not is_finite(pxpx258):
+    return failed258.duplicate()
+   var pzpz258: float = pz258 * pz258
+   if not is_finite(pzpz258):
+    return failed258.duplicate()
+   var rr258: float = r258 * r258
+   if not is_finite(rr258):
+    return failed258.duplicate()
+   var csum258: float = pxpx258 + pzpz258
+   if not is_finite(csum258):
+    return failed258.duplicate()
+   var cc258: float = csum258 - rr258
+   if not is_finite(cc258):
+    return failed258.duplicate()
+   ent258["c_disc"] = cc258
+   if 0.0 >= cc258:
+    ent258["outcome"] = "skipped_circle_outside"
+    entries258.append(ent258)
+    continue
+   var bb258: float = b258 * b258
+   if not is_finite(bb258):
+    return failed258.duplicate()
+   var ac258: float = a258 * cc258
+   if not is_finite(ac258):
+    return failed258.duplicate()
+   var disc258: float = bb258 - ac258
+   if not is_finite(disc258):
+    return failed258.duplicate()
+   ent258["disc"] = disc258
+   if 0.0 >= disc258:
+    ent258["outcome"] = "skipped_circle_discriminant"
+    entries258.append(ent258)
+    continue
+   var q258: float = sqrt(disc258)
+   if not is_finite(q258):
+    return failed258.duplicate()
+   ent258["q"] = q258
+   var t0num258: float = -b258 - q258
+   if not is_finite(t0num258):
+    return failed258.duplicate()
+   var t1num258: float = -b258 + q258
+   if not is_finite(t1num258):
+    return failed258.duplicate()
+   var t0r258: float = t0num258 / a258
+   if not is_finite(t0r258):
+    return failed258.duplicate()
+   var t1r258: float = t1num258 / a258
+   if not is_finite(t1r258):
+    return failed258.duplicate()
+   t0v258 = t0r258
+   t1v258 = t1r258
+   t0inf258 = false
+   t1inf258 = false
+  else:
+   ent258["branch_kind"] = "box"
+   var o6chk258: Array = _rider_pose_finite_v222(entd258.get("o6"))
+   if not bool(o6chk258[0]):
+    return failed258.duplicate()
+   var o6258: float = float(o6chk258[1])
+   ent258["o6"] = o6258
+   var o7chk258: Array = _rider_pose_finite_v222(entd258.get("o7"))
+   if not bool(o7chk258[0]):
+    return failed258.duplicate()
+   var o7258: float = float(o7chk258[1])
+   ent258["o7"] = o7258
+   var lx1_258: float = px258 * o6258
+   if not is_finite(lx1_258):
+    return failed258.duplicate()
+   var lx2_258: float = pz258 * o7258
+   if not is_finite(lx2_258):
+    return failed258.duplicate()
+   var lx258: float = lx1_258 - lx2_258
+   if not is_finite(lx258):
+    return failed258.duplicate()
+   var lz1_258: float = px258 * o7258
+   if not is_finite(lz1_258):
+    return failed258.duplicate()
+   var lz2_258: float = pz258 * o6258
+   if not is_finite(lz2_258):
+    return failed258.duplicate()
+   var lz258: float = lz1_258 + lz2_258
+   if not is_finite(lz258):
+    return failed258.duplicate()
+   var ux1_258: float = dx258 * o6258
+   if not is_finite(ux1_258):
+    return failed258.duplicate()
+   var ux2_258: float = dz258 * o7258
+   if not is_finite(ux2_258):
+    return failed258.duplicate()
+   var ux258: float = ux1_258 - ux2_258
+   if not is_finite(ux258):
+    return failed258.duplicate()
+   var uz1_258: float = dx258 * o7258
+   if not is_finite(uz1_258):
+    return failed258.duplicate()
+   var uz2_258: float = dz258 * o6258
+   if not is_finite(uz2_258):
+    return failed258.duplicate()
+   var uz258: float = uz1_258 + uz2_258
+   if not is_finite(uz258):
+    return failed258.duplicate()
+   ent258["lx"] = lx258
+   ent258["lz"] = lz258
+   ent258["ux"] = ux258
+   ent258["uz"] = uz258
+   var o3chk258: Array = _rider_pose_finite_v222(entd258.get("o3"))
+   if not bool(o3chk258[0]):
+    return failed258.duplicate()
+   var o3258: float = float(o3chk258[1])
+   ent258["o3"] = o3258
+   var cr258b: float = 0.3
+   if not camrseen258:
+    if rd258.has("cam_r"):
+     var crchk258b: Array = _rider_pose_finite_v222(rd258.get("cam_r"))
+     if not bool(crchk258b[0]):
+      return failed258.duplicate()
+     cr258b = float(crchk258b[1])
+    camr258 = cr258b
+    camrseen258 = true
+   else:
+    cr258b = float(camr258)
+   var hx258: float = o3258 + cr258b
+   if not is_finite(hx258):
+    return failed258.duplicate()
+   ent258["hx"] = hx258
+   var o4chk258: Array = _rider_pose_finite_v222(entd258.get("o4"))
+   if not bool(o4chk258[0]):
+    return failed258.duplicate()
+   var o4258: float = float(o4chk258[1])
+   ent258["o4"] = o4258
+   var hz258: float = o4258 + cr258b
+   if not is_finite(hz258):
+    return failed258.duplicate()
+   ent258["hz"] = hz258
+   var inside258: bool = (hx258 > absf(lx258)) and (hz258 > absf(lz258))
+   ent258["inside"] = inside258
+   if inside258:
+    ent258["outcome"] = "skipped_box_inside"
+    entries258.append(ent258)
+    continue
+   if 1e-9 > absf(ux258):
+    ent258["x_near"] = true
+    if absf(lx258) >= hx258:
+     ent258["outcome"] = "skipped_box_x_outside"
+     entries258.append(ent258)
+     continue
+   else:
+    ent258["x_near"] = false
+    var xa258: float = (-hx258 - lx258) / ux258
+    if not is_finite(xa258):
+     return failed258.duplicate()
+    var xb258: float = (hx258 - lx258) / ux258
+    if not is_finite(xb258):
+     return failed258.duplicate()
+    ent258["x_a"] = xa258
+    ent258["x_b"] = xb258
+    var xsw258: bool = xa258 > xb258
+    ent258["x_swapped"] = xsw258
+    if xsw258:
+     var xw258: float = xa258
+     xa258 = xb258
+     xb258 = xw258
+    if t0inf258 or xa258 > t0v258:
+     t0v258 = xa258
+     t0inf258 = false
+    if t1inf258 or t1v258 > xb258:
+     t1v258 = xb258
+     t1inf258 = false
+   if 1e-9 > absf(uz258):
+    ent258["z_near"] = true
+    if absf(lz258) >= hz258:
+     ent258["outcome"] = "skipped_box_z_outside"
+     entries258.append(ent258)
+     continue
+   else:
+    ent258["z_near"] = false
+    var za258: float = (-hz258 - lz258) / uz258
+    if not is_finite(za258):
+     return failed258.duplicate()
+    var zb258: float = (hz258 - lz258) / uz258
+    if not is_finite(zb258):
+     return failed258.duplicate()
+    ent258["z_a"] = za258
+    ent258["z_b"] = zb258
+    var zsw258: bool = za258 > zb258
+    ent258["z_swapped"] = zsw258
+    if zsw258:
+     var zw258: float = za258
+     za258 = zb258
+     zb258 = zw258
+    if t0inf258 or za258 > t0v258:
+     t0v258 = za258
+     t0inf258 = false
+    if t1inf258 or t1v258 > zb258:
+     t1v258 = zb258
+     t1inf258 = false
+   if not t0inf258 and not t1inf258 and t0v258 > t1v258:
+    ent258["t0_present"] = true
+    ent258["t0"] = t0v258
+    ent258["t1_present"] = true
+    ent258["t1"] = t1v258
+    ent258["outcome"] = "skipped_box_slab_order"
+    entries258.append(ent258)
+    continue
+  ent258["t0_present"] = not t0inf258
+  ent258["t0"] = null if t0inf258 else t0v258
+  ent258["t1_present"] = not t1inf258
+  ent258["t1"] = null if t1inf258 else t1v258
+  if t0inf258 or 0.0 > t0v258:
+   ent258["gate_neg"] = true
+   ent258["outcome"] = "skipped_gate_negative"
+   entries258.append(ent258)
+   continue
+  ent258["gate_neg"] = false
+  var gatebb258: bool = t0v258 >= best258
+  ent258["gate_before_best"] = gatebb258
+  if gatebb258:
+   ent258["outcome"] = "skipped_gate_best"
+   entries258.append(ent258)
+   continue
+  var toppresent258: bool = false
+  var topv258: float = 0.0
+  if entd258.has("top"):
+   var topchk258: Array = _rider_pose_finite_v222(entd258.get("top"))
+   if not bool(topchk258[0]):
+    return failed258.duplicate()
+   topv258 = float(topchk258[1])
+   toppresent258 = true
+   ent258["top_present"] = true
+   ent258["top"] = topv258
+  var yprod258: float = dy258 * t0v258
+  if not is_finite(yprod258):
+   return failed258.duplicate()
+  var y0258: float = oy258 + yprod258
+  if not is_finite(y0258):
+   return failed258.duplicate()
+  ent258["y0"] = y0258
+  var t1cap258: float = len258
+  if not t1inf258:
+   t1cap258 = minf(t1v258, len258)
+  ent258["t1_capped"] = t1cap258
+  var yprod1258: float = dy258 * t1cap258
+  if not is_finite(yprod1258):
+   return failed258.duplicate()
+  var y1258: float = oy258 + yprod1258
+  if not is_finite(y1258):
+   return failed258.duplicate()
+  ent258["y1"] = y1258
+  var miny258: float = minf(y0258, y1258)
+  ent258["min_y"] = miny258
+  var below258: bool = true
+  if toppresent258:
+   var topplus258: float = topv258 + 0.25
+   if not is_finite(topplus258):
+    return failed258.duplicate()
+   below258 = topplus258 > miny258
+  ent258["below_top"] = below258
+  if below258:
+   best258 = t0v258
+   hitcount258 = hitcount258 + 1
+   ent258["best_after"] = t0v258
+   ent258["outcome"] = "hit"
+  else:
+   ent258["outcome"] = "skipped_top"
+  entries258.append(ent258)
+ var out258: Dictionary = failed258.duplicate()
+ out258["branch"] = "camrayhit_recorded"
+ out258["result"] = true
+ out258["ox"] = ox258
+ out258["oy"] = oy258
+ out258["oz"] = oz258
+ out258["dx"] = dx258
+ out258["dy"] = dy258
+ out258["dz"] = dz258
+ out258["len"] = len258
+ out258["cam_r"] = camr258
+ out258["csol_count"] = csol258.size()
+ out258["csol"] = csol258
+ out258["entries"] = entries258
+ out258["hit_count"] = hitcount258
+ out258["best"] = best258
+ return out258
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

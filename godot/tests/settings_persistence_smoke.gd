@@ -15220,6 +15220,290 @@ func _run() -> void:
 	var res257fr2: Dictionary = game._step_facing_ground_plan_v257(rec257fr)
 	expect(res257fr2["branch"] == "stepfacingground_recorded" and res257fr2["out_y"] == 8.5 and res257fr2["actions"] == ["solid_ground_call", "in_jump_reset"], "257r1 fresh result")
 	expect(rec257fr.size() == 18 and rec257fr["extra"]["n"] == 1 and rec257fr["pl_y"] == 10.0 and rec257fr.has("branch") == false and rec257fr.has("actions") == false and rec257fr.has("out_y") == false, "257r2 caller untouched")
+	var base258: Dictionary = {"ox": 0.0, "oy": 0.0, "oz": 0.0, "dx": 1.0, "dy": 0.0, "dz": 0.0, "len": 10.0, "csol": []}
+	var res258a1: Dictionary = game._cam_ray_hit_plan_v258(base258)
+	expect(res258a1["branch"] == "camrayhit_recorded" and res258a1["ok"] and res258a1["result"] and res258a1["best"] == 10.0 and res258a1["entries"] == [] and res258a1["hit_count"] == 0, "258a1 empty")
+	expect(res258a1["cam_r"] == null and res258a1["csol_count"] == 0 and res258a1["cpt_x"] == 0.0 and res258a1["cpt_z"] == 0.0 and res258a1["csolt"] == [] and res258a1["csol"] == [], "258a2 empty fields")
+	var rec258a3: Dictionary = base258.duplicate()
+	rec258a3["cam_r"] = 0.0
+	rec258a3["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258a3: Dictionary = game._cam_ray_hit_plan_v258(rec258a3)
+	var ent258a3: Dictionary = res258a3["entries"][0]
+	expect(res258a3["best"] == 3.0 and res258a3["hit_count"] == 1 and ent258a3["outcome"] == "hit" and ent258a3["branch_kind"] == "circle" and ent258a3["t0"] == 3.0 and ent258a3["t1"] == 7.0 and ent258a3["r"] == 2.0 and ent258a3["a"] == 1.0 and ent258a3["b"] == -5.0 and ent258a3["c_disc"] == 21.0 and ent258a3["disc"] == 4.0 and ent258a3["q"] == 2.0, "258a3 circle hit")
+	expect(ent258a3["y0"] == 0.0 and ent258a3["y1"] == 0.0 and ent258a3["below_top"] == true and ent258a3["top_present"] == false and ent258a3["top"] == null and ent258a3["t1_capped"] == 7.0 and ent258a3["gate_neg"] == false and ent258a3["gate_before_best"] == false and res258a3["cam_r"] == 0.0, "258a4 circle top gate")
+	var rec258a5: Dictionary = base258.duplicate()
+	rec258a5["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 1.7, "length": 3}]
+	var res258a5: Dictionary = game._cam_ray_hit_plan_v258(rec258a5)
+	var ent258a5: Dictionary = res258a5["entries"][0]
+	expect(0.001 > absf(ent258a5["r"] - 2.0) and 0.001 > absf(res258a5["best"] - 3.0) and res258a5["cam_r"] == 0.3, "258a5 default camr")
+	var rec258a6: Dictionary = base258.duplicate()
+	rec258a6["dx"] = 0.0
+	rec258a6["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 1.0, "length": 3}]
+	var res258a6: Dictionary = game._cam_ray_hit_plan_v258(rec258a6)
+	var ent258a6: Dictionary = res258a6["entries"][0]
+	expect(ent258a6["outcome"] == "skipped_circle_a" and ent258a6["a"] == 0.0 and res258a6["best"] == 10.0 and res258a6["cam_r"] == 0.3 and ent258a6["b"] == null, "258a6 a tiny")
+	var rec258a7: Dictionary = base258.duplicate()
+	rec258a7["cam_r"] = 0.0
+	rec258a7["csol"] = [{"o0": 0.0, "o1": 0.0, "o2": 1.0, "length": 3}]
+	var res258a7: Dictionary = game._cam_ray_hit_plan_v258(rec258a7)
+	var ent258a7: Dictionary = res258a7["entries"][0]
+	expect(ent258a7["outcome"] == "skipped_circle_outside" and 0.0 > ent258a7["c_disc"] and ent258a7["disc"] == null, "258a7 c skip")
+	var rec258a8: Dictionary = base258.duplicate()
+	rec258a8["cam_r"] = 0.0
+	rec258a8["csol"] = [{"o0": 5.0, "o1": 3.0, "o2": 2.0, "length": 3}]
+	var res258a8: Dictionary = game._cam_ray_hit_plan_v258(rec258a8)
+	var ent258a8: Dictionary = res258a8["entries"][0]
+	expect(ent258a8["outcome"] == "skipped_circle_discriminant" and ent258a8["disc"] == -5.0 and ent258a8["q"] == null and ent258a8["t0"] == null, "258a8 disc skip")
+	var rec258a9: Dictionary = base258.duplicate()
+	rec258a9["cam_r"] = 0.0
+	rec258a9["csol"] = [{"o0": -5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258a9: Dictionary = game._cam_ray_hit_plan_v258(rec258a9)
+	var ent258a9: Dictionary = res258a9["entries"][0]
+	expect(ent258a9["t0"] == -7.0 and ent258a9["t1"] == -3.0 and ent258a9["gate_neg"] == true and ent258a9["gate_before_best"] == null and ent258a9["outcome"] == "skipped_gate_negative" and ent258a9["y0"] == null, "258a9 gate neg")
+	var rec258a10: Dictionary = base258.duplicate()
+	rec258a10["cam_r"] = 0.0
+	rec258a10["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3, "top": -1.0}]
+	var res258a10: Dictionary = game._cam_ray_hit_plan_v258(rec258a10)
+	var ent258a10: Dictionary = res258a10["entries"][0]
+	expect(ent258a10["min_y"] == 0.0 and ent258a10["top"] == -1.0 and ent258a10["below_top"] == false and ent258a10["outcome"] == "skipped_top" and res258a10["best"] == 10.0 and ent258a10["best_after"] == null, "258a10 top blocks")
+	var rec258a11: Dictionary = base258.duplicate()
+	rec258a11["cam_r"] = 0.0
+	rec258a11["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3, "top": -0.25}]
+	var res258a11: Dictionary = game._cam_ray_hit_plan_v258(rec258a11)
+	var ent258a11: Dictionary = res258a11["entries"][0]
+	expect(ent258a11["below_top"] == false and ent258a11["outcome"] == "skipped_top", "258a11 top equality")
+	var rec258a12: Dictionary = base258.duplicate()
+	rec258a12["cam_r"] = 0.0
+	rec258a12["dy"] = 0.5
+	rec258a12["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3, "top": 2.0}]
+	var res258a12: Dictionary = game._cam_ray_hit_plan_v258(rec258a12)
+	var ent258a12: Dictionary = res258a12["entries"][0]
+	expect(ent258a12["y0"] == 1.5 and ent258a12["y1"] == 3.5 and ent258a12["min_y"] == 1.5 and ent258a12["below_top"] == true and res258a12["best"] == 3.0, "258a12 slope")
+	var rec258a13: Dictionary = base258.duplicate()
+	rec258a13["cam_r"] = 0.0
+	rec258a13["len"] = 5.0
+	rec258a13["dy"] = 1.0
+	rec258a13["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258a13: Dictionary = game._cam_ray_hit_plan_v258(rec258a13)
+	var ent258a13: Dictionary = res258a13["entries"][0]
+	expect(ent258a13["t1_capped"] == 5.0 and ent258a13["y1"] == 5.0 and res258a13["best"] == 3.0 and ent258a13["outcome"] == "hit", "258a13 capped")
+	var rec258a14: Dictionary = base258.duplicate()
+	rec258a14["cam_r"] = 0.0
+	rec258a14["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}, {"o0": 6.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258a14: Dictionary = game._cam_ray_hit_plan_v258(rec258a14)
+	var ent258a14: Dictionary = res258a14["entries"][1]
+	expect(ent258a14["t0"] == 4.0 and ent258a14["gate_before_best"] == true and ent258a14["outcome"] == "skipped_gate_best" and res258a14["best"] == 3.0 and res258a14["hit_count"] == 1, "258a14 gate best")
+	var rec258a15: Dictionary = base258.duplicate()
+	rec258a15["cam_r"] = 0.0
+	rec258a15["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}, {"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258a15: Dictionary = game._cam_ray_hit_plan_v258(rec258a15)
+	var ent258a15: Dictionary = res258a15["entries"][1]
+	expect(ent258a15["gate_before_best"] == true and ent258a15["outcome"] == "skipped_gate_best" and res258a15["best"] == 3.0, "258a15 gate equality")
+	var rec258a16: Dictionary = base258.duplicate()
+	rec258a16["cam_r"] = 0.0
+	rec258a16["csol"] = [{"tree": true, "o0": "bad"}, {"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258a16: Dictionary = game._cam_ray_hit_plan_v258(rec258a16)
+	expect(res258a16["entries"][0]["outcome"] == "skipped_tree" and res258a16["entries"][0]["o0"] == null and res258a16["entries"][0]["branch_kind"] == null and res258a16["entries"][1]["outcome"] == "hit" and res258a16["best"] == 3.0, "258a16 tree lazy")
+	var rec258a17: Dictionary = base258.duplicate()
+	rec258a17["cam_r"] = 0.0
+	rec258a17["csol"] = [{"o0": 6.0, "o1": 0.0, "o3": 2.0, "o4": 1.0, "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258a17: Dictionary = game._cam_ray_hit_plan_v258(rec258a17)
+	var ent258a17: Dictionary = res258a17["entries"][0]
+	expect(res258a17["best"] == 4.0 and ent258a17["outcome"] == "hit" and ent258a17["branch_kind"] == "box" and ent258a17["lx"] == -6.0 and ent258a17["lz"] == 0.0 and ent258a17["ux"] == 1.0 and ent258a17["uz"] == 0.0 and ent258a17["hx"] == 2.0 and ent258a17["hz"] == 1.0 and ent258a17["t0"] == 4.0 and ent258a17["t1"] == 8.0 and ent258a17["x_a"] == 4.0 and ent258a17["x_b"] == 8.0 and ent258a17["x_swapped"] == false and ent258a17["z_near"] == true and ent258a17["z_a"] == null, "258a17 box hit")
+	var rec258a18: Dictionary = base258.duplicate()
+	rec258a18["cam_r"] = 0.0
+	rec258a18["csol"] = [{"o0": 6.0, "o1": 0.0, "o3": 1.0, "o4": 2.0, "o6": 0.0, "o7": 1.0, "length": 8}]
+	var res258a18: Dictionary = game._cam_ray_hit_plan_v258(rec258a18)
+	var ent258a18: Dictionary = res258a18["entries"][0]
+	expect(ent258a18["lx"] == 0.0 and ent258a18["lz"] == -6.0 and ent258a18["ux"] == 0.0 and ent258a18["uz"] == 1.0 and ent258a18["hx"] == 1.0 and ent258a18["hz"] == 2.0 and ent258a18["x_near"] == true and ent258a18["z_a"] == 4.0 and ent258a18["z_b"] == 8.0 and ent258a18["outcome"] == "hit" and res258a18["best"] == 4.0, "258a18 rotated hit")
+	var rec258a19: Dictionary = base258.duplicate()
+	rec258a19["cam_r"] = 0.0
+	rec258a19["csol"] = [{"o0": 0.0, "o1": 0.0, "o3": 2.0, "o4": 2.0, "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258a19: Dictionary = game._cam_ray_hit_plan_v258(rec258a19)
+	var ent258a19: Dictionary = res258a19["entries"][0]
+	expect(ent258a19["inside"] == true and ent258a19["outcome"] == "skipped_box_inside" and ent258a19["t0_present"] == false and ent258a19["y0"] == null, "258a19 inside")
+	var rec258a20: Dictionary = base258.duplicate()
+	rec258a20["cam_r"] = 0.0
+	rec258a20["dx"] = 0.0
+	rec258a20["dz"] = 1.0
+	rec258a20["csol"] = [{"o0": 5.0, "o1": 0.0, "o3": 2.0, "o4": 1.0, "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258a20: Dictionary = game._cam_ray_hit_plan_v258(rec258a20)
+	var ent258a20: Dictionary = res258a20["entries"][0]
+	expect(ent258a20["x_near"] == true and ent258a20["lx"] == -5.0 and ent258a20["outcome"] == "skipped_box_x_outside" and ent258a20["z_a"] == null and ent258a20["t0_present"] == false, "258a20 x outside")
+	var rec258a21: Dictionary = base258.duplicate()
+	rec258a21["cam_r"] = 0.0
+	rec258a21["csol"] = [{"o0": 6.0, "o1": 5.0, "o3": 2.0, "o4": 1.0, "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258a21: Dictionary = game._cam_ray_hit_plan_v258(rec258a21)
+	var ent258a21: Dictionary = res258a21["entries"][0]
+	expect(ent258a21["z_near"] == true and ent258a21["outcome"] == "skipped_box_z_outside" and ent258a21["x_a"] == 4.0, "258a21 z outside")
+	var rec258a22: Dictionary = base258.duplicate()
+	rec258a22["cam_r"] = 0.0
+	rec258a22["dz"] = 1.0
+	rec258a22["csol"] = [{"o0": 10.0, "o1": 0.0, "o3": 2.0, "o4": 2.0, "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258a22: Dictionary = game._cam_ray_hit_plan_v258(rec258a22)
+	var ent258a22: Dictionary = res258a22["entries"][0]
+	expect(ent258a22["x_a"] == 8.0 and ent258a22["x_b"] == 12.0 and ent258a22["z_a"] == -2.0 and ent258a22["z_b"] == 2.0 and ent258a22["t0"] == 8.0 and ent258a22["t1"] == 2.0 and ent258a22["outcome"] == "skipped_box_slab_order", "258a22 slab order")
+	var rec258a23: Dictionary = base258.duplicate()
+	rec258a23["cam_r"] = 0.0
+	rec258a23["dx"] = -1.0
+	rec258a23["csol"] = [{"o0": 6.0, "o1": 0.0, "o3": 2.0, "o4": 1.0, "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258a23: Dictionary = game._cam_ray_hit_plan_v258(rec258a23)
+	var ent258a23: Dictionary = res258a23["entries"][0]
+	expect(ent258a23["x_a"] == -4.0 and ent258a23["x_b"] == -8.0 and ent258a23["x_swapped"] == true and ent258a23["t0"] == -8.0 and ent258a23["t1"] == -4.0 and ent258a23["gate_neg"] == true and ent258a23["outcome"] == "skipped_gate_negative", "258a23 swap")
+	var rec258a24: Dictionary = base258.duplicate()
+	rec258a24["cam_r"] = 0.0
+	rec258a24["csol"] = [{"o0": 8.0, "o1": 0.0, "o3": 2.0, "o4": 1.0, "o6": 1.0, "o7": 0.0, "length": 8}, {"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258a24: Dictionary = game._cam_ray_hit_plan_v258(rec258a24)
+	expect(res258a24["entries"][0]["outcome"] == "hit" and res258a24["entries"][0]["t0"] == 6.0 and res258a24["entries"][1]["outcome"] == "hit" and res258a24["best"] == 3.0 and res258a24["hit_count"] == 2, "258a24 closer")
+	var rec258a25: Dictionary = base258.duplicate()
+	rec258a25["cam_r"] = 0.0
+	rec258a25["csol"] = [{"o0": -5.0, "o1": 0.0, "o2": 2.0, "length": 3, "top": "bad"}]
+	var res258a25: Dictionary = game._cam_ray_hit_plan_v258(rec258a25)
+	var ent258a25: Dictionary = res258a25["entries"][0]
+	expect(res258a25["result"] == true and ent258a25["outcome"] == "skipped_gate_negative" and ent258a25["top_present"] == false and ent258a25["top"] == null, "258a25 top lazy")
+	var rec258a26: Dictionary = base258.duplicate()
+	rec258a26["cam_r"] = "bad"
+	var res258a26: Dictionary = game._cam_ray_hit_plan_v258(rec258a26)
+	expect(res258a26["result"] == true and res258a26["best"] == 10.0 and res258a26["cam_r"] == null, "258a26 camr lazy empty")
+	var rec258a27: Dictionary = base258.duplicate()
+	rec258a27["cam_r"] = "bad"
+	rec258a27["csol"] = [{"tree": true}]
+	var res258a27: Dictionary = game._cam_ray_hit_plan_v258(rec258a27)
+	expect(res258a27["result"] == true and res258a27["cam_r"] == null and res258a27["entries"][0]["outcome"] == "skipped_tree", "258a27 camr lazy tree")
+	var rec258z: Dictionary = base258.duplicate()
+	rec258z.erase("ox")
+	var res258z1: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z1["branch"] == "camrayhit_failed" and res258z1["ok"] and res258z1["result"] == false and res258z1["actions"] == [] and res258z1["best"] == null, "258b1 ox absent")
+	rec258z = base258.duplicate()
+	rec258z["ox"] = INF
+	var res258z2: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z2["branch"] == "camrayhit_failed" and res258z2["actions"] == [], "258b2 ox inf")
+	rec258z = base258.duplicate()
+	rec258z["oy"] = "bad"
+	var res258z3: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z3["branch"] == "camrayhit_failed", "258b3 oy bad")
+	rec258z = base258.duplicate()
+	rec258z["oz"] = true
+	var res258z4: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z4["branch"] == "camrayhit_failed", "258b4 oz bool")
+	rec258z = base258.duplicate()
+	rec258z.erase("dx")
+	var res258z5: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z5["branch"] == "camrayhit_failed", "258b5 dx absent")
+	rec258z = base258.duplicate()
+	rec258z["dy"] = INF
+	var res258z6: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z6["branch"] == "camrayhit_failed", "258b6 dy inf")
+	rec258z = base258.duplicate()
+	rec258z["dz"] = "bad"
+	var res258z7: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z7["branch"] == "camrayhit_failed", "258b7 dz bad")
+	rec258z = base258.duplicate()
+	rec258z.erase("len")
+	var res258z8: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z8["branch"] == "camrayhit_failed", "258b8 len absent")
+	rec258z = base258.duplicate()
+	rec258z["len"] = "bad"
+	var res258z9: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z9["branch"] == "camrayhit_failed", "258b9 len bad")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = "bad"
+	var res258z10: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z10["branch"] == "camrayhit_failed", "258b10 csol bad")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = ["bad"]
+	var res258z11: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z11["branch"] == "camrayhit_failed", "258b11 entry nondict")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"tree": 1}]
+	var res258z12: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z12["branch"] == "camrayhit_failed", "258b12 tree int")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o1": 0.0, "length": 3}]
+	var res258z13: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z13["branch"] == "camrayhit_failed", "258b13 o0 absent")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 5.0, "o1": INF, "length": 3}]
+	var res258z14: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z14["branch"] == "camrayhit_failed", "258b14 o1 inf")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0}]
+	var res258z15: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z15["branch"] == "camrayhit_failed", "258b15 length absent")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0, "length": "bad"}]
+	var res258z16: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z16["branch"] == "camrayhit_failed", "258b16 length bad")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0, "length": 3}]
+	var res258z17: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z17["branch"] == "camrayhit_failed", "258b17 o2 absent")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": "bad", "length": 3}]
+	var res258z18: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z18["branch"] == "camrayhit_failed", "258b18 o2 bad")
+	rec258z = base258.duplicate()
+	rec258z["cam_r"] = "bad"
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258z19: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z19["branch"] == "camrayhit_failed", "258b19 camr bad consulted")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 6.0, "o1": 0.0, "o3": 2.0, "o4": 1.0, "o6": "bad", "o7": 0.0, "length": 8}]
+	var res258z20: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z20["branch"] == "camrayhit_failed", "258b20 o6 bad")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 6.0, "o1": 0.0, "o3": 2.0, "o4": 1.0, "o6": 1.0, "o7": INF, "length": 8}]
+	var res258z21: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z21["branch"] == "camrayhit_failed", "258b21 o7 inf")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 6.0, "o1": 0.0, "o3": "bad", "o4": 1.0, "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258z22: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z22["branch"] == "camrayhit_failed", "258b22 o3 bad")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 6.0, "o1": 0.0, "o3": 2.0, "o4": "bad", "o6": 1.0, "o7": 0.0, "length": 8}]
+	var res258z23: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z23["branch"] == "camrayhit_failed", "258b23 o4 bad")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3, "top": "bad"}]
+	var res258z24: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z24["branch"] == "camrayhit_failed", "258b24 top bad hit path")
+	rec258z = base258.duplicate()
+	rec258z["ox"] = 1e308
+	rec258z["csol"] = [{"o0": -1e308, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258z25: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z25["branch"] == "camrayhit_failed", "258b25 px overflow")
+	rec258z = base258.duplicate()
+	rec258z["dx"] = 1e308
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258z26: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z26["branch"] == "camrayhit_failed", "258b26 a overflow")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": -1e308, "o1": 0.0, "o3": 2.0, "o4": 1.0, "o6": 1e308, "o7": 0.0, "length": 8}]
+	var res258z27: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z27["branch"] == "camrayhit_failed", "258b27 lx overflow")
+	rec258z = base258.duplicate()
+	rec258z["oy"] = 1e308
+	rec258z["dy"] = 1e308
+	rec258z["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258z28: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z28["branch"] == "camrayhit_failed", "258b28 y overflow")
+	rec258z = base258.duplicate()
+	rec258z["csol"] = [{"o0": -1e308, "o1": 0.0, "o2": 1.0, "length": 3}]
+	var res258z29: Dictionary = game._cam_ray_hit_plan_v258(rec258z)
+	expect(res258z29["branch"] == "camrayhit_failed", "258b29 c overflow")
+	var res258y1: Dictionary = game._cam_ray_hit_plan_v258(null)
+	expect(res258y1["branch"] == "no_record" and res258y1["ok"] == false and res258y1["result"] == false and res258y1["actions"] == [], "258y1 null")
+	var res258y2: Dictionary = game._cam_ray_hit_plan_v258([1, 2])
+	expect(res258y2["branch"] == "no_record" and res258y2["ok"] == false, "258y2 array")
+	var rec258fr: Dictionary = base258.duplicate()
+	rec258fr["cam_r"] = 0.0
+	rec258fr["csol"] = [{"o0": 5.0, "o1": 0.0, "o2": 2.0, "length": 3}]
+	var res258fr1: Dictionary = game._cam_ray_hit_plan_v258(rec258fr)
+	res258fr1["best"] = 99.0
+	res258fr1["entries"][0]["outcome"] = "mutated"
+	var res258fr2: Dictionary = game._cam_ray_hit_plan_v258(rec258fr)
+	expect(res258fr2["branch"] == "camrayhit_recorded" and res258fr2["best"] == 3.0 and res258fr2["entries"][0]["outcome"] == "hit", "258r1 fresh")
+	expect(rec258fr.size() == 9 and rec258fr["csol"][0]["o0"] == 5.0 and rec258fr.has("branch") == false and rec258fr.has("entries") == false and rec258fr.has("best") == false, "258r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
