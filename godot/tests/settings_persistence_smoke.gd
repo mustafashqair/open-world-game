@@ -17664,6 +17664,136 @@ func _run() -> void:
 	var res277r3: Dictionary = game._player_bar_plan_v277(rec277r)
 	expect(res277r3["actions"] == ["lookup_wording", "mk_wording", "creation_wording", "width_wording", "class_wording", "hb_wording"], "277r1 fresh return")
 	expect(rec277a.size() == 4 and rec277a["now_in"] == 1234.5 and rec277a.has("branch") == false, "277r2 caller untouched")
+	var hb278a: Dictionary = {"t": 1000.0, "disp": 80.0, "tr": 80.0, "last": 80.0, "hold": INF, "vig": 0.2, "heal": 0.0, "low": false, "dead": false}
+	var rec278a: Dictionary = {"now_in": 1050.0, "hb_in": hb278a, "st_hp_in": 70.0, "dead_in": false}
+	var res278a: Dictionary = game._paint_plan_v278(rec278a)
+	expect(res278a["branch"] == "paint_recorded" and res278a["ok"] and res278a["result"] and res278a.size() == 56 and res278a["lost_gate"] == true and res278a["lost_inner_gate"] == true and res278a["heal_gate"] == null, "278a1 recorded size56 lost inner")
+	expect(res278a["dt"] >= 0.049 and not (res278a["dt"] >= 0.051) and res278a["hp"] == 70.0 and res278a["lost"] >= 9.99 and not (res278a["lost"] >= 10.01) and res278a["hb_vig_before_decay"] >= 0.79 and not (res278a["hb_vig_before_decay"] >= 0.81), "278a2 dt hp lost vig capped path")
+	expect(res278a["disp_before_snap"] >= 73.49 and not (res278a["disp_before_snap"] >= 73.51) and res278a["snap_gate"] == false and res278a["hb_disp_after"] >= 73.49 and not (res278a["hb_disp_after"] >= 73.51) and res278a["hb_hold_in"] == null and res278a["hb_hold_before"] == 0.5 and res278a["hb_hold_after"] >= 0.44 and not (res278a["hb_hold_after"] >= 0.46) and res278a["hold_gate"] == true, "278a3 disp snap hold overwritten junk unconsulted")
+	expect(res278a["hb_tr_in"] == 80.0 and res278a["hb_tr_minus"] == null and res278a["tr_floor_gate"] == false and res278a["hb_tr_after"] == 80.0 and res278a["hb_heal_in"] == 0.0 and res278a["hb_heal_after"] == 0.0, "278a4 tr floor heal")
+	expect(res278a["low"] == false and res278a["low_changed"] == false and res278a["dead_truthy"] == false and res278a["dead_changed"] == false and res278a["hb_vig_after"] >= 0.71 and not (res278a["hb_vig_after"] >= 0.73) and res278a["opacity_raw"] >= 0.71 and not (res278a["opacity_raw"] >= 0.73) and res278a["beat"] == 0.0 and res278a["beat_sin"] == null, "278a5 low dead vig opacity beat zero")
+	expect(res278a["actions"] == ["hit_wording", "width_wording", "heal_wording", "vig_wording"] and res278a["hit_wording"] != null and res278a["low_wording"] == null and res278a["beat_wording"] == null, "278a6 actions hit path")
+	var hb278b: Dictionary = {"t": 1000.0, "disp": 50.0, "tr": 40.0, "last": 50.0, "hold": 0.0, "vig": 0.1, "heal": INF, "low": null, "dead": false}
+	var rec278b: Dictionary = {"now_in": 1100.0, "hb_in": hb278b, "st_hp_in": 60.0, "dead_in": true}
+	var res278b: Dictionary = game._paint_plan_v278(rec278b)
+	expect(res278b["lost_gate"] == false and res278b["lost"] == null and res278b["lost_inner_gate"] == null and res278b["heal_gate"] == true and res278b["dt"] >= 0.099 and not (res278b["dt"] >= 0.101), "278b1 heal gate dt cap boundary")
+	expect(res278b["disp_rising"] == true and res278b["disp_rate"] == 5.0 and res278b["hb_disp_after"] >= 54.99 and not (res278b["hb_disp_after"] >= 55.01) and res278b["snap_gate"] == false and res278b["hb_tr_after"] >= 54.99 and not (res278b["hb_tr_after"] >= 55.01) and res278b["tr_floor_gate"] == false, "278b2 disp rising tr max")
+	expect(res278b["hb_heal_in"] == null and res278b["hb_heal_before_decay"] == 0.6 and res278b["hb_heal_after"] >= 0.49 and not (res278b["hb_heal_after"] >= 0.51) and res278b["hb_hold_in"] == 0.0 and res278b["hold_gate"] == false, "278b3 heal overwritten junk unconsulted")
+	expect(res278b["hb_vig_in"] == 0.1 and res278b["hb_vig_after"] == 0.0 and res278b["opacity_raw"] == 0.0 and res278b["beat"] == 0.0, "278b4 vig decay floor opacity")
+	expect(res278b["low"] == false and res278b["hb_low_in"] == null and res278b["low_changed"] == true and res278b["hb_low_after"] == false and res278b["dead_truthy"] == true and res278b["dead_changed"] == true and res278b["hb_dead_after"] == true and res278b["low_wording"] != null and res278b["dead_wording"] != null, "278b5 low null change dead change")
+	expect(res278b["actions"] == ["width_wording", "heal_wording", "low_wording", "dead_wording", "vig_wording"] and res278b["hit_wording"] == null and res278b["beat_wording"] == null, "278b6 actions heal path")
+	var hb278c: Dictionary = {"t": 1000.0, "disp": 80.02, "tr": 70.0, "last": 80.0, "hold": 0.3, "vig": 0.05, "heal": 0.1, "low": true, "dead": true}
+	var rec278c: Dictionary = {"now_in": 1025.0, "hb_in": hb278c, "st_hp_in": 80.0, "dead_in": true}
+	var res278c: Dictionary = game._paint_plan_v278(rec278c)
+	expect(res278c["lost_gate"] == false and res278c["heal_gate"] == false and res278c["lost"] == null, "278c1 steady neither gate")
+	expect(res278c["disp_before_snap"] >= 80.013 and not (res278c["disp_before_snap"] >= 80.014) and res278c["snap_gate"] == true and res278c["hb_disp_after"] == 80.0, "278c2 snap gate disp")
+	expect(res278c["hold_gate"] == true and res278c["hb_hold_after"] >= 0.274 and not (res278c["hb_hold_after"] >= 0.276) and res278c["hb_tr_minus"] == null and res278c["tr_floor_gate"] == true and res278c["hb_tr_after"] == 80.0, "278c3 hold path tr floor consulted")
+	expect(res278c["hb_heal_after"] >= 0.074 and not (res278c["hb_heal_after"] >= 0.076) and res278c["hb_vig_after"] >= 0.009 and not (res278c["hb_vig_after"] >= 0.011) and res278c["opacity_raw"] >= 0.009 and not (res278c["opacity_raw"] >= 0.011), "278c4 heal vig opacity steady")
+	expect(res278c["low"] == false and res278c["low_changed"] == true and res278c["dead_truthy"] == true and res278c["dead_changed"] == false and res278c["hb_dead_after"] == true and res278c["dead_wording"] == null, "278c5 low change dead steady")
+	expect(res278c["actions"] == ["width_wording", "heal_wording", "low_wording", "vig_wording"] and res278c["beat"] == 0.0 and res278c["beat_sin_arg"] == null, "278c6 actions steady beat unconsulted")
+	var hb278d: Dictionary = {"t": 212.5, "disp": 20.0, "tr": 20.0, "last": 20.0, "hold": 0.0, "vig": 0.0, "heal": 0.0, "low": false, "dead": false}
+	var rec278d: Dictionary = {"now_in": 262.5, "hb_in": hb278d, "st_hp_in": 20.0, "dead_in": false}
+	var res278d: Dictionary = game._paint_plan_v278(rec278d)
+	expect(res278d["low"] == true and res278d["low_changed"] == true and res278d["beat"] >= 0.503 and not (res278d["beat"] >= 0.505), "278d1 low beat value")
+	expect(res278d["beat_sin_arg"] >= 1.570 and not (res278d["beat_sin_arg"] >= 1.571) and res278d["beat_sin"] >= 0.999 and not (res278d["beat_sin"] >= 1.001) and res278d["beat_wording"] != null, "278d2 beat sin arg and sin")
+	expect(res278d["opacity_raw"] >= 0.503 and not (res278d["opacity_raw"] >= 0.505) and res278d["hb_vig_after"] == 0.0, "278d3 opacity from beat")
+	expect(res278d["snap_gate"] == true and res278d["hb_disp_after"] == 20.0 and res278d["hb_tr_after"] == 20.0, "278d4 disp snap tr steady")
+	expect(res278d["actions"] == ["width_wording", "heal_wording", "low_wording", "beat_wording", "vig_wording"], "278d5 actions low beat path")
+	var hb278e: Dictionary = {"t": 1000.0, "disp": 0.0, "tr": 0.0, "last": 0.05, "hold": 0.0, "vig": 0.0, "heal": 0.0, "low": false, "dead": false}
+	var rec278e: Dictionary = {"now_in": 1050.0, "hb_in": hb278e, "st_hp_in": 0.0, "dead_in": false}
+	var res278e: Dictionary = game._paint_plan_v278(rec278e)
+	expect(res278e["lost_gate"] == false and res278e["lost"] == null and res278e["lost_inner_gate"] == null and res278e["hb_last_after"] == 0.0, "278e1 lost exact boundary closed")
+	expect(res278e["heal_gate"] == false and res278e["low"] == true and res278e["beat"] >= 0.299 and not (res278e["beat"] >= 0.301), "278e2 heal closed low beat floor")
+	var hb278f: Dictionary = {"t": 1000.0, "disp": 0.05, "tr": 0.0, "last": 0.0, "hold": 0.0, "vig": 0.0, "heal": 0.0, "low": true, "dead": false}
+	var rec278f: Dictionary = {"now_in": 1000.0, "hb_in": hb278f, "st_hp_in": 0.0, "dead_in": false}
+	var res278f: Dictionary = game._paint_plan_v278(rec278f)
+	expect(res278f["snap_gate"] == false and res278f["hb_disp_after"] == 0.05 and res278f["dt"] == 0.0, "278f1 snap exact boundary closed")
+	expect(res278f["tr_floor_gate"] == false and res278f["hb_tr_after"] == 0.05 and res278f["low_changed"] == false, "278f2 tr max exact disp_after")
+	var hb278g: Dictionary = {"t": 1000.0, "disp": 25.0, "tr": 25.0, "last": 25.0, "hold": 0.0, "vig": 0.0, "heal": 0.0, "low": false, "dead": false}
+	var rec278g: Dictionary = {"now_in": 1000.0, "hb_in": hb278g, "st_hp_in": 25.0}
+	var res278g: Dictionary = game._paint_plan_v278(rec278g)
+	expect(res278g["low"] == true and res278g["dead_in"] == null and res278g["dead_truthy"] == false and res278g["dead_changed"] == false, "278g1 hp25 low boundary dead absent falsy")
+	var rech1: Dictionary = {"now_in": 1.0, "st_hp_in": 1.0}
+	expect(game._paint_plan_v278(rech1)["branch"] == "paint_failed", "278h1 missing hb failed")
+	var rech2: Dictionary = {"now_in": 1.0, "hb_in": "bad", "st_hp_in": 1.0}
+	expect(game._paint_plan_v278(rech2)["branch"] == "paint_failed", "278h2 nondict hb failed")
+	var rech3: Dictionary = rec278c.duplicate(true)
+	rech3["now_in"] = INF
+	expect(game._paint_plan_v278(rech3)["branch"] == "paint_failed", "278h3 inf now failed")
+	var rech4: Dictionary = rec278c.duplicate(true)
+	var hbh4: Dictionary = rech4["hb_in"]
+	hbh4.erase("t")
+	expect(game._paint_plan_v278(rech4)["branch"] == "paint_failed", "278h4 missing hb t failed")
+	var rech5: Dictionary = rec278c.duplicate(true)
+	rech5["st_hp_in"] = NAN
+	expect(game._paint_plan_v278(rech5)["branch"] == "paint_failed", "278h5 nan st hp failed")
+	var rech6: Dictionary = rec278c.duplicate(true)
+	var hbh6: Dictionary = rech6["hb_in"]
+	hbh6["last"] = "80"
+	expect(game._paint_plan_v278(rech6)["branch"] == "paint_failed", "278h6 string hb last failed")
+	var rech7: Dictionary = rec278c.duplicate(true)
+	var hbh7: Dictionary = rech7["hb_in"]
+	hbh7["disp"] = INF
+	expect(game._paint_plan_v278(rech7)["branch"] == "paint_failed", "278h7 inf hb disp failed")
+	var rech8: Dictionary = rec278c.duplicate(true)
+	var hbh8: Dictionary = rech8["hb_in"]
+	hbh8["hold"] = INF
+	expect(game._paint_plan_v278(rech8)["branch"] == "paint_failed", "278h8 inf hb hold steady failed")
+	var rech9: Dictionary = rec278c.duplicate(true)
+	var hbh9: Dictionary = rech9["hb_in"]
+	hbh9["heal"] = INF
+	expect(game._paint_plan_v278(rech9)["branch"] == "paint_failed", "278h9 inf hb heal steady failed")
+	var rech10: Dictionary = rec278c.duplicate(true)
+	var hbh10: Dictionary = rech10["hb_in"]
+	hbh10["tr"] = INF
+	expect(game._paint_plan_v278(rech10)["branch"] == "paint_failed", "278h10 inf hb tr failed")
+	var rech11: Dictionary = rec278c.duplicate(true)
+	var hbh11: Dictionary = rech11["hb_in"]
+	hbh11["vig"] = INF
+	expect(game._paint_plan_v278(rech11)["branch"] == "paint_failed", "278h11 inf hb vig steady failed")
+	var rech12: Dictionary = rec278a.duplicate(true)
+	var hbh12: Dictionary = rech12["hb_in"]
+	hbh12["vig"] = INF
+	expect(game._paint_plan_v278(rech12)["branch"] == "paint_failed", "278h12 inf hb vig inner failed")
+	var rech13: Dictionary = rec278c.duplicate(true)
+	rech13["now_in"] = 1.0e308
+	var hbh13: Dictionary = rech13["hb_in"]
+	hbh13["t"] = -1.0e308
+	expect(game._paint_plan_v278(rech13)["branch"] == "paint_failed", "278h13 now minus t overflow failed")
+	var rec278n: Dictionary = rec278a.duplicate(true)
+	rec278n["HB"] = "bad"
+	rec278n["ST"] = INF
+	rec278n["bars"] = [1]
+	rec278n["bHp"] = 5
+	rec278n["bTr"] = "bad"
+	rec278n["vig"] = null
+	rec278n["F"] = [1]
+	rec278n["document"] = "bad"
+	rec278n["window"] = true
+	rec278n["performance"] = "bad"
+	rec278n["THREE"] = [1]
+	rec278n["scene"] = null
+	rec278n["canvas"] = INF
+	rec278n["LIB"] = true
+	rec278n["Math"] = "bad"
+	var res278n: Dictionary = game._paint_plan_v278(rec278n)
+	expect(res278n["branch"] == "paint_recorded" and res278n["lost"] >= 9.99 and not (res278n["lost"] >= 10.01) and res278n["hb_disp_after"] >= 73.49 and not (res278n["hb_disp_after"] >= 73.51), "278n1 garbage names unconsulted")
+	expect(rec278a.size() == 4 and hb278a.size() == 9 and rec278a.has("branch") == false and hb278a["last"] == 80.0, "278n2 caller untouched")
+	var res278y1: Dictionary = game._paint_plan_v278(null)
+	expect(res278y1["branch"] == "no_record" and res278y1["ok"] == false and res278y1["result"] == false, "278y1 null record")
+	var res278y2: Dictionary = game._paint_plan_v278([1, 2])
+	expect(res278y2["branch"] == "no_record" and res278y2["ok"] == false, "278y2 array record")
+	var res278y3: Dictionary = game._paint_plan_v278("bad")
+	expect(res278y3["branch"] == "no_record" and res278y3["ok"] == false and res278y3["result"] == false, "278y3 string record")
+	var hb278r: Dictionary = {"t": 1000.0, "disp": 80.0, "tr": 80.0, "last": 80.0, "hold": 0.0, "vig": 0.0, "heal": 0.0, "low": false, "dead": false}
+	var rec278r: Dictionary = {"now_in": 1050.0, "hb_in": hb278r, "st_hp_in": 80.0, "dead_in": {"x": 1}}
+	var res278r: Dictionary = game._paint_plan_v278(rec278r)
+	var did278r: Dictionary = res278r["dead_in"]
+	did278r["x"] = 999
+	res278r["actions"].append("bad278")
+	var res278r3: Dictionary = game._paint_plan_v278(rec278r)
+	expect(res278r3["dead_in"] == {"x": 1} and res278r3["dead_truthy"] == true and res278r3["actions"] == ["width_wording", "heal_wording", "dead_wording", "vig_wording"], "278r1 fresh return dict dead")
+	expect(rec278r.size() == 4 and rec278r["dead_in"] == {"x": 1} and hb278r.size() == 9 and rec278r.has("branch") == false, "278r2 caller untouched fresh case")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

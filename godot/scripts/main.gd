@@ -28216,6 +28216,460 @@ func _player_bar_plan_v277(rec277) -> Dictionary:
  out277["actions"] = ["lookup_wording", "mk_wording", "creation_wording", "width_wording", "class_wording", "hb_wording"]
  return out277
 
+func _paint_plan_v278(rec278) -> Dictionary:
+ # Paint function part-002:1210-1225 as caller-record data plan, batch 278.
+ # The player bar initial block :1204-1209 is the preceding bound (batch 277); the hpPaint wrapper :1226, tick from :1227 onward, the updateArrows wrapper :1263 and clear :1264-1265 are following bounds, never executed here.
+ # Executor decision: the paint function as one caller-record plan, because the now and dt computation, the hp clamp, the lost and heal branches, the disp and tr updates, the width and class recordings, the low and dead toggles, the vig decay, the beat computation and the vig opacity form one literal per-frame sequence over the one HB record, so no split at a branch line is taken.
+ # HB substitute: hb_in is a required dictionary modelling HB; disp, tr, last, hold, t, vig and heal are numeric fields consulted in literal order at the points the literal body reads them, and low and dead are recorded as data for the inequality tests. A missing or non-dictionary hb_in fails closed. hold is read only when the lost branch did not overwrite it with 0.5, heal is read only when the heal branch did not overwrite it with 0.6, vig is read at the inner lost step or at the decay step, and tr is read at the hold else step or at the floor step.
+ # Time and hp: now_in models performance.now and st_hp_in models ST.hp, consulted in literal order now first for dt with the hb t field second, then the ST.hp value for the hp clamp, each required finite at its own stage. dead_in models ST.dead as a separate substitute, consulted only at the low and dead steps with literal JS truthiness recorded as data; absent records null and falsy.
+ # Gates: lost, inner lost, heal, disp rising, snap, hold, tr floor, low change, dead change and beat are recorded as data in literal order; every computed value is staged finite in literal order and a non-finite consulted value or a stage overflow fails closed instead of propagating NaN or Infinity as JS would.
+ # Widths, the hit remove and add with offsetWidth read, the heal, low and dead class toggles and the vig opacity assignment are recorded in words only and never executed; no formatted width or opacity string is recorded, only the numeric disp, tr and opacity values.
+ # No performance.now call, Math call, style assignment, classList call, offsetWidth read or paint call is executed; no production read or write on HB, ST, bars, bHp, bTr, vig, F, window, document, performance, THREE, scene, canvas or LIB beyond recorded caller data.
+ var failed278: Dictionary = {}
+ failed278["branch"] = "paint_failed"
+ failed278["ok"] = true
+ failed278["result"] = false
+ failed278["now_in"] = null
+ failed278["hb_t_in"] = null
+ failed278["dt"] = null
+ failed278["hb_t_after"] = null
+ failed278["st_hp_in"] = null
+ failed278["hp"] = null
+ failed278["hb_last_in"] = null
+ failed278["hb_last_after"] = null
+ failed278["lost_gate"] = null
+ failed278["lost"] = null
+ failed278["lost_inner_gate"] = null
+ failed278["heal_gate"] = null
+ failed278["hb_disp_in"] = null
+ failed278["disp_rising"] = null
+ failed278["disp_rate"] = null
+ failed278["disp_before_snap"] = null
+ failed278["snap_gate"] = null
+ failed278["hb_disp_after"] = null
+ failed278["hb_hold_in"] = null
+ failed278["hb_hold_before"] = null
+ failed278["hold_gate"] = null
+ failed278["hb_hold_after"] = null
+ failed278["hb_tr_in"] = null
+ failed278["hb_tr_minus"] = null
+ failed278["tr_floor_gate"] = null
+ failed278["hb_tr_after"] = null
+ failed278["hb_heal_in"] = null
+ failed278["hb_heal_before_decay"] = null
+ failed278["hb_heal_after"] = null
+ failed278["hb_vig_in"] = null
+ failed278["hb_vig_before_decay"] = null
+ failed278["hb_vig_after"] = null
+ failed278["low"] = null
+ failed278["hb_low_in"] = null
+ failed278["low_changed"] = null
+ failed278["hb_low_after"] = null
+ failed278["dead_in"] = null
+ failed278["dead_truthy"] = null
+ failed278["hb_dead_in"] = null
+ failed278["dead_changed"] = null
+ failed278["hb_dead_after"] = null
+ failed278["beat"] = null
+ failed278["beat_sin_arg"] = null
+ failed278["beat_sin"] = null
+ failed278["opacity_raw"] = null
+ failed278["hit_wording"] = null
+ failed278["width_wording"] = null
+ failed278["heal_wording"] = null
+ failed278["low_wording"] = null
+ failed278["dead_wording"] = null
+ failed278["vig_wording"] = null
+ failed278["beat_wording"] = null
+ failed278["actions"] = []
+ if typeof(rec278) != TYPE_DICTIONARY:
+  var nr278: Dictionary = failed278.duplicate()
+  nr278["ok"] = false
+  nr278["branch"] = "no_record"
+  return nr278
+ var rd278: Dictionary = rec278 as Dictionary
+ if not rd278.has("hb_in"):
+  return failed278.duplicate()
+ if typeof(rd278["hb_in"]) != TYPE_DICTIONARY:
+  return failed278.duplicate()
+ var hb278: Dictionary = rd278["hb_in"] as Dictionary
+ var c278: Array = []
+ c278 = _rider_pose_finite_v222(rd278.get("now_in"))
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var now278: float = float(c278[1])
+ c278 = _rider_pose_finite_v222(hb278.get("t"))
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var hbt278: float = float(c278[1])
+ var diff278: float = now278 - hbt278
+ c278 = _rider_pose_finite_v222(diff278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var div278: float = diff278 / 1000.0
+ c278 = _rider_pose_finite_v222(div278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var dt278: float = 0.1 if div278 >= 0.1 else div278
+ c278 = _rider_pose_finite_v222(dt278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ c278 = _rider_pose_finite_v222(rd278.get("st_hp_in"))
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var sthp278: float = float(c278[1])
+ var hpmin278: float = 100.0 if sthp278 >= 100.0 else sthp278
+ var hp278: float = hpmin278 if hpmin278 >= 0.0 else 0.0
+ c278 = _rider_pose_finite_v222(hp278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ c278 = _rider_pose_finite_v222(hb278.get("last"))
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var hblast278: float = float(c278[1])
+ var lastminus278: float = hblast278 - 0.05
+ c278 = _rider_pose_finite_v222(lastminus278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var lostgate278: bool = not (hp278 >= lastminus278)
+ var lost278 = null
+ var inner278 = null
+ var healgate278 = null
+ var vigbefore278 = null
+ var hbvigin278 = null
+ var holdeff278 = null
+ var hboldin278 = null
+ var healeff278 = null
+ var hbhealin278 = null
+ if lostgate278:
+  var lostraw278: float = hblast278 - hp278
+  c278 = _rider_pose_finite_v222(lostraw278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  lost278 = lostraw278
+  holdeff278 = 0.5
+  var innerbool278: bool = lostraw278 > 0.6
+  inner278 = innerbool278
+  if innerbool278:
+   c278 = _rider_pose_finite_v222(hb278.get("vig"))
+   if not bool(c278[0]):
+    return failed278.duplicate()
+   var vigin278: float = float(c278[1])
+   hbvigin278 = vigin278
+   var div40278: float = lostraw278 / 40.0
+   c278 = _rider_pose_finite_v222(div40278)
+   if not bool(c278[0]):
+    return failed278.duplicate()
+   var vigstep278: float = vigin278 + 0.35
+   c278 = _rider_pose_finite_v222(vigstep278)
+   if not bool(c278[0]):
+    return failed278.duplicate()
+   var vigraw278: float = vigstep278 + div40278
+   c278 = _rider_pose_finite_v222(vigraw278)
+   if not bool(c278[0]):
+    return failed278.duplicate()
+   var vigcap278: float = 0.85 if vigraw278 >= 0.85 else vigraw278
+   c278 = _rider_pose_finite_v222(vigcap278)
+   if not bool(c278[0]):
+    return failed278.duplicate()
+   vigbefore278 = vigcap278
+ else:
+  var lastplus278: float = hblast278 + 2.0
+  c278 = _rider_pose_finite_v222(lastplus278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var healbool278: bool = hp278 > lastplus278
+  healgate278 = healbool278
+  if healbool278:
+   healeff278 = 0.6
+ c278 = _rider_pose_finite_v222(hb278.get("disp"))
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var hbdisp278: float = float(c278[1])
+ var rising278: bool = hp278 > hbdisp278
+ var rate278: float = 5.0 if rising278 else 13.0
+ var dispdiff278: float = hp278 - hbdisp278
+ c278 = _rider_pose_finite_v222(dispdiff278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var dtrate278: float = dt278 * rate278
+ c278 = _rider_pose_finite_v222(dtrate278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var factor278: float = 1.0 if dtrate278 >= 1.0 else dtrate278
+ var prod278: float = dispdiff278 * factor278
+ c278 = _rider_pose_finite_v222(prod278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var dispnew278: float = hbdisp278 + prod278
+ c278 = _rider_pose_finite_v222(dispnew278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var snapdiff278: float = hp278 - dispnew278
+ c278 = _rider_pose_finite_v222(snapdiff278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var snapabs278: float = absf(snapdiff278)
+ c278 = _rider_pose_finite_v222(snapabs278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var snapgate278: bool = not (snapabs278 >= 0.05)
+ var dispafter278: float = hp278 if snapgate278 else dispnew278
+ if not lostgate278:
+  c278 = _rider_pose_finite_v222(hb278.get("hold"))
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var holdin278: float = float(c278[1])
+  hboldin278 = holdin278
+  holdeff278 = holdin278
+ var holdgate278: bool = float(holdeff278) > 0.0
+ var holdafter278 = holdeff278
+ var hbtrin278 = null
+ var trminus278 = null
+ var trstep278 = null
+ if holdgate278:
+  var holdraw278: float = float(holdeff278) - dt278
+  c278 = _rider_pose_finite_v222(holdraw278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  holdafter278 = holdraw278
+ else:
+  c278 = _rider_pose_finite_v222(hb278.get("tr"))
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var trinchk278: float = float(c278[1])
+  hbtrin278 = trinchk278
+  var trdelt278: float = dt278 * 38.0
+  c278 = _rider_pose_finite_v222(trdelt278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var trminusraw278: float = trinchk278 - trdelt278
+  c278 = _rider_pose_finite_v222(trminusraw278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  trminus278 = trminusraw278
+  trstep278 = trminusraw278 if trminusraw278 >= dispafter278 else dispafter278
+ if holdgate278:
+  c278 = _rider_pose_finite_v222(hb278.get("tr"))
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var trinfloor278: float = float(c278[1])
+  hbtrin278 = trinfloor278
+  trstep278 = trinfloor278
+ var floorgate278: bool = not (float(trstep278) >= dispafter278)
+ var trafter278: float = dispafter278 if floorgate278 else float(trstep278)
+ if healeff278 == null:
+  c278 = _rider_pose_finite_v222(hb278.get("heal"))
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var healin278: float = float(c278[1])
+  hbhealin278 = healin278
+  healeff278 = healin278
+ var healminus278: float = float(healeff278) - dt278
+ c278 = _rider_pose_finite_v222(healminus278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var healafter278: float = healminus278 if healminus278 >= 0.0 else 0.0
+ var deadraw278 = null
+ var deadout278 = null
+ var deadtruth278: bool = false
+ if rd278.has("dead_in"):
+  deadraw278 = rd278["dead_in"]
+  if typeof(deadraw278) == TYPE_DICTIONARY:
+   deadout278 = (deadraw278 as Dictionary).duplicate(true)
+  elif typeof(deadraw278) == TYPE_ARRAY:
+   deadout278 = (deadraw278 as Array).duplicate(true)
+  else:
+   deadout278 = deadraw278
+  if typeof(deadraw278) == TYPE_BOOL:
+   deadtruth278 = bool(deadraw278)
+  elif typeof(deadraw278) == TYPE_INT or typeof(deadraw278) == TYPE_FLOAT:
+   var dfv278: float = float(deadraw278)
+   if dfv278 != 0.0 and dfv278 == dfv278:
+    deadtruth278 = true
+  elif typeof(deadraw278) == TYPE_STRING:
+   if String(deadraw278).length() != 0:
+    deadtruth278 = true
+  elif typeof(deadraw278) == TYPE_NIL:
+   deadtruth278 = false
+  else:
+   deadtruth278 = true
+ var low278: bool = (not (hp278 > 25.0)) and not deadtruth278
+ var hblowraw278 = null
+ if hb278.has("low"):
+  hblowraw278 = hb278["low"]
+ var hblowout278 = null
+ if typeof(hblowraw278) == TYPE_DICTIONARY:
+  hblowout278 = (hblowraw278 as Dictionary).duplicate(true)
+ elif typeof(hblowraw278) == TYPE_ARRAY:
+  hblowout278 = (hblowraw278 as Array).duplicate(true)
+ else:
+  hblowout278 = hblowraw278
+ var lowchanged278: bool = true
+ if typeof(hblowraw278) == TYPE_BOOL:
+  if bool(hblowraw278) == low278:
+   lowchanged278 = false
+ var hbdeadraw278 = null
+ if hb278.has("dead"):
+  hbdeadraw278 = hb278["dead"]
+ var hbdeadout278 = null
+ if typeof(hbdeadraw278) == TYPE_DICTIONARY:
+  hbdeadout278 = (hbdeadraw278 as Dictionary).duplicate(true)
+ elif typeof(hbdeadraw278) == TYPE_ARRAY:
+  hbdeadout278 = (hbdeadraw278 as Array).duplicate(true)
+ else:
+  hbdeadout278 = hbdeadraw278
+ var deadchanged278: bool = true
+ if typeof(hbdeadraw278) == TYPE_BOOL:
+  if bool(hbdeadraw278) == deadtruth278:
+   deadchanged278 = false
+ if vigbefore278 == null:
+  c278 = _rider_pose_finite_v222(hb278.get("vig"))
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var viginlater278: float = float(c278[1])
+  hbvigin278 = viginlater278
+  vigbefore278 = viginlater278
+ var vigterm278: float = dt278 * 1.6
+ c278 = _rider_pose_finite_v222(vigterm278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var vigminus278: float = float(vigbefore278) - vigterm278
+ c278 = _rider_pose_finite_v222(vigminus278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var vigafter278: float = vigminus278 if vigminus278 >= 0.0 else 0.0
+ var beat278: float = 0.0
+ var beatsinarg278 = null
+ var beatsin278 = null
+ if low278:
+  var argstep278: float = now278 / 1050.0
+  c278 = _rider_pose_finite_v222(argstep278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var arg278: float = argstep278 * 6.283
+  c278 = _rider_pose_finite_v222(arg278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  beatsinarg278 = arg278
+  var sinraw278: float = sin(arg278)
+  c278 = _rider_pose_finite_v222(sinraw278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  beatsin278 = sinraw278
+  var sinpos278: float = sinraw278 if sinraw278 >= 0.0 else 0.0
+  var term278: float = 0.3 * sinpos278
+  c278 = _rider_pose_finite_v222(term278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var hpdiv278: float = hp278 / 25.0
+  c278 = _rider_pose_finite_v222(hpdiv278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var hpterm278: float = hpdiv278 * 0.4
+  c278 = _rider_pose_finite_v222(hpterm278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var oneminus278: float = 1.0 - hpterm278
+  c278 = _rider_pose_finite_v222(oneminus278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var prodbeat278: float = term278 * oneminus278
+  c278 = _rider_pose_finite_v222(prodbeat278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  var beatraw278: float = 0.3 + prodbeat278
+  c278 = _rider_pose_finite_v222(beatraw278)
+  if not bool(c278[0]):
+   return failed278.duplicate()
+  beat278 = beatraw278
+ var opmax278: float = vigafter278 if vigafter278 >= beat278 else beat278
+ var opacity278: float = 0.9 if opmax278 >= 0.9 else opmax278
+ c278 = _rider_pose_finite_v222(opacity278)
+ if not bool(c278[0]):
+  return failed278.duplicate()
+ var hitword278 = null
+ if inner278 == true:
+  hitword278 = "bars classList remove hit, offsetWidth read wording only, bars classList add hit wording only; no classList call or offsetWidth read executed"
+ var lowword278 = null
+ if lowchanged278:
+  lowword278 = "HB.low set to low and bars classList toggle low wording only; no classList call executed"
+ var deadword278 = null
+ if deadchanged278:
+  deadword278 = "HB.dead set to dead truthiness and bars classList toggle dead wording only; no classList call executed"
+ var beatword278 = null
+ if low278:
+  beatword278 = "beat low branch 0.3 plus 0.3 times max(0, sin(now / 1050 * 6.283)) times (1 - hp / 25 * 0.4) wording only; Math.sin never executed against production values"
+ var actions278: Array = []
+ if inner278 == true:
+  actions278.append("hit_wording")
+ actions278.append("width_wording")
+ actions278.append("heal_wording")
+ if lowchanged278:
+  actions278.append("low_wording")
+ if deadchanged278:
+  actions278.append("dead_wording")
+ if low278:
+  actions278.append("beat_wording")
+ actions278.append("vig_wording")
+ var out278: Dictionary = failed278.duplicate()
+ out278["branch"] = "paint_recorded"
+ out278["result"] = true
+ out278["now_in"] = now278
+ out278["hb_t_in"] = hbt278
+ out278["dt"] = dt278
+ out278["hb_t_after"] = now278
+ out278["st_hp_in"] = sthp278
+ out278["hp"] = hp278
+ out278["hb_last_in"] = hblast278
+ out278["hb_last_after"] = hp278
+ out278["lost_gate"] = lostgate278
+ out278["lost"] = lost278
+ out278["lost_inner_gate"] = inner278
+ out278["heal_gate"] = healgate278
+ out278["hb_disp_in"] = hbdisp278
+ out278["disp_rising"] = rising278
+ out278["disp_rate"] = rate278
+ out278["disp_before_snap"] = dispnew278
+ out278["snap_gate"] = snapgate278
+ out278["hb_disp_after"] = dispafter278
+ out278["hb_hold_in"] = hboldin278
+ out278["hb_hold_before"] = float(holdeff278)
+ out278["hold_gate"] = holdgate278
+ out278["hb_hold_after"] = float(holdafter278)
+ out278["hb_tr_in"] = hbtrin278
+ out278["hb_tr_minus"] = trminus278
+ out278["tr_floor_gate"] = floorgate278
+ out278["hb_tr_after"] = trafter278
+ out278["hb_heal_in"] = hbhealin278
+ out278["hb_heal_before_decay"] = float(healeff278)
+ out278["hb_heal_after"] = healafter278
+ out278["hb_vig_in"] = hbvigin278
+ out278["hb_vig_before_decay"] = float(vigbefore278)
+ out278["hb_vig_after"] = vigafter278
+ out278["low"] = low278
+ out278["hb_low_in"] = hblowout278
+ out278["low_changed"] = lowchanged278
+ out278["hb_low_after"] = low278 if lowchanged278 else hblowout278
+ out278["dead_in"] = deadout278
+ out278["dead_truthy"] = deadtruth278
+ out278["hb_dead_in"] = hbdeadout278
+ out278["dead_changed"] = deadchanged278
+ out278["hb_dead_after"] = deadtruth278 if deadchanged278 else hbdeadout278
+ out278["beat"] = beat278
+ out278["beat_sin_arg"] = beatsinarg278
+ out278["beat_sin"] = beatsin278
+ out278["opacity_raw"] = opacity278
+ out278["hit_wording"] = hitword278
+ out278["width_wording"] = "bHp style width HB.disp toFixed 2 plus percent and bTr style width HB.tr toFixed 2 plus percent wording only; no style assignment executed and no formatted string recorded"
+ out278["heal_wording"] = "HB.heal max(0, HB.heal - dt) decay and bars classList toggle heal wording only; no style assignment or classList call executed"
+ out278["low_wording"] = lowword278
+ out278["dead_wording"] = deadword278
+ out278["vig_wording"] = "HB.vig max(0, HB.vig - dt * 1.6) decay and vig style opacity min(0.9, max(HB.vig, beat)) toFixed 3 wording only; no style assignment executed and no formatted string recorded"
+ out278["beat_wording"] = beatword278
+ out278["actions"] = actions278
+ return out278
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
