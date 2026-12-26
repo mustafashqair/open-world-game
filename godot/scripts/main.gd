@@ -17767,6 +17767,138 @@ func _whistle_plan_v224(rec224) -> Dictionary:
  out224["toast"] = "صفّرتَ… " + kname224 + " قادم إليك"
  out224["actions"] = actions224
  return out224
+func _spot_behind_plan_v225(rec225) -> Dictionary:
+ var failed225: Dictionary = {"ok": true, "branch": "spotbehind_failed", "result": null, "spot": null, "alt": null, "radius": null, "angle": null, "alt_radius": null, "alt_angle": null, "bx": null, "bz": null, "strict": null, "actions": []}
+ if typeof(rec225) != TYPE_DICTIONARY:
+  var outnr225: Dictionary = failed225.duplicate()
+  outnr225["ok"] = false
+  outnr225["branch"] = "no_record"
+  return outnr225
+ var rd225: Dictionary = rec225
+ if not rd225.has("cam_yaw"):
+  return failed225
+ var yawchk225: Array = _rider_pose_finite_v222(rd225.get("cam_yaw"))
+ if not bool(yawchk225[0]):
+  return failed225
+ var yaw225: float = float(yawchk225[1])
+ if not rd225.has("player_x") or not rd225.has("player_z"):
+  return failed225
+ var pxchk225: Array = _rider_pose_finite_v222(rd225.get("player_x"))
+ var pzchk225: Array = _rider_pose_finite_v222(rd225.get("player_z"))
+ if not bool(pxchk225[0]) or not bool(pzchk225[0]):
+  return failed225
+ var px225: float = float(pxchk225[1])
+ var pz225: float = float(pzchk225[1])
+ var bx225: float = sin(yaw225)
+ var bz225: float = cos(yaw225)
+ var alt225 = null
+ var alt_r225 = null
+ var alt_a225 = null
+ var radii225: Array = [22.0, 16.0, 10.0, 6.0]
+ var angles225: Array = [0.0, 0.5, -0.5, 1.0, -1.0]
+ for ri225 in range(4):
+  for ai225 in range(5):
+   var idx225: int = ri225 * 5 + ai225
+   var r225: float = float(radii225[ri225])
+   var a225: float = float(angles225[ai225])
+   var candx225: float = px225 + (bx225 * cos(a225) - bz225 * sin(a225)) * r225
+   var candz225: float = pz225 + (bz225 * cos(a225) + bx225 * sin(a225)) * r225
+   if not rd225.has("solids_near"):
+    return failed225
+   var nearraw225 = rd225.get("solids_near")
+   if typeof(nearraw225) != TYPE_ARRAY:
+    return failed225
+   var neararr225: Array = nearraw225
+   if idx225 >= neararr225.size():
+    return failed225
+   if typeof(neararr225[idx225]) != TYPE_BOOL:
+    return failed225
+   if bool(neararr225[idx225]):
+    continue
+   if not rd225.has("heights"):
+    return failed225
+   var hraw225 = rd225.get("heights")
+   if typeof(hraw225) != TYPE_ARRAY:
+    return failed225
+   var harr225: Array = hraw225
+   if idx225 >= harr225.size():
+    return failed225
+   var hchk225: Array = _rider_pose_finite_v222(harr225[idx225])
+   if not bool(hchk225[0]):
+    return failed225
+   var hgt225: float = float(hchk225[1])
+   if -0.5 > hgt225:
+    continue
+   var hfx_on225: bool = false
+   if rd225.has("hfx_on"):
+    if typeof(rd225.get("hfx_on")) != TYPE_BOOL:
+     return failed225
+    hfx_on225 = bool(rd225.get("hfx_on"))
+   if hfx_on225:
+    if not rd225.has("hfx_blocked"):
+     return failed225
+    var braw225 = rd225.get("hfx_blocked")
+    if typeof(braw225) != TYPE_ARRAY:
+     return failed225
+    var barr225: Array = braw225
+    if idx225 >= barr225.size():
+     return failed225
+    if typeof(barr225[idx225]) != TYPE_BOOL:
+     return failed225
+    if bool(barr225[idx225]):
+     if alt225 == null:
+      alt225 = [candx225, candz225]
+      alt_r225 = r225
+      alt_a225 = a225
+     continue
+   var out225: Dictionary = failed225.duplicate()
+   out225["branch"] = "spot_found"
+   out225["result"] = [candx225, candz225]
+   out225["spot"] = [candx225, candz225]
+   out225["alt"] = alt225
+   out225["radius"] = r225
+   out225["angle"] = a225
+   out225["alt_radius"] = alt_r225
+   out225["alt_angle"] = alt_a225
+   out225["bx"] = bx225
+   out225["bz"] = bz225
+   out225["actions"] = ["return_spot"]
+   return out225
+ var strict225: bool = false
+ if rd225.has("strict"):
+  if typeof(rd225.get("strict")) != TYPE_BOOL:
+   return failed225
+  strict225 = bool(rd225.get("strict"))
+ if strict225:
+  var outs225: Dictionary = failed225.duplicate()
+  outs225["branch"] = "strict_null"
+  outs225["alt"] = alt225
+  outs225["alt_radius"] = alt_r225
+  outs225["alt_angle"] = alt_a225
+  outs225["bx"] = bx225
+  outs225["bz"] = bz225
+  outs225["strict"] = true
+  outs225["actions"] = ["return_strict_null"]
+  return outs225
+ if alt225 == null:
+  var outn225: Dictionary = failed225.duplicate()
+  outn225["branch"] = "no_spot"
+  outn225["bx"] = bx225
+  outn225["bz"] = bz225
+  outn225["strict"] = false
+  outn225["actions"] = ["return_null"]
+  return outn225
+ var outa225: Dictionary = failed225.duplicate()
+ outa225["branch"] = "alt_returned"
+ outa225["result"] = [float(alt225[0]), float(alt225[1])]
+ outa225["alt"] = [float(alt225[0]), float(alt225[1])]
+ outa225["alt_radius"] = alt_r225
+ outa225["alt_angle"] = alt_a225
+ outa225["bx"] = bx225
+ outa225["bz"] = bz225
+ outa225["strict"] = false
+ outa225["actions"] = ["return_alt"]
+ return outa225
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

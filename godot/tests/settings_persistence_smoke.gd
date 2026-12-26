@@ -12470,6 +12470,130 @@ func _run() -> void:
 	expect(String(res224f19.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non text kind name on the called path")
 	var res224fnr: Dictionary = game._whistle_plan_v224(null)
 	expect(bool(res224fnr.get("ok", true)) == false and String(res224fnr.get("branch", "")) == "no_record" and bool(res224fnr.get("result", true)) == false, "whistle plan returns no_record as data for a non dictionary caller record")
+	# Batch 225: spotBehind data plan at
+	# part-002:792-794 over caller records below.
+	# No CAM, PL, LIB, HFX, gatherSolids or sdist
+	# production read or execution and no
+	# production caller; camera yaw, player
+	# position, per candidate near solid flags
+	# standing in for sdist under 1.2, heights,
+	# the HFX gate and blocked flags, and strict
+	# are caller supplied data only, with the
+	# v45h HFX block at part-002:795 as boundary.
+	var near225t1: Array = []
+	var hgt225t1: Array = []
+	for i225t1 in range(20):
+		near225t1.append(false)
+		hgt225t1.append(0.0)
+	var res225t1: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t1, "heights": hgt225t1, "hfx_on": false, "hfx_blocked": "bad", "strict": "bad"})
+	var spot225t1: Array = res225t1.get("spot", []) if typeof(res225t1.get("spot", null)) == TYPE_ARRAY else []
+	expect(String(res225t1.get("branch", "")) == "spot_found" and spot225t1.size() == 2 and is_equal_approx(float(spot225t1[0]), 0.0) and is_equal_approx(float(spot225t1[1]), 22.0) and is_equal_approx(float(res225t1.get("radius", -1.0)), 22.0) and is_equal_approx(float(res225t1.get("angle", 99.0)), 0.0), "spotBehind plan returns the first passing candidate behind the camera from the part-002:792-794 source order")
+	expect(is_equal_approx(float(res225t1.get("bx", 99.0)), 0.0) and is_equal_approx(float(res225t1.get("bz", 99.0)), 1.0) and res225t1.get("alt", "sentinel") == null and res225t1.get("strict", "sentinel") == null, "spotBehind plan records camera basis and never consults blocked or strict when the first candidate passes")
+	var near225t2: Array = []
+	var hgt225t2: Array = []
+	var blk225t2: Array = []
+	for i225t2 in range(20):
+		near225t2.append(false)
+		hgt225t2.append(0.0)
+		blk225t2.append(false)
+	blk225t2[0] = true
+	var res225t2: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 10.0, "player_z": 20.0, "solids_near": near225t2, "heights": hgt225t2, "hfx_on": true, "hfx_blocked": blk225t2, "strict": false})
+	var spot225t2: Array = res225t2.get("spot", []) if typeof(res225t2.get("spot", null)) == TYPE_ARRAY else []
+	var alt225t2: Array = res225t2.get("alt", []) if typeof(res225t2.get("alt", null)) == TYPE_ARRAY else []
+	expect(String(res225t2.get("branch", "")) == "spot_found" and is_equal_approx(float(spot225t2[0]), 10.0 - sin(0.5) * 22.0) and is_equal_approx(float(spot225t2[1]), 20.0 + cos(0.5) * 22.0) and is_equal_approx(float(res225t2.get("radius", -1.0)), 22.0) and is_equal_approx(float(res225t2.get("angle", 99.0)), 0.5), "spotBehind plan records the first blocked candidate as alt and returns the next unblocked passing candidate")
+	expect(alt225t2.size() == 2 and is_equal_approx(float(alt225t2[0]), 10.0) and is_equal_approx(float(alt225t2[1]), 42.0) and is_equal_approx(float(res225t2.get("alt_radius", -1.0)), 22.0) and is_equal_approx(float(res225t2.get("alt_angle", 99.0)), 0.0), "spotBehind plan keeps the first blocked candidate coordinates and markers as alt data")
+	var near225t3: Array = []
+	var hgt225t3: Array = []
+	var blk225t3: Array = []
+	for i225t3 in range(20):
+		near225t3.append(false)
+		hgt225t3.append(0.0)
+		blk225t3.append(false)
+	near225t3[0] = true
+	hgt225t3[0] = "bad"
+	hgt225t3[1] = -1.0
+	blk225t3[1] = "bad"
+	var res225t3: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t3, "heights": hgt225t3, "hfx_on": true, "hfx_blocked": blk225t3})
+	expect(String(res225t3.get("branch", "")) == "spot_found" and is_equal_approx(float(res225t3.get("radius", -1.0)), 22.0) and is_equal_approx(float(res225t3.get("angle", 99.0)), -0.5) and res225t3.get("alt", "sentinel") == null, "spotBehind plan skips near solid and low height candidates without consulting later gate data for them")
+	var near225t4: Array = []
+	var hgt225t4: Array = []
+	var blk225t4: Array = []
+	for i225t4 in range(20):
+		near225t4.append(false)
+		hgt225t4.append(0.0)
+		blk225t4.append(true)
+	var res225t4: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t4, "heights": hgt225t4, "hfx_on": true, "hfx_blocked": blk225t4, "strict": false})
+	var alt225t4: Array = res225t4.get("alt", []) if typeof(res225t4.get("alt", null)) == TYPE_ARRAY else []
+	var reslt225t4: Array = res225t4.get("result", []) if typeof(res225t4.get("result", null)) == TYPE_ARRAY else []
+	expect(String(res225t4.get("branch", "")) == "alt_returned" and res225t4.get("spot", "sentinel") == null and alt225t4.size() == 2 and is_equal_approx(float(alt225t4[0]), 0.0) and is_equal_approx(float(alt225t4[1]), 22.0) and is_equal_approx(float(res225t4.get("alt_radius", -1.0)), 22.0) and is_equal_approx(float(res225t4.get("alt_angle", 99.0)), 0.0), "spotBehind plan returns the first blocked alt candidate as data at loop end when strict is false")
+	expect(reslt225t4.size() == 2 and is_equal_approx(float(reslt225t4[0]), 0.0) and is_equal_approx(float(reslt225t4[1]), 22.0) and bool(res225t4.get("strict", true)) == false, "spotBehind plan mirrors the alt pair into the source return value when strict is false")
+	var res225t5: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t4, "heights": hgt225t4, "hfx_on": true, "hfx_blocked": blk225t4, "strict": true})
+	var alt225t5: Array = res225t5.get("alt", []) if typeof(res225t5.get("alt", null)) == TYPE_ARRAY else []
+	expect(String(res225t5.get("branch", "")) == "strict_null" and res225t5.get("result", "sentinel") == null and res225t5.get("spot", "sentinel") == null and alt225t5.size() == 2 and is_equal_approx(float(alt225t5[1]), 22.0) and bool(res225t5.get("strict", false)), "spotBehind plan returns null at loop end when strict is true while recording alt as data")
+	var near225t6: Array = []
+	for i225t6 in range(20):
+		near225t6.append(true)
+	var res225t6: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t6, "heights": "bad", "hfx_on": true, "hfx_blocked": "bad"})
+	expect(String(res225t6.get("branch", "")) == "no_spot" and res225t6.get("result", "sentinel") == null and res225t6.get("alt", "sentinel") == null and bool(res225t6.get("strict", true)) == false, "spotBehind plan returns no spot when every candidate is near a solid without consulting heights or blocked")
+	var hgt225t7: Array = []
+	for i225t7 in range(20):
+		hgt225t7.append(-1.0)
+	var near225t7: Array = []
+	for i225t7b in range(20):
+		near225t7.append(false)
+	var res225t7: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t7, "heights": hgt225t7, "hfx_on": true, "hfx_blocked": "bad", "strict": false})
+	expect(String(res225t7.get("branch", "")) == "no_spot" and res225t7.get("result", "sentinel") == null and res225t7.get("alt", "sentinel") == null, "spotBehind plan returns no spot when every height is under minus 0.5 without consulting blocked")
+	var rec225fresh: Dictionary = {"cam_yaw": 0.0, "player_x": 10.0, "player_z": 20.0, "solids_near": near225t2, "heights": hgt225t2, "hfx_on": true, "hfx_blocked": blk225t2, "strict": false}
+	var first225: Dictionary = game._spot_behind_plan_v225(rec225fresh)
+	var firstspot225: Array = first225.get("spot", []) if typeof(first225.get("spot", null)) == TYPE_ARRAY else []
+	if firstspot225.size() > 0:
+		firstspot225[0] = -999.0
+	var fresh225: Dictionary = game._spot_behind_plan_v225(rec225fresh)
+	var freshspot225: Array = fresh225.get("spot", []) if typeof(fresh225.get("spot", null)) == TYPE_ARRAY else []
+	expect(freshspot225.size() == 2 and is_equal_approx(float(freshspot225[0]), 10.0 - sin(0.5) * 22.0) and String(fresh225.get("branch", "")) == "spot_found" and is_equal_approx(float(rec225fresh.get("player_x", -1.0)), 10.0), "spotBehind plan leaves the caller record unmutated and returns fresh plans each call")
+	var res225f1: Dictionary = game._spot_behind_plan_v225({})
+	expect(bool(res225f1.get("ok", false)) and String(res225f1.get("branch", "")) == "spotbehind_failed" and res225f1.get("result", "sentinel") == null, "spotBehind plan fails closed for a missing camera yaw")
+	var res225f2: Dictionary = game._spot_behind_plan_v225({"cam_yaw": INF})
+	expect(String(res225f2.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non finite camera yaw")
+	var res225f3: Dictionary = game._spot_behind_plan_v225({"cam_yaw": "bad"})
+	expect(String(res225f3.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non numeric camera yaw")
+	var res225f4: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_z": 0.0})
+	expect(String(res225f4.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a missing player x")
+	var res225f5: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": INF})
+	expect(String(res225f5.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non finite player z")
+	var res225f6: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "heights": []})
+	expect(String(res225f6.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for missing solids near data at the first candidate")
+	var res225f7: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": "bad"})
+	expect(String(res225f7.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for non array solids near data")
+	var res225f8: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": [false], "heights": [0.0], "hfx_on": true, "hfx_blocked": [true]})
+	expect(String(res225f8.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed when solids near data ends before the loop does")
+	var res225f9: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": ["yes"]})
+	expect(String(res225f9.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non boolean solids near entry")
+	var res225f10: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": [false]})
+	expect(String(res225f10.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for missing heights at a passing candidate")
+	var res225f11: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": [false, false], "heights": [0.0], "hfx_on": true, "hfx_blocked": [true, true]})
+	expect(String(res225f11.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed when heights data ends before the loop does")
+	var res225f12: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": [false], "heights": [INF]})
+	expect(String(res225f12.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non finite height entry")
+	var res225f13: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": [false], "heights": [0.0], "hfx_on": "yes"})
+	expect(String(res225f13.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non boolean HFX gate at a passing candidate")
+	var res225f14: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": [false], "heights": [0.0], "hfx_on": true})
+	expect(String(res225f14.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for missing blocked data when the HFX gate is on")
+	var res225f15: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": [false], "heights": [0.0], "hfx_on": true, "hfx_blocked": [5]})
+	expect(String(res225f15.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non boolean blocked entry")
+	var res225f16: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t6, "strict": "yes"})
+	expect(String(res225f16.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non boolean strict at loop end")
+	var res225f17: Dictionary = game._spot_behind_plan_v225({"cam_yaw": 0.0, "player_x": 0.0, "player_z": 0.0, "solids_near": near225t4, "heights": hgt225t4, "hfx_on": true, "hfx_blocked": blk225t4, "strict": 5})
+	expect(String(res225f17.get("branch", "")) == "spotbehind_failed", "spotBehind plan fails closed for a non boolean strict on the alt path")
+	var res225fnr: Dictionary = game._spot_behind_plan_v225(null)
+	expect(bool(res225fnr.get("ok", true)) == false and String(res225fnr.get("branch", "")) == "no_record" and res225fnr.get("result", "sentinel") == null, "spotBehind plan returns no_record as data for a non dictionary caller record")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst225: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin225: Dictionary = game._gear_equip_item_v182(finst225, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin225.get("dmg", -1.0)), 42.0), "spotBehind plans exercised with preset_pop on and off restored settings")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst224: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
