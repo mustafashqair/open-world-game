@@ -16966,6 +16966,106 @@ func _run() -> void:
 	var res269a3: Dictionary = game._blood_plan_v269(rec269a)
 	expect(res269a3["branch"] == "blood_recorded" and is_equal_approx(float(res269a3["puff_first"]["x"]), 3.09) and res269a3["drop_steps"].size() == 24 and res269a3["actions"] == ["drop_loop_wording", "puff_first", "hits_increment"], "269r1 fresh return")
 	expect(rec269a.size() == 8 and rec269a["x"] == 3 and rec269a.has("branch") == false and rec269a.has("puff_first") == false and rec269a.has("drop_steps") == false and rec269l["src"]["tags"].size() == 2 and rec269l["src"]["code"] == 7, "269r2 caller untouched")
+	var rec270a: Dictionary = {"x": 3, "y": 10, "z": 4, "dx": 3, "dz": 4}
+	var res270a: Dictionary = game._sparks_plan_v270(rec270a)
+	expect(res270a["branch"] == "sparks_recorded" and res270a["ok"] and res270a["result"] and res270a.size() == 25, "270a1 first branch size")
+	expect(res270a["x_in"] == 3.0 and res270a["y_in"] == 10.0 and res270a["z_in"] == 4.0, "270a2 position echoes")
+	expect(res270a["dx_in"] == 3.0 and res270a["dz_in"] == 4.0 and res270a["dir_length"] == 5.0 and res270a["dir_length_effective"] == 5.0 and res270a["dx_norm"] == 0.6 and res270a["dz_norm"] == 0.8, "270a3 direction norm")
+	expect(res270a["drop_count"] == 9 and res270a["drop_steps"].size() == 9 and res270a["drop_steps"][0] == 0 and res270a["drop_steps"][8] == 8, "270a4 drop count steps")
+	expect(res270a["drop_hexes"].size() == 9 and res270a["drop_hexes"][0] == 0xffe08a and res270a["drop_hexes"][1] == 0xffc04a and res270a["drop_hexes"][2] == 0xfff3c4 and res270a["drop_hexes"][3] == 0xffe08a and res270a["drop_hexes"][8] == 0xfff3c4, "270a5 drop hex order")
+	expect(res270a["drop_wording"] == "drop(x, y, z, -dx * R(1, 3) + R(-1.5, 1.5), R(1, 3.5), -dz * R(1, 3) + R(-1.5, 1.5), R(0.012, 0.022), R(0.25, 0.45), hex choice from [0xffe08a, 0xffc04a, 0xfff3c4] by step index modulo 3)", "270a6 drop wording")
+	expect(res270a["puff_x"] == 3.0 and res270a["puff_y"] == 10.0 and res270a["puff_z"] == 4.0 and res270a["puff_size"] == 0.35 and res270a["puff_hex"] == 0xffd890, "270a7 puff scalars")
+	expect(res270a["puff_recorded"]["x"] == 3.0 and res270a["puff_recorded"]["y"] == 10.0 and res270a["puff_recorded"]["z"] == 4.0 and res270a["puff_recorded"]["size"] == 0.35 and res270a["puff_recorded"]["hex"] == 0xffd890, "270a8 puff recorded")
+	expect(res270a["sparks_incremented"] == true and res270a["sparks_delta"] == 1, "270a9 sparks increment")
+	expect(res270a["actions"] == ["drop_loop_wording", "puff", "sparks_increment"], "270a10 actions")
+	var rec270b: Dictionary = {"x": 3, "y": 10, "z": 4, "dx": 3, "dz": 4, "blood_present": 7, "blood_value": "garbage", "player_x_in": INF, "player_z_in": "bad", "mob_present": 1, "mob_value": "garbage", "k": "bad", "src": [1, 2]}
+	var res270b: Dictionary = game._sparks_plan_v270(rec270b)
+	expect(res270b["branch"] == "sparks_recorded" and res270b["dx_norm"] == 0.6 and res270b["dz_norm"] == 0.8 and res270b["sparks_incremented"] == true, "270b1 garbage gates unconsulted")
+	var rec270c: Dictionary = rec270a.duplicate(true)
+	rec270c["dx"] = 0
+	rec270c["dz"] = 0
+	var res270c: Dictionary = game._sparks_plan_v270(rec270c)
+	expect(res270c["dir_length"] == 0.0 and res270c["dir_length_effective"] == 1.0 and res270c["dx_norm"] == 0.0 and res270c["dz_norm"] == 0.0, "270c1 zero direction fallback")
+	expect(res270c["drop_count"] == 9 and res270c["drop_steps"].size() == 9 and res270c["puff_x"] == 3.0 and res270c["sparks_incremented"] == true, "270c2 zero dir still recorded")
+	var rec270d: Dictionary = rec270a.duplicate(true)
+	rec270d["dx"] = -3
+	rec270d["dz"] = -4
+	var res270d: Dictionary = game._sparks_plan_v270(rec270d)
+	expect(res270d["dx_norm"] == -0.6 and res270d["dz_norm"] == -0.8, "270d1 negative direction norm")
+	expect(res270d["drop_hexes"][8] == 0xfff3c4 and res270d["puff_size"] == 0.35 and res270d["sparks_delta"] == 1, "270d2 negative dir drop puff")
+	var rec270e: Dictionary = rec270a.duplicate(true)
+	rec270e["dx"] = 0
+	rec270e["dz"] = 5
+	var res270e: Dictionary = game._sparks_plan_v270(rec270e)
+	expect(res270e["dx_norm"] == 0.0 and res270e["dz_norm"] == 1.0 and res270e["dir_length"] == 5.0, "270e1 axis direction")
+	var fb270: Dictionary = rec270a.duplicate(true)
+	fb270.erase("x")
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g01 x absent")
+	fb270 = rec270a.duplicate(true)
+	fb270["x"] = true
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g02 x bool")
+	fb270 = rec270a.duplicate(true)
+	fb270["x"] = "3"
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g03 x string")
+	fb270 = rec270a.duplicate(true)
+	fb270["x"] = null
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g04 x null")
+	fb270 = rec270a.duplicate(true)
+	fb270["x"] = INF
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g05 x inf")
+	fb270 = rec270a.duplicate(true)
+	fb270["y"] = NAN
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g06 y nan")
+	fb270 = rec270a.duplicate(true)
+	fb270["y"] = "10"
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g07 y string")
+	fb270 = rec270a.duplicate(true)
+	fb270.erase("z")
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g08 z absent")
+	fb270 = rec270a.duplicate(true)
+	fb270["z"] = false
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g09 z bool")
+	fb270 = rec270a.duplicate(true)
+	fb270["z"] = null
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g10 z null")
+	fb270 = rec270a.duplicate(true)
+	fb270["dx"] = "3"
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g11 dx string")
+	fb270 = rec270a.duplicate(true)
+	fb270["dx"] = INF
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g12 dx inf")
+	fb270 = rec270a.duplicate(true)
+	fb270["dz"] = NAN
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g13 dz nan")
+	fb270 = rec270a.duplicate(true)
+	fb270["dz"] = true
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g14 dz bool")
+	fb270 = rec270a.duplicate(true)
+	fb270["dx"] = 1e308
+	fb270["dz"] = 0
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g15 dx square overflow")
+	fb270 = rec270a.duplicate(true)
+	fb270["dx"] = 0
+	fb270["dz"] = 1e308
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g16 dz square overflow")
+	fb270 = rec270a.duplicate(true)
+	fb270.erase("y")
+	expect(game._sparks_plan_v270(fb270)["branch"] == "sparks_failed", "270g17 y absent")
+	var res270y1: Dictionary = game._sparks_plan_v270(null)
+	expect(res270y1["branch"] == "no_record" and res270y1["ok"] == false and res270y1["result"] == false, "270y1 null record")
+	var res270y2: Dictionary = game._sparks_plan_v270([1, 2])
+	expect(res270y2["branch"] == "no_record" and res270y2["ok"] == false, "270y2 array record")
+	var res270y3: Dictionary = game._sparks_plan_v270("bad")
+	expect(res270y3["branch"] == "no_record" and res270y3["ok"] == false and res270y3["result"] == false, "270y3 string record")
+	expect(res270a["puff_recorded"]["x"] == 3.0 and res270a["drop_hexes"][8] == 0xfff3c4, "270r0 baseline before mutation")
+	res270a["puff_recorded"]["x"] = 999
+	res270a["drop_steps"].append(999)
+	res270a["drop_hexes"].append(999)
+	var acts270a: Array = res270a["actions"]
+	acts270a.append("bad270")
+	var res270a3: Dictionary = game._sparks_plan_v270(rec270a)
+	expect(res270a3["branch"] == "sparks_recorded" and res270a3["puff_recorded"]["x"] == 3.0 and res270a3["drop_steps"].size() == 9 and res270a3["drop_hexes"].size() == 9 and res270a3["actions"] == ["drop_loop_wording", "puff", "sparks_increment"], "270r1 fresh return")
+	expect(rec270a.size() == 5 and rec270a["x"] == 3 and rec270a.has("branch") == false and rec270a.has("puff_recorded") == false and rec270a.has("drop_steps") == false, "270r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

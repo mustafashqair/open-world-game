@@ -26819,6 +26819,123 @@ func _blood_plan_v269(rec269) -> Dictionary:
  out269["actions"] = actions269
  return out269
 
+func _sparks_plan_v270(rec270) -> Dictionary:
+ # Sparks function part-002:1174-1178 as caller-record data plan, batch 270.
+ # The blood function :1165-1173 and the interface comment :1164 are preceding bounds, never executed here.
+ # Drop calls in the nine-step loop are recorded in words only; R, Math.random and drop are never executed.
+ # No blood gate, no distance gate, no mob read and no src argument exist in this literal function.
+ var failed270: Dictionary = {}
+ failed270["branch"] = "sparks_failed"
+ failed270["ok"] = true
+ failed270["result"] = false
+ failed270["x_in"] = null
+ failed270["y_in"] = null
+ failed270["z_in"] = null
+ failed270["dx_in"] = null
+ failed270["dz_in"] = null
+ failed270["dir_length"] = null
+ failed270["dir_length_effective"] = null
+ failed270["dx_norm"] = null
+ failed270["dz_norm"] = null
+ failed270["drop_count"] = null
+ failed270["drop_steps"] = []
+ failed270["drop_hexes"] = []
+ failed270["drop_wording"] = null
+ failed270["puff_x"] = null
+ failed270["puff_y"] = null
+ failed270["puff_z"] = null
+ failed270["puff_size"] = null
+ failed270["puff_hex"] = null
+ failed270["puff_recorded"] = null
+ failed270["sparks_incremented"] = null
+ failed270["sparks_delta"] = null
+ failed270["actions"] = []
+ if typeof(rec270) != TYPE_DICTIONARY:
+  var nr270: Dictionary = failed270.duplicate()
+  nr270["ok"] = false
+  nr270["branch"] = "no_record"
+  return nr270
+ var rd270: Dictionary = rec270 as Dictionary
+ var xchk270: Array = _rider_pose_finite_v222(rd270.get("x"))
+ if not bool(xchk270[0]):
+  return failed270.duplicate()
+ var x270: float = float(xchk270[1])
+ var ychk270: Array = _rider_pose_finite_v222(rd270.get("y"))
+ if not bool(ychk270[0]):
+  return failed270.duplicate()
+ var y270: float = float(ychk270[1])
+ var zchk270: Array = _rider_pose_finite_v222(rd270.get("z"))
+ if not bool(zchk270[0]):
+  return failed270.duplicate()
+ var z270: float = float(zchk270[1])
+ var dxchk270: Array = _rider_pose_finite_v222(rd270.get("dx"))
+ if not bool(dxchk270[0]):
+  return failed270.duplicate()
+ var dx270: float = float(dxchk270[1])
+ var dzchk270: Array = _rider_pose_finite_v222(rd270.get("dz"))
+ if not bool(dzchk270[0]):
+  return failed270.duplicate()
+ var dz270: float = float(dzchk270[1])
+ var sqdx270: float = dx270 * dx270
+ var sqdxchk270: Array = _rider_pose_finite_v222(sqdx270)
+ if not bool(sqdxchk270[0]):
+  return failed270.duplicate()
+ var sqdz270: float = dz270 * dz270
+ var sqdzchk270: Array = _rider_pose_finite_v222(sqdz270)
+ if not bool(sqdzchk270[0]):
+  return failed270.duplicate()
+ var sumdir270: float = sqdx270 + sqdz270
+ var sumdirchk270: Array = _rider_pose_finite_v222(sumdir270)
+ if not bool(sumdirchk270[0]):
+  return failed270.duplicate()
+ var rawlen270: float = sqrt(sumdir270)
+ var rawlenchk270: Array = _rider_pose_finite_v222(rawlen270)
+ if not bool(rawlenchk270[0]):
+  return failed270.duplicate()
+ var efflen270: float = rawlen270
+ if rawlen270 == 0.0:
+  efflen270 = 1.0
+ var ndx270: float = dx270 / efflen270
+ var ndxchk270: Array = _rider_pose_finite_v222(ndx270)
+ if not bool(ndxchk270[0]):
+  return failed270.duplicate()
+ var ndz270: float = dz270 / efflen270
+ var ndzchk270: Array = _rider_pose_finite_v222(ndz270)
+ if not bool(ndzchk270[0]):
+  return failed270.duplicate()
+ var steps270: Array = []
+ var hexlist270: Array = [0xffe08a, 0xffc04a, 0xfff3c4]
+ var hexes270: Array = []
+ for i270 in range(9):
+  steps270.append(i270)
+  hexes270.append(hexlist270[i270 % 3])
+ var out270: Dictionary = failed270.duplicate()
+ out270["branch"] = "sparks_recorded"
+ out270["result"] = true
+ out270["x_in"] = x270
+ out270["y_in"] = y270
+ out270["z_in"] = z270
+ out270["dx_in"] = dx270
+ out270["dz_in"] = dz270
+ out270["dir_length"] = rawlen270
+ out270["dir_length_effective"] = efflen270
+ out270["dx_norm"] = ndx270
+ out270["dz_norm"] = ndz270
+ out270["drop_count"] = 9
+ out270["drop_steps"] = steps270
+ out270["drop_hexes"] = hexes270
+ out270["drop_wording"] = "drop(x, y, z, -dx * R(1, 3) + R(-1.5, 1.5), R(1, 3.5), -dz * R(1, 3) + R(-1.5, 1.5), R(0.012, 0.022), R(0.25, 0.45), hex choice from [0xffe08a, 0xffc04a, 0xfff3c4] by step index modulo 3)"
+ out270["puff_x"] = x270
+ out270["puff_y"] = y270
+ out270["puff_z"] = z270
+ out270["puff_size"] = 0.35
+ out270["puff_hex"] = 0xffd890
+ out270["puff_recorded"] = {"x": x270, "y": y270, "z": z270, "size": 0.35, "hex": 0xffd890}
+ out270["sparks_incremented"] = true
+ out270["sparks_delta"] = 1
+ out270["actions"] = ["drop_loop_wording", "puff", "sparks_increment"]
+ return out270
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
