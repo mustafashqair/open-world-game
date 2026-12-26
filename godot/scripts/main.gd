@@ -22634,6 +22634,43 @@ func _solid_ground_plan_v252(rec252) -> Dictionary:
  out252["actions"] = actions252
  return out252
 
+func _camera_aspect_plan_v253(rec253) -> Dictionary:
+ var failed253: Dictionary = {}
+ failed253["ok"] = true
+ failed253["branch"] = "cameraaspect_failed"
+ failed253["result"] = false
+ failed253["aspect"] = null
+ failed253["inner_width"] = 0.0
+ failed253["inner_height"] = 0.0
+ failed253["actions"] = []
+ if typeof(rec253) != TYPE_DICTIONARY:
+  var nr253: Dictionary = failed253.duplicate()
+  nr253["ok"] = false
+  nr253["branch"] = "no_record"
+  return nr253
+ var rd253: Dictionary = rec253 as Dictionary
+ var wchk253: Array = _rider_pose_finite_v222(rd253.get("inner_width"))
+ if not bool(wchk253[0]):
+  return failed253.duplicate()
+ var w253: float = float(wchk253[1])
+ var hchk253: Array = _rider_pose_finite_v222(rd253.get("inner_height"))
+ if not bool(hchk253[0]):
+  return failed253.duplicate()
+ var h253: float = float(hchk253[1])
+ if h253 == 0.0:
+  return failed253.duplicate()
+ var aspect253: float = w253 / h253
+ if not is_finite(aspect253):
+  return failed253.duplicate()
+ var out253: Dictionary = failed253.duplicate()
+ out253["branch"] = "cameraaspect_recorded"
+ out253["result"] = true
+ out253["aspect"] = aspect253
+ out253["inner_width"] = w253
+ out253["inner_height"] = h253
+ out253["actions"] = ["update_projection_call", "apply_settings_call"]
+ return out253
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
