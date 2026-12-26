@@ -20337,6 +20337,161 @@ func _horse_gait_clip_plan_v239(rec239) -> Dictionary:
  out239["entries"] = out_entries239
  out239["actions"] = out_actions239
  return out239
+func _horse_play_mixer_plan_v240(rec240) -> Dictionary:
+ var failed240: Dictionary = {}
+ failed240["ok"] = true
+ failed240["branch"] = "playmixer_failed"
+ failed240["result"] = false
+ failed240["count"] = 0
+ failed240["play_count"] = 0
+ failed240["mixer_count"] = 0
+ failed240["entries"] = []
+ failed240["actions"] = []
+ if typeof(rec240) != TYPE_DICTIONARY:
+  var nr240: Dictionary = failed240.duplicate()
+  nr240["ok"] = false
+  nr240["branch"] = "no_record"
+  return nr240
+ var raw240: Array = []
+ if rec240.has("entries"):
+  if typeof(rec240["entries"]) != TYPE_ARRAY:
+   return failed240.duplicate()
+  raw240 = rec240["entries"] as Array
+ var hq240: bool = false
+ var hq_ok240: bool = false
+ var dt240: float = 0.0
+ var dt_ok240: bool = false
+ var out_entries240: Array = []
+ var out_actions240: Array = []
+ var play240total: int = 0
+ var mixer240total: int = 0
+ for idx240 in range(raw240.size()):
+  var ent240: Variant = raw240[idx240]
+  if typeof(ent240) != TYPE_DICTIONARY:
+   return failed240.duplicate()
+  var e240: Dictionary = {}
+  e240["index"] = idx240
+  e240["clip_consulted"] = false
+  e240["clip"] = ""
+  e240["cur_equals_clip_consulted"] = false
+  e240["cur_equals_clip"] = false
+  e240["play_present_consulted"] = false
+  e240["play_present"] = false
+  e240["call_play_recorded"] = false
+  e240["fade"] = 0.0
+  e240["distance_consulted"] = false
+  e240["distance"] = 0.0
+  e240["hq_consulted"] = false
+  e240["hq"] = false
+  e240["threshold"] = 60.0
+  e240["distance_pass"] = false
+  e240["mounted_consulted"] = false
+  e240["mounted"] = false
+  e240["mixer_gate"] = false
+  e240["mixer_present_consulted"] = false
+  e240["mixer_present"] = false
+  e240["dt"] = 0.0
+  e240["mixer_update_recorded"] = false
+  e240["actions"] = []
+  var eacts240: Array = []
+  var echk240: Array = []
+  e240["clip_consulted"] = true
+  var clip240: String = ""
+  if ent240.has("clip"):
+   if typeof(ent240["clip"]) != TYPE_STRING:
+    return failed240.duplicate()
+   clip240 = String(ent240["clip"])
+  e240["clip"] = clip240
+  e240["cur_equals_clip_consulted"] = true
+  var cur240: bool = false
+  if ent240.has("cur_equals_clip"):
+   if typeof(ent240["cur_equals_clip"]) != TYPE_BOOL:
+    return failed240.duplicate()
+   cur240 = bool(ent240["cur_equals_clip"])
+  e240["cur_equals_clip"] = cur240
+  if not cur240:
+   e240["play_present_consulted"] = true
+   var playp240: bool = false
+   if ent240.has("play_present"):
+    if typeof(ent240["play_present"]) != TYPE_BOOL:
+     return failed240.duplicate()
+    playp240 = bool(ent240["play_present"])
+   e240["play_present"] = playp240
+   if playp240:
+    e240["call_play_recorded"] = true
+    e240["fade"] = 0.35
+    eacts240.append("call_play")
+    play240total += 1
+  e240["distance_consulted"] = true
+  if not ent240.has("distance"):
+   return failed240.duplicate()
+  echk240 = _rider_pose_finite_v222(ent240["distance"])
+  if not bool(echk240[0]):
+   return failed240.duplicate()
+  var dist240: float = float(echk240[1])
+  e240["distance"] = dist240
+  if not hq_ok240:
+   hq240 = false
+   if rec240.has("hq"):
+    if typeof(rec240["hq"]) != TYPE_BOOL:
+     return failed240.duplicate()
+    hq240 = bool(rec240["hq"])
+   hq_ok240 = true
+  e240["hq_consulted"] = true
+  e240["hq"] = hq240
+  var thr240: float = 60.0
+  if hq240:
+   thr240 = 90.0
+  e240["threshold"] = thr240
+  var distpass240: bool = false
+  if thr240 > dist240:
+   distpass240 = true
+  e240["distance_pass"] = distpass240
+  var mounted240: bool = false
+  if not distpass240:
+   e240["mounted_consulted"] = true
+   if ent240.has("mounted"):
+    if typeof(ent240["mounted"]) != TYPE_BOOL:
+     return failed240.duplicate()
+    mounted240 = bool(ent240["mounted"])
+   e240["mounted"] = mounted240
+  var gate240: bool = false
+  if distpass240 or mounted240:
+   gate240 = true
+  e240["mixer_gate"] = gate240
+  if gate240:
+   e240["mixer_present_consulted"] = true
+   var mixp240: bool = false
+   if ent240.has("mixer_present"):
+    if typeof(ent240["mixer_present"]) != TYPE_BOOL:
+     return failed240.duplicate()
+    mixp240 = bool(ent240["mixer_present"])
+   e240["mixer_present"] = mixp240
+   if mixp240:
+    if not dt_ok240:
+     if not rec240.has("dt"):
+      return failed240.duplicate()
+     var gchk240: Array = _rider_pose_finite_v222(rec240["dt"])
+     if not bool(gchk240[0]):
+      return failed240.duplicate()
+     dt240 = float(gchk240[1])
+     dt_ok240 = true
+    e240["dt"] = dt240
+    e240["mixer_update_recorded"] = true
+    eacts240.append("call_mixer_update")
+    mixer240total += 1
+  e240["actions"] = eacts240
+  out_entries240.append(e240)
+  out_actions240.append_array(eacts240)
+ var out240: Dictionary = failed240.duplicate()
+ out240["branch"] = "playmixer_recorded"
+ out240["result"] = true
+ out240["count"] = out_entries240.size()
+ out240["play_count"] = play240total
+ out240["mixer_count"] = mixer240total
+ out240["entries"] = out_entries240
+ out240["actions"] = out_actions240
+ return out240
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
