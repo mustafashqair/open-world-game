@@ -19187,6 +19187,63 @@ func _horse_solids_plan_v232(rec232) -> Dictionary:
  out232["horses_kept"] = kept232
  out232["horses_skipped"] = skipped232
  return out232
+func _mk_btn_plan_v233(rec233) -> Dictionary:
+ var failed233: Dictionary = {"ok": true, "branch": "mkbtn_failed", "result": false, "element": "", "class_name": "", "id": "", "aria_label": "", "dataset_ug": "", "icon": "", "inner_html": "", "style_css_text": "", "hidden": false, "actions": []}
+ if typeof(rec233) != TYPE_DICTIONARY:
+  var outnr233: Dictionary = failed233.duplicate()
+  outnr233["ok"] = false
+  outnr233["branch"] = "no_record"
+  return outnr233
+ var rd233: Dictionary = rec233
+ if not rd233.has("id"):
+  return failed233
+ if typeof(rd233.get("id")) != TYPE_STRING:
+  return failed233
+ var id233: String = String(rd233.get("id"))
+ if id233.length() == 0:
+  return failed233
+ if not rd233.has("label"):
+  return failed233
+ if typeof(rd233.get("label")) != TYPE_STRING:
+  return failed233
+ var label233: String = String(rd233.get("label"))
+ if label233.length() == 0:
+  return failed233
+ if not rd233.has("icon"):
+  return failed233
+ if typeof(rd233.get("icon")) != TYPE_STRING:
+  return failed233
+ var icon233: String = String(rd233.get("icon"))
+ if icon233.length() == 0:
+  return failed233
+ if not rd233.has("icon_html"):
+  return failed233
+ if typeof(rd233.get("icon_html")) != TYPE_STRING:
+  return failed233
+ var html233: String = String(rd233.get("icon_html"))
+ if html233.length() == 0:
+  return failed233
+ if not rd233.has("css"):
+  return failed233
+ if typeof(rd233.get("css")) != TYPE_STRING:
+  return failed233
+ var css233: String = String(rd233.get("css"))
+ if css233.length() == 0:
+  return failed233
+ var out233: Dictionary = failed233.duplicate()
+ out233["branch"] = "mkbtn_recorded"
+ out233["result"] = true
+ out233["element"] = "button"
+ out233["class_name"] = "tb"
+ out233["id"] = id233
+ out233["aria_label"] = label233
+ out233["dataset_ug"] = label233
+ out233["icon"] = icon233
+ out233["inner_html"] = html233
+ out233["style_css_text"] = css233
+ out233["hidden"] = true
+ out233["actions"] = ["create_button", "set_class_name_tb", "set_id", "set_aria_label", "set_dataset_ug", "set_inner_html", "set_style_css_text", "set_hidden_true", "append_to_body"]
+ return out233
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
