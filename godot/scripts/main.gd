@@ -16214,6 +16214,88 @@ func _toggle_plan_v215(rec215) -> Dictionary:
  out215["cam_d0"] = cam215
  out215["cam_dist"] = camnew215
  return out215
+func _free_at_plan_v216(rec216) -> Dictionary:
+ if typeof(rec216) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record", "result": false, "blocking_index": null, "height_diff": 0.0}
+ var rd216: Dictionary = rec216
+ var failed216: Dictionary = {"ok": true, "branch": "free_failed", "result": false, "blocking_index": null, "height_diff": 0.0}
+ for fname216 in ["x", "z", "ground_height", "step_up", "pl_r", "player_y", "mount_seat"]:
+  if not rd216.has(fname216):
+   return failed216
+  if not (typeof(rd216.get(fname216)) == TYPE_INT or typeof(rd216.get(fname216)) == TYPE_FLOAT) or not is_finite(float(rd216.get(fname216))):
+   return failed216
+ if not rd216.has("solids") or typeof(rd216.get("solids")) != TYPE_ARRAY:
+  return failed216
+ var ground216: float = float(rd216.get("ground_height"))
+ var step_top216: float = ground216 + float(rd216.get("step_up"))
+ var radius216: float = float(rd216.get("pl_r")) + 0.12
+ var diff216: float = absf(ground216 - (float(rd216.get("player_y")) - float(rd216.get("mount_seat"))))
+ var solids216: Array = rd216.get("solids")
+ for si216 in range(solids216.size()):
+  var se216 = solids216[si216]
+  if typeof(se216) != TYPE_DICTIONARY:
+   return failed216
+  var sed216: Dictionary = se216
+  if not sed216.has("top") or not sed216.has("dist"):
+   return failed216
+  if not (typeof(sed216.get("top")) == TYPE_INT or typeof(sed216.get("top")) == TYPE_FLOAT) or not is_finite(float(sed216.get("top"))):
+   return failed216
+  if not (typeof(sed216.get("dist")) == TYPE_INT or typeof(sed216.get("dist")) == TYPE_FLOAT) or not is_finite(float(sed216.get("dist"))):
+   return failed216
+  var top216: float = float(sed216.get("top"))
+  var dist216: float = float(sed216.get("dist"))
+  if top216 > step_top216 and radius216 > dist216:
+   var outb216: Dictionary = failed216.duplicate()
+   outb216["branch"] = "blocked_solid"
+   outb216["blocking_index"] = si216
+   outb216["height_diff"] = diff216
+   return outb216
+ if -0.8 > ground216:
+  var outg216: Dictionary = failed216.duplicate()
+  outg216["branch"] = "below_ground"
+  outg216["height_diff"] = diff216
+  return outg216
+ var out216: Dictionary = failed216.duplicate()
+ out216["height_diff"] = diff216
+ if 1.2 > diff216:
+  out216["branch"] = "free"
+  out216["result"] = true
+ else:
+  out216["branch"] = "out_of_band"
+ return out216
+func _dism_spot_plan_v216(rec216) -> Dictionary:
+ if typeof(rec216) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record", "result": false, "spot": null, "fx": 0.0, "fz": 0.0, "lx": 0.0, "lz": 0.0}
+ var rd216: Dictionary = rec216
+ var failed216: Dictionary = {"ok": true, "branch": "dismspot_failed", "result": false, "spot": null, "fx": 0.0, "fz": 0.0, "lx": 0.0, "lz": 0.0}
+ var has_seat216: bool = false
+ if rd216.has("has_seat"):
+  if typeof(rd216.get("has_seat")) != TYPE_BOOL:
+   return failed216
+  has_seat216 = bool(rd216.get("has_seat"))
+ if not has_seat216:
+  var outn216: Dictionary = failed216.duplicate()
+  outn216["branch"] = "no_seat"
+  return outn216
+ for fname216 in ["h", "seat_x", "seat_z", "org_x", "org_z"]:
+  if not rd216.has(fname216):
+   return failed216
+  if not (typeof(rd216.get(fname216)) == TYPE_INT or typeof(rd216.get(fname216)) == TYPE_FLOAT) or not is_finite(float(rd216.get(fname216))):
+   return failed216
+ var fh216: float = float(rd216.get("h"))
+ var fx216: float = sin(fh216)
+ var fz216: float = cos(fh216)
+ var lx216: float = fz216
+ var lz216: float = -fx216
+ var out216: Dictionary = failed216.duplicate()
+ out216["branch"] = "spot_planned"
+ out216["result"] = true
+ out216["spot"] = [float(rd216.get("seat_x")) + float(rd216.get("org_x")) + lx216 * 0.62 + fx216 * 0.10, float(rd216.get("seat_z")) + float(rd216.get("org_z")) + lz216 * 0.62 + fz216 * 0.10]
+ out216["fx"] = fx216
+ out216["fz"] = fz216
+ out216["lx"] = lx216
+ out216["lz"] = lz216
+ return out216
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

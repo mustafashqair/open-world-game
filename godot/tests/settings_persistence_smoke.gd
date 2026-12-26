@@ -11557,6 +11557,80 @@ func _run() -> void:
 	var horse215fresh: Dictionary = resfresh215.get("horse", {}) if typeof(resfresh215.get("horse", null)) == TYPE_DICTIONARY else {}
 	var near215pc: Dictionary = rec215plain.get("nearest", {}) if typeof(rec215plain.get("nearest", null)) == TYPE_DICTIONARY else {}
 	expect(is_equal_approx(float(near215pc.get("x", -1.0)), 10.0) and is_equal_approx(float(horse215fresh.get("x", -1.0)), 10.0) and String(resfresh215.get("branch", "")) == "mounted_planned", "toggle plan leaves the caller record unmutated and returns fresh plans each call")
+	# Batch 216: grouped freeAt and dismSpot data
+	# plans at part-002:691-695 over caller records
+	# below. No gatherSolids, LIB, PL, MNT, ORG, sdist
+	# or seat production read, write or execution, no
+	# dismount or dismountNow execution and no
+	# production caller; the gathered solids with
+	# their tops and sdist values, the ground height,
+	# STEP_UP, PL_R, player y and mount seat, and the
+	# seat world position through the _v scratch, the
+	# heading trig values and ORG are recorded as
+	# data only, with dismount at :696-700 as the
+	# boundary.
+	var res216f: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.0, "mount_seat": 0.5, "solids": []})
+	expect(bool(res216f.get("ok", false)) and String(res216f.get("branch", "")) == "free" and bool(res216f.get("result", false)) and res216f.get("blocking_index", "x") == null and is_equal_approx(float(res216f.get("height_diff", -1.0)), 0.5), "freeAt plan returns true when no solid blocks and the height band holds")
+	var res216b: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.0, "mount_seat": 0.5, "solids": [{"top": 2.0, "dist": 0.1}]})
+	expect(String(res216b.get("branch", "")) == "blocked_solid" and bool(res216b.get("result", true)) == false and int(res216b.get("blocking_index", -1)) == 0, "freeAt plan returns false when a solid top is above the step height within the radius")
+	var res216t: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.0, "mount_seat": 0.5, "solids": [{"top": 0.5, "dist": 0.1}]})
+	expect(String(res216t.get("branch", "")) == "free" and bool(res216t.get("result", false)), "freeAt plan does not block on a solid whose top is at the step height")
+	var res216r: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.0, "player_y": 1.0, "mount_seat": 0.5, "solids": [{"top": 2.0, "dist": 0.12}]})
+	expect(String(res216r.get("branch", "")) == "free" and bool(res216r.get("result", false)), "freeAt plan does not block on a solid whose distance is at the radius")
+	var res216g: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": -0.9, "step_up": 0.5, "pl_r": 0.4, "player_y": -0.4, "mount_seat": 0.5, "solids": []})
+	expect(String(res216g.get("branch", "")) == "below_ground" and bool(res216g.get("result", true)) == false and is_equal_approx(float(res216g.get("height_diff", -1.0)), 0.0), "freeAt plan returns false below the minus 0.8 ground line")
+	var res216bg: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": -0.9, "step_up": 0.5, "pl_r": 0.4, "player_y": -0.4, "mount_seat": 0.5, "solids": [{"top": 0.0, "dist": 0.0}]})
+	expect(String(res216bg.get("branch", "")) == "blocked_solid" and bool(res216bg.get("result", true)) == false, "freeAt plan reports a blocking solid before the below ground check")
+	var res216e: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.2, "mount_seat": 0.0, "solids": []})
+	expect(String(res216e.get("branch", "")) == "out_of_band" and bool(res216e.get("result", true)) == false and is_equal_approx(float(res216e.get("height_diff", -1.0)), 1.2), "freeAt plan returns false when the height difference is exactly 1.2")
+	var res216fm: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.0, "mount_seat": 0.5, "solids": []})
+	expect(String(res216fm.get("branch", "")) == "free_failed" and bool(res216fm.get("result", true)) == false, "freeAt plan fails closed when ground height is missing")
+	var res216fi: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": INF, "mount_seat": 0.5, "solids": []})
+	expect(String(res216fi.get("branch", "")) == "free_failed" and bool(res216fi.get("result", true)) == false, "freeAt plan fails closed for a non-finite player height")
+	var res216fd: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.0, "mount_seat": 0.5, "solids": [{"top": 2.0}]})
+	expect(String(res216fd.get("branch", "")) == "free_failed" and bool(res216fd.get("result", true)) == false, "freeAt plan fails closed when a solid distance is missing")
+	var res216fs: Dictionary = game._free_at_plan_v216({"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.0, "mount_seat": 0.5, "solids": ["x"]})
+	expect(String(res216fs.get("branch", "")) == "free_failed" and bool(res216fs.get("result", true)) == false, "freeAt plan fails closed for a non-dictionary solid")
+	var res216nr: Dictionary = game._free_at_plan_v216(null)
+	expect(bool(res216nr.get("ok", true)) == false and String(res216nr.get("branch", "")) == "no_record", "freeAt plan returns no_record as data for a non dictionary caller record")
+	var res216s0: Dictionary = game._dism_spot_plan_v216({"has_seat": true, "h": 0.0, "seat_x": 10.0, "seat_z": 20.0, "org_x": 100.0, "org_z": 200.0})
+	var spot216s0: Array = res216s0.get("spot", []) if typeof(res216s0.get("spot", null)) == TYPE_ARRAY else []
+	expect(String(res216s0.get("branch", "")) == "spot_planned" and bool(res216s0.get("result", false)) and spot216s0.size() == 2 and is_equal_approx(float(spot216s0[0]), 110.62) and is_equal_approx(float(spot216s0[1]), 220.1) and is_equal_approx(float(res216s0.get("fx", -1.0)), 0.0) and is_equal_approx(float(res216s0.get("fz", -1.0)), 1.0) and is_equal_approx(float(res216s0.get("lx", -1.0)), 1.0) and is_equal_approx(float(res216s0.get("lz", -1.0)), 0.0), "dismSpot plan records the left offset pair for a heading of zero")
+	var res216s9: Dictionary = game._dism_spot_plan_v216({"has_seat": true, "h": PI / 2.0, "seat_x": 10.0, "seat_z": 20.0, "org_x": 100.0, "org_z": 200.0})
+	var spot216s9: Array = res216s9.get("spot", []) if typeof(res216s9.get("spot", null)) == TYPE_ARRAY else []
+	expect(String(res216s9.get("branch", "")) == "spot_planned" and bool(res216s9.get("result", false)) and spot216s9.size() == 2 and is_equal_approx(float(spot216s9[0]), 110.1) and is_equal_approx(float(spot216s9[1]), 219.38) and is_equal_approx(float(res216s9.get("fx", -1.0)), 1.0) and is_equal_approx(float(res216s9.get("lz", -1.0)), -1.0), "dismSpot plan records the left offset pair for a heading of PI over 2")
+	var res216sn: Dictionary = game._dism_spot_plan_v216({"has_seat": false, "h": "x"})
+	expect(String(res216sn.get("branch", "")) == "no_seat" and bool(res216sn.get("result", true)) == false and res216sn.get("spot", "x") == null, "dismSpot plan returns null as data when there is no seat before consulting the heading")
+	var res216sa: Dictionary = game._dism_spot_plan_v216({"h": 0.0, "seat_x": 10.0, "seat_z": 20.0, "org_x": 100.0, "org_z": 200.0})
+	expect(String(res216sa.get("branch", "")) == "no_seat" and bool(res216sa.get("result", true)) == false and res216sa.get("spot", "x") == null, "dismSpot plan treats an absent seat flag as no seat")
+	var res216sb: Dictionary = game._dism_spot_plan_v216({"has_seat": 1, "h": 0.0, "seat_x": 10.0, "seat_z": 20.0, "org_x": 100.0, "org_z": 200.0})
+	expect(String(res216sb.get("branch", "")) == "dismspot_failed" and bool(res216sb.get("result", true)) == false, "dismSpot plan fails closed for a present non-boolean seat flag")
+	var res216sx: Dictionary = game._dism_spot_plan_v216({"has_seat": true, "h": 0.0, "seat_z": 20.0, "org_x": 100.0, "org_z": 200.0})
+	expect(String(res216sx.get("branch", "")) == "dismspot_failed" and bool(res216sx.get("result", true)) == false, "dismSpot plan fails closed when the seat x position is missing")
+	var res216sh: Dictionary = game._dism_spot_plan_v216({"has_seat": true, "h": INF, "seat_x": 10.0, "seat_z": 20.0, "org_x": 100.0, "org_z": 200.0})
+	expect(String(res216sh.get("branch", "")) == "dismspot_failed" and bool(res216sh.get("result", true)) == false, "dismSpot plan fails closed for a non-finite heading")
+	var res216srn: Dictionary = game._dism_spot_plan_v216(null)
+	expect(bool(res216srn.get("ok", true)) == false and String(res216srn.get("branch", "")) == "no_record", "dismSpot plan returns no_record as data for a non dictionary caller record")
+	var rec216free: Dictionary = {"x": 1.0, "z": 2.0, "ground_height": 0.0, "step_up": 0.5, "pl_r": 0.4, "player_y": 1.0, "mount_seat": 0.5, "solids": [{"top": 2.0, "dist": 0.1}]}
+	var rec216dism: Dictionary = {"has_seat": true, "h": 0.0, "seat_x": 10.0, "seat_z": 20.0, "org_x": 100.0, "org_z": 200.0}
+	var first216f: Dictionary = game._free_at_plan_v216(rec216free)
+	var first216d: Dictionary = game._dism_spot_plan_v216(rec216dism)
+	var firstspot216: Array = first216d.get("spot", []) if typeof(first216d.get("spot", null)) == TYPE_ARRAY else []
+	if firstspot216.size() == 2:
+		firstspot216[0] = 999.0
+	first216f["branch"] = "mutated"
+	var fresh216f: Dictionary = game._free_at_plan_v216(rec216free)
+	var fresh216d: Dictionary = game._dism_spot_plan_v216(rec216dism)
+	var freshspot216: Array = fresh216d.get("spot", []) if typeof(fresh216d.get("spot", null)) == TYPE_ARRAY else []
+	var solids216c: Array = rec216free.get("solids", []) if typeof(rec216free.get("solids", null)) == TYPE_ARRAY else []
+	expect(solids216c.size() == 1 and is_equal_approx(float(rec216free.get("ground_height", -1.0)), 0.0) and is_equal_approx(float(rec216dism.get("seat_x", -1.0)), 10.0) and String(fresh216f.get("branch", "")) == "blocked_solid" and freshspot216.size() == 2 and is_equal_approx(float(freshspot216[0]), 110.62), "both plans leave the caller records unmutated and return fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst216: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin216: Dictionary = game._gear_equip_item_v182(finst216, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin216.get("dmg", -1.0)), 42.0), "freeAt and dismSpot plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst215: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
