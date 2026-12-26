@@ -10921,6 +10921,100 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin206.get("dmg", -1.0)), 42.0), "loadHi42 plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 207: swapToHi guard/rebuild data plan at part-002:613-615
+	# over caller records below. No scene removal, list splice,
+	# makeHorse or loadHi42 execution; the not-lite guard, template
+	# hazard, hi-missing load request, keep fields and rebuild
+	# actions are recorded as caller-owned data only, with :617
+	# as the boundary.
+	var rec207: Dictionary = {"lite": true, "coat": "bay", "has_template": true, "has_hi": true, "kind": "bayHorse", "owned": true, "sale": false, "bare": false, "x": 10, "z": -4, "h": 1.5}
+	var res207: Dictionary = game._swap_to_hi_plan_v207(rec207)
+	var keep207: Dictionary = res207.get("keep", {})
+	expect(bool(res207.get("ok", false)) and String(res207.get("branch", "")) == "rebuild_planned" and bool(res207.get("result", false)) and bool(res207.get("lite", false)) and String(res207.get("coat", "")) == "bay" and bool(res207.get("has_template", false)) and bool(res207.get("has_hi", false)) and bool(res207.get("template_missing", true)) == false and String(res207.get("kind", "")) == "bayHorse" and String(res207.get("rebuilt_kind", "")) == "bayHorse" and res207.get("load_coat", 1) == null and res207.get("actions", []) == ["remove_from_scene", "splice_from_list", "make_horse"] and keep207 == {"kind": "bayHorse", "owned": true, "sale": false, "bare": false, "x": 10.0, "z": -4.0, "h": 1.5} and keep207.keys() == ["kind", "owned", "sale", "bare", "x", "z", "h"], "swapToHi plan at part-002:613-615 records keep fields in source order with remove splice rebuild actions when lite template and hi are present")
+	var rec207nl: Dictionary = rec207.duplicate(true)
+	rec207nl["lite"] = false
+	var res207nl: Dictionary = game._swap_to_hi_plan_v207(rec207nl)
+	expect(bool(res207nl.get("ok", false)) and String(res207nl.get("branch", "")) == "not_lite_noop" and bool(res207nl.get("result", true)) == false and bool(res207nl.get("lite", true)) == false and String(res207nl.get("coat", "")) == "bay" and res207nl.get("keep", 1) == null and res207nl.get("rebuilt_kind", 1) == null and res207nl.get("load_coat", 1) == null and res207nl.get("actions", [1]) == [], "swapToHi plan returns not_lite_noop with no actions when lite is false")
+	var rec207na: Dictionary = rec207.duplicate(true)
+	rec207na.erase("lite")
+	var res207na: Dictionary = game._swap_to_hi_plan_v207(rec207na)
+	expect(String(res207na.get("branch", "")) == "not_lite_noop" and bool(res207na.get("result", true)) == false and bool(res207na.get("lite", true)) == false and res207na.get("actions", [1]) == [], "swapToHi plan reads an absent lite flag as false and returns not_lite_noop")
+	var rec207mh: Dictionary = rec207.duplicate(true)
+	rec207mh["has_hi"] = false
+	var res207mh: Dictionary = game._swap_to_hi_plan_v207(rec207mh)
+	expect(String(res207mh.get("branch", "")) == "hi_missing_load_requested" and bool(res207mh.get("result", true)) == false and bool(res207mh.get("has_template", false)) and bool(res207mh.get("has_hi", true)) == false and String(res207mh.get("load_coat", "")) == "bay" and res207mh.get("actions", []) == ["load_hi42"] and res207mh.get("keep", 1) == null and res207mh.get("rebuilt_kind", 1) == null, "swapToHi plan records a loadHi42 request for coat and a null rebuild when hi is missing")
+	var rec207tm: Dictionary = rec207.duplicate(true)
+	rec207tm["has_template"] = false
+	var res207tm: Dictionary = game._swap_to_hi_plan_v207(rec207tm)
+	expect(String(res207tm.get("branch", "")) == "template_missing" and bool(res207tm.get("result", true)) == false and bool(res207tm.get("template_missing", false)) and bool(res207tm.get("has_hi", true)) == false and res207tm.get("load_coat", 1) == null and res207tm.get("actions", [1]) == [] and res207tm.get("keep", 1) == null, "swapToHi plan records the missing template hazard explicitly instead of dereferencing hi")
+	var rec207ta: Dictionary = rec207.duplicate(true)
+	rec207ta.erase("has_template")
+	var res207ta: Dictionary = game._swap_to_hi_plan_v207(rec207ta)
+	expect(String(res207ta.get("branch", "")) == "template_missing" and bool(res207ta.get("template_missing", false)) and bool(res207ta.get("result", true)) == false, "swapToHi plan reads an absent template flag as template_missing")
+	var rec207ec: Dictionary = rec207.duplicate(true)
+	rec207ec["coat"] = ""
+	var res207ec: Dictionary = game._swap_to_hi_plan_v207(rec207ec)
+	expect(bool(res207ec.get("ok", false)) and String(res207ec.get("branch", "")) == "swap_failed" and bool(res207ec.get("result", true)) == false and String(res207ec.get("coat", "x")) == "" and res207ec.get("actions", [1]) == [], "swapToHi plan fails closed for an empty coat")
+	var rec207nc: Dictionary = rec207.duplicate(true)
+	rec207nc["coat"] = 3
+	var res207nc: Dictionary = game._swap_to_hi_plan_v207(rec207nc)
+	expect(String(res207nc.get("branch", "")) == "swap_failed" and String(res207nc.get("coat", "x")) == "" and bool(res207nc.get("result", true)) == false, "swapToHi plan fails closed for a non-string coat")
+	var rec207mc: Dictionary = rec207.duplicate(true)
+	rec207mc.erase("coat")
+	var res207mc: Dictionary = game._swap_to_hi_plan_v207(rec207mc)
+	expect(String(res207mc.get("branch", "")) == "swap_failed" and bool(res207mc.get("result", true)) == false and res207mc.get("keep", 1) == null, "swapToHi plan fails closed when coat is missing")
+	var rec207bl: Dictionary = rec207.duplicate(true)
+	rec207bl["lite"] = 1
+	var res207bl: Dictionary = game._swap_to_hi_plan_v207(rec207bl)
+	expect(String(res207bl.get("branch", "")) == "swap_failed" and bool(res207bl.get("lite", true)) == false and String(res207bl.get("coat", "")) == "bay" and bool(res207bl.get("result", true)) == false, "swapToHi plan fails closed for a non-boolean lite flag")
+	var rec207bt: Dictionary = rec207.duplicate(true)
+	rec207bt["has_template"] = "x"
+	var res207bt: Dictionary = game._swap_to_hi_plan_v207(rec207bt)
+	expect(String(res207bt.get("branch", "")) == "swap_failed" and bool(res207bt.get("has_template", true)) == false and bool(res207bt.get("result", true)) == false, "swapToHi plan fails closed for a non-boolean has_template flag")
+	var rec207bh: Dictionary = rec207.duplicate(true)
+	rec207bh["has_hi"] = 1
+	var res207bh: Dictionary = game._swap_to_hi_plan_v207(rec207bh)
+	expect(String(res207bh.get("branch", "")) == "swap_failed" and bool(res207bh.get("has_hi", true)) == false and bool(res207bh.get("result", true)) == false, "swapToHi plan fails closed for a non-boolean has_hi flag")
+	var rec207ek: Dictionary = rec207.duplicate(true)
+	rec207ek["kind"] = ""
+	var res207ek: Dictionary = game._swap_to_hi_plan_v207(rec207ek)
+	expect(String(res207ek.get("branch", "")) == "swap_failed" and String(res207ek.get("kind", "x")) == "" and res207ek.get("rebuilt_kind", 1) == null, "swapToHi plan fails closed for an empty kind on the rebuild branch")
+	var rec207bo: Dictionary = rec207.duplicate(true)
+	rec207bo["owned"] = 1
+	var res207bo: Dictionary = game._swap_to_hi_plan_v207(rec207bo)
+	expect(String(res207bo.get("branch", "")) == "swap_failed" and String(res207bo.get("kind", "")) == "bayHorse" and res207bo.get("keep", 1) == null and bool(res207bo.get("result", true)) == false, "swapToHi plan fails closed for a non-boolean owned flag on the rebuild branch")
+	var rec207mx: Dictionary = rec207.duplicate(true)
+	rec207mx.erase("x")
+	var res207mx: Dictionary = game._swap_to_hi_plan_v207(rec207mx)
+	expect(String(res207mx.get("branch", "")) == "swap_failed" and bool(res207mx.get("result", true)) == false and res207mx.get("actions", [1]) == [], "swapToHi plan fails closed when x is missing on the rebuild branch")
+	var rec207bz: Dictionary = rec207.duplicate(true)
+	rec207bz["z"] = "x"
+	var res207bz: Dictionary = game._swap_to_hi_plan_v207(rec207bz)
+	expect(String(res207bz.get("branch", "")) == "swap_failed" and bool(res207bz.get("result", true)) == false and res207bz.get("keep", 1) == null, "swapToHi plan fails closed for a non-numeric z on the rebuild branch")
+	var rec207ix: Dictionary = rec207.duplicate(true)
+	rec207ix["x"] = INF
+	var res207ix: Dictionary = game._swap_to_hi_plan_v207(rec207ix)
+	expect(String(res207ix.get("branch", "")) == "swap_failed" and bool(res207ix.get("result", true)) == false and res207ix.get("keep", 1) == null, "swapToHi plan fails closed for a non-finite x on the rebuild branch")
+	var rec207bh2: Dictionary = rec207.duplicate(true)
+	rec207bh2["h"] = "x"
+	var res207bh2: Dictionary = game._swap_to_hi_plan_v207(rec207bh2)
+	expect(String(res207bh2.get("branch", "")) == "swap_failed" and bool(res207bh2.get("result", true)) == false and res207bh2.get("rebuilt_kind", 1) == null, "swapToHi plan fails closed for a non-numeric h on the rebuild branch")
+	var resnr207: Dictionary = game._swap_to_hi_plan_v207(null)
+	expect(bool(resnr207.get("ok", true)) == false and String(resnr207.get("branch", "")) == "no_record", "swapToHi plan returns no_record as data for a non dictionary caller record")
+	var keep_mut207: Dictionary = res207.get("keep", {})
+	keep_mut207["kind"] = "Changed"
+	var acts_mut207: Array = res207.get("actions", [])
+	acts_mut207[0] = "Changed"
+	var resfresh207: Dictionary = game._swap_to_hi_plan_v207(rec207)
+	var keepfresh207: Dictionary = resfresh207.get("keep", {})
+	expect(String(rec207.get("kind", "")) == "bayHorse" and int(rec207.get("x", -1)) == 10 and rec207.size() == 11 and String(keepfresh207.get("kind", "")) == "bayHorse" and resfresh207.get("actions", []) == ["remove_from_scene", "splice_from_list", "make_horse"] and String(resfresh207.get("branch", "")) == "rebuild_planned", "swapToHi plan leaves the caller record unmutated and returns fresh keep and actions each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst207: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin207: Dictionary = game._gear_equip_item_v182(finst207, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin207.get("dmg", -1.0)), 42.0), "swapToHi plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

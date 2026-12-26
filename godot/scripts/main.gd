@@ -15430,6 +15430,82 @@ func _load_hi42_plan_v206(rec206) -> Dictionary:
  if outcome206 == "failure":
   return {"ok": true, "branch": "request_failed", "result": true, "coat": coat206, "template_created": tpl_created206, "has_hi": false, "hi_loading": 0, "hi_assigned": false, "loader_path": path206, "actions": ["create_loader", "load_async", "clear_hi_loading", "warn_v42"], "then_actions": [], "catch_actions": ["clear_hi_loading", "warn_v42"], "warns": ["[v42] horse hi"], "merge_warn": null}
  return {"ok": true, "branch": "request_planned", "result": true, "coat": coat206, "template_created": tpl_created206, "has_hi": false, "hi_loading": 1, "hi_assigned": false, "loader_path": path206, "actions": ["create_loader", "load_async"], "then_actions": ["merge_tack", "gallop28", "assign_hi"], "catch_actions": ["clear_hi_loading", "warn_v42"], "warns": [], "merge_warn": null}
+func _swap_to_hi_plan_v207(rec207) -> Dictionary:
+ if typeof(rec207) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd207: Dictionary = rec207
+ var coat207v = rd207.get("coat", null)
+ var coat_echo207: String = ""
+ if typeof(coat207v) == TYPE_STRING:
+  coat_echo207 = String(coat207v)
+ var failed207: Dictionary = {"ok": true, "branch": "swap_failed", "result": false, "lite": false, "coat": coat_echo207, "has_template": false, "has_hi": false, "template_missing": false, "kind": "", "keep": null, "rebuilt_kind": null, "load_coat": null, "actions": []}
+ var lite207: bool = false
+ if rd207.has("lite"):
+  if typeof(rd207.get("lite")) != TYPE_BOOL:
+   return failed207
+  lite207 = bool(rd207.get("lite"))
+ if not lite207:
+  return {"ok": true, "branch": "not_lite_noop", "result": false, "lite": false, "coat": coat_echo207, "has_template": false, "has_hi": false, "template_missing": false, "kind": "", "keep": null, "rebuilt_kind": null, "load_coat": null, "actions": []}
+ failed207["lite"] = true
+ if typeof(coat207v) != TYPE_STRING or String(coat207v).length() == 0:
+  return failed207
+ var coat207: String = String(coat207v)
+ var has_tpl207: bool = false
+ if rd207.has("has_template"):
+  if typeof(rd207.get("has_template")) != TYPE_BOOL:
+   return failed207
+  has_tpl207 = bool(rd207.get("has_template"))
+ failed207["has_template"] = has_tpl207
+ var has_hi207: bool = false
+ if rd207.has("has_hi"):
+  if typeof(rd207.get("has_hi")) != TYPE_BOOL:
+   return failed207
+  has_hi207 = bool(rd207.get("has_hi"))
+ failed207["has_hi"] = has_hi207
+ if not has_tpl207:
+  return {"ok": true, "branch": "template_missing", "result": false, "lite": true, "coat": coat207, "has_template": false, "has_hi": false, "template_missing": true, "kind": "", "keep": null, "rebuilt_kind": null, "load_coat": null, "actions": []}
+ if not has_hi207:
+  return {"ok": true, "branch": "hi_missing_load_requested", "result": false, "lite": true, "coat": coat207, "has_template": true, "has_hi": false, "template_missing": false, "kind": "", "keep": null, "rebuilt_kind": null, "load_coat": coat207, "actions": ["load_hi42"]}
+ var kind207v = rd207.get("kind", null)
+ if typeof(kind207v) != TYPE_STRING or String(kind207v).length() == 0:
+  return failed207
+ var kind207: String = String(kind207v)
+ failed207["kind"] = kind207
+ var owned207: bool = false
+ if rd207.has("owned"):
+  if typeof(rd207.get("owned")) != TYPE_BOOL:
+   return failed207
+  owned207 = bool(rd207.get("owned"))
+ var sale207: bool = false
+ if rd207.has("sale"):
+  if typeof(rd207.get("sale")) != TYPE_BOOL:
+   return failed207
+  sale207 = bool(rd207.get("sale"))
+ var bare207: bool = false
+ if rd207.has("bare"):
+  if typeof(rd207.get("bare")) != TYPE_BOOL:
+   return failed207
+  bare207 = bool(rd207.get("bare"))
+ var xv207 = rd207.get("x", null)
+ if typeof(xv207) != TYPE_INT and typeof(xv207) != TYPE_FLOAT:
+  return failed207
+ if not is_finite(float(xv207)):
+  return failed207
+ var zv207 = rd207.get("z", null)
+ if typeof(zv207) != TYPE_INT and typeof(zv207) != TYPE_FLOAT:
+  return failed207
+ if not is_finite(float(zv207)):
+  return failed207
+ var hv207 = rd207.get("h", null)
+ var h207: float = 0.0
+ if hv207 != null:
+  if typeof(hv207) != TYPE_INT and typeof(hv207) != TYPE_FLOAT:
+   return failed207
+  if not is_finite(float(hv207)):
+   return failed207
+  h207 = float(hv207)
+ var keep207: Dictionary = {"kind": kind207, "owned": owned207, "sale": sale207, "bare": bare207, "x": float(xv207), "z": float(zv207), "h": h207}
+ return {"ok": true, "branch": "rebuild_planned", "result": true, "lite": true, "coat": coat207, "has_template": true, "has_hi": true, "template_missing": false, "kind": kind207, "keep": keep207, "rebuilt_kind": kind207, "load_coat": null, "actions": ["remove_from_scene", "splice_from_list", "make_horse"]}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
