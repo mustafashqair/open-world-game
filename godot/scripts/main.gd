@@ -26975,6 +26975,299 @@ func _kd_table_plan_v271(rec271) -> Dictionary:
  out271["actions"] = ["kd_table"]
  return out271
 
+func _onhit_plan_v272(rec272) -> Dictionary:
+ # onHit function part-002:1180-1188 as caller-record data plan, batch 272.
+ # The KD table :1179 is the preceding bound (batch 271), never executed here beyond literal entry values recorded below.
+ # The dirOf helper :1189 and every later wrap registration and BLOODFX function are following bounds, never executed here.
+ # Executor decision: the whole function as one caller-record plan, because the kd lookup, the y computation, the sparks-versus-blood branch, the track gate and the kill branch flow in one literal sequence and share the kd entry values.
+ # KD sourcing: literal entry values inside the plan, selected by kind_in and recorded both as one entry array and as separate kd0, kd1, kd2 fields; no caller kd substitute is consulted and caller kd garbage is unconsulted.
+ # Unknown kind rule: kind_in must name one of the five literal KD kinds, otherwise the plan fails closed before any branch recording, because the literal lookup would yield no entry for kd[0].
+ # Target substitutes: tx_in and tz_in are the t.x and t.z substitutes; ty_in models t.y with literal falsy semantics (absent, null, false, zero and empty string consult the height_in LIB.height substitute, following batches 263-270); a consulted non-number or non-finite ty_in fails closed.
+ # No sparks, blood, track, pool, PEND push, LIB.height, R or Math.random behavior is executed in this slice; those calls are recorded in words and data only.
+ var failed272: Dictionary = {}
+ failed272["branch"] = "onhit_failed"
+ failed272["ok"] = true
+ failed272["result"] = false
+ failed272["kind_in"] = null
+ failed272["kd_entry"] = []
+ failed272["kd0"] = null
+ failed272["kd1"] = null
+ failed272["kd2"] = null
+ failed272["tx_in"] = null
+ failed272["tz_in"] = null
+ failed272["ty_source"] = null
+ failed272["ty_in"] = null
+ failed272["height_in"] = null
+ failed272["base_y"] = null
+ failed272["y_out"] = null
+ failed272["real_in"] = null
+ failed272["dmg_in"] = null
+ failed272["dmg_quarter"] = null
+ failed272["shield_branch"] = null
+ failed272["first_branch"] = null
+ failed272["dx_in"] = null
+ failed272["dz_in"] = null
+ failed272["first_off_dx"] = null
+ failed272["first_off_dz"] = null
+ failed272["first_x"] = null
+ failed272["first_y"] = null
+ failed272["first_z"] = null
+ failed272["blood_ratio"] = null
+ failed272["blood_sum"] = null
+ failed272["blood_intensity"] = null
+ failed272["track_recorded"] = null
+ failed272["track_max_hp"] = null
+ failed272["track_kd2"] = null
+ failed272["kill_branch"] = null
+ failed272["kills_incremented"] = null
+ failed272["kills_delta"] = null
+ failed272["kill_blood_y"] = null
+ failed272["kill_blood_intensity"] = null
+ failed272["pend_w"] = null
+ failed272["pend_recorded"] = null
+ failed272["pool_dx_prod"] = null
+ failed272["pool_dz_prod"] = null
+ failed272["pool_x"] = null
+ failed272["pool_z"] = null
+ failed272["pool_height_raw"] = null
+ failed272["pool_scale_wording"] = null
+ failed272["pool_recorded"] = null
+ failed272["actions"] = []
+ if typeof(rec272) != TYPE_DICTIONARY:
+  var nr272: Dictionary = failed272.duplicate()
+  nr272["ok"] = false
+  nr272["branch"] = "no_record"
+  return nr272
+ var rd272: Dictionary = rec272 as Dictionary
+ if not rd272.has("kind_in"):
+  return failed272.duplicate()
+ if typeof(rd272["kind_in"]) != TYPE_STRING:
+  return failed272.duplicate()
+ var kind272: String = String(rd272["kind_in"])
+ var kdtable272: Dictionary = {"wolf": [0.55, 1.9, 1.1], "animal": [1.1, 2.9, 2.05], "npc": [1.2, 2.6, 1.95], "bandit": [1.15, 2.6, 1.95], "player": [1.15, 1, 0]}
+ if not kdtable272.has(kind272):
+  return failed272.duplicate()
+ var kdentry272: Array = (kdtable272[kind272] as Array).duplicate()
+ var kd0272: float = float(kdentry272[0])
+ var kd1272: float = float(kdentry272[1])
+ var kd2272: float = float(kdentry272[2])
+ var txchk272: Array = _rider_pose_finite_v222(rd272.get("tx_in"))
+ if not bool(txchk272[0]):
+  return failed272.duplicate()
+ var tx272: float = float(txchk272[1])
+ var tzchk272: Array = _rider_pose_finite_v222(rd272.get("tz_in"))
+ if not bool(tzchk272[0]):
+  return failed272.duplicate()
+ var tz272: float = float(tzchk272[1])
+ var tyhas272: bool = rd272.has("ty_in")
+ var tyraw272 = rd272.get("ty_in")
+ var tysource272: String = ""
+ var tyval272 = null
+ var heightval272 = null
+ var base272: float = 0.0
+ var useheight272: bool = false
+ if tyhas272 and (typeof(tyraw272) == TYPE_INT or typeof(tyraw272) == TYPE_FLOAT):
+  var tychk272: Array = _rider_pose_finite_v222(tyraw272)
+  if not bool(tychk272[0]):
+   return failed272.duplicate()
+  if float(tychk272[1]) != 0.0:
+   tysource272 = "ty"
+   tyval272 = float(tychk272[1])
+   base272 = float(tychk272[1])
+  else:
+   useheight272 = true
+ elif not tyhas272 or typeof(tyraw272) == TYPE_NIL or (typeof(tyraw272) == TYPE_BOOL and bool(tyraw272) == false) or (typeof(tyraw272) == TYPE_STRING and String(tyraw272).length() == 0):
+  useheight272 = true
+ else:
+  return failed272.duplicate()
+ if useheight272:
+  var hchk272: Array = _rider_pose_finite_v222(rd272.get("height_in"))
+  if not bool(hchk272[0]):
+   return failed272.duplicate()
+  tysource272 = "lib_height"
+  heightval272 = float(hchk272[1])
+  base272 = float(hchk272[1])
+ var y272: float = base272 + kd0272
+ var ychk272: Array = _rider_pose_finite_v222(y272)
+ if not bool(ychk272[0]):
+  return failed272.duplicate()
+ var realchk272: Array = _rider_pose_finite_v222(rd272.get("real_in"))
+ if not bool(realchk272[0]):
+  return failed272.duplicate()
+ var real272: float = float(realchk272[1])
+ var dmgchk272: Array = _rider_pose_finite_v222(rd272.get("dmg_in"))
+ if not bool(dmgchk272[0]):
+  return failed272.duplicate()
+ var dmg272: float = float(dmgchk272[1])
+ var thr272: float = dmg272 * 0.25
+ var thrchk272: Array = _rider_pose_finite_v222(thr272)
+ if not bool(thrchk272[0]):
+  return failed272.duplicate()
+ var dxchk272: Array = _rider_pose_finite_v222(rd272.get("dx_in"))
+ if not bool(dxchk272[0]):
+  return failed272.duplicate()
+ var dx272: float = float(dxchk272[1])
+ var dzchk272: Array = _rider_pose_finite_v222(rd272.get("dz_in"))
+ if not bool(dzchk272[0]):
+  return failed272.duplicate()
+ var dz272: float = float(dzchk272[1])
+ var shield272: bool = (kind272 == "npc") and (not (real272 >= thr272))
+ var first272: String = "blood"
+ var offdx272: float = dx272 * 0.12
+ var offdz272: float = dz272 * 0.12
+ if shield272:
+  first272 = "sparks"
+  offdx272 = dx272 * 0.35
+  offdz272 = dz272 * 0.35
+ var offdxchk272: Array = _rider_pose_finite_v222(offdx272)
+ if not bool(offdxchk272[0]):
+  return failed272.duplicate()
+ var offdzchk272: Array = _rider_pose_finite_v222(offdz272)
+ if not bool(offdzchk272[0]):
+  return failed272.duplicate()
+ var fx272: float = tx272 - offdx272
+ var fxchk272: Array = _rider_pose_finite_v222(fx272)
+ if not bool(fxchk272[0]):
+  return failed272.duplicate()
+ var fz272: float = tz272 - offdz272
+ var fzchk272: Array = _rider_pose_finite_v222(fz272)
+ if not bool(fzchk272[0]):
+  return failed272.duplicate()
+ var fy272: float = y272
+ var bloodratio272 = null
+ var bloodsum272 = null
+ var bloodintensity272 = null
+ if shield272:
+  fy272 = y272 + 0.05
+  var fychk272: Array = _rider_pose_finite_v222(fy272)
+  if not bool(fychk272[0]):
+   return failed272.duplicate()
+ else:
+  var ratio272: float = real272 / 25.0
+  var ratiochk272: Array = _rider_pose_finite_v222(ratio272)
+  if not bool(ratiochk272[0]):
+   return failed272.duplicate()
+  var sum272: float = 0.45 + ratio272
+  var sumchk272: Array = _rider_pose_finite_v222(sum272)
+  if not bool(sumchk272[0]):
+   return failed272.duplicate()
+  var inten272: float = min(1.4, sum272)
+  var intenchk272: Array = _rider_pose_finite_v222(inten272)
+  if not bool(intenchk272[0]):
+   return failed272.duplicate()
+  bloodratio272 = ratio272
+  bloodsum272 = sum272
+  bloodintensity272 = inten272
+ var track272: bool = kind272 != "player"
+ var maxhp272 = null
+ if track272:
+  var maxchk272: Array = _rider_pose_finite_v222(rd272.get("max_hp_in"))
+  if not bool(maxchk272[0]):
+   return failed272.duplicate()
+  maxhp272 = float(maxchk272[1])
+ var deadpresent272: bool = false
+ var dead272: bool = false
+ if rd272.has("dead_present"):
+  if typeof(rd272["dead_present"]) != TYPE_BOOL:
+   return failed272.duplicate()
+  deadpresent272 = bool(rd272["dead_present"])
+ if deadpresent272:
+  if not rd272.has("dead_value"):
+   return failed272.duplicate()
+  if typeof(rd272["dead_value"]) != TYPE_BOOL:
+   return failed272.duplicate()
+  dead272 = bool(rd272["dead_value"])
+ var kill272: bool = dead272 and track272
+ var out272: Dictionary = failed272.duplicate()
+ out272["branch"] = "onhit_recorded"
+ out272["result"] = true
+ out272["kind_in"] = kind272
+ out272["kd_entry"] = kdentry272
+ out272["kd0"] = kd0272
+ out272["kd1"] = kd1272
+ out272["kd2"] = kd2272
+ out272["tx_in"] = tx272
+ out272["tz_in"] = tz272
+ out272["ty_source"] = tysource272
+ out272["ty_in"] = tyval272
+ out272["height_in"] = heightval272
+ out272["base_y"] = base272
+ out272["y_out"] = y272
+ out272["real_in"] = real272
+ out272["dmg_in"] = dmg272
+ out272["dmg_quarter"] = thr272
+ out272["shield_branch"] = shield272
+ out272["first_branch"] = first272
+ out272["dx_in"] = dx272
+ out272["dz_in"] = dz272
+ out272["first_off_dx"] = offdx272
+ out272["first_off_dz"] = offdz272
+ out272["first_x"] = fx272
+ out272["first_y"] = fy272
+ out272["first_z"] = fz272
+ out272["blood_ratio"] = bloodratio272
+ out272["blood_sum"] = bloodsum272
+ out272["blood_intensity"] = bloodintensity272
+ out272["track_recorded"] = track272
+ out272["track_max_hp"] = maxhp272
+ out272["track_kd2"] = kd2272 if track272 else null
+ out272["kill_branch"] = kill272
+ out272["kills_incremented"] = kill272
+ out272["kills_delta"] = 1 if kill272 else 0
+ var actions272: Array = []
+ if shield272:
+  actions272.append("sparks_wording")
+ else:
+  actions272.append("blood_wording")
+ if track272:
+  actions272.append("track_wording")
+ if kill272:
+  var kby272: float = y272 - 0.1
+  var kbychk272: Array = _rider_pose_finite_v222(kby272)
+  if not bool(kbychk272[0]):
+   return failed272.duplicate()
+  var poolprod272: float = dx272 * 0.2
+  var poolprodchk272: Array = _rider_pose_finite_v222(poolprod272)
+  if not bool(poolprodchk272[0]):
+   return failed272.duplicate()
+  var poolprodz272: float = dz272 * 0.2
+  var poolprodzchk272: Array = _rider_pose_finite_v222(poolprodz272)
+  if not bool(poolprodzchk272[0]):
+   return failed272.duplicate()
+  var poolx272: float = tx272 + poolprod272
+  var poolxchk272: Array = _rider_pose_finite_v222(poolx272)
+  if not bool(poolxchk272[0]):
+   return failed272.duplicate()
+  var poolz272: float = tz272 + poolprodz272
+  var poolzchk272: Array = _rider_pose_finite_v222(poolz272)
+  if not bool(poolzchk272[0]):
+   return failed272.duplicate()
+  var poolheight272 = null
+  if tyhas272:
+   if typeof(tyraw272) == TYPE_INT or typeof(tyraw272) == TYPE_FLOAT:
+    poolheight272 = float(tyraw272)
+   else:
+    poolheight272 = tyraw272
+  out272["kill_blood_y"] = kby272
+  out272["kill_blood_intensity"] = 2
+  out272["pend_w"] = 0.35 if kind272 == "wolf" else 0.6
+  out272["pend_recorded"] = true
+  out272["pool_dx_prod"] = poolprod272
+  out272["pool_dz_prod"] = poolprodz272
+  out272["pool_x"] = poolx272
+  out272["pool_z"] = poolz272
+  out272["pool_height_raw"] = poolheight272
+  out272["pool_scale_wording"] = "kd[1] * R(0.9, 1.1) wording only; R never executed"
+  out272["pool_recorded"] = true
+  actions272.append("kills_increment")
+  actions272.append("kill_blood_wording")
+  actions272.append("pend_pool_wording")
+ else:
+  out272["pend_recorded"] = false
+  out272["pool_recorded"] = false
+ out272["actions"] = actions272
+ return out272
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

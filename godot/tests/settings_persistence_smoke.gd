@@ -17096,6 +17096,126 @@ func _run() -> void:
 	expect(res271a3["branch"] == "kd_recorded" and res271a3["kd"]["wolf"] == [0.55, 1.9, 1.1] and res271a3["wolf_entry"] == [0.55, 1.9, 1.1] and res271a3["kd_keys"].size() == 5 and res271a3["actions"] == ["kd_table"], "271r1 fresh return")
 	expect(rec271a.size() == 0 and rec271a.has("kd") == false and rec271a.has("actions") == false, "271r2 caller untouched")
 	expect(rec271b["kind"] == "unknown_kind" and rec271b["kd"] == "garbage", "271r3 garbage caller untouched")
+	var rec272a: Dictionary = {"kind_in": "npc", "tx_in": 10, "tz_in": 20, "ty_in": 3, "real_in": 1, "dmg_in": 10, "dx_in": 2, "dz_in": -1, "max_hp_in": 100}
+	var res272a: Dictionary = game._onhit_plan_v272(rec272a)
+	expect(res272a["branch"] == "onhit_recorded" and res272a["ok"] and res272a["result"] and res272a.size() == 48, "272a1 first branch size")
+	expect(res272a["kind_in"] == "npc" and res272a["kd_entry"] == [1.2, 2.6, 1.95] and res272a["kd0"] == 1.2 and res272a["kd1"] == 2.6 and res272a["kd2"] == 1.95, "272a2 kd entry")
+	expect(res272a["tx_in"] == 10.0 and res272a["tz_in"] == 20.0 and res272a["ty_source"] == "ty" and res272a["ty_in"] == 3.0 and res272a["height_in"] == null and res272a["base_y"] == 3.0 and is_equal_approx(float(res272a["y_out"]), 4.2), "272a3 ty base y")
+	expect(res272a["real_in"] == 1.0 and res272a["dmg_in"] == 10.0 and res272a["dmg_quarter"] == 2.5 and res272a["shield_branch"] == true and res272a["first_branch"] == "sparks", "272a4 shield branch")
+	expect(is_equal_approx(float(res272a["first_off_dx"]), 0.7) and is_equal_approx(float(res272a["first_off_dz"]), -0.35) and is_equal_approx(float(res272a["first_x"]), 9.3) and is_equal_approx(float(res272a["first_y"]), 4.25) and is_equal_approx(float(res272a["first_z"]), 20.35), "272a5 sparks position")
+	expect(res272a["blood_ratio"] == null and res272a["blood_sum"] == null and res272a["blood_intensity"] == null, "272a6 blood fields absent")
+	expect(res272a["track_recorded"] == true and res272a["track_max_hp"] == 100.0 and res272a["track_kd2"] == 1.95 and res272a["kill_branch"] == false and res272a["kills_incremented"] == false and res272a["kills_delta"] == 0, "272a7 track no kill")
+	expect(res272a["pend_w"] == null and res272a["pend_recorded"] == false and res272a["pool_recorded"] == false and res272a["pool_height_raw"] == null and res272a["actions"] == ["sparks_wording", "track_wording"], "272a8 actions no kill")
+	var rec272b: Dictionary = {"kind_in": "npc", "tx_in": 10, "tz_in": 20, "ty_in": 3, "real_in": 2.5, "dmg_in": 10, "dx_in": 0, "dz_in": 0, "max_hp_in": 100}
+	var res272b: Dictionary = game._onhit_plan_v272(rec272b)
+	expect(res272b["shield_branch"] == false and res272b["first_branch"] == "blood" and is_equal_approx(float(res272b["blood_ratio"]), 0.1) and is_equal_approx(float(res272b["blood_sum"]), 0.55) and is_equal_approx(float(res272b["blood_intensity"]), 0.55), "272b1 at threshold blood")
+	var rec272c: Dictionary = rec272b.duplicate(true)
+	rec272c["real_in"] = 100
+	var res272c: Dictionary = game._onhit_plan_v272(rec272c)
+	expect(res272c["first_branch"] == "blood" and res272c["blood_intensity"] == 1.4, "272c1 blood intensity cap")
+	var rec272d: Dictionary = {"kind_in": "wolf", "tx_in": 10, "tz_in": 20, "ty_in": 3, "real_in": 5, "dmg_in": 10, "dx_in": 2, "dz_in": -1, "max_hp_in": 60, "dead_present": true, "dead_value": true}
+	var res272d: Dictionary = game._onhit_plan_v272(rec272d)
+	expect(res272d["kill_branch"] == true and res272d["kills_incremented"] == true and res272d["kills_delta"] == 1 and res272d["pend_w"] == 0.35 and res272d["pend_recorded"] == true and res272d["kill_blood_intensity"] == 2, "272d1 wolf kill pend")
+	expect(is_equal_approx(float(res272d["kill_blood_y"]), 3.45) and is_equal_approx(float(res272d["pool_dx_prod"]), 0.4) and is_equal_approx(float(res272d["pool_dz_prod"]), -0.2) and is_equal_approx(float(res272d["pool_x"]), 10.4) and is_equal_approx(float(res272d["pool_z"]), 19.8) and res272d["pool_height_raw"] == 3.0 and res272d["pool_recorded"] == true, "272d2 wolf pool data")
+	expect(res272d["actions"] == ["blood_wording", "track_wording", "kills_increment", "kill_blood_wording", "pend_pool_wording"], "272d3 wolf actions")
+	var rec272e: Dictionary = {"kind_in": "animal", "tx_in": 0, "tz_in": 0, "ty_in": 0, "height_in": 7, "real_in": 5, "dmg_in": 10, "dx_in": 0, "dz_in": 0, "max_hp_in": 80, "dead_present": true, "dead_value": true}
+	var res272e: Dictionary = game._onhit_plan_v272(rec272e)
+	expect(res272e["ty_source"] == "lib_height" and res272e["ty_in"] == null and res272e["height_in"] == 7.0 and res272e["base_y"] == 7.0 and is_equal_approx(float(res272e["y_out"]), 8.1) and res272e["pend_w"] == 0.6 and res272e["pool_height_raw"] == 0.0, "272e1 animal height kill")
+	var rec272f: Dictionary = {"kind_in": "player", "tx_in": 1, "tz_in": 2, "ty_in": 5, "real_in": 9, "dmg_in": 10, "dx_in": 0, "dz_in": 0, "dead_present": true, "dead_value": true}
+	var res272f: Dictionary = game._onhit_plan_v272(rec272f)
+	expect(res272f["branch"] == "onhit_recorded" and res272f["track_recorded"] == false and res272f["track_max_hp"] == null and res272f["track_kd2"] == null and res272f["kill_branch"] == false and res272f["actions"] == ["blood_wording"], "272f1 player no track no kill")
+	var rec272g: Dictionary = rec272a.duplicate(true)
+	rec272g["ty_in"] = false
+	rec272g["height_in"] = 7
+	var res272g: Dictionary = game._onhit_plan_v272(rec272g)
+	expect(res272g["ty_source"] == "lib_height" and res272g["height_in"] == 7.0, "272g1 ty false height")
+	var rec272h: Dictionary = rec272a.duplicate(true)
+	rec272h.erase("ty_in")
+	rec272h["height_in"] = 7
+	var res272h: Dictionary = game._onhit_plan_v272(rec272h)
+	expect(res272h["ty_source"] == "lib_height" and is_equal_approx(float(res272h["y_out"]), 8.2), "272h1 ty absent height")
+	var rec272i: Dictionary = rec272a.duplicate(true)
+	rec272i["ty_in"] = null
+	rec272i["height_in"] = 7
+	var res272i: Dictionary = game._onhit_plan_v272(rec272i)
+	expect(res272i["ty_source"] == "lib_height" and res272i["height_in"] == 7.0, "272i1 ty null height")
+	var rec272j: Dictionary = rec272a.duplicate(true)
+	rec272j["height_in"] = "bad"
+	rec272j["sparks"] = "bad"
+	rec272j["blood"] = INF
+	rec272j["track"] = [1]
+	rec272j["pool"] = null
+	rec272j["LIB"] = {"height": "bad"}
+	rec272j["R"] = true
+	rec272j["kd"] = "garbage"
+	rec272j["onHit"] = true
+	var res272j: Dictionary = game._onhit_plan_v272(rec272j)
+	expect(res272j["branch"] == "onhit_recorded" and res272j["first_branch"] == "sparks" and res272j["kd_entry"] == [1.2, 2.6, 1.95], "272j1 garbage names unconsulted")
+	var rec272k: Dictionary = {"kind_in": "bandit", "tx_in": 0, "tz_in": 0, "real_in": 5, "dmg_in": 10, "dx_in": 0, "dz_in": 0, "max_hp_in": 50}
+	var res272k: Dictionary = game._onhit_plan_v272(rec272k)
+	expect(res272k["branch"] == "onhit_failed" and res272k["result"] == false, "272k1 height missing failed")
+	var fb272: Dictionary = rec272a.duplicate(true)
+	fb272.erase("kind_in")
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x01 kind absent failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["kind_in"] = "dragon"
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x02 unknown kind failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["kind_in"] = 7
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x03 kind type failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["tx_in"] = "bad"
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x04 tx string failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["tz_in"] = true
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x05 tz bool failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["ty_in"] = "bad"
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x06 ty string failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["ty_in"] = INF
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x07 ty inf failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["ty_in"] = 0
+	fb272["height_in"] = NAN
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x08 height nan failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["real_in"] = "bad"
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x09 real string failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["dmg_in"] = INF
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x10 dmg inf failed")
+	fb272 = rec272a.duplicate(true)
+	fb272.erase("dx_in")
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x11 dx absent failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["dz_in"] = NAN
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x12 dz nan failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["max_hp_in"] = "bad"
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x13 maxhp npc failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["dead_present"] = "yes"
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x14 dead present failed")
+	fb272 = rec272a.duplicate(true)
+	fb272["dead_present"] = true
+	fb272["dead_value"] = 1
+	expect(game._onhit_plan_v272(fb272)["branch"] == "onhit_failed", "272x15 dead value failed")
+	var res272y1: Dictionary = game._onhit_plan_v272(null)
+	expect(res272y1["branch"] == "no_record" and res272y1["ok"] == false and res272y1["result"] == false, "272y1 null record")
+	var res272y2: Dictionary = game._onhit_plan_v272([1, 2])
+	expect(res272y2["branch"] == "no_record" and res272y2["ok"] == false, "272y2 array record")
+	var res272y3: Dictionary = game._onhit_plan_v272("bad")
+	expect(res272y3["branch"] == "no_record" and res272y3["ok"] == false and res272y3["result"] == false, "272y3 string record")
+	expect(is_equal_approx(float(res272a["y_out"]), 4.2), "272r0 baseline before mutation")
+	res272a["kd_entry"][0] = 999
+	res272a["actions"].append("bad272")
+	var acts272a: Array = res272a["actions"]
+	acts272a.append("bad272")
+	var res272a3: Dictionary = game._onhit_plan_v272(rec272a)
+	expect(res272a3["branch"] == "onhit_recorded" and res272a3["kd_entry"] == [1.2, 2.6, 1.95] and res272a3["actions"] == ["sparks_wording", "track_wording"], "272r1 fresh return")
+	expect(rec272a.size() == 9 and rec272a["kind_in"] == "npc" and rec272a.has("branch") == false and rec272a.has("kd_entry") == false and rec272a.has("actions") == false, "272r2 caller untouched")
+	expect(rec272j["sparks"] == "bad" and rec272j["kd"] == "garbage", "272r3 garbage caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
