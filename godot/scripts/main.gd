@@ -25567,6 +25567,103 @@ func _physics_advance_plan_v262(rec262) -> Dictionary:
  out262["actions"] = ["phys_restore_call", "phys_steps_call", "write_render"]
  return out262
 
+func _bloodfx_initial_plan_v263(rec263) -> Dictionary:
+ # BLOODFX initial state part-002:1106-1111 as caller-record data plan, batch 263.
+ # R at :1109 recorded in words only (a plus random times (b minus a)); never evaluated.
+ var failed263: Dictionary = {}
+ failed263["branch"] = "bloodfxinitial_failed"
+ failed263["ok"] = true
+ failed263["result"] = false
+ failed263["blood_present"] = null
+ failed263["blood_value_in"] = null
+ failed263["blood_out"] = null
+ failed263["err"] = null
+ failed263["stats_hits"] = null
+ failed263["stats_kills"] = null
+ failed263["stats_sparks"] = null
+ failed263["quality_mobile_in"] = null
+ failed263["pointer_coarse_in"] = null
+ failed263["min_inner"] = null
+ failed263["mob"] = null
+ failed263["nd"] = null
+ failed263["npool"] = null
+ failed263["npuff"] = null
+ failed263["neh"] = null
+ failed263["three_scratch_names"] = []
+ failed263["actions"] = []
+ if typeof(rec263) != TYPE_DICTIONARY:
+  var nr263: Dictionary = failed263.duplicate()
+  nr263["ok"] = false
+  nr263["branch"] = "no_record"
+  return nr263
+ var rd263: Dictionary = rec263 as Dictionary
+ var bloodpresent263: bool = false
+ if rd263.has("blood_present"):
+  if typeof(rd263["blood_present"]) != TYPE_BOOL:
+   return failed263.duplicate()
+  bloodpresent263 = bool(rd263["blood_present"])
+ var bloodvaluein263 = null
+ var bloodout263: bool = true
+ if bloodpresent263:
+  if not rd263.has("blood_value"):
+   return failed263.duplicate()
+  if typeof(rd263["blood_value"]) != TYPE_BOOL:
+   return failed263.duplicate()
+  bloodvaluein263 = bool(rd263["blood_value"])
+  bloodout263 = bool(rd263["blood_value"])
+ var qualitymobilein263: bool = false
+ if rd263.has("quality_mobile"):
+  if typeof(rd263["quality_mobile"]) != TYPE_BOOL:
+   return failed263.duplicate()
+  qualitymobilein263 = bool(rd263["quality_mobile"])
+ var pointercoarsein263 = null
+ var mininner263 = null
+ var mob263: bool = false
+ if qualitymobilein263:
+  mob263 = true
+ else:
+  var pointercoarse263: bool = false
+  if rd263.has("pointer_coarse"):
+   if typeof(rd263["pointer_coarse"]) != TYPE_BOOL:
+    return failed263.duplicate()
+   pointercoarse263 = bool(rd263["pointer_coarse"])
+  pointercoarsein263 = pointercoarse263
+  if pointercoarse263:
+   mob263 = true
+  else:
+   var minchk263: Array = _rider_pose_finite_v222(rd263.get("min_inner"))
+   if not bool(minchk263[0]):
+    return failed263.duplicate()
+   var minval263: float = float(minchk263[1])
+   mininner263 = minval263
+   if 560.0 > minval263:
+    mob263 = true
+   else:
+    mob263 = false
+ var nd263: int = 120 if mob263 else 200
+ var npool263: int = 6 if mob263 else 10
+ var out263: Dictionary = failed263.duplicate()
+ out263["branch"] = "initial_recorded"
+ out263["result"] = true
+ out263["blood_present"] = bloodpresent263
+ out263["blood_value_in"] = bloodvaluein263
+ out263["blood_out"] = bloodout263
+ out263["err"] = null
+ out263["stats_hits"] = 0
+ out263["stats_kills"] = 0
+ out263["stats_sparks"] = 0
+ out263["quality_mobile_in"] = qualitymobilein263
+ out263["pointer_coarse_in"] = pointercoarsein263
+ out263["min_inner"] = mininner263
+ out263["mob"] = mob263
+ out263["nd"] = nd263
+ out263["npool"] = npool263
+ out263["npuff"] = 8
+ out263["neh"] = 4
+ out263["three_scratch_names"] = ["UP", "V1", "M4", "QQ", "QY", "SC", "C1"]
+ out263["actions"] = ["bloodfx_initial"]
+ return out263
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

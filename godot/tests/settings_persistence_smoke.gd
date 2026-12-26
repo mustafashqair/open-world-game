@@ -16143,6 +16143,84 @@ func _run() -> void:
 	var res262fr2: Dictionary = game._physics_advance_plan_v262(rec262fr)
 	expect(res262fr2["branch"] == "render_assignment" and res262fr2["render_x"] == 1.25 and res262fr2["actions"].size() == 3, "262r1 fresh")
 	expect(rec262fr.size() == 9 and rec262fr["pl_x"] == 1.5 and rec262fr.has("branch") == false and rec262fr.has("render_x") == false and rec262fr.has("alpha") == false and rec262fr.has("actions") == false, "262r2 caller untouched")
+	var base263: Dictionary = {"quality_mobile": false, "pointer_coarse": false, "min_inner": 800}
+	var res263a1: Dictionary = game._bloodfx_initial_plan_v263(base263)
+	expect(res263a1["branch"] == "initial_recorded" and res263a1["ok"] and res263a1["result"] and res263a1["blood_present"] == false and res263a1["blood_value_in"] == null and res263a1["blood_out"] == true, "263a1 absent blood reads true")
+	expect(res263a1["err"] == null and res263a1["stats_hits"] == 0 and res263a1["stats_kills"] == 0 and res263a1["stats_sparks"] == 0, "263a2 F err stats initial")
+	expect(res263a1["quality_mobile_in"] == false and res263a1["pointer_coarse_in"] == false and res263a1["min_inner"] == 800.0 and res263a1["mob"] == false, "263a3 desktop mob inputs")
+	expect(res263a1["nd"] == 200 and res263a1["npool"] == 10 and res263a1["npuff"] == 8 and res263a1["neh"] == 4, "263a4 desktop counts")
+	expect(res263a1["three_scratch_names"] == ["UP", "V1", "M4", "QQ", "QY", "SC", "C1"] and res263a1["actions"] == ["bloodfx_initial"] and res263a1.size() == 20, "263a5 scratch names actions size")
+	var rec263h: Dictionary = {"blood_present": true, "blood_value": false, "quality_mobile": true}
+	var res263h: Dictionary = game._bloodfx_initial_plan_v263(rec263h)
+	expect(res263h["blood_present"] == true and res263h["blood_value_in"] == false and res263h["blood_out"] == false and res263h["mob"] == true, "263h1 blood false quality mobile")
+	expect(res263h["nd"] == 120 and res263h["npool"] == 6 and res263h["pointer_coarse_in"] == null and res263h["min_inner"] == null, "263h2 quality short circuit counts nulls")
+	var rec263q: Dictionary = {"blood_present": true, "blood_value": true, "quality_mobile": true, "pointer_coarse": "bad", "min_inner": "bad"}
+	var res263q: Dictionary = game._bloodfx_initial_plan_v263(rec263q)
+	expect(res263q["branch"] == "initial_recorded" and res263q["blood_out"] == true and res263q["pointer_coarse_in"] == null and res263q["min_inner"] == null, "263q1 quality ignores bad pointer min")
+	var rec263p: Dictionary = {"blood_present": false, "blood_value": "bad", "quality_mobile": false, "pointer_coarse": true, "min_inner": "bad"}
+	var res263p: Dictionary = game._bloodfx_initial_plan_v263(rec263p)
+	expect(res263p["branch"] == "initial_recorded" and res263p["blood_value_in"] == null and res263p["blood_out"] == true and res263p["mob"] == true, "263p1 pointer true blood value ignored")
+	expect(res263p["pointer_coarse_in"] == true and res263p["min_inner"] == null and res263p["nd"] == 120 and res263p["npool"] == 6, "263p2 pointer ignores bad min counts")
+	var rec263n1: Dictionary = base263.duplicate()
+	rec263n1["min_inner"] = 559
+	expect(game._bloodfx_initial_plan_v263(rec263n1)["mob"] == true and game._bloodfx_initial_plan_v263(rec263n1)["nd"] == 120, "263n1 559 mobile")
+	var rec263n2: Dictionary = base263.duplicate()
+	rec263n2["min_inner"] = 560
+	var res263n2: Dictionary = game._bloodfx_initial_plan_v263(rec263n2)
+	expect(res263n2["mob"] == false and res263n2["nd"] == 200 and res263n2["npool"] == 10 and res263n2["min_inner"] == 560.0, "263n2 exactly 560 not mobile")
+	var rec263n3: Dictionary = base263.duplicate()
+	rec263n3["min_inner"] = -5
+	var res263n3: Dictionary = game._bloodfx_initial_plan_v263(rec263n3)
+	expect(res263n3["branch"] == "initial_recorded" and res263n3["min_inner"] == -5.0 and res263n3["mob"] == true, "263n3 negative finite accepted mobile")
+	var rec263n4: Dictionary = {"min_inner": 559}
+	var res263n4: Dictionary = game._bloodfx_initial_plan_v263(rec263n4)
+	expect(res263n4["quality_mobile_in"] == false and res263n4["pointer_coarse_in"] == false and res263n4["mob"] == true, "263n4 absent quality pointer read false")
+	var rec263n5: Dictionary = {"quality_mobile": false, "min_inner": 800}
+	var res263n5: Dictionary = game._bloodfx_initial_plan_v263(rec263n5)
+	expect(res263n5["pointer_coarse_in"] == false and res263n5["mob"] == false and res263n5["nd"] == 200, "263n5 absent pointer read false")
+	var rec263b1: Dictionary = {"blood_present": "bad", "quality_mobile": true}
+	expect(game._bloodfx_initial_plan_v263(rec263b1)["branch"] == "bloodfxinitial_failed", "263b1 blood present bad")
+	var rec263b2: Dictionary = {"blood_present": 1, "quality_mobile": true}
+	expect(game._bloodfx_initial_plan_v263(rec263b2)["branch"] == "bloodfxinitial_failed", "263b2 blood present int")
+	var rec263b3: Dictionary = {"blood_present": true, "quality_mobile": true}
+	expect(game._bloodfx_initial_plan_v263(rec263b3)["branch"] == "bloodfxinitial_failed", "263b3 blood value absent")
+	var rec263b4: Dictionary = {"blood_present": true, "blood_value": "bad", "quality_mobile": true}
+	var res263b4: Dictionary = game._bloodfx_initial_plan_v263(rec263b4)
+	expect(res263b4["branch"] == "bloodfxinitial_failed", "263b4 blood value bad")
+	var rec263b5: Dictionary = {"blood_present": true, "blood_value": 1, "quality_mobile": true}
+	expect(game._bloodfx_initial_plan_v263(rec263b5)["branch"] == "bloodfxinitial_failed", "263b5 blood value int")
+	var rec263b6: Dictionary = {"quality_mobile": "bad"}
+	expect(game._bloodfx_initial_plan_v263(rec263b6)["branch"] == "bloodfxinitial_failed", "263b6 quality bad")
+	var rec263b7: Dictionary = {"quality_mobile": 1}
+	expect(game._bloodfx_initial_plan_v263(rec263b7)["branch"] == "bloodfxinitial_failed", "263b7 quality int")
+	var rec263b8: Dictionary = {"quality_mobile": false, "pointer_coarse": "bad", "min_inner": 800}
+	expect(game._bloodfx_initial_plan_v263(rec263b8)["branch"] == "bloodfxinitial_failed", "263b8 pointer bad")
+	var rec263b9: Dictionary = {"quality_mobile": false, "pointer_coarse": 1, "min_inner": 800}
+	expect(game._bloodfx_initial_plan_v263(rec263b9)["branch"] == "bloodfxinitial_failed", "263b9 pointer int")
+	var rec263b10: Dictionary = {"quality_mobile": false, "pointer_coarse": false}
+	expect(game._bloodfx_initial_plan_v263(rec263b10)["branch"] == "bloodfxinitial_failed", "263b10 min absent")
+	var rec263b11: Dictionary = {"quality_mobile": false, "pointer_coarse": false, "min_inner": "bad"}
+	expect(game._bloodfx_initial_plan_v263(rec263b11)["branch"] == "bloodfxinitial_failed", "263b11 min bad")
+	var rec263b12: Dictionary = {"quality_mobile": false, "pointer_coarse": false, "min_inner": INF}
+	expect(game._bloodfx_initial_plan_v263(rec263b12)["branch"] == "bloodfxinitial_failed", "263b12 min inf")
+	var rec263b13: Dictionary = {"quality_mobile": false, "pointer_coarse": false, "min_inner": true}
+	expect(game._bloodfx_initial_plan_v263(rec263b13)["branch"] == "bloodfxinitial_failed", "263b13 min bool")
+	expect(res263b4["ok"] == true and res263b4["result"] == false and res263b4["blood_present"] == null and res263b4["blood_value_in"] == null and res263b4["blood_out"] == null and res263b4["mob"] == null and res263b4["nd"] == null and res263b4["stats_hits"] == null and res263b4["three_scratch_names"] == [] and res263b4["actions"] == [] and res263b4.size() == 20, "263b14 failed shape")
+	var res263y1: Dictionary = game._bloodfx_initial_plan_v263(null)
+	expect(res263y1["branch"] == "no_record" and res263y1["ok"] == false and res263y1["result"] == false, "263y1 null")
+	var res263y2: Dictionary = game._bloodfx_initial_plan_v263([1, 2])
+	expect(res263y2["branch"] == "no_record" and res263y2["ok"] == false, "263y2 array")
+	var res263y3: Dictionary = game._bloodfx_initial_plan_v263("bad")
+	expect(res263y3["branch"] == "no_record" and res263y3["ok"] == false and res263y3["result"] == false, "263y3 string")
+	var rec263fr: Dictionary = {"blood_present": true, "blood_value": true, "quality_mobile": false, "pointer_coarse": false, "min_inner": 800}
+	var res263fr1: Dictionary = game._bloodfx_initial_plan_v263(rec263fr)
+	var names263fr: Array = res263fr1["three_scratch_names"]
+	names263fr.append("BAD263")
+	var acts263fr: Array = res263fr1["actions"]
+	acts263fr.append("bad263")
+	var res263fr2: Dictionary = game._bloodfx_initial_plan_v263(rec263fr)
+	expect(res263fr2["branch"] == "initial_recorded" and res263fr2["three_scratch_names"].size() == 7 and res263fr2["actions"] == ["bloodfx_initial"], "263r1 fresh")
+	expect(rec263fr.size() == 5 and rec263fr["min_inner"] == 800 and rec263fr.has("branch") == false and rec263fr.has("mob") == false and rec263fr.has("nd") == false and rec263fr.has("actions") == false, "263r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
