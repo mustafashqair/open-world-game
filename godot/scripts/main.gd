@@ -15753,6 +15753,135 @@ func _populate_plan_v211(rec211) -> Dictionary:
     if String(ak211) == String(active_kind211):
      active_result211 = ak211
  return {"ok": true, "branch": "populate_planned", "result": true, "city_x": city_x211, "city_z": city_z211, "hq": hq211, "lite": lite211, "calls": calls211, "owned_kinds": owned_kinds211, "active_kind_result": active_result211, "populated": true, "actions": ["ui_sync"]}
+func _buy_plan_v212(rec212) -> Dictionary:
+ if typeof(rec212) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd212: Dictionary = rec212
+ var failed212: Dictionary = {"ok": true, "branch": "buy_failed", "result": false, "kind": "", "mount_name": "", "price": 0.0, "gold": 0.0, "gold_after": null, "hq": false, "lite": true, "load_request": null, "toast": "", "pottery_text": null, "sale_mutation": null, "make_call": null, "bought_kind": null, "actions": []}
+ var kind_v212 = rd212.get("kind", null)
+ if typeof(kind_v212) != TYPE_STRING or String(kind_v212).length() == 0:
+  return failed212
+ var kind212: String = String(kind_v212)
+ if not rd212.has("price") or not rd212.has("gold") or not rd212.has("city_x") or not rd212.has("city_z") or not rd212.has("own_ox") or not rd212.has("own_oz"):
+  return failed212
+ if not (typeof(rd212.get("price")) == TYPE_INT or typeof(rd212.get("price")) == TYPE_FLOAT) or not is_finite(float(rd212.get("price"))):
+  return failed212
+ if not (typeof(rd212.get("gold")) == TYPE_INT or typeof(rd212.get("gold")) == TYPE_FLOAT) or not is_finite(float(rd212.get("gold"))):
+  return failed212
+ if not (typeof(rd212.get("city_x")) == TYPE_INT or typeof(rd212.get("city_x")) == TYPE_FLOAT) or not is_finite(float(rd212.get("city_x"))):
+  return failed212
+ if not (typeof(rd212.get("city_z")) == TYPE_INT or typeof(rd212.get("city_z")) == TYPE_FLOAT) or not is_finite(float(rd212.get("city_z"))):
+  return failed212
+ if not (typeof(rd212.get("own_ox")) == TYPE_INT or typeof(rd212.get("own_ox")) == TYPE_FLOAT) or not is_finite(float(rd212.get("own_ox"))):
+  return failed212
+ if not (typeof(rd212.get("own_oz")) == TYPE_INT or typeof(rd212.get("own_oz")) == TYPE_FLOAT) or not is_finite(float(rd212.get("own_oz"))):
+  return failed212
+ var price212: float = float(rd212.get("price"))
+ var gold212: float = float(rd212.get("gold"))
+ var city_x212: float = float(rd212.get("city_x"))
+ var city_z212: float = float(rd212.get("city_z"))
+ var own_ox212: float = float(rd212.get("own_ox"))
+ var own_oz212: float = float(rd212.get("own_oz"))
+ var hq212: bool = false
+ if rd212.has("hq"):
+  if typeof(rd212.get("hq")) != TYPE_BOOL:
+   return failed212
+  hq212 = bool(rd212.get("hq"))
+ var ready212: bool = false
+ if rd212.has("ready"):
+  if typeof(rd212.get("ready")) != TYPE_BOOL:
+   return failed212
+  ready212 = bool(rd212.get("ready"))
+ var populated212: bool = false
+ if rd212.has("populated"):
+  if typeof(rd212.get("populated")) != TYPE_BOOL:
+   return failed212
+  populated212 = bool(rd212.get("populated"))
+ var dlg212: bool = false
+ if rd212.has("dlg_pottery"):
+  if typeof(rd212.get("dlg_pottery")) != TYPE_BOOL:
+   return failed212
+  dlg212 = bool(rd212.get("dlg_pottery"))
+ var has_def212: bool = false
+ if rd212.has("has_def"):
+  if typeof(rd212.get("has_def")) != TYPE_BOOL:
+   return failed212
+  has_def212 = bool(rd212.get("has_def"))
+ var lite212: bool = not hq212
+ var mount_name212: String = ""
+ if rd212.has("mount_name"):
+  if typeof(rd212.get("mount_name")) != TYPE_STRING:
+   return failed212
+  mount_name212 = String(rd212.get("mount_name"))
+ var coat212: String = ""
+ if rd212.has("coat"):
+  if typeof(rd212.get("coat")) != TYPE_STRING:
+   return failed212
+  coat212 = String(rd212.get("coat"))
+ if has_def212 and not hq212 and coat212.length() == 0:
+  return failed212
+ if not rd212.has("horses") or typeof(rd212.get("horses")) != TYPE_ARRAY:
+  return failed212
+ var horses212: Array = rd212.get("horses")
+ var already_owned212: bool = false
+ var sale_found212: bool = false
+ for he212 in horses212:
+  if typeof(he212) != TYPE_DICTIONARY:
+   return failed212
+  var hed212: Dictionary = he212
+  var hkv212 = hed212.get("kind", null)
+  if typeof(hkv212) != TYPE_STRING or String(hkv212).length() == 0:
+   return failed212
+  var howned212: bool = false
+  if hed212.has("owned"):
+   if typeof(hed212.get("owned")) != TYPE_BOOL:
+    return failed212
+   howned212 = bool(hed212.get("owned"))
+  var hsale212: bool = false
+  if hed212.has("sale"):
+   if typeof(hed212.get("sale")) != TYPE_BOOL:
+    return failed212
+   hsale212 = bool(hed212.get("sale"))
+  if howned212 and String(hkv212) == kind212:
+   already_owned212 = true
+  if hsale212 and String(hkv212) == kind212 and not sale_found212:
+   sale_found212 = true
+ var base212: Dictionary = {"ok": true, "branch": "buy_failed", "result": false, "kind": kind212, "mount_name": mount_name212, "price": price212, "gold": gold212, "gold_after": null, "hq": hq212, "lite": lite212, "load_request": null, "toast": "", "pottery_text": null, "sale_mutation": null, "make_call": null, "bought_kind": null, "actions": []}
+ if not has_def212:
+  base212["branch"] = "buy_unknown_kind"
+  return base212
+ if not hq212:
+  base212["load_request"] = {"action": "load_hi42", "coat": coat212}
+ if already_owned212:
+  base212["branch"] = "buy_already_owned"
+  base212["toast"] = "لديك " + mount_name212 + " بالفعل"
+  return base212
+ var price_text212: String = str(price212)
+ if is_equal_approx(price212, float(int(price212))):
+  price_text212 = str(int(price212))
+ if price212 > gold212:
+  base212["branch"] = "buy_insufficient_gold"
+  base212["toast"] = "لا تملك ما يكفي من الذهب ثمن " + mount_name212 + " (" + price_text212 + ")"
+  return base212
+ if not ready212 or not populated212:
+  base212["branch"] = "buy_not_ready"
+  base212["toast"] = "الخيول ما زالت تصل إلى الإسطبل… حاول بعد لحظة"
+  return base212
+ var bx212: float = city_x212 + own_ox212
+ var bz212: float = city_z212 + own_oz212
+ if sale_found212:
+  base212["sale_mutation"] = {"kind": kind212, "sale": false, "owned": true, "x": bx212, "z": bz212, "h": PI / 2.0}
+ else:
+  base212["make_call"] = {"kind": kind212, "x": bx212, "z": bz212, "h": PI / 2.0, "owned": true, "lite": lite212}
+ base212["branch"] = "buy_planned"
+ base212["result"] = true
+ base212["gold_after"] = gold212 - price212
+ base212["bought_kind"] = kind212
+ base212["toast"] = "اشتريتَ " + mount_name212 + "! صار حصانك. اقترب منه واضغط «اركب»"
+ if dlg212:
+  base212["pottery_text"] = "مبارك عليك " + mount_name212 + "! صار حصانك وحدك، أخرجته لك خارج الحبل. اقترب منه واضغط «اركب»، وإن ابتعدتَ عنه فاضغط «صفّر» يأتِك أينما كنت."
+ base212["actions"] = ["save", "ui_sync", "render_inv"]
+ return base212
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

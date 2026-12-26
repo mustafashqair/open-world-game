@@ -11308,6 +11308,71 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin211.get("dmg", -1.0)), 42.0), "populate plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 212: buy data plan at
+	# part-002:653-666 over a caller record below. No
+	# DEF or MOUNT_DEF lookup, no loadHi42 call, no
+	# H.list or ST.gold mutation, no makeHorse, save,
+	# uiSync, toast, DOM or renderInv execution; the
+	# unknown-kind, already-owned, insufficient-gold
+	# and not-ready early returns, the sale-entry
+	# mutation plan or the makeHorse call plan, the
+	# gold arithmetic, the success toast, the pottery
+	# dialog text and the save, ui_sync and render_inv
+	# actions are recorded as data only, with
+	# nearestOwned at :668 as the boundary.
+	var rec212: Dictionary = {"kind": "bay", "price": 250.0, "has_def": true, "coat": "baycoat", "mount_name": "الحصان الكميت", "gold": 400.0, "ready": true, "populated": true, "horses": [{"kind": "bay", "sale": true}, {"kind": "other", "owned": true}], "city_x": 100.0, "city_z": 50.0, "own_ox": -1.5, "own_oz": 2.5, "dlg_pottery": true}
+	var res212: Dictionary = game._buy_plan_v212(rec212)
+	var lr212: Dictionary = res212.get("load_request", {}) if typeof(res212.get("load_request", null)) == TYPE_DICTIONARY else {}
+	var mut212: Dictionary = res212.get("sale_mutation", {}) if typeof(res212.get("sale_mutation", null)) == TYPE_DICTIONARY else {}
+	expect(bool(res212.get("ok", false)) and String(res212.get("branch", "")) == "buy_planned" and bool(res212.get("result", false)) and is_equal_approx(float(res212.get("gold_after", -999.0)), 150.0) and String(lr212.get("action", "")) == "load_hi42" and String(lr212.get("coat", "")) == "baycoat", "buy plan records a known-kind sale purchase with the loadHi42 coat request and gold_after as data")
+	expect(String(mut212.get("kind", "")) == "bay" and bool(mut212.get("sale", true)) == false and bool(mut212.get("owned", false)) and is_equal_approx(float(mut212.get("x", -999.0)), 98.5) and is_equal_approx(float(mut212.get("z", -999.0)), 52.5) and is_equal_approx(float(mut212.get("h", -999.0)), PI / 2.0) and res212.get("make_call", "x") == null and String(res212.get("bought_kind", "")) == "bay", "buy plan records the first matching sale entry mutation at the city plus OWN position with PI/2 heading and no makeHorse call")
+	expect(res212.get("actions", []) == ["save", "ui_sync", "render_inv"] and String(res212.get("toast", "")) == "اشتريتَ الحصان الكميت! صار حصانك. اقترب منه واضغط «اركب»" and String(res212.get("pottery_text", "")) == "مبارك عليك الحصان الكميت! صار حصانك وحدك، أخرجته لك خارج الحبل. اقترب منه واضغط «اركب»، وإن ابتعدتَ عنه فاضغط «صفّر» يأتِك أينما كنت.", "buy plan records save ui_sync and render_inv actions with the success toast and the pottery dialog text as data")
+	var res212b: Dictionary = game._buy_plan_v212({"kind": "grey", "price": 100.0, "has_def": true, "hq": true, "mount_name": "الحصان الرمادي", "gold": 100.0, "ready": true, "populated": true, "horses": [{"kind": "other", "sale": true}], "city_x": 10.0, "city_z": 20.0, "own_ox": 1.0, "own_oz": 2.0})
+	var mc212: Dictionary = res212b.get("make_call", {}) if typeof(res212b.get("make_call", null)) == TYPE_DICTIONARY else {}
+	expect(String(res212b.get("branch", "")) == "buy_planned" and is_equal_approx(float(res212b.get("gold_after", -999.0)), 0.0) and res212b.get("load_request", "x") == null and res212b.get("sale_mutation", "x") == null and res212b.get("pottery_text", "x") == null and String(mc212.get("kind", "")) == "grey" and is_equal_approx(float(mc212.get("x", -999.0)), 11.0) and is_equal_approx(float(mc212.get("z", -999.0)), 22.0) and bool(mc212.get("owned", false)) and bool(mc212.get("lite", true)) == false, "buy plan records a makeHorse call plan with lite false under hq true and no load request or pottery text when the flag is absent")
+	var res212u: Dictionary = game._buy_plan_v212({"kind": "ghost", "price": 10.0, "has_def": false, "mount_name": "شبح", "gold": 999.0, "ready": true, "populated": true, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(bool(res212u.get("ok", false)) and String(res212u.get("branch", "")) == "buy_unknown_kind" and bool(res212u.get("result", true)) == false and res212u.get("load_request", "x") == null and res212u.get("gold_after", "x") == null and String(res212u.get("toast", "x")) == "" and res212u.get("actions", [1]) == [], "buy plan returns buy_unknown_kind as data with no load request toast or gold change when has_def is false")
+	var res212o: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 250.0, "has_def": true, "coat": "baycoat", "mount_name": "الحصان الكميت", "gold": 999.0, "ready": true, "populated": true, "horses": [{"kind": "bay", "owned": true}], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	var lr212o: Dictionary = res212o.get("load_request", {}) if typeof(res212o.get("load_request", null)) == TYPE_DICTIONARY else {}
+	expect(String(res212o.get("branch", "")) == "buy_already_owned" and bool(res212o.get("result", true)) == false and String(lr212o.get("coat", "")) == "baycoat" and String(res212o.get("toast", "")) == "لديك الحصان الكميت بالفعل" and res212o.get("actions", [1]) == [], "buy plan records the loadHi42 request before the duplicate check and returns the already-owned toast as data")
+	var res212g: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 250.0, "has_def": true, "hq": true, "mount_name": "الحصان الكميت", "gold": 100.0, "ready": true, "populated": true, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212g.get("branch", "")) == "buy_insufficient_gold" and bool(res212g.get("result", true)) == false and String(res212g.get("toast", "")) == "لا تملك ما يكفي من الذهب ثمن الحصان الكميت (250)" and res212g.get("gold_after", "x") == null and res212g.get("actions", [1]) == [], "buy plan returns the insufficient-gold toast with the price as data when gold is below price")
+	var res212r: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "has_def": true, "hq": true, "mount_name": "الحصان الكميت", "gold": 999.0, "populated": true, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212r.get("branch", "")) == "buy_not_ready" and bool(res212r.get("result", true)) == false and String(res212r.get("toast", "")) == "الخيول ما زالت تصل إلى الإسطبل… حاول بعد لحظة" and res212r.get("actions", [1]) == [], "buy plan returns the not-ready toast as data when ready is absent")
+	var res212p: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "has_def": true, "hq": true, "mount_name": "الحصان الكميت", "gold": 999.0, "ready": true, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212p.get("branch", "")) == "buy_not_ready" and bool(res212p.get("result", true)) == false and String(res212p.get("toast", "")) == "الخيول ما زالت تصل إلى الإسطبل… حاول بعد لحظة", "buy plan returns the not-ready toast as data when populated is absent")
+	var res212m1: Dictionary = game._buy_plan_v212({"price": 10.0, "gold": 99.0, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(bool(res212m1.get("ok", false)) and String(res212m1.get("branch", "")) == "buy_failed" and bool(res212m1.get("result", true)) == false and res212m1.get("actions", [1]) == [], "buy plan fails closed when kind is missing")
+	var res212inf: Dictionary = game._buy_plan_v212({"kind": "bay", "price": INF, "gold": 99.0, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212inf.get("branch", "")) == "buy_failed" and bool(res212inf.get("result", true)) == false and res212inf.get("actions", [1]) == [], "buy plan fails closed for a non-finite price field")
+	var res212hq: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "gold": 99.0, "hq": 1, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212hq.get("branch", "")) == "buy_failed" and bool(res212hq.get("result", true)) == false and res212hq.get("actions", [1]) == [], "buy plan fails closed for a present non-boolean hq field")
+	var res212hs: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "gold": 99.0, "horses": "x", "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212hs.get("branch", "")) == "buy_failed" and bool(res212hs.get("result", true)) == false and res212hs.get("actions", [1]) == [], "buy plan fails closed when horses is not an array")
+	var res212bad: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "gold": 99.0, "horses": ["x"], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212bad.get("branch", "")) == "buy_failed" and bool(res212bad.get("result", true)) == false and res212bad.get("actions", [1]) == [], "buy plan fails closed for a non-dictionary horse entry")
+	var res212hk: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "gold": 99.0, "horses": [{"kind": ""}], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212hk.get("branch", "")) == "buy_failed" and bool(res212hk.get("result", true)) == false and res212hk.get("actions", [1]) == [], "buy plan fails closed for an empty horse kind")
+	var res212coat: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "has_def": true, "gold": 99.0, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212coat.get("branch", "")) == "buy_failed" and bool(res212coat.get("result", true)) == false and res212coat.get("actions", [1]) == [], "buy plan fails closed when coat is missing for a known kind under hq false")
+	var res212mn: Dictionary = game._buy_plan_v212({"kind": "bay", "price": 10.0, "gold": 99.0, "mount_name": 5, "horses": [], "city_x": 0.0, "city_z": 0.0, "own_ox": 0.0, "own_oz": 0.0})
+	expect(String(res212mn.get("branch", "")) == "buy_failed" and bool(res212mn.get("result", true)) == false and res212mn.get("actions", [1]) == [], "buy plan fails closed for a present non-text mount_name field")
+	var resnr212: Dictionary = game._buy_plan_v212(null)
+	expect(bool(resnr212.get("ok", true)) == false and String(resnr212.get("branch", "")) == "no_record", "buy plan returns no_record as data for a non dictionary caller record")
+	var mut212x: Dictionary = mut212
+	mut212x["kind"] = "Changed"
+	var resfresh212: Dictionary = game._buy_plan_v212(rec212)
+	var mutfresh212: Dictionary = resfresh212.get("sale_mutation", {}) if typeof(resfresh212.get("sale_mutation", null)) == TYPE_DICTIONARY else {}
+	var horses212c: Array = rec212.get("horses", [])
+	var h0c212: Dictionary = horses212c[0] if horses212c.size() == 2 else {}
+	expect(bool(h0c212.get("sale", false)) and not h0c212.has("owned") and is_equal_approx(float(rec212.get("gold", -1.0)), 400.0) and String(mutfresh212.get("kind", "")) == "bay" and String(resfresh212.get("branch", "")) == "buy_planned", "buy plan leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst212: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin212: Dictionary = game._gear_equip_item_v182(finst212, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin212.get("dmg", -1.0)), 42.0), "buy plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
