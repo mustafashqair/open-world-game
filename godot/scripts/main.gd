@@ -30547,6 +30547,35 @@ func _window_fx_plan_v287(rec287) -> Dictionary:
  out287["actions"] = ["assign_wording", "blood_wording", "kill_wording", "sparks_wording", "pool_wording", "shorthand_wording"]
  return out287
 
+func _iife_close_plan_v288(rec288) -> Dictionary:
+ # IIFE closing part-002:1277-1278 as caller-record data plan, batch 288.
+ # Preceding bounds: the window.__fx assignment :1276 (batch 287), the Object.assign export :1274-1275 (batch 286), the buildPanel wrapper :1273 (batch 285), the settings-row try block :1268-1272 (batch 284), swPaint :1267 (batch 283), the blood-settings section comment :1266 as a bound note, clear :1264-1265 (batch 282), the updateArrows wrapper :1263 (batch 281) and every earlier bound. Following bounds: the FAUNA section comment :1279-1281 as a bound note, the FAUNA IIFE opening :1282 onward including the BASE, MIXD, HIDE and SHD constants at :1283 and every later function, never executed here.
+ # Executor decision: the return and the IIFE close as one caller-record plan, because the returned F is the value the closing IIFE call produces and the two lines form one literal tail with no intervening statement and no seam, so no split is taken.
+ # Returned value: no returned-value substitute is taken for F and the return step is recorded in words only, following the wording-only assignment precedents; any F name in the caller record is therefore unconsulted garbage.
+ # Fields: no literal numeric or count data is recorded as data, because there are no exported field names and no literal values in these two lines; the whole tail is recorded in words only in return_wording and close_wording.
+ # Close step: the IIFE close step is recorded in words only as producing the returned F value, and no caller substitute is taken for the IIFE invocation itself; the settings IIFE is never invoked.
+ # Gate and catch handling: neither line has a typeof test, the return has no truthiness gate of its own, and the two lines have no try block of their own, so no gate substitute and no err substitute are taken, the failed template stays unreachable on the recorded path, and any err name in the caller record is unconsulted garbage.
+ # No return, IIFE close or IIFE invocation against production values is executed; no production read or write on window, document, THREE, scene, canvas, LIB, S, F, PEND or any exported name beyond recorded caller data.
+ var failed288: Dictionary = {}
+ failed288["branch"] = "iife_close_failed"
+ failed288["ok"] = true
+ failed288["result"] = false
+ failed288["return_wording"] = null
+ failed288["close_wording"] = null
+ failed288["actions"] = []
+ if typeof(rec288) != TYPE_DICTIONARY:
+  var nr288: Dictionary = failed288.duplicate()
+  nr288["ok"] = false
+  nr288["branch"] = "no_record"
+  return nr288
+ var out288: Dictionary = failed288.duplicate()
+ out288["branch"] = "iife_close_recorded"
+ out288["result"] = true
+ out288["return_wording"] = "return F wording only; no returned-value substitute taken and no F read against production values"
+ out288["close_wording"] = "IIFE close wording only producing the returned F value in words; settings IIFE never invoked and no invocation substitute taken"
+ out288["actions"] = ["return_wording", "close_wording"]
+ return out288
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

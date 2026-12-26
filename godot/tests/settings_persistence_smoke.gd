@@ -18354,6 +18354,35 @@ func _run() -> void:
 	expect(res287y2["branch"] == "no_record" and res287y2["ok"] == false, "287y2 array record")
 	var res287y3: Dictionary = game._window_fx_plan_v287("bad")
 	expect(res287y3["branch"] == "no_record" and res287y3["ok"] == false, "287y3 string record")
+	var rec288a: Dictionary = {"marker": 1}
+	var res288a: Dictionary = game._iife_close_plan_v288(rec288a)
+	expect(res288a["branch"] == "iife_close_recorded" and res288a["ok"] and res288a["result"] and res288a.size() == 6, "288a1 recorded size6")
+	expect(res288a["actions"] == ["return_wording", "close_wording"], "288a2 actions literal order")
+	expect(res288a["return_wording"] != null and res288a["close_wording"] != null, "288a3 return and close wordings")
+	expect(res288a["actions"].size() == 2 and res288a["actions"][0] == "return_wording" and res288a["actions"][1] == "close_wording", "288a4 actions size and order")
+	expect(rec288a.size() == 1 and rec288a["marker"] == 1 and rec288a.has("branch") == false and rec288a.has("actions") == false, "288a5 caller untouched")
+	var rec288b: Dictionary = {"window": true, "document": null, "THREE": {"x": 1}, "scene": INF, "canvas": [1], "LIB": "bad", "S": 5, "F": {"err": "bad"}, "PEND": [{"w": 9}], "returned_F": "bad288", "err_in": {"bad": 1}}
+	var res288b: Dictionary = game._iife_close_plan_v288(rec288b)
+	expect(res288b["branch"] == "iife_close_recorded" and res288b["result"] and res288b["ok"] and res288b.size() == 6 and res288b["actions"].size() == 2, "288b1 garbage names recorded same")
+	expect(res288b["return_wording"] != null and res288b["close_wording"] != null, "288b2 garbage wordings present")
+	expect(rec288b["F"] == {"err": "bad"} and rec288b["returned_F"] == "bad288" and rec288b["err_in"] == {"bad": 1} and rec288b.has("branch") == false, "288b3 garbage caller untouched")
+	var rec288c: Dictionary = {"marker": 2}
+	var res288c: Dictionary = game._iife_close_plan_v288(rec288c)
+	res288c["actions"].append("bad288")
+	res288c["result"] = false
+	var res288c2: Dictionary = game._iife_close_plan_v288(rec288c)
+	expect(res288c2["actions"].size() == 2 and res288c2["actions"][1] == "close_wording" and res288c2["result"] == true, "288c1 fresh actions and result")
+	expect(rec288c.size() == 1 and rec288c["marker"] == 2 and rec288c.has("actions") == false, "288c2 caller untouched freshness case")
+	var rec288d: Dictionary = {}
+	var res288d: Dictionary = game._iife_close_plan_v288(rec288d)
+	expect(res288d["branch"] == "iife_close_recorded" and res288d["result"] and res288d["actions"].size() == 2, "288d1 empty record recorded")
+	expect(rec288d.size() == 0 and rec288d.has("actions") == false, "288d2 empty caller untouched")
+	var res288y1: Dictionary = game._iife_close_plan_v288(null)
+	expect(res288y1["branch"] == "no_record" and res288y1["ok"] == false and res288y1["result"] == false, "288y1 null record")
+	var res288y2: Dictionary = game._iife_close_plan_v288([1, 2])
+	expect(res288y2["branch"] == "no_record" and res288y2["ok"] == false, "288y2 array record")
+	var res288y3: Dictionary = game._iife_close_plan_v288("bad")
+	expect(res288y3["branch"] == "no_record" and res288y3["ok"] == false, "288y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
