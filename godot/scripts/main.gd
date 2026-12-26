@@ -19765,6 +19765,302 @@ func _tick_dead_swim_plan_v237(rec237) -> Dictionary:
  out237["dismount_now_called"] = dismount237
  out237["actions"] = actions237
  return out237
+func _horse_loop_head_plan_v238(rec238) -> Dictionary:
+ var failed238: Dictionary = {}
+ failed238["ok"] = true
+ failed238["branch"] = "horsehead_failed"
+ failed238["result"] = false
+ failed238["count"] = 0
+ failed238["visible_count"] = 0
+ failed238["skipped_count"] = 0
+ failed238["entries"] = []
+ failed238["actions"] = []
+ if typeof(rec238) != TYPE_DICTIONARY:
+  var nr238: Dictionary = failed238.duplicate()
+  nr238["ok"] = false
+  nr238["branch"] = "no_record"
+  return nr238
+ var raw238: Array = []
+ if rec238.has("entries"):
+  if typeof(rec238["entries"]) != TYPE_ARRAY:
+   return failed238.duplicate()
+  raw238 = rec238["entries"] as Array
+ var px238: float = 0.0
+ var px_ok238: bool = false
+ var py238: float = 0.0
+ var py_ok238: bool = false
+ var pz238: float = 0.0
+ var pz_ok238: bool = false
+ var seat238: float = 0.0
+ var seat_ok238: bool = false
+ var dt238: float = 0.0
+ var dt_ok238: bool = false
+ var hq238: bool = false
+ var hq_ok238: bool = false
+ var gchk238: Array = []
+ var out_entries238: Array = []
+ var out_actions238: Array = []
+ var visible238: int = 0
+ var skipped238: int = 0
+ for idx238 in range(raw238.size()):
+  var ent238: Variant = raw238[idx238]
+  if typeof(ent238) != TYPE_DICTIONARY:
+   return failed238.duplicate()
+  var e238: Dictionary = {}
+  e238["index"] = idx238
+  e238["mounted"] = false
+  e238["follow_recorded"] = false
+  e238["called_consulted"] = false
+  e238["called"] = false
+  e238["call_move_called"] = false
+  e238["speed_consulted"] = false
+  e238["speed_before"] = 0.0
+  e238["decay_consulted"] = false
+  e238["dt"] = 0.0
+  e238["decayed"] = false
+  e238["speed_after"] = 0.0
+  e238["ground_consulted"] = false
+  e238["ground_height"] = 0.0
+  e238["solid_ground"] = 0.0
+  e238["clamped"] = false
+  e238["x"] = 0.0
+  e238["z"] = 0.0
+  e238["y"] = 0.0
+  e238["hq_consulted"] = false
+  e238["hq"] = false
+  e238["distance"] = 0.0
+  e238["far"] = 70.0
+  e238["vis"] = false
+  e238["group_visible_recorded"] = false
+  e238["skipped"] = false
+  e238["tack_consulted"] = false
+  e238["tack_present"] = false
+  e238["bare_consulted"] = false
+  e238["bare"] = false
+  e238["tack_gate"] = false
+  e238["owned_consulted"] = false
+  e238["owned"] = false
+  e238["tack_visible_recorded"] = false
+  e238["tack_visible"] = false
+  e238["actions"] = []
+  var eacts238: Array = []
+  var echk238: Array = []
+  var mounted238: bool = false
+  if ent238.has("mounted"):
+   if typeof(ent238["mounted"]) != TYPE_BOOL:
+    return failed238.duplicate()
+   mounted238 = bool(ent238["mounted"])
+  e238["mounted"] = mounted238
+  var x238: float = 0.0
+  var z238: float = 0.0
+  var y238: float = 0.0
+  if mounted238:
+   if not px_ok238:
+    if not rec238.has("player_x"):
+     return failed238.duplicate()
+    gchk238 = _rider_pose_finite_v222(rec238["player_x"])
+    if not bool(gchk238[0]):
+     return failed238.duplicate()
+    px238 = float(gchk238[1])
+    px_ok238 = true
+   if not pz_ok238:
+    if not rec238.has("player_z"):
+     return failed238.duplicate()
+    gchk238 = _rider_pose_finite_v222(rec238["player_z"])
+    if not bool(gchk238[0]):
+     return failed238.duplicate()
+    pz238 = float(gchk238[1])
+    pz_ok238 = true
+   if not py_ok238:
+    if not rec238.has("player_y"):
+     return failed238.duplicate()
+    gchk238 = _rider_pose_finite_v222(rec238["player_y"])
+    if not bool(gchk238[0]):
+     return failed238.duplicate()
+    py238 = float(gchk238[1])
+    py_ok238 = true
+   if not seat_ok238:
+    if not rec238.has("seat"):
+     return failed238.duplicate()
+    gchk238 = _rider_pose_finite_v222(rec238["seat"])
+    if not bool(gchk238[0]):
+     return failed238.duplicate()
+    seat238 = float(gchk238[1])
+    seat_ok238 = true
+   x238 = px238
+   z238 = pz238
+   y238 = py238 - seat238
+   e238["follow_recorded"] = true
+   eacts238.append("follow_player_position")
+  else:
+   var called238: bool = false
+   if ent238.has("called"):
+    if typeof(ent238["called"]) != TYPE_BOOL:
+     return failed238.duplicate()
+    called238 = bool(ent238["called"])
+   e238["called_consulted"] = true
+   e238["called"] = called238
+   if called238:
+    e238["call_move_called"] = true
+    eacts238.append("call_move_called")
+   else:
+    e238["speed_consulted"] = true
+    var speed238: float = 0.0
+    if ent238.has("speed"):
+     echk238 = _rider_pose_finite_v222(ent238["speed"])
+     if not bool(echk238[0]):
+      return failed238.duplicate()
+     speed238 = float(echk238[1])
+    e238["speed_before"] = speed238
+    e238["speed_after"] = speed238
+    if speed238 > 0.0:
+     if not dt_ok238:
+      if not rec238.has("dt"):
+       return failed238.duplicate()
+      gchk238 = _rider_pose_finite_v222(rec238["dt"])
+      if not bool(gchk238[0]):
+       return failed238.duplicate()
+      dt238 = float(gchk238[1])
+      dt_ok238 = true
+     e238["decay_consulted"] = true
+     e238["dt"] = dt238
+     var cand238: float = speed238 - 6.0 * dt238
+     var sa238: float = 0.0
+     if cand238 > 0.0:
+      sa238 = cand238
+     e238["speed_after"] = sa238
+     e238["decayed"] = true
+     eacts238.append("decay_speed")
+   if not ent238.has("x"):
+    return failed238.duplicate()
+   echk238 = _rider_pose_finite_v222(ent238["x"])
+   if not bool(echk238[0]):
+    return failed238.duplicate()
+   x238 = float(echk238[1])
+   if not ent238.has("z"):
+    return failed238.duplicate()
+   echk238 = _rider_pose_finite_v222(ent238["z"])
+   if not bool(echk238[0]):
+    return failed238.duplicate()
+   z238 = float(echk238[1])
+   e238["ground_consulted"] = true
+   if not ent238.has("ground_height"):
+    return failed238.duplicate()
+   echk238 = _rider_pose_finite_v222(ent238["ground_height"])
+   if not bool(echk238[0]):
+    return failed238.duplicate()
+   var ground238: float = float(echk238[1])
+   e238["ground_height"] = ground238
+   if not ent238.has("solid_ground"):
+    return failed238.duplicate()
+   if typeof(ent238["solid_ground"]) != TYPE_INT and typeof(ent238["solid_ground"]) != TYPE_FLOAT:
+    return failed238.duplicate()
+   var solid238: float = float(ent238["solid_ground"])
+   e238["solid_ground"] = solid238
+   y238 = ground238
+   eacts238.append("set_y_from_ground_height")
+   var clamped238: bool = false
+   if solid238 > ground238 and ground238 + 0.6 > solid238:
+    clamped238 = true
+   e238["clamped"] = clamped238
+   if clamped238:
+    y238 = solid238
+    eacts238.append("clamp_y_to_solid_ground")
+  e238["x"] = x238
+  e238["z"] = z238
+  e238["y"] = y238
+  if not px_ok238:
+   if not rec238.has("player_x"):
+    return failed238.duplicate()
+   gchk238 = _rider_pose_finite_v222(rec238["player_x"])
+   if not bool(gchk238[0]):
+    return failed238.duplicate()
+   px238 = float(gchk238[1])
+   px_ok238 = true
+  if not pz_ok238:
+   if not rec238.has("player_z"):
+    return failed238.duplicate()
+   gchk238 = _rider_pose_finite_v222(rec238["player_z"])
+   if not bool(gchk238[0]):
+    return failed238.duplicate()
+   pz238 = float(gchk238[1])
+   pz_ok238 = true
+  if not hq_ok238:
+   hq238 = false
+   if rec238.has("hq"):
+    if typeof(rec238["hq"]) != TYPE_BOOL:
+     return failed238.duplicate()
+    hq238 = bool(rec238["hq"])
+   hq_ok238 = true
+  e238["hq_consulted"] = true
+  e238["hq"] = hq238
+  var dx238: float = px238 - x238
+  var dz238: float = pz238 - z238
+  var dist238: float = sqrt(dx238 * dx238 + dz238 * dz238)
+  e238["distance"] = dist238
+  var far238: float = 70.0
+  if hq238:
+   far238 = 160.0
+  e238["far"] = far238
+  var vis238: bool = false
+  if mounted238 or far238 > dist238:
+   vis238 = true
+  e238["vis"] = vis238
+  e238["group_visible_recorded"] = true
+  eacts238.append("set_group_visible")
+  if vis238:
+   visible238 += 1
+  else:
+   skipped238 += 1
+   e238["skipped"] = true
+  if not bool(e238["skipped"]):
+   e238["tack_consulted"] = true
+   var tackp238: bool = false
+   if ent238.has("tack_present"):
+    if typeof(ent238["tack_present"]) != TYPE_BOOL:
+     return failed238.duplicate()
+    tackp238 = bool(ent238["tack_present"])
+   e238["tack_present"] = tackp238
+   if tackp238:
+    e238["bare_consulted"] = true
+    var bare238: bool = false
+    if ent238.has("bare"):
+     if typeof(ent238["bare"]) != TYPE_BOOL:
+      return failed238.duplicate()
+     bare238 = bool(ent238["bare"])
+    e238["bare"] = bare238
+    if not bare238:
+     e238["tack_gate"] = true
+     var tackvis238: bool = false
+     if hq238 or mounted238:
+      tackvis238 = true
+     if not tackvis238:
+      e238["owned_consulted"] = true
+      var owned238: bool = false
+      if ent238.has("owned"):
+       if typeof(ent238["owned"]) != TYPE_BOOL:
+        return failed238.duplicate()
+       owned238 = bool(ent238["owned"])
+      e238["owned"] = owned238
+      if owned238:
+       tackvis238 = true
+     if not tackvis238 and 28.0 > dist238:
+      tackvis238 = true
+     e238["tack_visible_recorded"] = true
+     e238["tack_visible"] = tackvis238
+     eacts238.append("set_tack_visible")
+  e238["actions"] = eacts238
+  out_entries238.append(e238)
+  out_actions238.append_array(eacts238)
+ var out238: Dictionary = failed238.duplicate()
+ out238["branch"] = "horsehead_recorded"
+ out238["result"] = true
+ out238["count"] = out_entries238.size()
+ out238["visible_count"] = visible238
+ out238["skipped_count"] = skipped238
+ out238["entries"] = out_entries238
+ out238["actions"] = out_actions238
+ return out238
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
