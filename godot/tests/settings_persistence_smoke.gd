@@ -11894,6 +11894,111 @@ func _run() -> void:
 	var fresh219: Dictionary = game._ride_vel_plan_v219(rec219fresh)
 	var freshplayer219: Dictionary = fresh219.get("player", {}) if typeof(fresh219.get("player", null)) == TYPE_DICTIONARY else {}
 	expect(is_equal_approx(float(rec219fresh.get("gallop", -1.0)), 9.0) and String(fresh219.get("branch", "")) == "moving_planned" and is_equal_approx(float(fresh219.get("speed", -1.0)), 1.8) and is_equal_approx(float(freshplayer219.get("vx", -99.0)), 0.0), "rideVel plan leaves the caller record unmutated and returns fresh plans each call")
+	# Batch 220: headProbe data plan at
+	# part-002:736-738 over a caller record below.
+	# No MNT, PL, HP, pushOut, list or depth 2
+	# production read, write or execution and no
+	# production caller; mounted flag, heading,
+	# player position and per-offset pushed probe
+	# points are caller supplied data only, with
+	# the riderPose scratch at part-002:740 as the
+	# boundary.
+	var res220t1: Dictionary = game._head_probe_plan_v220({"mounted_on": false, "h": "x", "player_x": "x", "player_z": "x", "push_out": "x"})
+	expect(String(res220t1.get("branch", "")) == "no_mount" and bool(res220t1.get("result", true)) == false and res220t1.get("player_x", "sentinel") == null and int(res220t1.get("probes", []).size()) == 0, "headProbe plan returns no_mount before consulting heading, player position or push_out results")
+	var res220t2: Dictionary = game._head_probe_plan_v220({"h": "x", "player_x": "x", "push_out": "x"})
+	expect(String(res220t2.get("branch", "")) == "no_mount" and bool(res220t2.get("result", true)) == false, "headProbe plan treats an absent mounted flag as no mount returned before any other field")
+	var res220t3: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 10.0, "player_z": 20.0, "push_out": [{"pushed": false}, {"pushed": false}]})
+	var probes220t3: Array = res220t3.get("probes", []) if typeof(res220t3.get("probes", null)) == TYPE_ARRAY else []
+	var probe220t3a: Dictionary = {}
+	var probe220t3b: Dictionary = {}
+	if probes220t3.size() > 1 and typeof(probes220t3[0]) == TYPE_DICTIONARY and typeof(probes220t3[1]) == TYPE_DICTIONARY:
+		probe220t3a = probes220t3[0]
+		probe220t3b = probes220t3[1]
+	expect(String(res220t3.get("branch", "")) == "probed_planned" and bool(res220t3.get("result", false)) and is_equal_approx(float(res220t3.get("fx", -99.0)), 0.0) and is_equal_approx(float(res220t3.get("fz", -99.0)), 1.0) and is_equal_approx(float(res220t3.get("player_x", -99.0)), 10.0) and is_equal_approx(float(res220t3.get("player_z", -99.0)), 20.0) and probes220t3.size() == 2, "headProbe plan keeps the player position when both offsets are unpushed at heading zero")
+	expect(is_equal_approx(float(probe220t3a.get("offset", -99.0)), 1.05) and is_equal_approx(float(probe220t3a.get("probe_x", -99.0)), 10.0) and is_equal_approx(float(probe220t3a.get("probe_z", -99.0)), 21.05) and bool(probe220t3a.get("pushed", true)) == false and is_equal_approx(float(probe220t3a.get("pushed_x", -99.0)), 10.0) and is_equal_approx(float(probe220t3a.get("pushed_z", -99.0)), 21.05) and is_equal_approx(float(probe220t3b.get("offset", -99.0)), -0.95) and is_equal_approx(float(probe220t3b.get("probe_x", -99.0)), 10.0) and is_equal_approx(float(probe220t3b.get("probe_z", -99.0)), 19.05) and bool(probe220t3b.get("pushed", true)) == false and is_equal_approx(float(probe220t3b.get("player_x", -99.0)), 10.0) and is_equal_approx(float(probe220t3b.get("player_z", -99.0)), 20.0), "headProbe plan records head and rump probe points at offsets 1.05 and -0.95 with the pushed point equal to the probe when unpushed")
+	var res220t4: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 10.0, "player_z": 20.0, "push_out": [{"pushed": true, "x": 10.5, "z": 21.05}, {"pushed": false}]})
+	var probes220t4: Array = res220t4.get("probes", []) if typeof(res220t4.get("probes", null)) == TYPE_ARRAY else []
+	var probe220t4a: Dictionary = {}
+	var probe220t4b: Dictionary = {}
+	if probes220t4.size() > 1 and typeof(probes220t4[0]) == TYPE_DICTIONARY and typeof(probes220t4[1]) == TYPE_DICTIONARY:
+		probe220t4a = probes220t4[0]
+		probe220t4b = probes220t4[1]
+	expect(is_equal_approx(float(res220t4.get("player_x", -99.0)), 10.5) and is_equal_approx(float(res220t4.get("player_z", -99.0)), 20.0) and bool(probe220t4a.get("pushed", false)) and is_equal_approx(float(probe220t4a.get("pushed_x", -99.0)), 10.5) and is_equal_approx(float(probe220t4a.get("pushed_z", -99.0)), 21.05) and is_equal_approx(float(probe220t4a.get("player_x", -99.0)), 10.5) and is_equal_approx(float(probe220t4a.get("player_z", -99.0)), 20.0) and is_equal_approx(float(probe220t4b.get("probe_x", -99.0)), 10.5) and is_equal_approx(float(probe220t4b.get("probe_z", -99.0)), 19.05), "headProbe plan pulls the player back from the pushed head point and computes the rump probe from the corrected position")
+	var res220t5: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 10.0, "player_z": 20.0, "push_out": [{"pushed": false}, {"pushed": true, "x": 9.0, "z": 19.05}]})
+	var probes220t5: Array = res220t5.get("probes", []) if typeof(res220t5.get("probes", null)) == TYPE_ARRAY else []
+	var probe220t5b: Dictionary = {}
+	if probes220t5.size() > 1 and typeof(probes220t5[1]) == TYPE_DICTIONARY:
+		probe220t5b = probes220t5[1]
+	expect(is_equal_approx(float(res220t5.get("player_x", -99.0)), 9.0) and is_equal_approx(float(res220t5.get("player_z", -99.0)), 20.0) and bool(probe220t5b.get("pushed", false)) and is_equal_approx(float(probe220t5b.get("pushed_x", -99.0)), 9.0) and is_equal_approx(float(probe220t5b.get("pushed_z", -99.0)), 19.05) and is_equal_approx(float(probe220t5b.get("player_x", -99.0)), 9.0) and is_equal_approx(float(probe220t5b.get("player_z", -99.0)), 20.0), "headProbe plan pulls the player back from the pushed rump point after an unpushed head probe")
+	var res220t6: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 10.0, "player_z": 20.0, "push_out": [{"pushed": true, "x": 11.0, "z": 21.05}, {"pushed": true, "x": 12.0, "z": 18.05}]})
+	var probes220t6: Array = res220t6.get("probes", []) if typeof(res220t6.get("probes", null)) == TYPE_ARRAY else []
+	var probe220t6a: Dictionary = {}
+	var probe220t6b: Dictionary = {}
+	if probes220t6.size() > 1 and typeof(probes220t6[0]) == TYPE_DICTIONARY and typeof(probes220t6[1]) == TYPE_DICTIONARY:
+		probe220t6a = probes220t6[0]
+		probe220t6b = probes220t6[1]
+	expect(is_equal_approx(float(res220t6.get("player_x", -99.0)), 12.0) and is_equal_approx(float(res220t6.get("player_z", -99.0)), 19.0) and is_equal_approx(float(probe220t6a.get("player_x", -99.0)), 11.0) and is_equal_approx(float(probe220t6a.get("player_z", -99.0)), 20.0) and is_equal_approx(float(probe220t6b.get("probe_x", -99.0)), 11.0) and is_equal_approx(float(probe220t6b.get("probe_z", -99.0)), 19.05) and is_equal_approx(float(probe220t6b.get("pushed_x", -99.0)), 12.0) and is_equal_approx(float(probe220t6b.get("pushed_z", -99.0)), 18.05), "headProbe plan compounds both corrections when head and rump are both pushed")
+	var res220t7: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": PI / 2.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}, {"pushed": false}]})
+	var probes220t7: Array = res220t7.get("probes", []) if typeof(res220t7.get("probes", null)) == TYPE_ARRAY else []
+	var probe220t7a: Dictionary = {}
+	var probe220t7b: Dictionary = {}
+	if probes220t7.size() > 1 and typeof(probes220t7[0]) == TYPE_DICTIONARY and typeof(probes220t7[1]) == TYPE_DICTIONARY:
+		probe220t7a = probes220t7[0]
+		probe220t7b = probes220t7[1]
+	expect(is_equal_approx(float(res220t7.get("fx", -99.0)), 1.0) and is_equal_approx(float(res220t7.get("fz", -99.0)), 0.0) and is_equal_approx(float(probe220t7a.get("probe_x", -99.0)), 1.05) and is_equal_approx(float(probe220t7a.get("probe_z", -99.0)), 0.0) and is_equal_approx(float(probe220t7b.get("probe_x", -99.0)), -0.95) and is_equal_approx(float(probe220t7b.get("probe_z", -99.0)), 0.0) and is_equal_approx(float(res220t7.get("player_x", -99.0)), 0.0) and is_equal_approx(float(res220t7.get("player_z", -99.0)), 0.0), "headProbe plan probes along the heading vector at a quarter turn")
+	var res220fmount: Dictionary = game._head_probe_plan_v220({"mounted_on": "x", "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}, {"pushed": false}]})
+	expect(String(res220fmount.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a present non-boolean mounted flag")
+	var res220fh: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}, {"pushed": false}]})
+	expect(String(res220fh.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing heading on a mounted record")
+	var res220fhinf: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": INF, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}, {"pushed": false}]})
+	expect(String(res220fhinf.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a non-finite heading on a mounted record")
+	var res220fpx: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}, {"pushed": false}]})
+	expect(String(res220fpx.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing player x on a mounted record")
+	var res220fpz: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "push_out": [{"pushed": false}, {"pushed": false}]})
+	expect(String(res220fpz.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing player z on a mounted record")
+	var res220fpush: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0})
+	expect(String(res220fpush.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing push_out list on a mounted record")
+	var res220fpusharr: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": "x"})
+	expect(String(res220fpusharr.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a non-array push_out list on a mounted record")
+	var res220fentry: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": ["x", {"pushed": false}]})
+	expect(String(res220fentry.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a non-dictionary first push_out entry")
+	var res220fpflag: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{}, {"pushed": false}]})
+	expect(String(res220fpflag.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing pushed flag on the first entry")
+	var res220fpbool: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": "x"}, {"pushed": false}]})
+	expect(String(res220fpbool.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a non-boolean pushed flag on the first entry")
+	var res220fx: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": true, "z": 1.05}, {"pushed": false}]})
+	expect(String(res220fx.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing pushed point x on a pushed first entry")
+	var res220fz: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": true, "x": 0.0, "z": INF}, {"pushed": false}]})
+	expect(String(res220fz.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a non-finite pushed point z on a pushed first entry")
+	var res220fsecond: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}]})
+	expect(String(res220fsecond.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing second push_out entry")
+	var res220fsecondbool: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}, {"pushed": "x"}]})
+	expect(String(res220fsecondbool.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a non-boolean pushed flag on the second entry")
+	var res220fsecondz: Dictionary = game._head_probe_plan_v220({"mounted_on": true, "h": 0.0, "player_x": 0.0, "player_z": 0.0, "push_out": [{"pushed": false}, {"pushed": true, "x": 0.0}]})
+	expect(String(res220fsecondz.get("branch", "")) == "headprobe_failed", "headProbe plan fails closed for a missing pushed point z on a pushed second entry")
+	var res220nr: Dictionary = game._head_probe_plan_v220(null)
+	expect(bool(res220nr.get("ok", true)) == false and String(res220nr.get("branch", "")) == "no_record", "headProbe plan returns no_record as data for a non dictionary caller record")
+	var rec220fresh: Dictionary = {"mounted_on": true, "h": 0.0, "player_x": 10.0, "player_z": 20.0, "push_out": [{"pushed": true, "x": 10.5, "z": 21.05}, {"pushed": false}]}
+	var first220: Dictionary = game._head_probe_plan_v220(rec220fresh)
+	var firstprobes220: Array = first220.get("probes", []) if typeof(first220.get("probes", null)) == TYPE_ARRAY else []
+	var firstprobe220: Dictionary = {}
+	if firstprobes220.size() > 0 and typeof(firstprobes220[0]) == TYPE_DICTIONARY:
+		firstprobe220 = firstprobes220[0]
+	first220["player_x"] = 999.0
+	firstprobe220["probe_x"] = 999.0
+	var fresh220: Dictionary = game._head_probe_plan_v220(rec220fresh)
+	var freshprobes220: Array = fresh220.get("probes", []) if typeof(fresh220.get("probes", null)) == TYPE_ARRAY else []
+	var freshprobe220: Dictionary = {}
+	if freshprobes220.size() > 0 and typeof(freshprobes220[0]) == TYPE_DICTIONARY:
+		freshprobe220 = freshprobes220[0]
+	expect(is_equal_approx(float(rec220fresh.get("player_x", -1.0)), 10.0) and String(fresh220.get("branch", "")) == "probed_planned" and is_equal_approx(float(fresh220.get("player_x", -99.0)), 10.5) and is_equal_approx(float(fresh220.get("player_z", -99.0)), 20.0) and is_equal_approx(float(freshprobe220.get("probe_x", -99.0)), 10.0), "headProbe plan leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst220: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin220: Dictionary = game._gear_equip_item_v182(finst220, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin220.get("dmg", -1.0)), 42.0), "headProbe plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst219: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}

@@ -16908,6 +16908,101 @@ func _ride_vel_plan_v219(rec219) -> Dictionary:
  out219["input_mag"] = in_mag219
  out219["input_run"] = in_run219
  return out219
+func _head_probe_plan_v220(rec220) -> Dictionary:
+ var failed220: Dictionary = {"ok": true, "branch": "headprobe_failed", "result": false, "fx": 0.0, "fz": 0.0, "player_x": null, "player_z": null, "probes": []}
+ if typeof(rec220) != TYPE_DICTIONARY:
+  var outnr220: Dictionary = failed220.duplicate()
+  outnr220["ok"] = false
+  outnr220["branch"] = "no_record"
+  return outnr220
+ var rd220: Dictionary = rec220
+ var mounted220: bool = false
+ if rd220.has("mounted_on"):
+  if typeof(rd220.get("mounted_on")) != TYPE_BOOL:
+   return failed220
+  mounted220 = bool(rd220.get("mounted_on"))
+ if not mounted220:
+  var outn220: Dictionary = failed220.duplicate()
+  outn220["branch"] = "no_mount"
+  return outn220
+ if not rd220.has("h"):
+  return failed220
+ var hv220 = rd220.get("h")
+ if typeof(hv220) != TYPE_INT and typeof(hv220) != TYPE_FLOAT:
+  return failed220
+ if not is_finite(float(hv220)):
+  return failed220
+ var fx220: float = sin(float(hv220))
+ var fz220: float = cos(float(hv220))
+ if not rd220.has("player_x"):
+  return failed220
+ var pxv220 = rd220.get("player_x")
+ if typeof(pxv220) != TYPE_INT and typeof(pxv220) != TYPE_FLOAT:
+  return failed220
+ if not is_finite(float(pxv220)):
+  return failed220
+ var player_x220: float = float(pxv220)
+ if not rd220.has("player_z"):
+  return failed220
+ var pzv220 = rd220.get("player_z")
+ if typeof(pzv220) != TYPE_INT and typeof(pzv220) != TYPE_FLOAT:
+  return failed220
+ if not is_finite(float(pzv220)):
+  return failed220
+ var player_z220: float = float(pzv220)
+ if not rd220.has("push_out"):
+  return failed220
+ if typeof(rd220.get("push_out")) != TYPE_ARRAY:
+  return failed220
+ var push220: Array = rd220.get("push_out")
+ var offsets220: Array = [1.05, -0.95]
+ var probes220: Array = []
+ for idx220 in range(2):
+  if not (push220.size() > idx220):
+   return failed220
+  var entry220 = push220[idx220]
+  if typeof(entry220) != TYPE_DICTIONARY:
+   return failed220
+  var ent220: Dictionary = entry220
+  if not ent220.has("pushed"):
+   return failed220
+  if typeof(ent220.get("pushed")) != TYPE_BOOL:
+   return failed220
+  var pushed220: bool = bool(ent220.get("pushed"))
+  var off220: float = float(offsets220[idx220])
+  var probe_x220: float = player_x220 + fx220 * off220
+  var probe_z220: float = player_z220 + fz220 * off220
+  var pushed_x220: float = probe_x220
+  var pushed_z220: float = probe_z220
+  if pushed220:
+   if not ent220.has("x"):
+    return failed220
+   var xv220 = ent220.get("x")
+   if typeof(xv220) != TYPE_INT and typeof(xv220) != TYPE_FLOAT:
+    return failed220
+   if not is_finite(float(xv220)):
+    return failed220
+   if not ent220.has("z"):
+    return failed220
+   var zv220 = ent220.get("z")
+   if typeof(zv220) != TYPE_INT and typeof(zv220) != TYPE_FLOAT:
+    return failed220
+   if not is_finite(float(zv220)):
+    return failed220
+   pushed_x220 = float(xv220)
+   pushed_z220 = float(zv220)
+   player_x220 = pushed_x220 - fx220 * off220
+   player_z220 = pushed_z220 - fz220 * off220
+  probes220.append({"offset": off220, "probe_x": probe_x220, "probe_z": probe_z220, "pushed": pushed220, "pushed_x": pushed_x220, "pushed_z": pushed_z220, "player_x": player_x220, "player_z": player_z220})
+ var out220: Dictionary = failed220.duplicate()
+ out220["branch"] = "probed_planned"
+ out220["result"] = true
+ out220["fx"] = fx220
+ out220["fz"] = fz220
+ out220["player_x"] = player_x220
+ out220["player_z"] = player_z220
+ out220["probes"] = probes220
+ return out220
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
