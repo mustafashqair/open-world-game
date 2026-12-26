@@ -25090,6 +25090,139 @@ func _update_camera_plan_v259(rec259) -> Dictionary:
  out259["actions"] = actions259
  return out259
 
+func _phys_restore_plan_v260(rec260) -> Dictionary:
+ # physRestore part-002:1082-1086 as caller-record data plan, batch 260.
+ var failed260: Dictionary = {}
+ failed260["branch"] = "physrestore_failed"
+ failed260["ok"] = true
+ failed260["result"] = false
+ failed260["sw_in"] = null
+ failed260["sw_out"] = null
+ failed260["pl_x"] = null
+ failed260["pl_y"] = null
+ failed260["pl_z"] = null
+ failed260["r_x"] = null
+ failed260["r_y"] = null
+ failed260["r_z"] = null
+ failed260["eq_x"] = null
+ failed260["eq_y"] = null
+ failed260["eq_z"] = null
+ failed260["restored"] = false
+ failed260["l_x"] = null
+ failed260["l_y"] = null
+ failed260["l_z"] = null
+ failed260["p_x"] = null
+ failed260["p_y"] = null
+ failed260["p_z"] = null
+ failed260["next_pl_x"] = null
+ failed260["next_pl_y"] = null
+ failed260["next_pl_z"] = null
+ failed260["actions"] = []
+ if typeof(rec260) != TYPE_DICTIONARY:
+  var nr260: Dictionary = failed260.duplicate()
+  nr260["ok"] = false
+  nr260["branch"] = "no_record"
+  return nr260
+ var rd260: Dictionary = rec260 as Dictionary
+ var swin260: bool = false
+ if rd260.has("sw"):
+  if typeof(rd260["sw"]) != TYPE_BOOL:
+   return failed260.duplicate()
+  swin260 = bool(rd260["sw"])
+ if not swin260:
+  var early260: Dictionary = failed260.duplicate()
+  early260["branch"] = "early_return"
+  early260["result"] = true
+  early260["sw_in"] = false
+  early260["sw_out"] = false
+  return early260
+ var actions260: Array = ["phys_restore_call"]
+ var plxchk260: Array = _rider_pose_finite_v222(rd260.get("pl_x"))
+ if not bool(plxchk260[0]):
+  return failed260.duplicate()
+ var plx260: float = float(plxchk260[1])
+ var plychk260: Array = _rider_pose_finite_v222(rd260.get("pl_y"))
+ if not bool(plychk260[0]):
+  return failed260.duplicate()
+ var ply260: float = float(plychk260[1])
+ var plzchk260: Array = _rider_pose_finite_v222(rd260.get("pl_z"))
+ if not bool(plzchk260[0]):
+  return failed260.duplicate()
+ var plz260: float = float(plzchk260[1])
+ var rxchk260: Array = _rider_pose_finite_v222(rd260.get("r_x"))
+ if not bool(rxchk260[0]):
+  return failed260.duplicate()
+ var rx260: float = float(rxchk260[1])
+ var rychk260: Array = _rider_pose_finite_v222(rd260.get("r_y"))
+ if not bool(rychk260[0]):
+  return failed260.duplicate()
+ var ry260: float = float(rychk260[1])
+ var rzchk260: Array = _rider_pose_finite_v222(rd260.get("r_z"))
+ if not bool(rzchk260[0]):
+  return failed260.duplicate()
+ var rz260: float = float(rzchk260[1])
+ var eqx260: bool = plx260 == rx260
+ var eqy260: bool = ply260 == ry260
+ var eqz260: bool = plz260 == rz260
+ if eqx260 and eqy260 and eqz260:
+  var lxchk260: Array = _rider_pose_finite_v222(rd260.get("l_x"))
+  if not bool(lxchk260[0]):
+   return failed260.duplicate()
+  var lx260: float = float(lxchk260[1])
+  var lychk260: Array = _rider_pose_finite_v222(rd260.get("l_y"))
+  if not bool(lychk260[0]):
+   return failed260.duplicate()
+  var ly260: float = float(lychk260[1])
+  var lzchk260: Array = _rider_pose_finite_v222(rd260.get("l_z"))
+  if not bool(lzchk260[0]):
+   return failed260.duplicate()
+  var lz260: float = float(lzchk260[1])
+  var out260: Dictionary = failed260.duplicate()
+  out260["branch"] = "restore_logic"
+  out260["result"] = true
+  out260["sw_in"] = true
+  out260["sw_out"] = false
+  out260["pl_x"] = plx260
+  out260["pl_y"] = ply260
+  out260["pl_z"] = plz260
+  out260["r_x"] = rx260
+  out260["r_y"] = ry260
+  out260["r_z"] = rz260
+  out260["eq_x"] = eqx260
+  out260["eq_y"] = eqy260
+  out260["eq_z"] = eqz260
+  out260["restored"] = true
+  out260["l_x"] = lx260
+  out260["l_y"] = ly260
+  out260["l_z"] = lz260
+  out260["next_pl_x"] = lx260
+  out260["next_pl_y"] = ly260
+  out260["next_pl_z"] = lz260
+  out260["actions"] = actions260
+  return out260
+ var outa260: Dictionary = failed260.duplicate()
+ outa260["branch"] = "adopt_game_change"
+ outa260["result"] = true
+ outa260["sw_in"] = true
+ outa260["sw_out"] = false
+ outa260["pl_x"] = plx260
+ outa260["pl_y"] = ply260
+ outa260["pl_z"] = plz260
+ outa260["r_x"] = rx260
+ outa260["r_y"] = ry260
+ outa260["r_z"] = rz260
+ outa260["eq_x"] = eqx260
+ outa260["eq_y"] = eqy260
+ outa260["eq_z"] = eqz260
+ outa260["p_x"] = plx260
+ outa260["p_y"] = ply260
+ outa260["p_z"] = plz260
+ outa260["next_pl_x"] = plx260
+ outa260["next_pl_y"] = ply260
+ outa260["next_pl_z"] = plz260
+ outa260["actions"] = actions260
+ return outa260
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

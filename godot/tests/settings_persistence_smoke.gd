@@ -15728,6 +15728,151 @@ func _run() -> void:
 	var res259fr2: Dictionary = game._update_camera_plan_v259(rec259fr)
 	expect(res259fr2["branch"] == "updatecamera_recorded" and res259fr2["cam_pos_x"] == 9.0 and res259fr2["probes"][0]["q"] == 0.5, "259r1 fresh")
 	expect(rec259fr.size() == 18 and rec259fr["csol_in"][0]["top"] == 25.0 and rec259fr.has("branch") == false and rec259fr.has("probes") == false and rec259fr.has("cam_pos_x") == false, "259r2 caller untouched")
+	var base260: Dictionary = {"sw": true, "pl_x": 10.0, "pl_y": 20.0, "pl_z": 30.0, "r_x": 10.0, "r_y": 20.0, "r_z": 30.0, "l_x": 1.0, "l_y": 2.0, "l_z": 3.0}
+	var res260a1: Dictionary = game._phys_restore_plan_v260(base260)
+	expect(res260a1["branch"] == "restore_logic" and res260a1["ok"] and res260a1["result"] and res260a1["sw_in"] == true and res260a1["sw_out"] == false, "260a1 restore flags")
+	expect(res260a1["eq_x"] == true and res260a1["eq_y"] == true and res260a1["eq_z"] == true and res260a1["restored"] == true, "260a2 eq all restored")
+	expect(res260a1["l_x"] == 1.0 and res260a1["l_y"] == 2.0 and res260a1["l_z"] == 3.0, "260a3 l values")
+	expect(res260a1["p_x"] == null and res260a1["p_y"] == null and res260a1["p_z"] == null, "260a4 p null restore")
+	expect(res260a1["next_pl_x"] == 1.0 and res260a1["next_pl_y"] == 2.0 and res260a1["next_pl_z"] == 3.0, "260a5 next is l")
+	expect(res260a1["pl_x"] == 10.0 and res260a1["pl_y"] == 20.0 and res260a1["pl_z"] == 30.0 and res260a1["r_x"] == 10.0 and res260a1["r_y"] == 20.0 and res260a1["r_z"] == 30.0, "260a6 pl r recorded")
+	expect(res260a1["actions"] == ["phys_restore_call"] and res260a1.size() == 25, "260a7 actions keys")
+	var rec260e1: Dictionary = base260.duplicate()
+	rec260e1.erase("sw")
+	rec260e1["pl_x"] = "bad"
+	rec260e1["r_x"] = "bad"
+	rec260e1["l_x"] = "bad"
+	var res260e1: Dictionary = game._phys_restore_plan_v260(rec260e1)
+	expect(res260e1["branch"] == "early_return" and res260e1["ok"] and res260e1["result"] and res260e1["sw_in"] == false and res260e1["sw_out"] == false, "260a8 sw absent early")
+	expect(res260e1["pl_x"] == null and res260e1["r_x"] == null and res260e1["eq_x"] == null and res260e1["l_x"] == null and res260e1["p_x"] == null and res260e1["next_pl_x"] == null and res260e1["restored"] == false and res260e1["actions"] == [], "260a9 early unconsulted nulls")
+	expect(res260e1.size() == 25, "260a10 early keys")
+	var rec260e2: Dictionary = base260.duplicate()
+	rec260e2["sw"] = false
+	var res260e2: Dictionary = game._phys_restore_plan_v260(rec260e2)
+	expect(res260e2["branch"] == "early_return" and res260e2["eq_x"] == null and res260e2["next_pl_y"] == null and res260e2["restored"] == false, "260a11 sw false early")
+	var rec260e3: Dictionary = base260.duplicate()
+	rec260e3["sw"] = false
+	rec260e3["pl_y"] = "bad"
+	rec260e3["r_y"] = "bad"
+	rec260e3["l_y"] = "bad"
+	expect(game._phys_restore_plan_v260(rec260e3)["branch"] == "early_return", "260a12 sw false bad ignored")
+	var rec260x: Dictionary = base260.duplicate()
+	rec260x["pl_x"] = 11.0
+	var res260x: Dictionary = game._phys_restore_plan_v260(rec260x)
+	expect(res260x["branch"] == "adopt_game_change" and res260x["eq_x"] == false and res260x["eq_y"] == true and res260x["eq_z"] == true and res260x["restored"] == false, "260a13 x diff adopt")
+	expect(res260x["p_x"] == 11.0 and res260x["p_y"] == 20.0 and res260x["p_z"] == 30.0, "260a14 x p targets")
+	expect(res260x["next_pl_x"] == 11.0 and res260x["next_pl_y"] == 20.0 and res260x["next_pl_z"] == 30.0 and res260x["l_x"] == null and res260x["l_y"] == null and res260x["l_z"] == null, "260a15 x next l null")
+	expect(res260x["sw_out"] == false and res260x["actions"] == ["phys_restore_call"], "260a16 adopt marker")
+	var rec260y: Dictionary = base260.duplicate()
+	rec260y["pl_y"] = 21.0
+	var res260y: Dictionary = game._phys_restore_plan_v260(rec260y)
+	expect(res260y["branch"] == "adopt_game_change" and res260y["eq_y"] == false and res260y["eq_x"] == true and res260y["eq_z"] == true, "260a17 y diff adopt")
+	expect(res260y["p_y"] == 21.0 and res260y["next_pl_y"] == 21.0 and res260y["p_x"] == 10.0, "260a18 y p next")
+	var rec260z: Dictionary = base260.duplicate()
+	rec260z["pl_z"] = 31.0
+	var res260z: Dictionary = game._phys_restore_plan_v260(rec260z)
+	expect(res260z["branch"] == "adopt_game_change" and res260z["eq_z"] == false and res260z["eq_x"] == true and res260z["eq_y"] == true, "260a19 z diff adopt")
+	expect(res260z["p_z"] == 31.0 and res260z["next_pl_z"] == 31.0 and res260z["l_z"] == null, "260a20 z p next")
+	var rec260all: Dictionary = base260.duplicate()
+	rec260all["pl_x"] = 11.0
+	rec260all["pl_y"] = 21.0
+	rec260all["pl_z"] = 31.0
+	var res260all: Dictionary = game._phys_restore_plan_v260(rec260all)
+	expect(res260all["eq_x"] == false and res260all["eq_y"] == false and res260all["eq_z"] == false and res260all["p_x"] == 11.0 and res260all["p_y"] == 21.0 and res260all["p_z"] == 31.0, "260a21 all diff")
+	var rec260lb: Dictionary = base260.duplicate()
+	rec260lb["pl_x"] = 11.0
+	rec260lb["l_x"] = "bad"
+	rec260lb["l_y"] = "bad"
+	rec260lb["l_z"] = "bad"
+	var res260lb: Dictionary = game._phys_restore_plan_v260(rec260lb)
+	expect(res260lb["branch"] == "adopt_game_change" and res260lb["l_x"] == null, "260a22 l bad adopt ignored")
+	var rec260pi: Dictionary = base260.duplicate()
+	rec260pi["pl_x"] = 11.0
+	rec260pi["p_x"] = 555.0
+	rec260pi["p_y"] = "bad"
+	var res260pi: Dictionary = game._phys_restore_plan_v260(rec260pi)
+	expect(res260pi["p_x"] == 11.0 and res260pi["p_y"] == 20.0, "260a23 p input ignored adopt")
+	var rec260pr: Dictionary = base260.duplicate()
+	rec260pr["p_x"] = "bad"
+	var res260pr: Dictionary = game._phys_restore_plan_v260(rec260pr)
+	expect(res260pr["branch"] == "restore_logic" and res260pr["p_x"] == null, "260a24 p input ignored restore")
+	var rec260int: Dictionary = base260.duplicate()
+	rec260int["pl_x"] = 10
+	rec260int["pl_y"] = -0.0
+	rec260int["r_y"] = 0.0
+	var res260int: Dictionary = game._phys_restore_plan_v260(rec260int)
+	expect(res260int["eq_x"] == true and res260int["eq_y"] == true and res260int["eq_z"] == true and res260int["branch"] == "restore_logic", "260a25 int negzero eq")
+	var rec260d2: Dictionary = {"sw": true, "pl_x": -5.5, "pl_y": 0.0, "pl_z": 999.0, "r_x": -5.5, "r_y": 0.0, "r_z": 999.0, "l_x": 7.0, "l_y": 8.0, "l_z": 9.0}
+	var res260d2: Dictionary = game._phys_restore_plan_v260(rec260d2)
+	expect(res260d2["next_pl_x"] == 7.0 and res260d2["next_pl_y"] == 8.0 and res260d2["next_pl_z"] == 9.0, "260a26 other values")
+	var rec260big: Dictionary = {"sw": true, "pl_x": 1e308, "pl_y": 1e308, "pl_z": -1e308, "r_x": 1e308, "r_y": 1e308, "r_z": -1e308, "l_x": -1e308, "l_y": 0.0, "l_z": 1.0}
+	var res260big: Dictionary = game._phys_restore_plan_v260(rec260big)
+	expect(res260big["branch"] == "restore_logic" and res260big["next_pl_x"] == -1e308 and res260big["next_pl_z"] == 1.0, "260a27 large finite")
+	var rec260lz: Dictionary = base260.duplicate()
+	rec260lz["l_x"] = 0.0
+	rec260lz["l_y"] = 0.0
+	rec260lz["l_z"] = 0.0
+	var res260lz: Dictionary = game._phys_restore_plan_v260(rec260lz)
+	expect(res260lz["next_pl_x"] == 0.0 and res260lz["l_x"] == 0.0 and res260lz["l_x"] != null, "260a28 zero l kept")
+	var rec260neg: Dictionary = {"sw": true, "pl_x": -1.0, "pl_y": -2.0, "pl_z": -3.0, "r_x": -1.0, "r_y": 99.0, "r_z": -3.0, "l_x": 5.0, "l_y": 5.0, "l_z": 5.0}
+	var res260neg: Dictionary = game._phys_restore_plan_v260(rec260neg)
+	expect(res260neg["branch"] == "adopt_game_change" and res260neg["eq_y"] == false and res260neg["p_y"] == -2.0 and res260neg["next_pl_x"] == -1.0, "260a29 negative adopt")
+	var rec260rz: Dictionary = base260.duplicate()
+	rec260rz["pl_x"] = 11.0
+	rec260rz.erase("r_z")
+	expect(game._phys_restore_plan_v260(rec260rz)["branch"] == "physrestore_failed", "260b0 rz absent xdiff fails")
+	var rec260b1: Dictionary = base260.duplicate()
+	rec260b1["sw"] = 1
+	expect(game._phys_restore_plan_v260(rec260b1)["branch"] == "physrestore_failed", "260b1 sw int")
+	var rec260b2: Dictionary = base260.duplicate()
+	rec260b2["sw"] = "true"
+	expect(game._phys_restore_plan_v260(rec260b2)["branch"] == "physrestore_failed", "260b2 sw string")
+	var rec260b3: Dictionary = base260.duplicate()
+	rec260b3.erase("pl_x")
+	expect(game._phys_restore_plan_v260(rec260b3)["branch"] == "physrestore_failed", "260b3 pl_x absent")
+	var rec260b4: Dictionary = base260.duplicate()
+	rec260b4["pl_x"] = "bad"
+	expect(game._phys_restore_plan_v260(rec260b4)["branch"] == "physrestore_failed", "260b4 pl_x bad")
+	var rec260b5: Dictionary = base260.duplicate()
+	rec260b5["pl_y"] = "bad"
+	var res260b5: Dictionary = game._phys_restore_plan_v260(rec260b5)
+	expect(res260b5["branch"] == "physrestore_failed", "260b5 pl_y bad")
+	var rec260b6: Dictionary = base260.duplicate()
+	rec260b6["pl_z"] = "bad"
+	expect(game._phys_restore_plan_v260(rec260b6)["branch"] == "physrestore_failed", "260b6 pl_z bad")
+	var rec260b7: Dictionary = base260.duplicate()
+	rec260b7["r_x"] = "bad"
+	expect(game._phys_restore_plan_v260(rec260b7)["branch"] == "physrestore_failed", "260b7 r_x bad")
+	var rec260b8: Dictionary = base260.duplicate()
+	rec260b8.erase("r_y")
+	expect(game._phys_restore_plan_v260(rec260b8)["branch"] == "physrestore_failed", "260b8 r_y absent")
+	var rec260b9: Dictionary = base260.duplicate()
+	rec260b9["r_z"] = "bad"
+	expect(game._phys_restore_plan_v260(rec260b9)["branch"] == "physrestore_failed", "260b9 r_z bad")
+	var rec260b10: Dictionary = base260.duplicate()
+	rec260b10["l_x"] = "bad"
+	expect(game._phys_restore_plan_v260(rec260b10)["branch"] == "physrestore_failed", "260b10 l_x bad")
+	var rec260b11: Dictionary = base260.duplicate()
+	rec260b11.erase("l_y")
+	expect(game._phys_restore_plan_v260(rec260b11)["branch"] == "physrestore_failed", "260b11 l_y absent")
+	var rec260b12: Dictionary = base260.duplicate()
+	rec260b12["l_z"] = "bad"
+	var res260b12: Dictionary = game._phys_restore_plan_v260(rec260b12)
+	expect(res260b12["branch"] == "physrestore_failed", "260b12 l_z bad")
+	expect(res260b5["ok"] == true and res260b5["result"] == false and res260b5["sw_in"] == null and res260b5["sw_out"] == null and res260b5["eq_x"] == null and res260b5["restored"] == false and res260b5["actions"] == [] and res260b5.size() == 25, "260b13 failed shape")
+	expect(res260b12["eq_x"] == null and res260b12["next_pl_x"] == null and res260b12["restored"] == false and res260b12["actions"] == [], "260b14 l fail discards")
+	var res260y1: Dictionary = game._phys_restore_plan_v260(null)
+	expect(res260y1["branch"] == "no_record" and res260y1["ok"] == false and res260y1["result"] == false and res260y1["actions"] == [], "260y1 null")
+	var res260y2: Dictionary = game._phys_restore_plan_v260([1, 2])
+	expect(res260y2["branch"] == "no_record" and res260y2["ok"] == false, "260y2 array")
+	var rec260fr: Dictionary = base260.duplicate()
+	var res260fr1: Dictionary = game._phys_restore_plan_v260(rec260fr)
+	res260fr1["next_pl_x"] = 99.0
+	res260fr1["restored"] = false
+	res260fr1["eq_x"] = false
+	var res260fr2: Dictionary = game._phys_restore_plan_v260(rec260fr)
+	expect(res260fr2["branch"] == "restore_logic" and res260fr2["next_pl_x"] == 1.0 and res260fr2["restored"] == true and res260fr2["eq_x"] == true, "260r1 fresh")
+	expect(rec260fr.size() == 10 and rec260fr["sw"] == true and rec260fr["pl_x"] == 10.0 and rec260fr.has("branch") == false and rec260fr.has("next_pl_x") == false and rec260fr.has("eq_x") == false, "260r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
