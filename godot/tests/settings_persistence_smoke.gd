@@ -17598,6 +17598,72 @@ func _run() -> void:
 	var res276r3: Dictionary = game._hurt_wrapper_plan_v276(rec276r)
 	expect(res276r3["hurt_result"] == {"r": 7} and res276r3["actions"] == ["snapshot_wording", "call_wording", "gate_wording", "angle_wording", "blood_wording", "catch_wording", "return_wording"], "276r1 fresh return")
 	expect(rec276a.size() == 8 and rec276a["hurt_result_in"] == {"r": 7} and rec276a.has("branch") == false and rec276a.has("actions") == false, "276r2 caller untouched")
+	var rec277a: Dictionary = {"bars_present": true, "bhp_present": true, "st_hp_in": 80.0, "now_in": 1234.5}
+	var res277a: Dictionary = game._player_bar_plan_v277(rec277a)
+	expect(res277a["branch"] == "player_bar_recorded" and res277a["ok"] and res277a["result"] and res277a.size() == 29 and res277a["bars_present"] == true and res277a["bhp_present"] == true, "277a1 recorded size29 presents")
+	expect(res277a["hb_disp"] == 80.0 and res277a["hb_tr"] == 80.0 and res277a["hb_last"] == 80.0 and res277a["hb_t"] == 1234.5 and res277a["hb_hold"] == 0.0 and res277a["hb_vig"] == 0.0 and res277a["hb_heal"] == 0.0 and res277a["hb_low"] == null and res277a["hb_dead"] == null, "277a2 hb initial state")
+	expect(res277a["btr_id"] == "bHpTr" and res277a["btr_anchor"] == "bHp" and res277a["bgl_id"] == "bHpGl" and res277a["bgl_anchor"] == "hpTxt" and res277a["bfl_id"] == "bHpFl" and res277a["bfl_anchor"] == "hpTxt", "277a3 creation ids anchors")
+	expect(res277a["width_value"] == "30%" and res277a["class_added"] == "hp2", "277a4 width and class data")
+	expect(res277a["lookup_wording"] != null and res277a["mk_wording"] != null and res277a["creation_wording"] != null and res277a["width_wording"] != null and res277a["class_wording"] != null and res277a["hb_wording"] != null, "277a5 all wordings present")
+	expect(res277a["actions"] == ["lookup_wording", "mk_wording", "creation_wording", "width_wording", "class_wording", "hb_wording"], "277a6 actions literal order")
+	var rec277b: Dictionary = {"bhp_present": true, "st_hp_in": INF, "now_in": INF}
+	var res277b: Dictionary = game._player_bar_plan_v277(rec277b)
+	expect(res277b["branch"] == "player_bar_recorded" and res277b["result"] and res277b["bars_present"] == false and res277b["bhp_present"] == true and res277b["hb_disp"] == null and res277b["actions"] == [], "277b1 skipped bars absent junk unconsulted")
+	expect(res277b["creation_wording"] == null and res277b["btr_id"] == null and res277b["width_value"] == null and res277b["class_added"] == null and res277b["hb_wording"] == null, "277b2 skipped wordings null")
+	var rec277b3: Dictionary = {"bars_present": true, "st_hp_in": INF, "now_in": INF}
+	var res277b3: Dictionary = game._player_bar_plan_v277(rec277b3)
+	expect(res277b3["bhp_present"] == false and res277b3["hb_disp"] == null and res277b3["branch"] == "player_bar_recorded", "277b3 skipped bhp absent junk unconsulted")
+	var rec277c: Dictionary = {"bars_present": true, "bhp_present": false, "st_hp_in": 80.0, "now_in": 1.0}
+	var res277c: Dictionary = game._player_bar_plan_v277(rec277c)
+	expect(res277c["bars_present"] == true and res277c["bhp_present"] == false and res277c["hb_t"] == null and res277c["actions"] == [], "277c1 skipped bhp false")
+	var rec277d: Dictionary = {}
+	var res277d: Dictionary = game._player_bar_plan_v277(rec277d)
+	expect(res277d["branch"] == "player_bar_recorded" and res277d["result"] and res277d["bars_present"] == false and res277d["bhp_present"] == false and res277d["actions"] == [], "277d1 skipped absent recorded")
+	var rec277e: Dictionary = rec277a.duplicate(true)
+	rec277e["bars"] = "bad"
+	rec277e["bHp"] = 5
+	rec277e["mk"] = [1]
+	rec277e["HB"] = {"x": 1}
+	rec277e["ST"] = null
+	rec277e["F"] = [1]
+	rec277e["document"] = "bad"
+	rec277e["window"] = true
+	rec277e["performance"] = "bad"
+	rec277e["THREE"] = [1]
+	rec277e["scene"] = null
+	rec277e["canvas"] = INF
+	var res277e: Dictionary = game._player_bar_plan_v277(rec277e)
+	expect(res277e["branch"] == "player_bar_recorded" and res277e["hb_disp"] == 80.0 and res277e["hb_t"] == 1234.5, "277e1 garbage names unconsulted present")
+	expect(rec277a.size() == 4 and rec277a["st_hp_in"] == 80.0 and rec277a.has("branch") == false and rec277a.has("actions") == false, "277e2 caller untouched")
+	var rec277f: Dictionary = {"bars_present": "yes", "bhp_present": true, "st_hp_in": 80.0, "now_in": 1.0}
+	var res277f: Dictionary = game._player_bar_plan_v277(rec277f)
+	expect(res277f["branch"] == "player_bar_failed" and res277f["ok"] and res277f["result"] == false and res277f.size() == 29 and res277f["bars_present"] == null and res277f["actions"] == [], "277f1 nonbool bars failed template")
+	var rec277g: Dictionary = {"bars_present": true, "bhp_present": 1, "st_hp_in": 80.0, "now_in": 1.0}
+	expect(game._player_bar_plan_v277(rec277g)["branch"] == "player_bar_failed", "277g1 nonbool bhp failed")
+	var rec277h: Dictionary = {"bars_present": true, "bhp_present": true}
+	expect(game._player_bar_plan_v277(rec277h)["branch"] == "player_bar_failed", "277h1 missing st_hp failed")
+	var rec277i: Dictionary = {"bars_present": true, "bhp_present": true, "st_hp_in": INF, "now_in": 1.0}
+	expect(game._player_bar_plan_v277(rec277i)["branch"] == "player_bar_failed", "277i1 inf st_hp failed")
+	var rec277i2: Dictionary = {"bars_present": true, "bhp_present": true, "st_hp_in": true, "now_in": 1.0}
+	expect(game._player_bar_plan_v277(rec277i2)["branch"] == "player_bar_failed", "277i2 bool st_hp failed")
+	var rec277j: Dictionary = {"bars_present": true, "bhp_present": true, "st_hp_in": 80.0}
+	expect(game._player_bar_plan_v277(rec277j)["branch"] == "player_bar_failed", "277j1 missing now failed")
+	var rec277k: Dictionary = {"bars_present": true, "bhp_present": true, "st_hp_in": 80.0, "now_in": NAN}
+	expect(game._player_bar_plan_v277(rec277k)["branch"] == "player_bar_failed", "277k1 nan now failed")
+	var rec277l: Dictionary = {"bars_present": true, "bhp_present": true, "st_hp_in": "80", "now_in": 1.0}
+	expect(game._player_bar_plan_v277(rec277l)["branch"] == "player_bar_failed", "277l1 string st_hp failed")
+	var res277y1: Dictionary = game._player_bar_plan_v277(null)
+	expect(res277y1["branch"] == "no_record" and res277y1["ok"] == false and res277y1["result"] == false, "277y1 null record")
+	var res277y2: Dictionary = game._player_bar_plan_v277([1, 2])
+	expect(res277y2["branch"] == "no_record" and res277y2["ok"] == false, "277y2 array record")
+	var res277y3: Dictionary = game._player_bar_plan_v277("bad")
+	expect(res277y3["branch"] == "no_record" and res277y3["ok"] == false and res277y3["result"] == false, "277y3 string record")
+	var rec277r: Dictionary = rec277a.duplicate(true)
+	var res277r: Dictionary = game._player_bar_plan_v277(rec277r)
+	res277r["actions"].append("bad277")
+	var res277r3: Dictionary = game._player_bar_plan_v277(rec277r)
+	expect(res277r3["actions"] == ["lookup_wording", "mk_wording", "creation_wording", "width_wording", "class_wording", "hb_wording"], "277r1 fresh return")
+	expect(rec277a.size() == 4 and rec277a["now_in"] == 1234.5 and rec277a.has("branch") == false, "277r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

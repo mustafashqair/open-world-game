@@ -28121,6 +28121,101 @@ func _hurt_wrapper_plan_v276(rec276) -> Dictionary:
  out276["actions"] = actions276
  return out276
 
+func _player_bar_plan_v277(rec277) -> Dictionary:
+ # Player bar initial block part-002:1204-1209 as caller-record data plan, batch 277.
+ # The hurt wrapper :1202-1203 is the preceding bound (batch 276); paint :1210-1225, the hpPaint wrapper :1226, tick from :1227 onward, the updateArrows wrapper :1263 and clear :1264-1265 are following bounds, never executed here.
+ # Executor decision: the player bar initial block as one caller-record plan, because the bars and bHp lookups, the mk creations, the width assignment, the class addition and the HB initial state form one literal initialisation sequence, so no split at the mk helper line or the HB line is taken.
+ # Gate: bars_present and bhp_present are optional bool substitutes for the bars and bHp element lookups, consulted in literal order, bars then bHp, because both lookups run on the same literal line before any later step; absent or false on either records the skipped branch with no creation, width, class or HB wording, and a non-bool value fails closed as a documented deviation.
+ # Creations: the mk helper and the three creations are recorded in words only, never executed; the literal ids are bHpTr, bHpGl and bHpFl and the literal anchors in order are bHp, hpTxt and hpTxt. The bGl width assignment to 30 percent and the bars hp2 class addition are recorded in words only, with the literal values 30% and hp2 recorded as data.
+ # HB state: st_hp_in models ST.hp for disp, tr and last, and now_in models performance.now for t; they are consulted only on the present path in literal order, the ST.hp value first then the now value as written in the HB object, each required finite at its own stage. hold 0, vig 0, heal 0, low null and dead null are literal data. No computed stage exists beyond those two substitutes, because disp, tr and last copy the one ST.hp value and t copies the one now value.
+ # No DOM lookup, element creation, insertion, style assignment, classList call or paint call is executed; no production read or write on bars, bHp, bHpTr, bGl, bFl, HB, ST, F, window, document, performance, THREE, scene or canvas beyond recorded caller data.
+ var failed277: Dictionary = {}
+ failed277["branch"] = "player_bar_failed"
+ failed277["ok"] = true
+ failed277["result"] = false
+ failed277["bars_present"] = null
+ failed277["bhp_present"] = null
+ failed277["lookup_wording"] = null
+ failed277["mk_wording"] = null
+ failed277["creation_wording"] = null
+ failed277["btr_id"] = null
+ failed277["btr_anchor"] = null
+ failed277["bgl_id"] = null
+ failed277["bgl_anchor"] = null
+ failed277["bfl_id"] = null
+ failed277["bfl_anchor"] = null
+ failed277["width_wording"] = null
+ failed277["width_value"] = null
+ failed277["class_wording"] = null
+ failed277["class_added"] = null
+ failed277["hb_wording"] = null
+ failed277["hb_disp"] = null
+ failed277["hb_tr"] = null
+ failed277["hb_last"] = null
+ failed277["hb_hold"] = null
+ failed277["hb_t"] = null
+ failed277["hb_vig"] = null
+ failed277["hb_heal"] = null
+ failed277["hb_low"] = null
+ failed277["hb_dead"] = null
+ failed277["actions"] = []
+ if typeof(rec277) != TYPE_DICTIONARY:
+  var nr277: Dictionary = failed277.duplicate()
+  nr277["ok"] = false
+  nr277["branch"] = "no_record"
+  return nr277
+ var rd277: Dictionary = rec277 as Dictionary
+ var barspres277: bool = false
+ if rd277.has("bars_present"):
+  if typeof(rd277["bars_present"]) != TYPE_BOOL:
+   return failed277.duplicate()
+  barspres277 = bool(rd277["bars_present"])
+ var bhppres277: bool = false
+ if rd277.has("bhp_present"):
+  if typeof(rd277["bhp_present"]) != TYPE_BOOL:
+   return failed277.duplicate()
+  bhppres277 = bool(rd277["bhp_present"])
+ var out277: Dictionary = failed277.duplicate()
+ out277["branch"] = "player_bar_recorded"
+ out277["result"] = true
+ out277["bars_present"] = barspres277
+ out277["bhp_present"] = bhppres277
+ if not barspres277 or not bhppres277:
+  return out277
+ var stchk277: Array = _rider_pose_finite_v222(rd277.get("st_hp_in"))
+ if not bool(stchk277[0]):
+  return failed277.duplicate()
+ var sthp277: float = float(stchk277[1])
+ var nowchk277: Array = _rider_pose_finite_v222(rd277.get("now_in"))
+ if not bool(nowchk277[0]):
+  return failed277.duplicate()
+ var now277: float = float(nowchk277[1])
+ out277["lookup_wording"] = "bars and bHp element lookup wording only; no DOM lookup executed"
+ out277["mk_wording"] = "mk(id, before) helper wording only; create i element, set id, insert before given element and return wording only; mk never executed"
+ out277["creation_wording"] = "bHpTr before bHp, bHpGl before hpTxt and bHpFl before hpTxt creations wording only; no element created or inserted"
+ out277["btr_id"] = "bHpTr"
+ out277["btr_anchor"] = "bHp"
+ out277["bgl_id"] = "bHpGl"
+ out277["bgl_anchor"] = "hpTxt"
+ out277["bfl_id"] = "bHpFl"
+ out277["bfl_anchor"] = "hpTxt"
+ out277["width_wording"] = "bGl style width 30 percent wording only; no style assignment executed"
+ out277["width_value"] = "30%"
+ out277["class_wording"] = "bars classList add hp2 wording only; no classList call executed"
+ out277["class_added"] = "hp2"
+ out277["hb_wording"] = "HB initial state wording only; disp tr last from ST.hp substitute, t from now substitute, hold vig heal zero, low and dead null"
+ out277["hb_disp"] = sthp277
+ out277["hb_tr"] = sthp277
+ out277["hb_last"] = sthp277
+ out277["hb_hold"] = 0.0
+ out277["hb_t"] = now277
+ out277["hb_vig"] = 0.0
+ out277["hb_heal"] = 0.0
+ out277["hb_low"] = null
+ out277["hb_dead"] = null
+ out277["actions"] = ["lookup_wording", "mk_wording", "creation_wording", "width_wording", "class_wording", "hb_wording"]
+ return out277
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
