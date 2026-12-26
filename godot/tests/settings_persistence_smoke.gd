@@ -17950,6 +17950,84 @@ func _run() -> void:
 	expect(rec280a.size() == 11 and rec280a["drops_in"][2]["l"] == 2 and rec280a.has("branch") == false, "280f2 caller untouched")
 	var res280s: Dictionary = game._tick_plan_v280({"dt_in": 0.5, "drops_in": [{"l": 0, "vy": "bad"}]})
 	expect(res280s["result"] == true and res280s["org_x_in"] == null and res280s["actions"] == [], "280s1 org unconsulted skipped only")
+	var rec281a: Dictionary = {"ua_present": true, "dt_in": 0.5, "err_in": "", "err_msg_in": {"stack": "S"}, "err_stack_in": "trace", "err_message_in": "boom"}
+	var res281a: Dictionary = game._update_arrows_wrapper_plan_v281(rec281a)
+	expect(res281a["branch"] == "update_arrows_wrapper_recorded" and res281a["ok"] and res281a["result"] and res281a.size() == 26 and res281a["ua_present"] == true, "281a1 recorded size26 present")
+	expect(res281a["dt_in"] == 0.5 and res281a["dt_truthy"] == true and res281a["tick_wording"] != null, "281a2 dt recorded truthy tick wording")
+	expect(res281a["err_in"] == "" and res281a["err_truthy"] == false and res281a["err_gate"] == true, "281a3 err falsy gate open")
+	expect(res281a["err_msg_in"] == {"stack": "S"} and res281a["err_msg_truthy"] == true and res281a["err_stack_in"] == "trace" and res281a["err_stack_truthy"] == true and res281a["err_source"] == "stack", "281a4 err source stack")
+	expect(res281a["err_message_in"] == "boom" and res281a["err_message_truthy"] == true and res281a["warn_wording"] != null, "281a5 message recorded warn wording")
+	expect(res281a["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "tick_wording", "catch_assign_wording", "string_wording", "warn_wording", "return_wording"], "281a6 actions literal order gate open")
+	expect(res281a["gate_wording"] != null and res281a["capture_wording"] != null and res281a["replacement_wording"] != null and res281a["apply_wording"] != null and res281a["catch_assign_wording"] != null and res281a["string_wording"] != null and res281a["return_wording"] != null, "281a7 all wordings present gate open")
+	var rec281b: Dictionary = {"ua_present": true, "dt_in": 0, "err_in": {}, "err_msg_in": {"bad": 1}, "err_stack_in": "bad", "err_message_in": "bad"}
+	var res281b: Dictionary = game._update_arrows_wrapper_plan_v281(rec281b)
+	expect(res281b["err_in"] == {} and res281b["err_truthy"] == true and res281b["err_gate"] == false, "281b1 empty dict err truthy gate closed")
+	expect(res281b["err_msg_in"] == null and res281b["err_msg_truthy"] == null and res281b["err_stack_in"] == null and res281b["err_stack_truthy"] == null and res281b["err_source"] == null and res281b["err_message_in"] == null and res281b["err_message_truthy"] == null, "281b2 caught and message unconsulted gate closed")
+	expect(res281b["catch_assign_wording"] == null and res281b["string_wording"] == null and res281b["warn_wording"] == null and res281b["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "tick_wording", "return_wording"], "281b3 actions gate closed")
+	expect(res281b["dt_in"] == 0 and res281b["dt_truthy"] == false and res281b["tick_wording"] != null, "281b4 dt zero falsy tick wording")
+	var rec281c: Dictionary = {"ua_present": true}
+	var res281c: Dictionary = game._update_arrows_wrapper_plan_v281(rec281c)
+	expect(res281c["dt_in"] == null and res281c["dt_truthy"] == false and res281c["err_in"] == null and res281c["err_truthy"] == false and res281c["err_gate"] == true and res281c["err_msg_in"] == null and res281c["err_msg_truthy"] == false and res281c["err_stack_in"] == null and res281c["err_stack_truthy"] == null and res281c["err_source"] == "itself" and res281c["err_message_in"] == null and res281c["err_message_truthy"] == false, "281c1 absent dt and err gate open source itself")
+	expect(res281c["catch_assign_wording"] != null and res281c["string_wording"] != null and res281c["warn_wording"] != null and res281c["actions"].size() == 8, "281c2 catch string warn wordings absent err")
+	var rec281d: Dictionary = {"ua_present": true, "dt_in": "x", "err_in": 0, "err_msg_in": "oops", "err_stack_in": "", "err_message_in": ""}
+	var res281d: Dictionary = game._update_arrows_wrapper_plan_v281(rec281d)
+	expect(res281d["dt_in"] == "x" and res281d["dt_truthy"] == true and res281d["err_truthy"] == false and res281d["err_msg_truthy"] == true and res281d["err_stack_truthy"] == false and res281d["err_source"] == "itself", "281d1 falsy stack source itself dt string")
+	expect(res281d["err_message_in"] == "" and res281d["err_message_truthy"] == false and res281d["warn_wording"] != null, "281d2 empty message falsy warn wording")
+	var rec281e: Dictionary = {"ua_present": true, "err_msg_in": "", "err_stack_in": "bad", "err_message_in": "m2"}
+	var res281e: Dictionary = game._update_arrows_wrapper_plan_v281(rec281e)
+	expect(res281e["err_msg_truthy"] == false and res281e["err_stack_in"] == null and res281e["err_stack_truthy"] == null and res281e["err_source"] == "itself", "281e1 falsy caught stack unconsulted")
+	expect(res281e["err_message_in"] == "m2" and res281e["err_message_truthy"] == true, "281e2 message consulted inside open gate")
+	var rec281f: Dictionary = {"err_in": INF, "dt_in": {"bad": 1}, "err_msg_in": {"bad": 1}, "err_stack_in": INF, "err_message_in": "bad"}
+	var res281f: Dictionary = game._update_arrows_wrapper_plan_v281(rec281f)
+	expect(res281f["branch"] == "update_arrows_wrapper_recorded" and res281f["result"] and res281f["ua_present"] == false and res281f["actions"] == [] and res281f["dt_in"] == null and res281f["dt_truthy"] == null and res281f["err_in"] == null and res281f["err_truthy"] == null and res281f["err_gate"] == null and res281f["err_message_in"] == null and res281f["err_message_truthy"] == null, "281f1 skipped absent junk unconsulted")
+	expect(res281f["gate_wording"] == null and res281f["capture_wording"] == null and res281f["replacement_wording"] == null and res281f["apply_wording"] == null and res281f["tick_wording"] == null and res281f["catch_assign_wording"] == null and res281f["string_wording"] == null and res281f["warn_wording"] == null and res281f["return_wording"] == null and res281f["err_source"] == null, "281f2 skipped wordings null")
+	var rec281g: Dictionary = {"ua_present": false, "dt_in": 1}
+	var res281g: Dictionary = game._update_arrows_wrapper_plan_v281(rec281g)
+	expect(res281g["ua_present"] == false and res281g["dt_in"] == null and res281g["err_source"] == null and res281g["actions"] == [], "281g1 skipped false")
+	var rec281h: Dictionary = rec281a.duplicate(true)
+	rec281h["updateArrows"] = "bad"
+	rec281h["tick"] = 5
+	rec281h["F"] = [1]
+	rec281h["console"] = true
+	rec281h["window"] = true
+	rec281h["document"] = null
+	rec281h["THREE"] = {"x": 1}
+	rec281h["scene"] = INF
+	rec281h["canvas"] = [1]
+	rec281h["LIB"] = "bad"
+	var res281h: Dictionary = game._update_arrows_wrapper_plan_v281(rec281h)
+	expect(res281h["branch"] == "update_arrows_wrapper_recorded" and res281h["err_source"] == "stack" and res281h["actions"].size() == 8 and res281h["dt_in"] == 0.5, "281h1 garbage names unconsulted present")
+	expect(rec281a.size() == 6 and rec281a["err_in"] == "" and rec281a.has("branch") == false and rec281a.has("actions") == false, "281h2 caller untouched")
+	var rec281i: Dictionary = {"ua_present": "yes", "dt_in": 0.5}
+	var res281i: Dictionary = game._update_arrows_wrapper_plan_v281(rec281i)
+	expect(res281i["branch"] == "update_arrows_wrapper_failed" and res281i["ok"] and res281i["result"] == false and res281i.size() == 26 and res281i["ua_present"] == null and res281i["actions"] == [], "281i1 nonbool present failed template")
+	var rec281j: Dictionary = {"ua_present": true, "err_in": [], "err_msg_in": "bad", "err_message_in": "bad", "dt_in": [1, 2]}
+	var res281j: Dictionary = game._update_arrows_wrapper_plan_v281(rec281j)
+	expect(res281j["err_in"] == [] and res281j["err_truthy"] == true and res281j["err_gate"] == false and res281j["err_msg_in"] == null and res281j["err_message_in"] == null and res281j["dt_in"] == [1, 2] and res281j["dt_truthy"] == true, "281j1 empty array err truthy gate closed dt array")
+	var rec281k: Dictionary = {"ua_present": true, "dt_in": INF, "err_in": "x"}
+	var res281k: Dictionary = game._update_arrows_wrapper_plan_v281(rec281k)
+	expect(res281k["dt_in"] == INF and res281k["dt_truthy"] == true and res281k["tick_wording"] != null and res281k["err_gate"] == false and res281k["err_message_in"] == null, "281k1 inf dt no finiteness rule")
+	var rec281l: Dictionary = {"ua_present": true, "dt_in": {"v": 1}, "err_in": "x", "err_message_in": "bad"}
+	var res281l: Dictionary = game._update_arrows_wrapper_plan_v281(rec281l)
+	var dt281l: Dictionary = res281l["dt_in"]
+	dt281l["v"] = 999
+	res281l["actions"].append("bad281")
+	var res281l3: Dictionary = game._update_arrows_wrapper_plan_v281(rec281l)
+	expect(res281l3["dt_in"] == {"v": 1} and res281l3["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "tick_wording", "return_wording"], "281l1 fresh return dt")
+	expect(rec281l.size() == 4 and rec281l["dt_in"] == {"v": 1} and rec281l.has("branch") == false, "281l2 caller untouched fresh dt case")
+	var rec281m: Dictionary = {"ua_present": true, "err_in": {"x": 1}}
+	var res281m: Dictionary = game._update_arrows_wrapper_plan_v281(rec281m)
+	var err281m: Dictionary = res281m["err_in"]
+	err281m["x"] = 999
+	var res281m3: Dictionary = game._update_arrows_wrapper_plan_v281(rec281m)
+	expect(res281m3["err_in"] == {"x": 1} and res281m3["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "tick_wording", "return_wording"], "281m1 fresh return err")
+	expect(rec281m.size() == 2 and rec281m["err_in"] == {"x": 1} and rec281m.has("branch") == false, "281m2 caller untouched fresh err case")
+	var res281y1: Dictionary = game._update_arrows_wrapper_plan_v281(null)
+	expect(res281y1["branch"] == "no_record" and res281y1["ok"] == false and res281y1["result"] == false, "281y1 null record")
+	var res281y2: Dictionary = game._update_arrows_wrapper_plan_v281([1, 2])
+	expect(res281y2["branch"] == "no_record" and res281y2["ok"] == false, "281y2 array record")
+	var res281y3: Dictionary = game._update_arrows_wrapper_plan_v281("bad")
+	expect(res281y3["branch"] == "no_record" and res281y3["ok"] == false, "281y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

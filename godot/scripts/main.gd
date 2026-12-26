@@ -29945,6 +29945,162 @@ func _tick_plan_v280(rec280) -> Dictionary:
  out280["actions"] = actions280
  return out280
 
+func _update_arrows_wrapper_plan_v281(rec281) -> Dictionary:
+ # updateArrows wrapper part-002:1263 as caller-record data plan, batch 281.
+ # The tick function :1228-1262 is the preceding bound (batch 280); clear :1264-1265, the blood-settings section comment :1266, swPaint :1267, the settings-row block :1268-1272, the buildPanel wrapper :1273 and Object.assign :1274-1277 are following bounds, never executed here.
+ # Executor decision: the updateArrows wrapper as one caller-record plan, because the typeof gate, the _ua capture, the replacement, the captured apply call, the tick try, the catch gate holding the assignment and the warning inside the same gate block, and the return of the stored result form one literal statement with no seam, so no split is taken.
+ # Gate: ua_present is an optional bool substitute for the typeof updateArrows function test, following the batch 279 hp_present pattern; absent or false records the skipped branch with no capture, replacement, apply, tick, catch, warning or return wording and consults nothing else, and a non-bool value fails closed as a documented deviation following batch 279.
+ # Present path: the capture, replacement, apply and tick call steps are recorded in words only in literal order and never executed; no result value substitute is recorded, because the apply is wording only and the return wording records the stored result return without any original updateArrows result value. dt_in models the wrapper function(dt) argument, recorded as data deep-copied when dictionary or array, consulted only on the present path at the tick call wording step, with no finiteness rule imposed by the wrapper itself because the literal passes dt through unchanged; dt_truthy records its JS truthiness following the batch 280 recording pattern, using the shared batch 279 helper.
+ # Error gate: err_in models F.err, consulted only on the present path after the tick call wording, recorded as data deep-copied when dictionary or array, absent recording null; err_truthy records literal JS truthiness (absent, null, false, numeric zero including NaN and empty string falsy; every other value including empty dictionary or array truthy, following batch 274) and err_gate opens only when err is falsy, following the literal absence-is-falsy reading of F.err and the batch 279 pattern.
+ # Caught value: err_msg_in models the caught e and err_stack_in models e.stack; both are consulted only when the catch gate opens, err_msg first and err_stack only when err_msg is truthy by the literal short-circuit, each recorded as data deep-copied when dictionary or array with JS truthiness recorded; err_source records stack when the stack is truthy and itself otherwise, and the String conversion is recorded in words only with no formatted error string recorded. On the closed gate path all caught-value fields stay null and are proven unconsulted.
+ # Warning step: err_message_in models e.message, consulted only inside the open catch gate after the String source recording, exactly as the literal places the console warning inside the falsy-F.err block, recorded as data deep-copied when dictionary or array with JS truthiness recorded; the warning itself is recorded in words only.
+ # No updateArrows call, captured apply call, tick call, String conversion, console warning or F.err assignment is executed; no production read or write on updateArrows, tick, F, console, window, document, THREE, scene, canvas or LIB beyond recorded caller data.
+ var failed281: Dictionary = {}
+ failed281["branch"] = "update_arrows_wrapper_failed"
+ failed281["ok"] = true
+ failed281["result"] = false
+ failed281["ua_present"] = null
+ failed281["gate_wording"] = null
+ failed281["capture_wording"] = null
+ failed281["replacement_wording"] = null
+ failed281["apply_wording"] = null
+ failed281["dt_in"] = null
+ failed281["dt_truthy"] = null
+ failed281["tick_wording"] = null
+ failed281["err_in"] = null
+ failed281["err_truthy"] = null
+ failed281["err_gate"] = null
+ failed281["catch_assign_wording"] = null
+ failed281["err_msg_in"] = null
+ failed281["err_msg_truthy"] = null
+ failed281["err_stack_in"] = null
+ failed281["err_stack_truthy"] = null
+ failed281["err_source"] = null
+ failed281["string_wording"] = null
+ failed281["err_message_in"] = null
+ failed281["err_message_truthy"] = null
+ failed281["warn_wording"] = null
+ failed281["return_wording"] = null
+ failed281["actions"] = []
+ if typeof(rec281) != TYPE_DICTIONARY:
+  var nr281: Dictionary = failed281.duplicate()
+  nr281["ok"] = false
+  nr281["branch"] = "no_record"
+  return nr281
+ var rd281: Dictionary = rec281 as Dictionary
+ var uapres281: bool = false
+ if rd281.has("ua_present"):
+  if typeof(rd281["ua_present"]) != TYPE_BOOL:
+   return failed281.duplicate()
+  uapres281 = bool(rd281["ua_present"])
+ var out281: Dictionary = failed281.duplicate()
+ out281["branch"] = "update_arrows_wrapper_recorded"
+ out281["result"] = true
+ out281["ua_present"] = uapres281
+ if not uapres281:
+  return out281
+ var dtrec281 = null
+ var dttruthy281: bool = false
+ if rd281.has("dt_in"):
+  var dtraw281 = rd281["dt_in"]
+  dttruthy281 = _hp_paint_truthy_v279(dtraw281)
+  if typeof(dtraw281) == TYPE_DICTIONARY:
+   dtrec281 = (dtraw281 as Dictionary).duplicate(true)
+  elif typeof(dtraw281) == TYPE_ARRAY:
+   dtrec281 = (dtraw281 as Array).duplicate(true)
+  else:
+   dtrec281 = dtraw281
+ var errrec281 = null
+ var errtruthy281: bool = false
+ if rd281.has("err_in"):
+  var erraw281 = rd281["err_in"]
+  errtruthy281 = _hp_paint_truthy_v279(erraw281)
+  if typeof(erraw281) == TYPE_DICTIONARY:
+   errrec281 = (erraw281 as Dictionary).duplicate(true)
+  elif typeof(erraw281) == TYPE_ARRAY:
+   errrec281 = (erraw281 as Array).duplicate(true)
+  else:
+   errrec281 = erraw281
+ var errgate281: bool = not errtruthy281
+ var msgrec281 = null
+ var msgtruthy281 = null
+ var stackrec281 = null
+ var stacktruthy281 = null
+ var errsource281 = null
+ var catchword281 = null
+ var stringword281 = null
+ var warnword281 = null
+ var messagerec281 = null
+ var messagetruthy281 = null
+ var actions281: Array = ["capture_wording", "replacement_wording", "apply_wording", "tick_wording"]
+ if errgate281:
+  msgtruthy281 = false
+  if rd281.has("err_msg_in"):
+   var msgraw281 = rd281["err_msg_in"]
+   msgtruthy281 = _hp_paint_truthy_v279(msgraw281)
+   if typeof(msgraw281) == TYPE_DICTIONARY:
+    msgrec281 = (msgraw281 as Dictionary).duplicate(true)
+   elif typeof(msgraw281) == TYPE_ARRAY:
+    msgrec281 = (msgraw281 as Array).duplicate(true)
+   else:
+    msgrec281 = msgraw281
+  if bool(msgtruthy281):
+   stacktruthy281 = false
+   if rd281.has("err_stack_in"):
+    var stackraw281 = rd281["err_stack_in"]
+    stacktruthy281 = _hp_paint_truthy_v279(stackraw281)
+    if typeof(stackraw281) == TYPE_DICTIONARY:
+     stackrec281 = (stackraw281 as Dictionary).duplicate(true)
+    elif typeof(stackraw281) == TYPE_ARRAY:
+     stackrec281 = (stackraw281 as Array).duplicate(true)
+    else:
+     stackrec281 = stackraw281
+   errsource281 = "itself"
+   if bool(stacktruthy281):
+    errsource281 = "stack"
+  else:
+   errsource281 = "itself"
+  catchword281 = "if (!F.err) F.err assignment wording only; F.err never written"
+  stringword281 = "String(e and e.stack or e) conversion wording only; String never executed and no formatted error string recorded"
+  messagetruthy281 = false
+  if rd281.has("err_message_in"):
+   var messageraw281 = rd281["err_message_in"]
+   messagetruthy281 = _hp_paint_truthy_v279(messageraw281)
+   if typeof(messageraw281) == TYPE_DICTIONARY:
+    messagerec281 = (messageraw281 as Dictionary).duplicate(true)
+   elif typeof(messageraw281) == TYPE_ARRAY:
+    messagerec281 = (messageraw281 as Array).duplicate(true)
+   else:
+    messagerec281 = messageraw281
+  warnword281 = "console.warn blood error prefix and e and e.message wording only; console.warn never executed"
+  actions281.append("catch_assign_wording")
+  actions281.append("string_wording")
+  actions281.append("warn_wording")
+ actions281.append("return_wording")
+ out281["gate_wording"] = "typeof updateArrows function gate wording only; presence recorded as data"
+ out281["capture_wording"] = "_ua capture of updateArrows wording only; no capture executed"
+ out281["replacement_wording"] = "updateArrows replacement by wrapper wording only; no assignment executed"
+ out281["apply_wording"] = "captured original apply(this, arguments) wording only; apply never executed"
+ out281["dt_in"] = dtrec281
+ out281["dt_truthy"] = dttruthy281
+ out281["tick_wording"] = "tick(dt) call inside try wording only; tick never executed and dt passed through as recorded data"
+ out281["err_in"] = errrec281
+ out281["err_truthy"] = errtruthy281
+ out281["err_gate"] = errgate281
+ out281["catch_assign_wording"] = catchword281
+ out281["err_msg_in"] = msgrec281
+ out281["err_msg_truthy"] = msgtruthy281
+ out281["err_stack_in"] = stackrec281
+ out281["err_stack_truthy"] = stacktruthy281
+ out281["err_source"] = errsource281
+ out281["string_wording"] = stringword281
+ out281["err_message_in"] = messagerec281
+ out281["err_message_truthy"] = messagetruthy281
+ out281["warn_wording"] = warnword281
+ out281["return_wording"] = "return stored apply result r wording only; no result value substitute recorded"
+ out281["actions"] = actions281
+ return out281
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
