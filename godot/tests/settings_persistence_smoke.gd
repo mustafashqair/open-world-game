@@ -18383,6 +18383,44 @@ func _run() -> void:
 	expect(res288y2["branch"] == "no_record" and res288y2["ok"] == false, "288y2 array record")
 	var res288y3: Dictionary = game._iife_close_plan_v288("bad")
 	expect(res288y3["branch"] == "no_record" and res288y3["ok"] == false, "288y3 string record")
+	var rec289a: Dictionary = {"marker": 1}
+	var res289a: Dictionary = game._fauna_opening_plan_v289(rec289a)
+	expect(res289a["branch"] == "fauna_opening_recorded" and res289a["ok"] and res289a["result"] and res289a.size() == 23, "289a1 recorded size23")
+	expect(res289a["base_out"] == "./animals/" and res289a["mixd_out"] == 80 and res289a["hide_out"] == 150 and res289a["shd_out"] == 45, "289a2 constants as data")
+	expect(res289a["spd_out"] == {"cow": 0.4, "bull": 0.4, "sheep": 0.75, "ram": 0.75, "woolsheep": 0.75, "chicken": 0.3, "goose": 0.3, "peacock": 0.4, "raven": 0.3, "eagle": 0.3, "deer": 0.6} and res289a["spd_keys"] == ["cow", "bull", "sheep", "ram", "woolsheep", "chicken", "goose", "peacock", "raven", "eagle", "deer"] and res289a["spd_keys"].size() == 11, "289a3 spd table and keys")
+	expect(res289a["run_out"] == {"deer": 3.6, "wolf": 3.2} and res289a["run_keys"] == ["deer", "wolf"], "289a4 run table and keys")
+	expect(res289a["size_out"] == {"cow": 1.3, "bull": 1.3, "deer": 1.2, "sheep": 0.8, "ram": 0.8, "woolsheep": 0.8, "peacock": 0.9, "goose": 0.5, "eagle": 0.5, "raven": 0.4, "chicken": 0.3} and res289a["size_keys"] == ["cow", "bull", "deer", "sheep", "ram", "woolsheep", "peacock", "goose", "eagle", "raven", "chicken"] and res289a["size_keys"].size() == 11, "289a5 size table and keys")
+	expect(res289a["graze_out"] == {"cow": "Graze", "bull": "Graze", "sheep": "Graze", "ram": "Graze", "woolsheep": "Graze", "deer": "Graze", "chicken": "Peck", "goose": "Peck", "peacock": "Peck", "raven": "Peck", "eagle": "Peck"} and res289a["graze_keys"] == ["cow", "bull", "sheep", "ram", "woolsheep", "deer", "chicken", "goose", "peacock", "raven", "eagle"] and res289a["graze_keys"].size() == 11, "289a6 graze table and keys")
+	expect(res289a["tpl_out"] == {} and res289a["wait_out"] == {} and res289a["bad_out"] == {} and res289a["q_out"] == [] and res289a["active_out"] == 0 and res289a["loader_out"] == null, "289a7 initial records empty shapes")
+	expect(res289a["actions"] == ["opening_wording", "base_out", "mixd_out", "hide_out", "shd_out", "spd_out", "spd_keys", "run_out", "run_keys", "size_out", "size_keys", "graze_out", "graze_keys", "tpl_out", "wait_out", "bad_out", "q_out", "active_out", "loader_out"] and res289a["actions"].size() == 19, "289a8 actions literal order size19")
+	expect(res289a["opening_wording"] != null, "289a9 opening wording present")
+	expect(rec289a.size() == 1 and rec289a["marker"] == 1 and rec289a.has("branch") == false and rec289a.has("actions") == false, "289a10 caller untouched")
+	var rec289b: Dictionary = {"window": true, "document": null, "THREE": {"x": 1}, "scene": INF, "canvas": [1], "LIB": "bad", "S": 5, "F": {"err": "bad"}, "PEND": [{"w": 9}], "FAUNA": "bad289", "F36": {"cow": "bad"}, "err_in": {"bad": 1}}
+	var res289b: Dictionary = game._fauna_opening_plan_v289(rec289b)
+	expect(res289b["branch"] == "fauna_opening_recorded" and res289b["result"] and res289b["ok"] and res289b.size() == 23 and res289b["actions"].size() == 19, "289b1 garbage names recorded same")
+	expect(res289b["spd_out"]["cow"] == 0.4 and res289b["spd_out"]["deer"] == 0.6 and res289b["graze_out"]["cow"] == "Graze" and res289b["graze_out"]["eagle"] == "Peck" and res289b["base_out"] == "./animals/", "289b2 garbage tables literal")
+	expect(rec289b["FAUNA"] == "bad289" and rec289b["F36"] == {"cow": "bad"} and rec289b["err_in"] == {"bad": 1} and rec289b.has("branch") == false, "289b3 garbage caller untouched")
+	var rec289c: Dictionary = {"marker": 2}
+	var res289c: Dictionary = game._fauna_opening_plan_v289(rec289c)
+	res289c["spd_out"]["cow"] = 99.0
+	res289c["graze_out"]["cow"] = "bad"
+	res289c["tpl_out"]["x"] = 1
+	res289c["actions"].append("bad289")
+	res289c["result"] = false
+	var res289c2: Dictionary = game._fauna_opening_plan_v289(rec289c)
+	expect(res289c2["spd_out"]["cow"] == 0.4 and res289c2["actions"].size() == 19 and res289c2["result"] == true, "289c1 fresh spd actions and result")
+	expect(res289c2["graze_out"]["cow"] == "Graze" and res289c2["tpl_out"] == {} and res289c2["q_out"] == [], "289c2 fresh graze tpl and q")
+	expect(rec289c.size() == 1 and rec289c["marker"] == 2 and rec289c.has("actions") == false, "289c3 caller untouched freshness case")
+	var rec289d: Dictionary = {}
+	var res289d: Dictionary = game._fauna_opening_plan_v289(rec289d)
+	expect(res289d["branch"] == "fauna_opening_recorded" and res289d["result"] and res289d["actions"].size() == 19, "289d1 empty record recorded")
+	expect(rec289d.size() == 0 and rec289d.has("actions") == false, "289d2 empty caller untouched")
+	var res289y1: Dictionary = game._fauna_opening_plan_v289(null)
+	expect(res289y1["branch"] == "no_record" and res289y1["ok"] == false and res289y1["result"] == false, "289y1 null record")
+	var res289y2: Dictionary = game._fauna_opening_plan_v289([1, 2])
+	expect(res289y2["branch"] == "no_record" and res289y2["ok"] == false, "289y2 array record")
+	var res289y3: Dictionary = game._fauna_opening_plan_v289("bad")
+	expect(res289y3["branch"] == "no_record" and res289y3["ok"] == false, "289y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

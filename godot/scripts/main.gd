@@ -30576,6 +30576,74 @@ func _iife_close_plan_v288(rec288) -> Dictionary:
  out288["actions"] = ["return_wording", "close_wording"]
  return out288
 
+func _fauna_opening_plan_v289(rec289) -> Dictionary:
+ # FAUNA IIFE opening and initial constants, tables and records part-002:1282-1288 as caller-record data plan, batch 289.
+ # Preceding bounds: the FAUNA section comment :1279-1281 as a bound note, the IIFE closing :1277-1278 (batch 288) as the preceding executed bound, the window.__fx assignment :1276 (batch 287), the Object.assign export :1274-1275 (batch 286), the buildPanel wrapper :1273 (batch 285), the settings-row try block :1268-1272 (batch 284), swPaint :1267 (batch 283), the blood-settings section comment :1266 as a bound note, clear :1264-1265 (batch 282), the updateArrows wrapper :1263 (batch 281) and every earlier bound. Following bounds: the F36 section comment :1289 as a bound note, the F36 table :1290-1292, the KB normalizer :1293, the crow table additions :1294, the fauna F initial record :1295, the H helper :1296, the hash helper :1297, the rngF helper :1298, the lazy-loading section comment and pump2 :1299-1300, fire :1306, need :1307 and every later function, never executed here.
+ # Executor decision: the opening and the initial declarations as one caller-record plan, because the opening line and the constant, table and record declarations form one contiguous initial-state block inside the fauna IIFE with no intervening statement outside the block, so no split at the seams between the opening line and the constants line, between the table lines, or before the records line is taken.
+ # Binding: no FAUNA binding substitute is taken and the opening and binding steps are recorded in words only, following the wording-only assignment precedents; any FAUNA or F36 name in the caller record is therefore unconsulted garbage.
+ # Tables and constants: the SPD, RUN, SIZE and GRAZE entries are recorded as data in full dictionaries plus key lists in literal order, following the pure table recording pattern, and the BASE path value and the MIXD, HIDE and SHD numeric values are recorded as data fields; no numeric recomputation is done on the literal values.
+ # Initial records: the TPL, WAIT and BAD empty records are recorded as empty dictionaries, the Q empty list as an empty array, the active initial value as literal zero and the loader initial value as null, each recorded as data with no consultation point because nothing in this slice reads them.
+ # Opening step: the fauna IIFE opening step is recorded in words only in opening_wording with the fauna IIFE body following only in words, and no caller substitute is taken for the fauna IIFE invocation itself; the fauna IIFE is never invoked.
+ # Gate and catch handling: none of these lines has a typeof test and the lines have no try block of their own, so no gate substitute and no err substitute are taken, the failed template stays unreachable on the recorded path, and any err name in the caller record is unconsulted garbage.
+ # No FAUNA IIFE opening or invocation against production values is executed and no declaration is executed against production state; no production read or write on window, document, THREE, scene, canvas, LIB, S, F, PEND, FAUNA, F36 or any exported name beyond recorded caller data.
+ var failed289: Dictionary = {}
+ failed289["branch"] = "fauna_opening_failed"
+ failed289["ok"] = true
+ failed289["result"] = false
+ failed289["opening_wording"] = null
+ failed289["base_out"] = null
+ failed289["mixd_out"] = null
+ failed289["hide_out"] = null
+ failed289["shd_out"] = null
+ failed289["spd_out"] = null
+ failed289["spd_keys"] = null
+ failed289["run_out"] = null
+ failed289["run_keys"] = null
+ failed289["size_out"] = null
+ failed289["size_keys"] = null
+ failed289["graze_out"] = null
+ failed289["graze_keys"] = null
+ failed289["tpl_out"] = null
+ failed289["wait_out"] = null
+ failed289["bad_out"] = null
+ failed289["q_out"] = null
+ failed289["active_out"] = null
+ failed289["loader_out"] = null
+ failed289["actions"] = []
+ if typeof(rec289) != TYPE_DICTIONARY:
+  var nr289: Dictionary = failed289.duplicate()
+  nr289["ok"] = false
+  nr289["branch"] = "no_record"
+  return nr289
+ var spd289: Dictionary = {"cow": 0.4, "bull": 0.4, "sheep": 0.75, "ram": 0.75, "woolsheep": 0.75, "chicken": 0.3, "goose": 0.3, "peacock": 0.4, "raven": 0.3, "eagle": 0.3, "deer": 0.6}
+ var run289: Dictionary = {"deer": 3.6, "wolf": 3.2}
+ var size289: Dictionary = {"cow": 1.3, "bull": 1.3, "deer": 1.2, "sheep": 0.8, "ram": 0.8, "woolsheep": 0.8, "peacock": 0.9, "goose": 0.5, "eagle": 0.5, "raven": 0.4, "chicken": 0.3}
+ var graze289: Dictionary = {"cow": "Graze", "bull": "Graze", "sheep": "Graze", "ram": "Graze", "woolsheep": "Graze", "deer": "Graze", "chicken": "Peck", "goose": "Peck", "peacock": "Peck", "raven": "Peck", "eagle": "Peck"}
+ var out289: Dictionary = failed289.duplicate()
+ out289["branch"] = "fauna_opening_recorded"
+ out289["result"] = true
+ out289["opening_wording"] = "FAUNA IIFE opening wording only; fauna IIFE body follows only in words, never invoked and no invocation substitute taken"
+ out289["base_out"] = "./animals/"
+ out289["mixd_out"] = 80
+ out289["hide_out"] = 150
+ out289["shd_out"] = 45
+ out289["spd_out"] = spd289
+ out289["spd_keys"] = ["cow", "bull", "sheep", "ram", "woolsheep", "chicken", "goose", "peacock", "raven", "eagle", "deer"]
+ out289["run_out"] = run289
+ out289["run_keys"] = ["deer", "wolf"]
+ out289["size_out"] = size289
+ out289["size_keys"] = ["cow", "bull", "deer", "sheep", "ram", "woolsheep", "peacock", "goose", "eagle", "raven", "chicken"]
+ out289["graze_out"] = graze289
+ out289["graze_keys"] = ["cow", "bull", "sheep", "ram", "woolsheep", "deer", "chicken", "goose", "peacock", "raven", "eagle"]
+ out289["tpl_out"] = {}
+ out289["wait_out"] = {}
+ out289["bad_out"] = {}
+ out289["q_out"] = []
+ out289["active_out"] = 0
+ out289["loader_out"] = null
+ out289["actions"] = ["opening_wording", "base_out", "mixd_out", "hide_out", "shd_out", "spd_out", "spd_keys", "run_out", "run_keys", "size_out", "size_keys", "graze_out", "graze_keys", "tpl_out", "wait_out", "bad_out", "q_out", "active_out", "loader_out"]
+ return out289
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
