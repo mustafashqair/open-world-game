@@ -11692,6 +11692,101 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin217.get("dmg", -1.0)), 42.0), "dismount plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 218: dismountNow data plan at
+	# part-002:701-712 over a caller record below.
+	# No MNT, H, PL, CAM, LIB, MOUNT_DEF or HQ
+	# production read, write or execution, no freeAt,
+	# makeHorse, play, toast, save or uiSync execution
+	# and no production caller; the mounted horse, the
+	# forced spot, the candidate free results, the lite
+	# template flags, the terrain and solid heights and
+	# the saved camera distance are recorded as data
+	# only, with rideVel at :714-735 as the boundary.
+	var res218n: Dictionary = game._dismount_now_plan_v218({"mounted_on": false, "force_spot": "x", "h": "x", "candidate_free": 1, "hq": 1, "kind_name": 1, "ground_height": "x"})
+	expect(String(res218n.get("branch", "")) == "no_mount" and bool(res218n.get("result", true)) == false and res218n.get("actions", []).size() == 0, "dismountNow plan returns with no effect when no horse is mounted before consulting any other field")
+	var res218ns: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "candidate_free": [false, false, false, false, false, false, false, false], "hq": 1, "kind_name": 1})
+	expect(String(res218ns.get("branch", "")) == "no_safe_spot" and bool(res218ns.get("result", true)) == false and String(res218ns.get("toast", "")) == "لا مكان آمن للنزول هنا — تقدّم قليلاً" and res218ns.get("spot", null) == null and res218ns.get("player", null) == null and res218ns.get("actions", []).size() == 0, "dismountNow plan records the exact no safe spot toast when every candidate is not free before consulting success fields")
+	var res218f: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [7.0, 8.0], "h": 0.5, "mount_x": "ignored", "candidate_free": "ignored", "hq": true, "ground_height": 2.0, "solid_ground": 1.0, "kind_name": "Bay Horse", "cam_d0_present": false, "cam_d0": "ignored"})
+	var spot218f: Array = res218f.get("spot", []) if typeof(res218f.get("spot", null)) == TYPE_ARRAY else []
+	var player218f: Dictionary = res218f.get("player", {}) if typeof(res218f.get("player", null)) == TYPE_DICTIONARY else {}
+	var play218f: Dictionary = res218f.get("play_idle", {}) if typeof(res218f.get("play_idle", null)) == TYPE_DICTIONARY else {}
+	expect(String(res218f.get("branch", "")) == "dismounted_planned" and bool(res218f.get("result", false)) and spot218f.size() == 2 and is_equal_approx(float(spot218f[0]), 7.0) and is_equal_approx(float(spot218f[1]), 8.0) and is_equal_approx(float(player218f.get("face", -99.0)), 0.5 + PI - 62.0 * PI / 180.0) and is_equal_approx(float(player218f.get("y", -99.0)), 2.0) and res218f.get("dism_t", "sentinel") == null and bool(res218f.get("mount_cleared", false)) and String(play218f.get("name", "")) == "Idle" and is_equal_approx(float(play218f.get("fade", -1.0)), 0.3) and res218f.get("keep", null) == null and res218f.get("cam_dist", "sentinel") == null, "dismountNow plan places the player at the forced spot facing the forced direction before consulting candidate fields, mount position or saved camera")
+	var res218a: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "candidate_free": [true, "x"], "ground_height": 2.0, "solid_ground": 3.5, "kind_name": "Bay Horse"})
+	var spot218a: Array = res218a.get("spot", []) if typeof(res218a.get("spot", null)) == TYPE_ARRAY else []
+	var player218a: Dictionary = res218a.get("player", {}) if typeof(res218a.get("player", null)) == TYPE_DICTIONARY else {}
+	expect(String(res218a.get("branch", "")) == "dismounted_planned" and spot218a.size() == 2 and is_equal_approx(float(spot218a[0]), 11.5) and is_equal_approx(float(spot218a[1]), 20.0) and not player218a.has("face") and is_equal_approx(float(player218a.get("y", -99.0)), 3.5) and res218a.get("keep", null) == null, "dismountNow plan takes the first free candidate at its exact coordinates, raises the player by solid ground and records no face without a forced spot")
+	var res218l: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "candidate_free": [false, false, false, true, "x"], "ground_height": 2.0, "solid_ground": 1.0, "kind_name": "Bay Horse"})
+	var spot218l: Array = res218l.get("spot", []) if typeof(res218l.get("spot", null)) == TYPE_ARRAY else []
+	var player218l: Dictionary = res218l.get("player", {}) if typeof(res218l.get("player", null)) == TYPE_DICTIONARY else {}
+	expect(String(res218l.get("branch", "")) == "dismounted_planned" and spot218l.size() == 2 and is_equal_approx(float(spot218l[0]), 8.1) and is_equal_approx(float(spot218l[1]), 19.2) and is_equal_approx(float(player218l.get("y", -99.0)), 2.0), "dismountNow plan takes a later free candidate after not free candidates and keeps terrain height when solid ground is lower")
+	var res218nr2: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "hq": false, "mount_lite": true, "tpl_lite": true, "kind_name": "Bay Horse", "ground_height": 0.0, "solid_ground": 0.0})
+	var acts218nr2: Array = res218nr2.get("actions", []) if typeof(res218nr2.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res218nr2.get("branch", "")) == "dismounted_planned" and res218nr2.get("keep", null) == null and acts218nr2.size() == 3 and String(acts218nr2[0]) == "play_idle" and String(acts218nr2[1]) == "save" and String(acts218nr2[2]) == "ui_sync", "dismountNow plan records no lite replace when the mount is already lite")
+	var res218r: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [3.0, 4.0], "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "hq": false, "mount_lite": false, "tpl_lite": true, "kind": "horse1", "coat": "bay", "active_is_mount": true, "ground_height": 1.0, "solid_ground": 1.0, "kind_name": "Bay Horse", "cam_d0_present": true, "cam_d0": 7.5})
+	var keep218r: Dictionary = res218r.get("keep", {}) if typeof(res218r.get("keep", null)) == TYPE_DICTIONARY else {}
+	var player218r: Dictionary = res218r.get("player", {}) if typeof(res218r.get("player", null)) == TYPE_DICTIONARY else {}
+	var acts218r: Array = res218r.get("actions", []) if typeof(res218r.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res218r.get("branch", "")) == "dismounted_planned" and String(keep218r.get("kind", "")) == "horse1" and bool(keep218r.get("owned", false)) and is_equal_approx(float(keep218r.get("x", -99.0)), 10.0) and is_equal_approx(float(keep218r.get("z", -99.0)), 20.0) and is_equal_approx(float(keep218r.get("h", -99.0)), 0.0) and bool(keep218r.get("lite", false)) and bool(res218r.get("active_follows", false)) and is_equal_approx(float(res218r.get("cam_dist", -99.0)), 7.5) and bool(res218r.get("cam_d0_cleared", false)) and is_equal_approx(float(player218r.get("y", -99.0)), 1.0) and acts218r.size() == 6 and String(acts218r[1]) == "remove_from_scene" and String(acts218r[2]) == "splice_from_list" and String(acts218r[3]) == "make_horse" and String(acts218r[4]) == "save" and String(acts218r[5]) == "ui_sync", "dismountNow plan records the lite replace keep record with active following, restored camera and replace actions in source order")
+	expect(String(res218r.get("toast", "")) == "نزلتَ عن Bay Horse — سيبقى هنا", "dismountNow plan records the exact dismount toast naming the mount kind name")
+	var res218fm: Dictionary = game._dismount_now_plan_v218({"mounted_on": 1})
+	expect(String(res218fm.get("branch", "")) == "dismountnow_failed" and bool(res218fm.get("ok", false)) and bool(res218fm.get("result", true)) == false, "dismountNow plan fails closed for a present non-boolean mounted flag")
+	var res218fhq: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "candidate_free": [true], "hq": 1, "kind_name": "Bay Horse", "ground_height": 0.0, "solid_ground": 0.0})
+	expect(String(res218fhq.get("branch", "")) == "dismountnow_failed" and bool(res218fhq.get("result", true)) == false, "dismountNow plan fails closed for a present non-boolean hq flag on the success path")
+	var res218ftpl: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "tpl_lite": "x", "kind_name": "Bay Horse", "ground_height": 0.0, "solid_ground": 0.0})
+	expect(String(res218ftpl.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a present non-boolean tpl lite flag on the success path")
+	var res218ffp: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0]})
+	expect(String(res218ffp.get("branch", "")) == "dismountnow_failed" and bool(res218ffp.get("result", true)) == false, "dismountNow plan fails closed for a malformed forced spot pair")
+	var res218fh: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "mount_x": 10.0, "mount_z": 20.0, "candidate_free": [true]})
+	expect(String(res218fh.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing heading on the candidate path")
+	var res218fmx: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "h": 0.0, "mount_z": 20.0, "candidate_free": [true]})
+	expect(String(res218fmx.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing mount position on the candidate path")
+	var res218fcfm: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "candidate_free": [false]})
+	expect(String(res218fcfm.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing reached candidate result")
+	var res218fcfb: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "candidate_free": [false, 1]})
+	expect(String(res218fcfb.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a non-boolean reached candidate result")
+	var res218fg: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "hq": true, "kind_name": "Bay Horse", "solid_ground": 0.0})
+	expect(String(res218fg.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing ground height on the success path")
+	var res218fsg: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "hq": true, "kind_name": "Bay Horse", "ground_height": 0.0})
+	expect(String(res218fsg.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing solid ground height on the success path")
+	var res218fkn: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "hq": true, "ground_height": 0.0, "solid_ground": 0.0})
+	expect(String(res218fkn.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing kind name on the success path")
+	var res218fcam: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "hq": true, "kind_name": "Bay Horse", "ground_height": 0.0, "solid_ground": 0.0, "cam_d0_present": true})
+	expect(String(res218fcam.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing saved camera distance when present")
+	var res218fk: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "tpl_lite": true, "coat": "bay", "ground_height": 0.0, "solid_ground": 0.0, "kind_name": "Bay Horse"})
+	expect(String(res218fk.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a missing kind on the lite replace path")
+	var res218finf: Dictionary = game._dismount_now_plan_v218({"mounted_on": true, "force_spot": [1.0, 2.0], "h": 0.0, "hq": true, "kind_name": "Bay Horse", "ground_height": INF, "solid_ground": 0.0})
+	expect(String(res218finf.get("branch", "")) == "dismountnow_failed", "dismountNow plan fails closed for a non-finite ground height on the success path")
+	var res218nr: Dictionary = game._dismount_now_plan_v218(null)
+	expect(bool(res218nr.get("ok", true)) == false and String(res218nr.get("branch", "")) == "no_record", "dismountNow plan returns no_record as data for a non dictionary caller record")
+	var rec218: Dictionary = {"mounted_on": true, "force_spot": [5.0, 6.0], "h": 0.0, "mount_x": 10.0, "mount_z": 20.0, "tpl_lite": true, "kind": "horse1", "coat": "bay", "active_is_mount": false, "ground_height": 1.0, "solid_ground": 1.0, "kind_name": "Bay Horse"}
+	var first218: Dictionary = game._dismount_now_plan_v218(rec218)
+	var firstspot218: Array = first218.get("spot", []) if typeof(first218.get("spot", null)) == TYPE_ARRAY else []
+	var firstplayer218: Dictionary = first218.get("player", {}) if typeof(first218.get("player", null)) == TYPE_DICTIONARY else {}
+	var firstkeep218: Dictionary = first218.get("keep", {}) if typeof(first218.get("keep", null)) == TYPE_DICTIONARY else {}
+	var firstacts218: Array = first218.get("actions", []) if typeof(first218.get("actions", null)) == TYPE_ARRAY else []
+	if firstspot218.size() == 2:
+		firstspot218[0] = 999.0
+	if firstplayer218.has("x"):
+		firstplayer218["x"] = 999.0
+	if firstkeep218.has("x"):
+		firstkeep218["x"] = 999.0
+	if firstacts218.size() > 0:
+		firstacts218[0] = "mutated"
+	first218["branch"] = "mutated"
+	var fresh218: Dictionary = game._dismount_now_plan_v218(rec218)
+	var freshspot218: Array = fresh218.get("spot", []) if typeof(fresh218.get("spot", null)) == TYPE_ARRAY else []
+	var freshplayer218: Dictionary = fresh218.get("player", {}) if typeof(fresh218.get("player", null)) == TYPE_DICTIONARY else {}
+	var freshkeep218: Dictionary = fresh218.get("keep", {}) if typeof(fresh218.get("keep", null)) == TYPE_DICTIONARY else {}
+	var freshacts218: Array = fresh218.get("actions", []) if typeof(fresh218.get("actions", null)) == TYPE_ARRAY else []
+	var recspot218: Array = rec218.get("force_spot", []) if typeof(rec218.get("force_spot", null)) == TYPE_ARRAY else []
+	expect(recspot218.size() == 2 and is_equal_approx(float(recspot218[0]), 5.0) and String(fresh218.get("branch", "")) == "dismounted_planned" and freshspot218.size() == 2 and is_equal_approx(float(freshspot218[0]), 5.0) and is_equal_approx(float(freshplayer218.get("x", -99.0)), 5.0) and is_equal_approx(float(freshkeep218.get("x", -99.0)), 10.0) and freshacts218.size() == 6 and String(freshacts218[0]) == "play_idle" and bool(fresh218.get("active_follows", true)) == false, "dismountNow plan leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst218: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin218: Dictionary = game._gear_equip_item_v182(finst218, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin218.get("dmg", -1.0)), 42.0), "dismountNow plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst216: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}

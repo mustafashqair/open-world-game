@@ -16380,6 +16380,202 @@ func _dismount_plan_v217(rec217) -> Dictionary:
  out217["gallop"] = false
  out217["actions"] = ["ui_sync"]
  return out217
+func _dismount_now_plan_v218(rec218) -> Dictionary:
+ if typeof(rec218) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record", "result": false, "spot": null, "dism_t": null, "mounted": false, "speed": 0.0, "mount_cleared": false, "play_idle": {"name": "", "fade": 0.0}, "keep": null, "active_follows": false, "player": null, "cam_dist": null, "cam_d0_cleared": false, "gallop": false, "toast": null, "actions": []}
+ var rd218: Dictionary = rec218
+ var failed218: Dictionary = {"ok": true, "branch": "dismountnow_failed", "result": false, "spot": null, "dism_t": null, "mounted": false, "speed": 0.0, "mount_cleared": false, "play_idle": {"name": "", "fade": 0.0}, "keep": null, "active_follows": false, "player": null, "cam_dist": null, "cam_d0_cleared": false, "gallop": false, "toast": null, "actions": []}
+ var mounted218: bool = false
+ if rd218.has("mounted_on"):
+  if typeof(rd218.get("mounted_on")) != TYPE_BOOL:
+   return failed218
+  mounted218 = bool(rd218.get("mounted_on"))
+ if not mounted218:
+  var outn218: Dictionary = failed218.duplicate()
+  outn218["branch"] = "no_mount"
+  return outn218
+ var forced218: bool = false
+ var spot218: Array = []
+ if rd218.has("force_spot") and rd218.get("force_spot") != null:
+  if typeof(rd218.get("force_spot")) != TYPE_ARRAY:
+   return failed218
+  var fspot218: Array = rd218.get("force_spot")
+  if fspot218.size() != 2:
+   return failed218
+  if not (typeof(fspot218[0]) == TYPE_INT or typeof(fspot218[0]) == TYPE_FLOAT) or not is_finite(float(fspot218[0])):
+   return failed218
+  if not (typeof(fspot218[1]) == TYPE_INT or typeof(fspot218[1]) == TYPE_FLOAT) or not is_finite(float(fspot218[1])):
+   return failed218
+  forced218 = true
+  spot218 = [float(fspot218[0]), float(fspot218[1])]
+ var h218: float = 0.0
+ var h_ready218: bool = false
+ if not forced218:
+  if not rd218.has("h"):
+   return failed218
+  var hv218 = rd218.get("h")
+  if typeof(hv218) != TYPE_INT and typeof(hv218) != TYPE_FLOAT:
+   return failed218
+  if not is_finite(float(hv218)):
+   return failed218
+  h218 = float(hv218)
+  h_ready218 = true
+  if not rd218.has("mount_x") or not rd218.has("mount_z"):
+   return failed218
+  var mxv218 = rd218.get("mount_x")
+  if typeof(mxv218) != TYPE_INT and typeof(mxv218) != TYPE_FLOAT:
+   return failed218
+  if not is_finite(float(mxv218)):
+   return failed218
+  var mzv218 = rd218.get("mount_z")
+  if typeof(mzv218) != TYPE_INT and typeof(mzv218) != TYPE_FLOAT:
+   return failed218
+  if not is_finite(float(mzv218)):
+   return failed218
+  var mx218: float = float(mxv218)
+  var mz218: float = float(mzv218)
+  if not rd218.has("candidate_free"):
+   return failed218
+  if typeof(rd218.get("candidate_free")) != TYPE_ARRAY:
+   return failed218
+  var cf218: Array = rd218.get("candidate_free")
+  var fx218: float = sin(h218)
+  var fz218: float = cos(h218)
+  var cands218: Array = [[1.5, 0.0], [-1.5, 0.0], [1.9, -0.8], [-1.9, -0.8], [0.0, -2.4], [2.4, 0.6], [-2.4, 0.6], [0.0, 2.6]]
+  var found218: bool = false
+  for ci218 in range(8):
+   if not (cf218.size() > ci218):
+    return failed218
+   if typeof(cf218[ci218]) != TYPE_BOOL:
+    return failed218
+   if bool(cf218[ci218]):
+    var pair218: Array = cands218[ci218]
+    spot218 = [mx218 + fz218 * float(pair218[0]) + fx218 * float(pair218[1]), mz218 - fx218 * float(pair218[0]) + fz218 * float(pair218[1])]
+    found218 = true
+    break
+  if not found218:
+   var outs218: Dictionary = failed218.duplicate()
+   outs218["branch"] = "no_safe_spot"
+   outs218["toast"] = "لا مكان آمن للنزول هنا — تقدّم قليلاً"
+   return outs218
+ if not h_ready218:
+  if not rd218.has("h"):
+   return failed218
+  var hv218b = rd218.get("h")
+  if typeof(hv218b) != TYPE_INT and typeof(hv218b) != TYPE_FLOAT:
+   return failed218
+  if not is_finite(float(hv218b)):
+   return failed218
+  h218 = float(hv218b)
+ var hq218: bool = false
+ if rd218.has("hq"):
+  if typeof(rd218.get("hq")) != TYPE_BOOL:
+   return failed218
+  hq218 = bool(rd218.get("hq"))
+ var mount_lite218: bool = false
+ if rd218.has("mount_lite"):
+  if typeof(rd218.get("mount_lite")) != TYPE_BOOL:
+   return failed218
+  mount_lite218 = bool(rd218.get("mount_lite"))
+ var tpl_lite218: bool = false
+ if rd218.has("tpl_lite"):
+  if typeof(rd218.get("tpl_lite")) != TYPE_BOOL:
+   return failed218
+  tpl_lite218 = bool(rd218.get("tpl_lite"))
+ var replace218: bool = false
+ if not hq218 and not mount_lite218 and tpl_lite218:
+  replace218 = true
+ var keep218 = null
+ var active_follows218: bool = false
+ if replace218:
+  var active218: bool = false
+  if rd218.has("active_is_mount"):
+   if typeof(rd218.get("active_is_mount")) != TYPE_BOOL:
+    return failed218
+   active218 = bool(rd218.get("active_is_mount"))
+  if not rd218.has("kind") or typeof(rd218.get("kind")) != TYPE_STRING or String(rd218.get("kind")).length() == 0:
+   return failed218
+  var kind218: String = String(rd218.get("kind"))
+  if not rd218.has("coat") or typeof(rd218.get("coat")) != TYPE_STRING or String(rd218.get("coat")).length() == 0:
+   return failed218
+  var coat218: String = String(rd218.get("coat"))
+  if not rd218.has("mount_x") or not rd218.has("mount_z"):
+   return failed218
+  var mxv218b = rd218.get("mount_x")
+  if typeof(mxv218b) != TYPE_INT and typeof(mxv218b) != TYPE_FLOAT:
+   return failed218
+  if not is_finite(float(mxv218b)):
+   return failed218
+  var mzv218b = rd218.get("mount_z")
+  if typeof(mzv218b) != TYPE_INT and typeof(mzv218b) != TYPE_FLOAT:
+   return failed218
+  if not is_finite(float(mzv218b)):
+   return failed218
+  keep218 = {"kind": kind218, "owned": true, "x": float(mxv218b), "z": float(mzv218b), "h": h218, "lite": true}
+  active_follows218 = active218
+ if not rd218.has("ground_height"):
+  return failed218
+ var gv218 = rd218.get("ground_height")
+ if typeof(gv218) != TYPE_INT and typeof(gv218) != TYPE_FLOAT:
+  return failed218
+ if not is_finite(float(gv218)):
+  return failed218
+ var ground218: float = float(gv218)
+ if not rd218.has("solid_ground"):
+  return failed218
+ var sv218 = rd218.get("solid_ground")
+ if typeof(sv218) != TYPE_INT and typeof(sv218) != TYPE_FLOAT:
+  return failed218
+ if not is_finite(float(sv218)):
+  return failed218
+ var solid218: float = float(sv218)
+ var y218: float = ground218
+ if solid218 > y218:
+  y218 = solid218
+ var cam_present218: bool = false
+ if rd218.has("cam_d0_present"):
+  if typeof(rd218.get("cam_d0_present")) != TYPE_BOOL:
+   return failed218
+  cam_present218 = bool(rd218.get("cam_d0_present"))
+ var cam_dist218 = null
+ var cam_cleared218: bool = false
+ if cam_present218:
+  if not rd218.has("cam_d0"):
+   return failed218
+  var cv218 = rd218.get("cam_d0")
+  if typeof(cv218) != TYPE_INT and typeof(cv218) != TYPE_FLOAT:
+   return failed218
+  if not is_finite(float(cv218)):
+   return failed218
+  cam_dist218 = float(cv218)
+  cam_cleared218 = true
+ if not rd218.has("kind_name") or typeof(rd218.get("kind_name")) != TYPE_STRING or String(rd218.get("kind_name")).length() == 0:
+  return failed218
+ var kind_name218: String = String(rd218.get("kind_name"))
+ var player218: Dictionary = {"x": float(spot218[0]), "z": float(spot218[1]), "y": y218, "vx": 0.0, "vy": 0.0, "vz": 0.0, "ground": true}
+ if forced218:
+  player218["face"] = h218 + PI - 62.0 * PI / 180.0
+ var acts218: Array = ["play_idle", "save", "ui_sync"]
+ if replace218:
+  acts218 = ["play_idle", "remove_from_scene", "splice_from_list", "make_horse", "save", "ui_sync"]
+ var out218: Dictionary = failed218.duplicate()
+ out218["branch"] = "dismounted_planned"
+ out218["result"] = true
+ out218["spot"] = [float(spot218[0]), float(spot218[1])]
+ out218["dism_t"] = null
+ out218["mounted"] = false
+ out218["speed"] = 0.0
+ out218["mount_cleared"] = true
+ out218["play_idle"] = {"name": "Idle", "fade": 0.3}
+ out218["keep"] = keep218
+ out218["active_follows"] = active_follows218
+ out218["player"] = player218
+ out218["cam_dist"] = cam_dist218
+ out218["cam_d0_cleared"] = cam_cleared218
+ out218["gallop"] = false
+ out218["toast"] = "نزلتَ عن " + kind_name218 + " — سيبقى هنا"
+ out218["actions"] = acts218
+ return out218
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
