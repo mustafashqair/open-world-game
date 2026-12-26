@@ -18088,6 +18088,77 @@ func _run() -> void:
 	expect(res282y2["branch"] == "no_record" and res282y2["ok"] == false, "282y2 array record")
 	var res282y3: Dictionary = game._clear_plan_v282("bad")
 	expect(res282y3["branch"] == "no_record" and res282y3["ok"] == false, "282y3 string record")
+	var rec283a: Dictionary = {"b_present": true, "blood_in": true}
+	var res283a: Dictionary = game._sw_paint_plan_v283(rec283a)
+	expect(res283a["branch"] == "sw_paint_recorded" and res283a["ok"] and res283a["result"] and res283a.size() == 13 and res283a["b_present"] == true, "283a1 recorded size13 present")
+	expect(res283a["blood_in"] == true and res283a["blood_truthy"] == true and res283a["suffix_out"] == " on" and res283a["aria_checked"] == true, "283a2 truthy suffix on aria true")
+	expect(res283a["lookup_wording"] != null and res283a["gate_wording"] != null and res283a["class_wording"] != null and res283a["attribute_wording"] != null, "283a3 all wordings present")
+	expect(res283a["actions"] == ["lookup_wording", "gate_wording", "class_wording", "attribute_wording"], "283a4 actions literal order full")
+	expect(rec283a.size() == 2 and rec283a["blood_in"] == true and rec283a.has("branch") == false and rec283a.has("actions") == false, "283a5 caller untouched")
+	var rec283b: Dictionary = {"b_present": true, "blood_in": false}
+	var res283b: Dictionary = game._sw_paint_plan_v283(rec283b)
+	expect(res283b["blood_in"] == false and res283b["blood_truthy"] == false and res283b["suffix_out"] == "" and res283b["aria_checked"] == false, "283b1 falsy suffix empty aria false")
+	expect(res283b["actions"] == ["lookup_wording", "gate_wording", "class_wording", "attribute_wording"], "283b2 actions literal order falsy")
+	var rec283c: Dictionary = {"b_present": true}
+	var res283c: Dictionary = game._sw_paint_plan_v283(rec283c)
+	expect(res283c["blood_in"] == null and res283c["blood_truthy"] == false and res283c["suffix_out"] == "" and res283c["aria_checked"] == false, "283c1 absent blood falsy suffix empty")
+	var rec283d: Dictionary = {"b_present": true, "blood_in": 0}
+	var res283d: Dictionary = game._sw_paint_plan_v283(rec283d)
+	expect(res283d["blood_in"] == 0 and res283d["blood_truthy"] == false and res283d["suffix_out"] == "" and res283d["aria_checked"] == false, "283d1 zero blood falsy")
+	var rec283e: Dictionary = {"b_present": true, "blood_in": ""}
+	var res283e: Dictionary = game._sw_paint_plan_v283(rec283e)
+	expect(res283e["blood_truthy"] == false and res283e["suffix_out"] == "" and res283e["aria_checked"] == false, "283e1 empty string blood falsy")
+	var rec283f: Dictionary = {"b_present": true, "blood_in": "x"}
+	var res283f: Dictionary = game._sw_paint_plan_v283(rec283f)
+	expect(res283f["blood_in"] == "x" and res283f["blood_truthy"] == true and res283f["suffix_out"] == " on" and res283f["aria_checked"] == true, "283f1 string blood truthy")
+	var rec283g: Dictionary = {"b_present": true, "blood_in": {}}
+	var res283g: Dictionary = game._sw_paint_plan_v283(rec283g)
+	expect(res283g["blood_truthy"] == true and res283g["suffix_out"] == " on" and res283g["aria_checked"] == true, "283g1 empty dict blood truthy")
+	var rec283h: Dictionary = {"b_present": true, "blood_in": []}
+	var res283h: Dictionary = game._sw_paint_plan_v283(rec283h)
+	expect(res283h["blood_truthy"] == true and res283h["suffix_out"] == " on" and res283h["aria_checked"] == true, "283h1 empty array blood truthy")
+	var rec283i: Dictionary = {"b_present": true, "blood_in": INF}
+	var res283i: Dictionary = game._sw_paint_plan_v283(rec283i)
+	expect(res283i["blood_in"] == INF and res283i["blood_truthy"] == true and res283i["suffix_out"] == " on", "283i1 inf blood no finiteness rule")
+	var rec283j: Dictionary = {"blood_in": {"bad": 1}}
+	var res283j: Dictionary = game._sw_paint_plan_v283(rec283j)
+	expect(res283j["branch"] == "sw_paint_recorded" and res283j["result"] and res283j["b_present"] == false and res283j["actions"] == [], "283j1 skipped absent actions empty")
+	expect(res283j["blood_in"] == null and res283j["blood_truthy"] == null and res283j["suffix_out"] == null and res283j["aria_checked"] == null, "283j2 skipped blood suffix aria null")
+	expect(res283j["lookup_wording"] == null and res283j["gate_wording"] == null and res283j["class_wording"] == null and res283j["attribute_wording"] == null, "283j3 skipped wordings null")
+	var rec283k: Dictionary = {"b_present": false, "blood_in": true}
+	var res283k: Dictionary = game._sw_paint_plan_v283(rec283k)
+	expect(res283k["b_present"] == false and res283k["blood_in"] == null and res283k["blood_truthy"] == null and res283k["suffix_out"] == null and res283k["aria_checked"] == null and res283k["actions"] == [], "283k1 skipped false blood unconsulted")
+	var rec283l: Dictionary = {"b_present": "yes", "blood_in": true}
+	var res283l: Dictionary = game._sw_paint_plan_v283(rec283l)
+	expect(res283l["branch"] == "sw_paint_failed" and res283l["ok"] and res283l["result"] == false and res283l.size() == 13 and res283l["b_present"] == null and res283l["actions"] == [], "283l1 nonbool string present failed")
+	var rec283m: Dictionary = {"b_present": 1}
+	var res283m: Dictionary = game._sw_paint_plan_v283(rec283m)
+	expect(res283m["branch"] == "sw_paint_failed" and res283m["result"] == false and res283m["b_present"] == null, "283m1 nonbool int present failed")
+	var rec283n: Dictionary = rec283a.duplicate(true)
+	rec283n["window"] = true
+	rec283n["document"] = null
+	rec283n["THREE"] = {"x": 1}
+	rec283n["scene"] = INF
+	rec283n["canvas"] = [1]
+	rec283n["LIB"] = "bad"
+	rec283n["S"] = 5
+	var res283n: Dictionary = game._sw_paint_plan_v283(rec283n)
+	expect(res283n["result"] and res283n["suffix_out"] == " on" and res283n["aria_checked"] == true and res283n["actions"].size() == 4, "283n1 garbage names unconsulted")
+	expect(rec283n["blood_in"] == true and rec283n["S"] == 5 and rec283n.has("branch") == false, "283n2 garbage caller untouched")
+	var rec283o: Dictionary = {"b_present": true, "blood_in": {"v": 1}}
+	var res283o: Dictionary = game._sw_paint_plan_v283(rec283o)
+	var blood283o: Dictionary = res283o["blood_in"]
+	blood283o["v"] = 999
+	res283o["actions"].append("bad283")
+	var res283o3: Dictionary = game._sw_paint_plan_v283(rec283o)
+	expect(res283o3["blood_in"] == {"v": 1} and res283o3["actions"] == ["lookup_wording", "gate_wording", "class_wording", "attribute_wording"], "283o1 fresh return blood")
+	expect(rec283o["blood_in"] == {"v": 1} and rec283o.has("branch") == false and rec283o.size() == 2, "283o2 caller untouched freshness case")
+	var res283y1: Dictionary = game._sw_paint_plan_v283(null)
+	expect(res283y1["branch"] == "no_record" and res283y1["ok"] == false and res283y1["result"] == false, "283y1 null record")
+	var res283y2: Dictionary = game._sw_paint_plan_v283([1, 2])
+	expect(res283y2["branch"] == "no_record" and res283y2["ok"] == false, "283y2 array record")
+	var res283y3: Dictionary = game._sw_paint_plan_v283("bad")
+	expect(res283y3["branch"] == "no_record" and res283y3["ok"] == false, "283y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

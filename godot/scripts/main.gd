@@ -30213,6 +30213,71 @@ func _clear_plan_v282(rec282) -> Dictionary:
  out282["actions"] = actions282
  return out282
 
+func _sw_paint_plan_v283(rec283) -> Dictionary:
+ # swPaint definition part-002:1267 as caller-record data plan, batch 283.
+ # Preceding bounds: clear :1264-1265 (batch 282), the blood-settings section comment :1266 as a bound note, the updateArrows wrapper :1263 (batch 281) and every earlier bound. Following bounds: the settings-row try block :1268-1272, the buildPanel wrapper :1273, Object.assign :1274-1277 and every later function, never executed here.
+ # Executor decision: swPaint as one caller-record plan, because the tBlood lookup, the truthiness gate, the class-name assignment built from the suffix and the setAttribute call run in one literal per-call sequence over caller-owned records, so no split is taken.
+ # Gate: b_present is an optional bool substitute for the tBlood lookup result following the batch 279 present-gate pattern; absent or false records the skipped branch with no lookup, gate, class-name, blood or attribute wording and consults nothing else, and a non-bool value fails closed as a documented deviation following batch 279.
+ # Blood setting: blood_in models S.blood with no finiteness or shape rule imposed, because the literal consults it only for truthiness in the class suffix and double-negated for aria-checked; it is recorded as data deep-copied when dictionary or array, consulted only on the present path, and absent records null with falsy truthiness following the literal absence-is-falsy reading. One recorded consultation serves both literal reads because the substitute is a caller snapshot value and no step between the reads changes it; blood_truthy records JS truthiness once through the shared batch 279 helper and is reused for the suffix and for aria-checked.
+ # Suffix and attribute: suffix_out records the literal suffix as data, space-on when the blood setting is truthy and the empty string otherwise; the class-name assignment and the setAttribute call are recorded in words only, and aria_checked records the double-negated truthiness as data.
+ # Lookup wording: the dollar lookup itself is wording only and is recorded first in literal order on the present path, before the gate wording; no DOM lookup is ever executed.
+ # No tBlood lookup, class-name assignment, setAttribute call or double negation against production values is executed; no production read or write on window, document, THREE, scene, canvas, LIB, S or the dollar helper beyond recorded caller data.
+ var failed283: Dictionary = {}
+ failed283["branch"] = "sw_paint_failed"
+ failed283["ok"] = true
+ failed283["result"] = false
+ failed283["b_present"] = null
+ failed283["lookup_wording"] = null
+ failed283["gate_wording"] = null
+ failed283["blood_in"] = null
+ failed283["blood_truthy"] = null
+ failed283["suffix_out"] = null
+ failed283["class_wording"] = null
+ failed283["aria_checked"] = null
+ failed283["attribute_wording"] = null
+ failed283["actions"] = []
+ if typeof(rec283) != TYPE_DICTIONARY:
+  var nr283: Dictionary = failed283.duplicate()
+  nr283["ok"] = false
+  nr283["branch"] = "no_record"
+  return nr283
+ var rd283: Dictionary = rec283 as Dictionary
+ var bpres283: bool = false
+ if rd283.has("b_present"):
+  if typeof(rd283["b_present"]) != TYPE_BOOL:
+   return failed283.duplicate()
+  bpres283 = bool(rd283["b_present"])
+ var out283: Dictionary = failed283.duplicate()
+ out283["branch"] = "sw_paint_recorded"
+ out283["result"] = true
+ out283["b_present"] = bpres283
+ if not bpres283:
+  return out283
+ var bloodrec283 = null
+ var bloodtruthy283: bool = false
+ if rd283.has("blood_in"):
+  var bloodraw283 = rd283["blood_in"]
+  bloodtruthy283 = _hp_paint_truthy_v279(bloodraw283)
+  if typeof(bloodraw283) == TYPE_DICTIONARY:
+   bloodrec283 = (bloodraw283 as Dictionary).duplicate(true)
+  elif typeof(bloodraw283) == TYPE_ARRAY:
+   bloodrec283 = (bloodraw283 as Array).duplicate(true)
+  else:
+   bloodrec283 = bloodraw283
+ var suffix283: String = ""
+ if bloodtruthy283:
+  suffix283 = " on"
+ out283["lookup_wording"] = "dollar tBlood element lookup wording only; no DOM lookup executed"
+ out283["gate_wording"] = "tBlood truthiness gate wording only; presence recorded as data"
+ out283["blood_in"] = bloodrec283
+ out283["blood_truthy"] = bloodtruthy283
+ out283["suffix_out"] = suffix283
+ out283["class_wording"] = "b.className sw plus suffix assignment wording only; no className written"
+ out283["aria_checked"] = bloodtruthy283
+ out283["attribute_wording"] = "b.setAttribute aria-checked double-negated blood setting wording only; setAttribute never executed"
+ out283["actions"] = ["lookup_wording", "gate_wording", "class_wording", "attribute_wording"]
+ return out283
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
