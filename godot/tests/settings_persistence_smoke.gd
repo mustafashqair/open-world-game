@@ -18234,6 +18234,61 @@ func _run() -> void:
 	expect(res284y2["branch"] == "no_record" and res284y2["ok"] == false, "284y2 array record")
 	var res284y3: Dictionary = game._settings_row_try_plan_v284("bad")
 	expect(res284y3["branch"] == "no_record" and res284y3["ok"] == false, "284y3 string record")
+	var rec285a: Dictionary = {"bp_present": true, "args_in": [1, 2]}
+	var res285a: Dictionary = game._build_panel_wrapper_plan_v285(rec285a)
+	expect(res285a["branch"] == "build_panel_wrapper_recorded" and res285a["ok"] and res285a["result"] and res285a.size() == 12 and res285a["bp_present"] == true, "285a1 recorded size12 present")
+	expect(res285a["args_in"] == [1, 2], "285a2 args array recorded")
+	expect(res285a["gate_wording"] != null and res285a["capture_wording"] != null and res285a["replacement_wording"] != null and res285a["apply_wording"] != null and res285a["swpaint_wording"] != null and res285a["return_wording"] != null, "285a3 all wordings present")
+	expect(res285a["actions"] == ["gate_wording", "capture_wording", "replacement_wording", "apply_wording", "swpaint_wording", "return_wording"], "285a4 actions literal order full")
+	expect(rec285a.size() == 2 and rec285a["args_in"] == [1, 2] and rec285a.has("branch") == false and rec285a.has("actions") == false, "285a5 caller untouched")
+	var rec285b: Dictionary = {"bp_present": true}
+	var res285b: Dictionary = game._build_panel_wrapper_plan_v285(rec285b)
+	expect(res285b["result"] and res285b["args_in"] == null and res285b["swpaint_wording"] != null and res285b["return_wording"] != null, "285b1 present absent args null")
+	var rec285c: Dictionary = {"bp_present": true, "args_in": {"v": 1}}
+	var res285c: Dictionary = game._build_panel_wrapper_plan_v285(rec285c)
+	expect(res285c["args_in"] == {"v": 1} and res285c["actions"].size() == 6, "285c1 args dict recorded")
+	var rec285d: Dictionary = {"args_in": {"bad": 1}}
+	var res285d: Dictionary = game._build_panel_wrapper_plan_v285(rec285d)
+	expect(res285d["branch"] == "build_panel_wrapper_recorded" and res285d["result"] and res285d["bp_present"] == false and res285d["actions"] == [], "285d1 skipped absent actions empty")
+	expect(res285d["args_in"] == null and res285d["gate_wording"] == null and res285d["capture_wording"] == null and res285d["apply_wording"] == null and res285d["swpaint_wording"] == null and res285d["return_wording"] == null, "285d2 skipped args and wordings null")
+	var rec285e: Dictionary = {"bp_present": false, "args_in": [9]}
+	var res285e: Dictionary = game._build_panel_wrapper_plan_v285(rec285e)
+	expect(res285e["bp_present"] == false and res285e["args_in"] == null and res285e["actions"] == [] and res285e["replacement_wording"] == null, "285e1 skipped false args unconsulted")
+	var rec285f: Dictionary = {"bp_present": "yes", "args_in": [1]}
+	var res285f: Dictionary = game._build_panel_wrapper_plan_v285(rec285f)
+	expect(res285f["branch"] == "build_panel_wrapper_failed" and res285f["ok"] and res285f["result"] == false and res285f.size() == 12 and res285f["bp_present"] == null and res285f["actions"] == [], "285f1 nonbool string present failed")
+	var rec285g: Dictionary = {"bp_present": 1}
+	var res285g: Dictionary = game._build_panel_wrapper_plan_v285(rec285g)
+	expect(res285g["branch"] == "build_panel_wrapper_failed" and res285g["result"] == false and res285g["bp_present"] == null, "285g1 nonbool int present failed")
+	var rec285h: Dictionary = rec285a.duplicate(true)
+	rec285h["window"] = true
+	rec285h["document"] = null
+	rec285h["THREE"] = {"x": 1}
+	rec285h["scene"] = INF
+	rec285h["canvas"] = [1]
+	rec285h["LIB"] = "bad"
+	rec285h["S"] = 5
+	rec285h["F"] = {"err": "bad"}
+	rec285h["buildPanel"] = "bad285"
+	rec285h["swPaint"] = [8]
+	rec285h["err_in"] = {"bad": 1}
+	var res285h: Dictionary = game._build_panel_wrapper_plan_v285(rec285h)
+	expect(res285h["result"] and res285h["args_in"] == [1, 2] and res285h["actions"].size() == 6 and res285h["swpaint_wording"] != null, "285h1 garbage names unconsulted")
+	expect(rec285h["S"] == 5 and rec285h["F"] == {"err": "bad"} and rec285h["err_in"] == {"bad": 1} and rec285h.has("branch") == false, "285h2 garbage caller untouched")
+	var rec285i: Dictionary = {"bp_present": true, "args_in": {"v": 1}}
+	var res285i: Dictionary = game._build_panel_wrapper_plan_v285(rec285i)
+	var args285i: Dictionary = res285i["args_in"]
+	args285i["v"] = 999
+	res285i["actions"].append("bad285")
+	var res285i3: Dictionary = game._build_panel_wrapper_plan_v285(rec285i)
+	expect(res285i3["args_in"] == {"v": 1} and res285i3["actions"] == ["gate_wording", "capture_wording", "replacement_wording", "apply_wording", "swpaint_wording", "return_wording"], "285i1 fresh return args and actions")
+	expect(rec285i["args_in"] == {"v": 1} and rec285i.has("branch") == false and rec285i.size() == 2, "285i2 caller untouched freshness case")
+	var res285y1: Dictionary = game._build_panel_wrapper_plan_v285(null)
+	expect(res285y1["branch"] == "no_record" and res285y1["ok"] == false and res285y1["result"] == false, "285y1 null record")
+	var res285y2: Dictionary = game._build_panel_wrapper_plan_v285([1, 2])
+	expect(res285y2["branch"] == "no_record" and res285y2["ok"] == false, "285y2 array record")
+	var res285y3: Dictionary = game._build_panel_wrapper_plan_v285("bad")
+	expect(res285y3["branch"] == "no_record" and res285y3["ok"] == false, "285y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

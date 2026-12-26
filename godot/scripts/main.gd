@@ -30405,6 +30405,65 @@ func _settings_row_try_plan_v284(rec284) -> Dictionary:
  out284["actions"] = ["tfps_lookup_wording", "closest_lookup_wording", "gate_wording", "create_wording", "class_assign_wording", "inner_html_wording", "insert_wording", "onclick_wording", "toggle_wording", "saver_wording", "arrow_swpaint_wording", "clear_gate_wording", "immediate_swpaint_wording"]
  return out284
 
+func _build_panel_wrapper_plan_v285(rec285) -> Dictionary:
+ # BuildPanel wrapper part-002:1273 as caller-record data plan, batch 285.
+ # Preceding bounds: the settings-row try block :1268-1272 (batch 284), swPaint :1267 (batch 283), the blood-settings section comment :1266 as a bound note, clear :1264-1265 (batch 282), the updateArrows wrapper :1263 (batch 281) and every earlier bound. Following bounds: Object.assign :1274-1275, window.__fx :1276, the return of F :1277, the IIFE close :1278, the FAUNA section comment :1279-1281, the FAUNA IIFE opening :1282 onward and every later function, never executed here.
+ # Executor decision: the buildPanel wrapper as one caller-record plan, because the typeof gate, the snapshot of the current buildPanel value into a local constant, the reassignment to a new wrapper function, the captured apply call, the swPaint call and the return of the stored apply result form one literal statement with no seam, so no split is taken.
+ # Gate: bp_present is an optional bool substitute for the typeof buildPanel function test, following the batch 279 present-gate pattern and the staged patterns of batches 281 and 283; absent or false records the skipped branch with no snapshot, reassignment, apply, swPaint or return wording and consults nothing else, and a non-bool value fails closed as a documented deviation following batch 279.
+ # Snapshot and replacement: the snapshot step and the reassignment step are recorded in words only in literal order after the gate wording and never executed; no snapshot value substitute is taken, following the batch 281 capture recording, because the captured value is a function binding that no later step of this line reads as data.
+ # Apply step: args_in models the wrapper arguments list, recorded as data deep-copied when dictionary or array, consulted only on the present path at the apply wording step, with no truthiness, finiteness or shape rule imposed because the literal passes the arguments list through the apply call unchanged and consults no property of it; the apply call with the this value and the arguments list is recorded in words only and never executed, and no apply-result value substitute is taken following batch 281, because the apply is wording only and the return wording records the stored result return without any original buildPanel result value.
+ # SwPaint and return steps: the swPaint call with no arguments and the return of the stored apply result are recorded in words only, in literal order after the apply wording exactly as written, and never executed; the literal returns the apply result only after the swPaint call.
+ # Catch handling: this line has no try block of its own, so no err substitute is taken and no catch runs on this line; any err or F name in the caller record is unconsulted garbage.
+ # No typeof test against production buildPanel, snapshot, reassignment, apply call, swPaint call or return against production values is executed; no production read or write on window, document, THREE, scene, canvas, LIB, S, F, buildPanel, swPaint or the dollar helper beyond recorded caller data.
+ var failed285: Dictionary = {}
+ failed285["branch"] = "build_panel_wrapper_failed"
+ failed285["ok"] = true
+ failed285["result"] = false
+ failed285["bp_present"] = null
+ failed285["gate_wording"] = null
+ failed285["capture_wording"] = null
+ failed285["replacement_wording"] = null
+ failed285["args_in"] = null
+ failed285["apply_wording"] = null
+ failed285["swpaint_wording"] = null
+ failed285["return_wording"] = null
+ failed285["actions"] = []
+ if typeof(rec285) != TYPE_DICTIONARY:
+  var nr285: Dictionary = failed285.duplicate()
+  nr285["ok"] = false
+  nr285["branch"] = "no_record"
+  return nr285
+ var rd285: Dictionary = rec285 as Dictionary
+ var bppres285: bool = false
+ if rd285.has("bp_present"):
+  if typeof(rd285["bp_present"]) != TYPE_BOOL:
+   return failed285.duplicate()
+  bppres285 = bool(rd285["bp_present"])
+ var out285: Dictionary = failed285.duplicate()
+ out285["branch"] = "build_panel_wrapper_recorded"
+ out285["result"] = true
+ out285["bp_present"] = bppres285
+ if not bppres285:
+  return out285
+ var argsrec285 = null
+ if rd285.has("args_in"):
+  var argsraw285 = rd285["args_in"]
+  if typeof(argsraw285) == TYPE_DICTIONARY:
+   argsrec285 = (argsraw285 as Dictionary).duplicate(true)
+  elif typeof(argsraw285) == TYPE_ARRAY:
+   argsrec285 = (argsraw285 as Array).duplicate(true)
+  else:
+   argsrec285 = argsraw285
+ out285["gate_wording"] = "typeof buildPanel function gate wording only; presence recorded as data"
+ out285["capture_wording"] = "snapshot of current buildPanel into a local constant wording only; no snapshot executed"
+ out285["replacement_wording"] = "buildPanel reassignment to wrapper function wording only; no assignment executed"
+ out285["args_in"] = argsrec285
+ out285["apply_wording"] = "captured snapshot apply(this, arguments) wording only; apply never executed and arguments passed through as recorded data"
+ out285["swpaint_wording"] = "swPaint call with no arguments wording only; swPaint never executed"
+ out285["return_wording"] = "return stored apply result wording only, after the swPaint call wording; no result value substitute recorded"
+ out285["actions"] = ["gate_wording", "capture_wording", "replacement_wording", "apply_wording", "swpaint_wording", "return_wording"]
+ return out285
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
