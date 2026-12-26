@@ -22208,6 +22208,247 @@ func _gather_solids_plan_v250(rec250) -> Dictionary:
  outres250["actions"] = actions250
  return outres250
 
+func _move_collide_plan_v251(rec251) -> Dictionary:
+ var failed251: Dictionary = {}
+ failed251["ok"] = true
+ failed251["branch"] = "movecollide_failed"
+ failed251["result"] = false
+ failed251["ex"] = 0.0
+ failed251["ez"] = 0.0
+ failed251["len"] = 0.0
+ failed251["mnt_on"] = false
+ failed251["plr"] = 0.0
+ failed251["gather_ext"] = 0.0
+ failed251["sol"] = []
+ failed251["solb"] = []
+ failed251["lim"] = null
+ failed251["k"] = null
+ failed251["steps"] = []
+ failed251["hx"] = 0.0
+ failed251["hz"] = 0.0
+ failed251["hl"] = 0.0
+ failed251["pl_x"] = 0.0
+ failed251["pl_y"] = null
+ failed251["pl_z"] = 0.0
+ failed251["pl_vx"] = null
+ failed251["pl_vz"] = null
+ failed251["seat"] = null
+ failed251["step_up"] = null
+ failed251["sub_step"] = null
+ failed251["vn"] = null
+ failed251["actions"] = []
+ if typeof(rec251) != TYPE_DICTIONARY:
+  var nr251: Dictionary = failed251.duplicate(true)
+  nr251["ok"] = false
+  nr251["branch"] = "no_record"
+  return nr251
+ var rd251: Dictionary = rec251
+ var exchk251: Array = _rider_pose_finite_v222(rd251.get("ex"))
+ if not bool(exchk251[0]):
+  return failed251.duplicate(true)
+ var ex251: float = float(exchk251[1])
+ var ezchk251: Array = _rider_pose_finite_v222(rd251.get("ez"))
+ if not bool(ezchk251[0]):
+  return failed251.duplicate(true)
+ var ez251: float = float(ezchk251[1])
+ var len251: float = sqrt(ex251 * ex251 + ez251 * ez251)
+ if not is_finite(len251):
+  return failed251.duplicate(true)
+ var mnt251: bool = false
+ if rd251.has("mnt_on"):
+  if typeof(rd251["mnt_on"]) != TYPE_BOOL:
+   return failed251.duplicate(true)
+  mnt251 = bool(rd251["mnt_on"])
+ var plr251: float = 0.78
+ if not mnt251:
+  var plrchk251: Array = _rider_pose_finite_v222(rd251.get("pl_r"))
+  if not bool(plrchk251[0]):
+   return failed251.duplicate(true)
+  plr251 = float(plrchk251[1])
+ var plxchk251: Array = _rider_pose_finite_v222(rd251.get("pl_x"))
+ if not bool(plxchk251[0]):
+  return failed251.duplicate(true)
+ var plx251: float = float(plxchk251[1])
+ var plzchk251: Array = _rider_pose_finite_v222(rd251.get("pl_z"))
+ if not bool(plzchk251[0]):
+  return failed251.duplicate(true)
+ var plz251: float = float(plzchk251[1])
+ var gext251: float = len251 + plr251 + (1.6 if mnt251 else 1.0)
+ if not is_finite(gext251):
+  return failed251.duplicate(true)
+ var sol251: Array = []
+ if rd251.has("sol"):
+  if typeof(rd251["sol"]) != TYPE_ARRAY:
+   return failed251.duplicate(true)
+  sol251 = (rd251["sol"] as Array).duplicate(true)
+ var out251: Dictionary = failed251.duplicate(true)
+ out251["branch"] = "movecollide_recorded"
+ out251["result"] = true
+ out251["ex"] = ex251
+ out251["ez"] = ez251
+ out251["len"] = len251
+ out251["mnt_on"] = mnt251
+ out251["plr"] = plr251
+ out251["gather_ext"] = gext251
+ out251["sol"] = sol251
+ out251["solb"] = []
+ out251["steps"] = []
+ out251["pl_x"] = plx251
+ out251["pl_z"] = plz251
+ var actions251: Array = ["gather_solids_call"]
+ if sol251.is_empty():
+  out251["pl_x"] = plx251 + ex251
+  out251["pl_z"] = plz251 + ez251
+  actions251.append("direct_move")
+  out251["actions"] = actions251
+  return out251
+ var plychk251: Array = _rider_pose_finite_v222(rd251.get("pl_y"))
+ if not bool(plychk251[0]):
+  return failed251.duplicate(true)
+ var ply251: float = float(plychk251[1])
+ var seat251: float = 0.0
+ if mnt251:
+  var seatchk251: Array = _rider_pose_finite_v222(rd251.get("seat"))
+  if not bool(seatchk251[0]):
+   return failed251.duplicate(true)
+  seat251 = float(seatchk251[1])
+  out251["seat"] = seat251
+ var stepupchk251: Array = _rider_pose_finite_v222(rd251.get("step_up"))
+ if not bool(stepupchk251[0]):
+  return failed251.duplicate(true)
+ var stepup251: float = float(stepupchk251[1])
+ var lim251: float = ply251 - seat251 + stepup251
+ if not is_finite(lim251):
+  return failed251.duplicate(true)
+ out251["pl_y"] = ply251
+ out251["step_up"] = stepup251
+ out251["lim"] = lim251
+ var solb251: Array = []
+ for ent251 in sol251:
+  if typeof(ent251) == TYPE_DICTIONARY:
+   var entd251: Dictionary = ent251
+   if entd251.has("top"):
+    var topchk251: Array = _rider_pose_finite_v222(entd251["top"])
+    if not bool(topchk251[0]):
+     return failed251.duplicate(true)
+    var top251: float = float(topchk251[1])
+    if top251 > lim251:
+     solb251.append(entd251.duplicate(true))
+   else:
+    solb251.append(entd251.duplicate(true))
+  elif typeof(ent251) == TYPE_ARRAY:
+   solb251.append((ent251 as Array).duplicate(true))
+  else:
+   return failed251.duplicate(true)
+ out251["solb"] = solb251
+ actions251.append("filter_solb")
+ if solb251.is_empty():
+  out251["pl_x"] = plx251 + ex251
+  out251["pl_z"] = plz251 + ez251
+  actions251.append("direct_move")
+  out251["actions"] = actions251
+  return out251
+ var subchk251: Array = _rider_pose_finite_v222(rd251.get("sub_step"))
+ if not bool(subchk251[0]):
+  return failed251.duplicate(true)
+ var sub251: float = float(subchk251[1])
+ if 0.0 >= sub251:
+  return failed251.duplicate(true)
+ var ratio251: float = len251 / sub251
+ if not is_finite(ratio251):
+  return failed251.duplicate(true)
+ var k251: int = maxi(1, ceili(ratio251))
+ out251["sub_step"] = sub251
+ out251["k"] = k251
+ var pushsteps251: Array = []
+ if rd251.has("push_steps"):
+  if typeof(rd251["push_steps"]) != TYPE_ARRAY:
+   return failed251.duplicate(true)
+  pushsteps251 = rd251["push_steps"] as Array
+ var headseen251: bool = false
+ var headval251: bool = false
+ var curx251: float = plx251
+ var curz251: float = plz251
+ var thx251: float = 0.0
+ var thz251: float = 0.0
+ var steps251: Array = []
+ var dx251: float = ex251 / float(k251)
+ var dz251: float = ez251 / float(k251)
+ for i251 in range(k251):
+  curx251 += dx251
+  curz251 += dz251
+  var applies251: bool = false
+  var hitx251: float = 0.0
+  var hitz251: float = 0.0
+  if pushsteps251.size() > i251:
+   var pent251 = pushsteps251[i251]
+   if typeof(pent251) != TYPE_DICTIONARY:
+    return failed251.duplicate(true)
+   var pend251: Dictionary = pent251
+   if pend251.has("applies"):
+    if typeof(pend251["applies"]) != TYPE_BOOL:
+     return failed251.duplicate(true)
+    applies251 = bool(pend251["applies"])
+   if applies251:
+    var hxchk251: Array = _rider_pose_finite_v222(pend251.get("hx"))
+    if not bool(hxchk251[0]):
+     return failed251.duplicate(true)
+    hitx251 = float(hxchk251[1])
+    var hzchk251: Array = _rider_pose_finite_v222(pend251.get("hz"))
+    if not bool(hzchk251[0]):
+     return failed251.duplicate(true)
+    hitz251 = float(hzchk251[1])
+    thx251 += hitx251
+    thz251 += hitz251
+  var hp251: bool = false
+  if mnt251:
+   if not headseen251:
+    headseen251 = true
+    if rd251.has("head_probe_present"):
+     if typeof(rd251["head_probe_present"]) != TYPE_BOOL:
+      return failed251.duplicate(true)
+     headval251 = bool(rd251["head_probe_present"])
+   hp251 = headval251
+  var step251: Dictionary = {"i": i251, "pl_x": curx251, "pl_z": curz251, "applies": applies251, "hx": hitx251, "hz": hitz251, "head_probe": hp251}
+  steps251.append(step251)
+  actions251.append("step_move")
+  if applies251:
+   actions251.append("push_out_hit")
+  if hp251:
+   actions251.append("head_probe_call")
+ var hl251: float = sqrt(thx251 * thx251 + thz251 * thz251)
+ if not is_finite(hl251):
+  return failed251.duplicate(true)
+ out251["steps"] = steps251
+ out251["hx"] = thx251
+ out251["hz"] = thz251
+ out251["hl"] = hl251
+ out251["pl_x"] = curx251
+ out251["pl_z"] = curz251
+ if hl251 > 0.0001:
+  var vxchk251: Array = _rider_pose_finite_v222(rd251.get("pl_vx"))
+  if not bool(vxchk251[0]):
+   return failed251.duplicate(true)
+  var vx251: float = float(vxchk251[1])
+  var vzchk251: Array = _rider_pose_finite_v222(rd251.get("pl_vz"))
+  if not bool(vzchk251[0]):
+   return failed251.duplicate(true)
+  var vz251: float = float(vzchk251[1])
+  var nhx251: float = thx251 / hl251
+  var nhz251: float = thz251 / hl251
+  var vn251: float = vx251 * nhx251 + vz251 * nhz251
+  out251["hx"] = nhx251
+  out251["hz"] = nhz251
+  out251["pl_vx"] = vx251
+  out251["pl_vz"] = vz251
+  out251["vn"] = vn251
+  if 0.0 > vn251:
+   out251["pl_vx"] = vx251 - nhx251 * vn251
+   out251["pl_vz"] = vz251 - nhz251 * vn251
+   actions251.append("cancel_velocity")
+ out251["actions"] = actions251
+ return out251
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
