@@ -18322,6 +18322,38 @@ func _run() -> void:
 	expect(res286y2["branch"] == "no_record" and res286y2["ok"] == false, "286y2 array record")
 	var res286y3: Dictionary = game._object_assign_plan_v286("bad")
 	expect(res286y3["branch"] == "no_record" and res286y3["ok"] == false, "286y3 string record")
+	var rec287a: Dictionary = {"marker": 1}
+	var res287a: Dictionary = game._window_fx_plan_v287(rec287a)
+	expect(res287a["branch"] == "window_fx_recorded" and res287a["ok"] and res287a["result"] and res287a.size() == 11, "287a1 recorded size11")
+	expect(res287a["fields_out"] == ["blood", "kill", "sparks", "pool", "F"], "287a2 fields literal order")
+	expect(res287a["fields_out"].size() == 5 and res287a["fields_out"][0] == "blood" and res287a["fields_out"][4] == "F" and res287a["fields_out"][2] == "sparks", "287a3 fields size and ends")
+	expect(res287a["fields_out"][1] == "kill" and res287a["fields_out"][3] == "pool" and res287a["fields_out"][0] == "blood", "287a4 fields inner names")
+	expect(res287a["assign_wording"] != null and res287a["shorthand_wording"] != null, "287a5 assign and shorthand wordings")
+	expect(res287a["blood_wording"] != null and res287a["kill_wording"] != null and res287a["sparks_wording"] != null and res287a["pool_wording"] != null, "287a6 forwarder wordings")
+	expect(res287a["actions"] == ["assign_wording", "blood_wording", "kill_wording", "sparks_wording", "pool_wording", "shorthand_wording"], "287a7 actions literal order")
+	expect(rec287a.size() == 1 and rec287a["marker"] == 1 and rec287a.has("branch") == false and rec287a.has("actions") == false, "287a8 caller untouched")
+	var rec287b: Dictionary = {"window": true, "document": null, "THREE": {"x": 1}, "scene": INF, "canvas": [1], "LIB": "bad", "S": 5, "F": {"err": "bad"}, "PEND": [{"w": 9}], "blood": "bad287", "sparks": [8], "pool": 7, "kill": "bad", "dir": {"x": 1, "z": 2}, "p": {"x": 1, "y": 2, "z": 3}, "k": 4, "size": 5, "r": 6, "err_in": {"bad": 1}}
+	var res287b: Dictionary = game._window_fx_plan_v287(rec287b)
+	expect(res287b["branch"] == "window_fx_recorded" and res287b["result"] and res287b["ok"] and res287b.size() == 11 and res287b["fields_out"].size() == 5 and res287b["actions"].size() == 6, "287b1 garbage names recorded same")
+	expect(res287b["assign_wording"] != null and res287b["blood_wording"] != null and res287b["kill_wording"] != null and res287b["sparks_wording"] != null and res287b["pool_wording"] != null and res287b["shorthand_wording"] != null, "287b2 garbage wordings present")
+	expect(rec287b["F"] == {"err": "bad"} and rec287b["PEND"] == [{"w": 9}] and rec287b["err_in"] == {"bad": 1} and rec287b["blood"] == "bad287" and rec287b.has("branch") == false, "287b3 garbage caller untouched")
+	var rec287c: Dictionary = {"marker": 2}
+	var res287c: Dictionary = game._window_fx_plan_v287(rec287c)
+	res287c["fields_out"].append("bad287")
+	res287c["actions"].append("bad287")
+	res287c["result"] = false
+	var res287c2: Dictionary = game._window_fx_plan_v287(rec287c)
+	expect(res287c2["fields_out"].size() == 5 and res287c2["fields_out"][4] == "F" and res287c2["actions"].size() == 6 and res287c2["result"] == true, "287c1 fresh fields actions and result")
+	expect(rec287c.size() == 1 and rec287c["marker"] == 2 and rec287c.has("actions") == false, "287c2 caller untouched freshness case")
+	var rec287d: Dictionary = {}
+	var res287d: Dictionary = game._window_fx_plan_v287(rec287d)
+	expect(res287d["branch"] == "window_fx_recorded" and res287d["result"] and res287d["fields_out"].size() == 5, "287d1 empty record recorded")
+	var res287y1: Dictionary = game._window_fx_plan_v287(null)
+	expect(res287y1["branch"] == "no_record" and res287y1["ok"] == false and res287y1["result"] == false, "287y1 null record")
+	var res287y2: Dictionary = game._window_fx_plan_v287([1, 2])
+	expect(res287y2["branch"] == "no_record" and res287y2["ok"] == false, "287y2 array record")
+	var res287y3: Dictionary = game._window_fx_plan_v287("bad")
+	expect(res287y3["branch"] == "no_record" and res287y3["ok"] == false, "287y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

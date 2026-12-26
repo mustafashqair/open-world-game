@@ -30508,6 +30508,45 @@ func _object_assign_plan_v286(rec286) -> Dictionary:
  out286["actions"] = ["assign_wording", "hitwolf_wording", "hitanimal_wording", "shorthand_wording", "blood_wording", "pend_push_wording", "pool_wording"]
  return out286
 
+func _window_fx_plan_v287(rec287) -> Dictionary:
+ # window.__fx assignment part-002:1276 as caller-record data plan, batch 287.
+ # Preceding bounds: the Object.assign export :1274-1275 (batch 286), the buildPanel wrapper :1273 (batch 285), the settings-row try block :1268-1272 (batch 284), swPaint :1267 (batch 283), the blood-settings section comment :1266 as a bound note, clear :1264-1265 (batch 282), the updateArrows wrapper :1263 (batch 281) and every earlier bound. Following bounds: the return of F :1277, the IIFE close :1278, the FAUNA section comment :1279-1281, the FAUNA IIFE opening :1282 onward including the BASE, MIXD, HIDE and SHD constants at :1283 and every later function, never executed here.
+ # Executor decision: the window.__fx assignment as one caller-record plan, because the target assignment and the source literal holding the four forwarders and the F shorthand field form one literal physical line and one literal statement with no seam, so no split is taken.
+ # Target: no window.__fx target substitute is taken and the assignment step is recorded in words only, following the wording-only assignment precedents; any window name in the caller record is therefore unconsulted garbage.
+ # Fields: the exported field names are recorded as data in fields_out in literal order, five names holding blood, kill, sparks, pool and F; the forwarder steps and the shorthand step are recorded in words only and never executed.
+ # Forwarder bodies: no forwarder-argument substitute is taken for p, k, dir, size or r; the blood call, the kill call, the sparks call and the pool call are recorded in words only in literal order, with the dir truthy fallbacks, the k undefined fallback, the dir-and short-circuit values, the r truthy-or-1.2 fallback and the p.y pool argument described in words only.
+ # Gate and catch handling: this statement has no typeof test and no truthiness gate of its own and no try block of its own, so no gate substitute and no err substitute are taken, the failed template stays unreachable on the recorded path, and any err name in the caller record is unconsulted garbage.
+ # No window.__fx assignment, forwarder call, blood call, F.kill call, sparks call or pool call against production values is executed; no production read or write on window, document, THREE, scene, canvas, LIB, S, F, PEND or any exported name beyond recorded caller data.
+ var failed287: Dictionary = {}
+ failed287["branch"] = "window_fx_failed"
+ failed287["ok"] = true
+ failed287["result"] = false
+ failed287["fields_out"] = null
+ failed287["assign_wording"] = null
+ failed287["blood_wording"] = null
+ failed287["kill_wording"] = null
+ failed287["sparks_wording"] = null
+ failed287["pool_wording"] = null
+ failed287["shorthand_wording"] = null
+ failed287["actions"] = []
+ if typeof(rec287) != TYPE_DICTIONARY:
+  var nr287: Dictionary = failed287.duplicate()
+  nr287["ok"] = false
+  nr287["branch"] = "no_record"
+  return nr287
+ var out287: Dictionary = failed287.duplicate()
+ out287["branch"] = "window_fx_recorded"
+ out287["result"] = true
+ out287["fields_out"] = ["blood", "kill", "sparks", "pool", "F"]
+ out287["assign_wording"] = "window assignment wording only; no assignment to production window executed and no target substitute taken"
+ out287["blood_wording"] = "blood call in blood forwarder wording only with p.x, p.y, p.z, dir.x when dir truthy otherwise zero, dir.z when truthy otherwise one and k when k is not undefined otherwise literal one; blood never executed and no forwarder argument substitute taken"
+ out287["kill_wording"] = "F.kill call in kill forwarder wording only with p.x, p.y, p.z, size, dir-and-dir.x and dir-and-dir.z under literal short-circuit; F.kill never executed and no forwarder argument substitute taken"
+ out287["sparks_wording"] = "sparks call in sparks forwarder wording only with p.x, p.y, p.z, dir.x when dir truthy otherwise zero and dir.z when truthy otherwise one; sparks never executed and no forwarder argument substitute taken"
+ out287["pool_wording"] = "pool call in pool forwarder wording only with p.x, p.z, r when truthy otherwise literal 1.2 and p.y; pool never executed and no forwarder argument substitute taken"
+ out287["shorthand_wording"] = "F shorthand field wording only; no F field read against production values"
+ out287["actions"] = ["assign_wording", "blood_wording", "kill_wording", "sparks_wording", "pool_wording", "shorthand_wording"]
+ return out287
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
