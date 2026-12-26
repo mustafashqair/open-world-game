@@ -11624,6 +11624,74 @@ func _run() -> void:
 	var freshspot216: Array = fresh216d.get("spot", []) if typeof(fresh216d.get("spot", null)) == TYPE_ARRAY else []
 	var solids216c: Array = rec216free.get("solids", []) if typeof(rec216free.get("solids", null)) == TYPE_ARRAY else []
 	expect(solids216c.size() == 1 and is_equal_approx(float(rec216free.get("ground_height", -1.0)), 0.0) and is_equal_approx(float(rec216dism.get("seat_x", -1.0)), 10.0) and String(fresh216f.get("branch", "")) == "blocked_solid" and freshspot216.size() == 2 and is_equal_approx(float(freshspot216[0]), 110.62), "both plans leave the caller records unmutated and return fresh plans each call")
+	# Batch 217: dismount dispatch data plan at
+	# part-002:696-700 over a caller record below.
+	# No MNT, H, MODELS, ST or PL production read,
+	# write or execution, no dismountNow, dismSpot
+	# or freeAt execution and no production caller;
+	# the mounted horse, the dismount and mount
+	# timer presence, the resolved p22S record, the
+	# dead and swim flags, the dismount spot pair
+	# and its free flag are recorded as data only,
+	# with dismountNow at :701-712 as the boundary.
+	var res217n: Dictionary = game._dismount_plan_v217({"mounted_on": false, "dism_t_present": 1, "has_s": "x", "dead": 1, "dism_spot": "x"})
+	expect(String(res217n.get("branch", "")) == "no_mount" and bool(res217n.get("result", true)) == false and res217n.get("actions", []).size() == 0, "dismount plan returns with no effect when no horse is mounted before consulting any other field")
+	var res217bd: Dictionary = game._dismount_plan_v217({"mounted_on": true, "dism_t_present": true, "mount_t_present": 1, "has_s": "x"})
+	expect(String(res217bd.get("branch", "")) == "busy_timer" and bool(res217bd.get("result", true)) == false, "dismount plan returns with no effect when the dismount timer is present before consulting the mount timer or the resolved record")
+	var res217bm: Dictionary = game._dismount_plan_v217({"mounted_on": true, "mount_t_present": true, "has_s": "x"})
+	expect(String(res217bm.get("branch", "")) == "busy_timer" and bool(res217bm.get("result", true)) == false, "dismount plan returns with no effect when the mount timer is present before consulting the resolved record")
+	var res217a: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dism_spot": [3.0, 4.0], "spot_free": true})
+	var spot217a: Array = res217a.get("spot", []) if typeof(res217a.get("spot", null)) == TYPE_ARRAY else []
+	var acts217a: Array = res217a.get("actions", []) if typeof(res217a.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res217a.get("branch", "")) == "dismount_anim_planned" and bool(res217a.get("result", false)) and is_equal_approx(float(res217a.get("dism_t", -1.0)), 0.0) and spot217a.size() == 2 and is_equal_approx(float(spot217a[0]), 3.0) and is_equal_approx(float(spot217a[1]), 4.0) and is_equal_approx(float(res217a.get("speed", -1.0)), 0.0) and bool(res217a.get("gallop", true)) == false and acts217a.size() == 1 and String(acts217a[0]) == "ui_sync", "dismount plan records the animation start with the spot pair, zero speed and uiSync when the spot is present and free")
+	var res217fh: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": false, "dead": 1, "swim": "x", "dism_spot": "x"})
+	var acts217fh: Array = res217fh.get("actions", []) if typeof(res217fh.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res217fh.get("branch", "")) == "fallback_dismount_now" and bool(res217fh.get("result", false)) and acts217fh.size() == 1 and String(acts217fh[0]) == "dismount_now", "dismount plan falls through to dismountNow with no resolved record before consulting the dead swim or spot fields")
+	var res217fd: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dead": true, "swim": 1, "dism_spot": "x"})
+	expect(String(res217fd.get("branch", "")) == "fallback_dismount_now", "dismount plan falls through to dismountNow when dead before consulting the swim flag or the spot")
+	var res217fw: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "swim": true, "dism_spot": "x"})
+	expect(String(res217fw.get("branch", "")) == "fallback_dismount_now", "dismount plan falls through to dismountNow when swimming before consulting the spot")
+	var res217fa: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true})
+	expect(String(res217fa.get("branch", "")) == "fallback_dismount_now", "dismount plan falls through to dismountNow when the dismount spot is absent")
+	var res217fn: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dism_spot": [1.0, 2.0], "spot_free": false})
+	expect(String(res217fn.get("branch", "")) == "fallback_dismount_now", "dismount plan falls through to dismountNow when the dismount spot is not free")
+	var res217fm: Dictionary = game._dismount_plan_v217({"mounted_on": 1})
+	expect(String(res217fm.get("branch", "")) == "dismount_failed" and bool(res217fm.get("ok", false)) and bool(res217fm.get("result", true)) == false, "dismount plan fails closed for a present non-boolean mounted flag")
+	var res217ft: Dictionary = game._dismount_plan_v217({"mounted_on": true, "dism_t_present": 1})
+	expect(String(res217ft.get("branch", "")) == "dismount_failed" and bool(res217ft.get("result", true)) == false, "dismount plan fails closed for a present non-boolean dismount timer flag")
+	var res217fm2: Dictionary = game._dismount_plan_v217({"mounted_on": true, "dism_t_present": false, "mount_t_present": "x"})
+	expect(String(res217fm2.get("branch", "")) == "dismount_failed" and bool(res217fm2.get("result", true)) == false, "dismount plan fails closed for a present non-boolean mount timer flag")
+	var res217fs: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": "x"})
+	expect(String(res217fs.get("branch", "")) == "dismount_failed" and bool(res217fs.get("result", true)) == false, "dismount plan fails closed for a present non-boolean resolved record flag")
+	var res217fde: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dead": 1})
+	expect(String(res217fde.get("branch", "")) == "dismount_failed" and bool(res217fde.get("result", true)) == false, "dismount plan fails closed for a present non-boolean dead flag when a record is resolved")
+	var res217fsw: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dead": false, "swim": 1})
+	expect(String(res217fsw.get("branch", "")) == "dismount_failed" and bool(res217fsw.get("result", true)) == false, "dismount plan fails closed for a present non-boolean swim flag when a record is resolved")
+	var res217fp1: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dism_spot": [1.0]})
+	expect(String(res217fp1.get("branch", "")) == "dismount_failed" and bool(res217fp1.get("result", true)) == false, "dismount plan fails closed for a spot pair without two numbers")
+	var res217fp2: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dism_spot": [1.0, INF], "spot_free": true})
+	expect(String(res217fp2.get("branch", "")) == "dismount_failed" and bool(res217fp2.get("result", true)) == false, "dismount plan fails closed for a non-finite spot pair number")
+	var res217ff: Dictionary = game._dismount_plan_v217({"mounted_on": true, "has_s": true, "dism_spot": [1.0, 2.0], "spot_free": 1})
+	expect(String(res217ff.get("branch", "")) == "dismount_failed" and bool(res217ff.get("result", true)) == false, "dismount plan fails closed for a present non-boolean spot free flag when a spot pair is present")
+	var res217nr: Dictionary = game._dismount_plan_v217(null)
+	expect(bool(res217nr.get("ok", true)) == false and String(res217nr.get("branch", "")) == "no_record", "dismount plan returns no_record as data for a non dictionary caller record")
+	var rec217: Dictionary = {"mounted_on": true, "has_s": true, "dism_spot": [5.0, 6.0], "spot_free": true}
+	var first217: Dictionary = game._dismount_plan_v217(rec217)
+	var firstspot217: Array = first217.get("spot", []) if typeof(first217.get("spot", null)) == TYPE_ARRAY else []
+	if firstspot217.size() == 2:
+		firstspot217[0] = 999.0
+	first217["branch"] = "mutated"
+	var fresh217: Dictionary = game._dismount_plan_v217(rec217)
+	var freshspot217: Array = fresh217.get("spot", []) if typeof(fresh217.get("spot", null)) == TYPE_ARRAY else []
+	var recspot217: Array = rec217.get("dism_spot", []) if typeof(rec217.get("dism_spot", null)) == TYPE_ARRAY else []
+	expect(recspot217.size() == 2 and is_equal_approx(float(recspot217[0]), 5.0) and String(fresh217.get("branch", "")) == "dismount_anim_planned" and freshspot217.size() == 2 and is_equal_approx(float(freshspot217[0]), 5.0) and is_equal_approx(float(freshspot217[1]), 6.0), "dismount plan leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst217: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin217: Dictionary = game._gear_equip_item_v182(finst217, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin217.get("dmg", -1.0)), 42.0), "dismount plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst216: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}

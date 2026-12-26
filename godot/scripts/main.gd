@@ -16296,6 +16296,90 @@ func _dism_spot_plan_v216(rec216) -> Dictionary:
  out216["lx"] = lx216
  out216["lz"] = lz216
  return out216
+func _dismount_plan_v217(rec217) -> Dictionary:
+ if typeof(rec217) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record", "result": false, "dism_t": 0.0, "spot": null, "speed": 0.0, "gallop": false, "actions": []}
+ var rd217: Dictionary = rec217
+ var failed217: Dictionary = {"ok": true, "branch": "dismount_failed", "result": false, "dism_t": 0.0, "spot": null, "speed": 0.0, "gallop": false, "actions": []}
+ var mounted217: bool = false
+ if rd217.has("mounted_on"):
+  if typeof(rd217.get("mounted_on")) != TYPE_BOOL:
+   return failed217
+  mounted217 = bool(rd217.get("mounted_on"))
+ if not mounted217:
+  var outn217: Dictionary = failed217.duplicate()
+  outn217["branch"] = "no_mount"
+  return outn217
+ var dism_present217: bool = false
+ if rd217.has("dism_t_present"):
+  if typeof(rd217.get("dism_t_present")) != TYPE_BOOL:
+   return failed217
+  dism_present217 = bool(rd217.get("dism_t_present"))
+ if dism_present217:
+  var outb217: Dictionary = failed217.duplicate()
+  outb217["branch"] = "busy_timer"
+  return outb217
+ var mount_present217: bool = false
+ if rd217.has("mount_t_present"):
+  if typeof(rd217.get("mount_t_present")) != TYPE_BOOL:
+   return failed217
+  mount_present217 = bool(rd217.get("mount_t_present"))
+ if mount_present217:
+  var outb217: Dictionary = failed217.duplicate()
+  outb217["branch"] = "busy_timer"
+  return outb217
+ var has_s217: bool = false
+ if rd217.has("has_s"):
+  if typeof(rd217.get("has_s")) != TYPE_BOOL:
+   return failed217
+  has_s217 = bool(rd217.get("has_s"))
+ var outf217: Dictionary = failed217.duplicate()
+ outf217["branch"] = "fallback_dismount_now"
+ outf217["result"] = true
+ outf217["actions"] = ["dismount_now"]
+ if not has_s217:
+  return outf217
+ var dead217: bool = false
+ if rd217.has("dead"):
+  if typeof(rd217.get("dead")) != TYPE_BOOL:
+   return failed217
+  dead217 = bool(rd217.get("dead"))
+ if dead217:
+  return outf217
+ var swim217: bool = false
+ if rd217.has("swim"):
+  if typeof(rd217.get("swim")) != TYPE_BOOL:
+   return failed217
+  swim217 = bool(rd217.get("swim"))
+ if swim217:
+  return outf217
+ if not rd217.has("dism_spot") or rd217.get("dism_spot") == null:
+  return outf217
+ if typeof(rd217.get("dism_spot")) != TYPE_ARRAY:
+  return failed217
+ var spot217: Array = rd217.get("dism_spot")
+ if spot217.size() != 2:
+  return failed217
+ if not (typeof(spot217[0]) == TYPE_INT or typeof(spot217[0]) == TYPE_FLOAT) or not is_finite(float(spot217[0])):
+  return failed217
+ if not (typeof(spot217[1]) == TYPE_INT or typeof(spot217[1]) == TYPE_FLOAT) or not is_finite(float(spot217[1])):
+  return failed217
+ var spot_free217: bool = false
+ if rd217.has("spot_free"):
+  if typeof(rd217.get("spot_free")) != TYPE_BOOL:
+   return failed217
+  spot_free217 = bool(rd217.get("spot_free"))
+ if not spot_free217:
+  return outf217
+ var out217: Dictionary = failed217.duplicate()
+ out217["branch"] = "dismount_anim_planned"
+ out217["result"] = true
+ out217["dism_t"] = 0.0
+ out217["spot"] = [float(spot217[0]), float(spot217[1])]
+ out217["speed"] = 0.0
+ out217["gallop"] = false
+ out217["actions"] = ["ui_sync"]
+ return out217
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
