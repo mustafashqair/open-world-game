@@ -25863,6 +25863,160 @@ func _drop_plan_v265(rec265) -> Dictionary:
  out265["actions"] = ["drop_write", "set_color_at", "needs_update"]
  return out265
 
+func _puff_creation_plan_v266(rec266) -> Dictionary:
+ # BLOODFX puff texture, puff sprite initials and puff function part-002:1126-1132 as caller-record data plan, batch 266.
+ # cv helper at :1113 is an excluded preceding bound, never executed here.
+ # Gradient blotches and the puff rotation use R in words only; R and cv are never executed.
+ # rotation_in is the sole caller substitute for R(0, 6.28) at :1132.
+ var failed266: Dictionary = {}
+ failed266["branch"] = "puff_failed"
+ failed266["ok"] = true
+ failed266["result"] = false
+ failed266["npuff_in"] = null
+ failed266["npuff"] = null
+ failed266["size_in"] = null
+ failed266["texture_size"] = null
+ failed266["gradient_center"] = null
+ failed266["gradient_inner_radius"] = null
+ failed266["gradient_outer_radius"] = null
+ failed266["gradient_stops"] = []
+ failed266["blotch_steps"] = []
+ failed266["blotch_wording"] = null
+ failed266["initial_records"] = []
+ failed266["p_head_start"] = null
+ failed266["p_head_in"] = null
+ failed266["pi"] = null
+ failed266["p_head_after"] = null
+ failed266["x_in"] = null
+ failed266["y_in"] = null
+ failed266["z_in"] = null
+ failed266["k_in"] = null
+ failed266["hex_in"] = null
+ failed266["hex_fallback"] = null
+ failed266["color_out"] = null
+ failed266["rotation_in"] = null
+ failed266["record"] = null
+ failed266["visible_after"] = null
+ failed266["material_rotation"] = null
+ failed266["actions"] = []
+ if typeof(rec266) != TYPE_DICTIONARY:
+  var nr266: Dictionary = failed266.duplicate()
+  nr266["ok"] = false
+  nr266["branch"] = "no_record"
+  return nr266
+ var rd266: Dictionary = rec266 as Dictionary
+ if not rd266.has("size_in"):
+  return failed266.duplicate()
+ if typeof(rd266["size_in"]) != TYPE_INT:
+  return failed266.duplicate()
+ var size266: int = int(rd266["size_in"])
+ if size266 != 64:
+  return failed266.duplicate()
+ if not rd266.has("npuff_in"):
+  return failed266.duplicate()
+ if typeof(rd266["npuff_in"]) != TYPE_INT:
+  return failed266.duplicate()
+ var npuff266: int = int(rd266["npuff_in"])
+ if npuff266 != 8:
+  return failed266.duplicate()
+ if not rd266.has("p_head_in"):
+  return failed266.duplicate()
+ if typeof(rd266["p_head_in"]) != TYPE_INT:
+  return failed266.duplicate()
+ var pheadin266: int = int(rd266["p_head_in"])
+ if 0 > pheadin266 or pheadin266 >= npuff266:
+  return failed266.duplicate()
+ if not rd266.has("p_in"):
+  return failed266.duplicate()
+ if typeof(rd266["p_in"]) != TYPE_DICTIONARY:
+  return failed266.duplicate()
+ var xchk266: Array = _rider_pose_finite_v222(rd266.get("x"))
+ if not bool(xchk266[0]):
+  return failed266.duplicate()
+ var x266: float = float(xchk266[1])
+ var ychk266: Array = _rider_pose_finite_v222(rd266.get("y"))
+ if not bool(ychk266[0]):
+  return failed266.duplicate()
+ var y266: float = float(ychk266[1])
+ var zchk266: Array = _rider_pose_finite_v222(rd266.get("z"))
+ if not bool(zchk266[0]):
+  return failed266.duplicate()
+ var z266: float = float(zchk266[1])
+ var kchk266: Array = _rider_pose_finite_v222(rd266.get("k"))
+ if not bool(kchk266[0]):
+  return failed266.duplicate()
+ var k266: float = float(kchk266[1])
+ var hexin266 = null
+ var hexfallback266: bool = true
+ var color266: int = 0xffffff
+ if rd266.has("hex_in"):
+  var hv266 = rd266["hex_in"]
+  if typeof(hv266) == TYPE_INT:
+   var hvi266: int = int(hv266)
+   if hvi266 == 0:
+    hexin266 = 0
+   elif 0 > hvi266 or hvi266 > 0xffffff:
+    return failed266.duplicate()
+   else:
+    hexin266 = hvi266
+    hexfallback266 = false
+    color266 = hvi266
+  elif typeof(hv266) == TYPE_BOOL and not bool(hv266):
+   hexin266 = false
+  elif typeof(hv266) == TYPE_NIL:
+   hexin266 = null
+  elif typeof(hv266) == TYPE_STRING and String(hv266) == "":
+   hexin266 = ""
+  else:
+   return failed266.duplicate()
+ var rotchk266: Array = _rider_pose_finite_v222(rd266.get("rotation_in"))
+ if not bool(rotchk266[0]):
+  return failed266.duplicate()
+ var rot266: float = float(rotchk266[1])
+ var blotchsteps266: Array = []
+ for i266 in range(7):
+  blotchsteps266.append(i266)
+ var initials266: Array = []
+ for j266 in range(npuff266):
+  initials266.append({"l": 0, "x": 0, "y": 0, "z": 0, "k": 1, "visible": false, "render_order": 3, "material_map": "puffTex", "material_transparent": true, "material_depth_write": false, "material_color": 0xffffff, "scene_add": true})
+ var record266: Dictionary = (rd266["p_in"] as Dictionary).duplicate(true)
+ record266["x"] = x266
+ record266["y"] = y266
+ record266["z"] = z266
+ record266["k"] = k266
+ record266["l"] = 0.38
+ var out266: Dictionary = failed266.duplicate()
+ out266["branch"] = "puff_recorded"
+ out266["result"] = true
+ out266["npuff_in"] = npuff266
+ out266["npuff"] = npuff266
+ out266["size_in"] = size266
+ out266["texture_size"] = size266
+ out266["gradient_center"] = 32
+ out266["gradient_inner_radius"] = 2
+ out266["gradient_outer_radius"] = 32
+ out266["gradient_stops"] = [[0, "rgba(150,14,12,.95)"], [0.45, "rgba(120,8,8,.6)"], [1, "rgba(90,0,0,0)"]]
+ out266["blotch_steps"] = blotchsteps266
+ out266["blotch_wording"] = "arc(n / 2 + R(-18, 18), n / 2 + R(-18, 18), R(2, 5), 0, 7)"
+ out266["initial_records"] = initials266
+ out266["p_head_start"] = 0
+ out266["p_head_in"] = pheadin266
+ out266["pi"] = pheadin266
+ out266["p_head_after"] = (pheadin266 + 1) % npuff266
+ out266["x_in"] = x266
+ out266["y_in"] = y266
+ out266["z_in"] = z266
+ out266["k_in"] = k266
+ out266["hex_in"] = hexin266
+ out266["hex_fallback"] = hexfallback266
+ out266["color_out"] = color266
+ out266["rotation_in"] = rot266
+ out266["record"] = record266
+ out266["visible_after"] = true
+ out266["material_rotation"] = rot266
+ out266["actions"] = ["puff_texture", "puff_initial_records", "puff_write"]
+ return out266
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
