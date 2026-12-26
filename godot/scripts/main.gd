@@ -21901,6 +21901,178 @@ func _spot_food_counter_plan_v248(rec248) -> Dictionary:
  out248["actions"] = actions248
  return out248
 
+func _clock_phys_state_plan_v249(rec249) -> Dictionary:
+ var failed249: Dictionary = {}
+ failed249["ok"] = true
+ failed249["branch"] = "clockphys_failed"
+ failed249["result"] = false
+ failed249["clock_present"] = false
+ failed249["chunk_t"] = 0.0
+ failed249["hud_t"] = 0.0
+ failed249["fps_acc"] = 0.0
+ failed249["fps_n"] = 0.0
+ failed249["low_count"] = 0.0
+ failed249["fps_shown"] = 0.0
+ failed249["biome"] = ""
+ failed249["walk"] = 0.0
+ failed249["run"] = 0.0
+ failed249["grav"] = 0.0
+ failed249["slope_max"] = 0.0
+ failed249["source_walk"] = 0.0
+ failed249["source_run"] = 0.0
+ failed249["source_grav"] = 0.0
+ failed249["source_slope_max"] = 0.0
+ failed249["phys"] = {"dt": 0.0, "max": 0.0, "acc": 0.0, "steps": 0.0, "hold": false, "sw": false, "px": 0.0, "py": 0.0, "pz": 0.0, "lx": 0.0, "ly": 0.0, "lz": 0.0, "rx": 0.0, "ry": 0.0, "rz": 0.0, "fv": false, "fvx": 0.0, "fvz": 0.0, "cam_solids": false, "peak": 0.0}
+ failed249["source_phys"] = {"dt": 0.0, "max": 0.0, "acc": 0.0, "steps": 0.0, "hold": false, "sw": false, "px": 0.0, "py": 0.0, "pz": 0.0, "lx": 0.0, "ly": 0.0, "lz": 0.0, "rx": 0.0, "ry": 0.0, "rz": 0.0, "fv": false, "fvx": 0.0, "fvz": 0.0, "cam_solids": false, "peak": 0.0}
+ failed249["sol"] = []
+ failed249["solb"] = []
+ failed249["pl_r"] = 0.0
+ failed249["sub_step"] = 0.0
+ failed249["actions"] = []
+ if typeof(rec249) != TYPE_DICTIONARY:
+  var nr249: Dictionary = failed249.duplicate()
+  nr249["ok"] = false
+  nr249["branch"] = "no_record"
+  return nr249
+ var actions249: Array = []
+ var clock249: bool = false
+ if rec249.has("clock_present"):
+  if typeof(rec249["clock_present"]) != TYPE_BOOL:
+   return failed249.duplicate()
+  clock249 = bool(rec249["clock_present"])
+ actions249.append("record_clock")
+ var chunk249: float = 0.0
+ if rec249.has("chunk_t"):
+  var chunkchk249: Array = _rider_pose_finite_v222(rec249["chunk_t"])
+  if not bool(chunkchk249[0]):
+   return failed249.duplicate()
+  chunk249 = float(chunkchk249[1])
+ var hud249: float = 0.0
+ if rec249.has("hud_t"):
+  var hudchk249: Array = _rider_pose_finite_v222(rec249["hud_t"])
+  if not bool(hudchk249[0]):
+   return failed249.duplicate()
+  hud249 = float(hudchk249[1])
+ var fpsacc249: float = 0.0
+ if rec249.has("fps_acc"):
+  var fpschk249: Array = _rider_pose_finite_v222(rec249["fps_acc"])
+  if not bool(fpschk249[0]):
+   return failed249.duplicate()
+  fpsacc249 = float(fpschk249[1])
+ var fpsn249: float = 0.0
+ if rec249.has("fps_n"):
+  var fpsnchk249: Array = _rider_pose_finite_v222(rec249["fps_n"])
+  if not bool(fpsnchk249[0]):
+   return failed249.duplicate()
+  fpsn249 = float(fpsnchk249[1])
+ var low249: float = 0.0
+ if rec249.has("low_count"):
+  var lowchk249: Array = _rider_pose_finite_v222(rec249["low_count"])
+  if not bool(lowchk249[0]):
+   return failed249.duplicate()
+  low249 = float(lowchk249[1])
+ var fpsshown249: float = 0.0
+ if rec249.has("fps_shown"):
+  var shownchk249: Array = _rider_pose_finite_v222(rec249["fps_shown"])
+  if not bool(shownchk249[0]):
+   return failed249.duplicate()
+  fpsshown249 = float(shownchk249[1])
+ var biome249: String = ""
+ if rec249.has("biome"):
+  if typeof(rec249["biome"]) != TYPE_STRING:
+   return failed249.duplicate()
+  biome249 = str(rec249["biome"])
+ actions249.append("record_counters")
+ var walk249: float = 1.5
+ if rec249.has("walk"):
+  var walkchk249: Array = _rider_pose_finite_v222(rec249["walk"])
+  if not bool(walkchk249[0]):
+   return failed249.duplicate()
+  walk249 = float(walkchk249[1])
+ var run249: float = 9.5
+ if rec249.has("run"):
+  var runchk249: Array = _rider_pose_finite_v222(rec249["run"])
+  if not bool(runchk249[0]):
+   return failed249.duplicate()
+  run249 = float(runchk249[1])
+ var grav249: float = 24.0
+ if rec249.has("grav"):
+  var gravchk249: Array = _rider_pose_finite_v222(rec249["grav"])
+  if not bool(gravchk249[0]):
+   return failed249.duplicate()
+  grav249 = float(gravchk249[1])
+ var slope249: float = 1.2
+ if rec249.has("slope_max"):
+  var slopechk249: Array = _rider_pose_finite_v222(rec249["slope_max"])
+  if not bool(slopechk249[0]):
+   return failed249.duplicate()
+  slope249 = float(slopechk249[1])
+ actions249.append("record_move_consts")
+ var phys249: Dictionary = {"dt": 1.0 / 60.0, "max": 4.0, "acc": 0.0, "steps": 0.0, "hold": false, "sw": false, "px": 0.0, "py": 0.0, "pz": 0.0, "lx": 0.0, "ly": 0.0, "lz": 0.0, "rx": 0.0, "ry": 0.0, "rz": 0.0, "fv": false, "fvx": 0.0, "fvz": 0.0, "cam_solids": true, "peak": -1000000000.0}
+ if rec249.has("phys"):
+  if typeof(rec249["phys"]) != TYPE_DICTIONARY:
+   return failed249.duplicate()
+  var physin249: Dictionary = rec249["phys"] as Dictionary
+  var physnum249: Array = ["dt", "max", "acc", "steps", "px", "py", "pz", "lx", "ly", "lz", "rx", "ry", "rz", "fvx", "fvz", "peak"]
+  for pkey249 in physnum249:
+   if physin249.has(pkey249):
+    var pchk249: Array = _rider_pose_finite_v222(physin249[pkey249])
+    if not bool(pchk249[0]):
+     return failed249.duplicate()
+    phys249[pkey249] = float(pchk249[1])
+  var physbool249: Array = ["hold", "sw", "fv", "cam_solids"]
+  for bkey249 in physbool249:
+   if physin249.has(bkey249):
+    if typeof(physin249[bkey249]) != TYPE_BOOL:
+     return failed249.duplicate()
+    phys249[bkey249] = bool(physin249[bkey249])
+ actions249.append("record_phys")
+ var sol249: Array = []
+ if rec249.has("sol"):
+  if typeof(rec249["sol"]) != TYPE_ARRAY:
+   return failed249.duplicate()
+  sol249 = (rec249["sol"] as Array).duplicate(true)
+ var solb249: Array = []
+ if rec249.has("solb"):
+  if typeof(rec249["solb"]) != TYPE_ARRAY:
+   return failed249.duplicate()
+  solb249 = (rec249["solb"] as Array).duplicate(true)
+ actions249.append("record_sol_lists")
+ var plchk249: Array = _rider_pose_finite_v222(rec249.get("pl_r"))
+ if not bool(plchk249[0]):
+  return failed249.duplicate()
+ var plr249: float = float(plchk249[1])
+ var sub249: float = minf(0.2, plr249 * 0.5)
+ actions249.append("record_sub_step")
+ var srcphys249: Dictionary = {"dt": 1.0 / 60.0, "max": 4.0, "acc": 0.0, "steps": 0.0, "hold": false, "sw": false, "px": 0.0, "py": 0.0, "pz": 0.0, "lx": 0.0, "ly": 0.0, "lz": 0.0, "rx": 0.0, "ry": 0.0, "rz": 0.0, "fv": false, "fvx": 0.0, "fvz": 0.0, "cam_solids": true, "peak": -1000000000.0}
+ var out249: Dictionary = failed249.duplicate()
+ out249["branch"] = "clockphys_recorded"
+ out249["result"] = true
+ out249["clock_present"] = clock249
+ out249["chunk_t"] = chunk249
+ out249["hud_t"] = hud249
+ out249["fps_acc"] = fpsacc249
+ out249["fps_n"] = fpsn249
+ out249["low_count"] = low249
+ out249["fps_shown"] = fpsshown249
+ out249["biome"] = biome249
+ out249["walk"] = walk249
+ out249["run"] = run249
+ out249["grav"] = grav249
+ out249["slope_max"] = slope249
+ out249["source_walk"] = 1.5
+ out249["source_run"] = 9.5
+ out249["source_grav"] = 24.0
+ out249["source_slope_max"] = 1.2
+ out249["phys"] = phys249
+ out249["source_phys"] = srcphys249
+ out249["sol"] = sol249
+ out249["solb"] = solb249
+ out249["pl_r"] = plr249
+ out249["sub_step"] = sub249
+ out249["actions"] = actions249
+ return out249
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
