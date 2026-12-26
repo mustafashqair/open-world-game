@@ -25664,6 +25664,72 @@ func _bloodfx_initial_plan_v263(rec263) -> Dictionary:
  out263["actions"] = ["bloodfx_initial"]
  return out263
 
+func _drops_creation_plan_v264(rec264) -> Dictionary:
+ # BLOODFX drops creation part-002:1115-1119 as caller-record data plan, batch 264.
+ # cv helper at :1113 is an excluded preceding bound, never executed here.
+ # THREE scratch construction at :1112 stays recorded names only from batch 263.
+ # Usage, zero scale and scene add are recorded in words or as data only.
+ var failed264: Dictionary = {}
+ failed264["branch"] = "dropscreation_failed"
+ failed264["ok"] = true
+ failed264["result"] = false
+ failed264["nd_in"] = null
+ failed264["nd"] = null
+ failed264["mesh_name"] = null
+ failed264["render_order"] = null
+ failed264["frustum_culled"] = null
+ failed264["usage_wording"] = null
+ failed264["geometry_wording"] = null
+ failed264["material_color"] = null
+ failed264["initial_color"] = null
+ failed264["zero_scale_wording"] = null
+ failed264["records"] = []
+ failed264["matrix_steps"] = []
+ failed264["color_steps"] = []
+ failed264["d_head"] = null
+ failed264["d_live"] = null
+ failed264["actions"] = []
+ if typeof(rec264) != TYPE_DICTIONARY:
+  var nr264: Dictionary = failed264.duplicate()
+  nr264["ok"] = false
+  nr264["branch"] = "no_record"
+  return nr264
+ var rd264: Dictionary = rec264 as Dictionary
+ if not rd264.has("nd_in"):
+  return failed264.duplicate()
+ if typeof(rd264["nd_in"]) != TYPE_INT:
+  return failed264.duplicate()
+ var nd264: int = int(rd264["nd_in"])
+ if nd264 != 120 and nd264 != 200:
+  return failed264.duplicate()
+ var records264: Array = []
+ var matrixsteps264: Array = []
+ var colorsteps264: Array = []
+ for i264 in range(nd264):
+  records264.append({"l": 0, "l0": 1, "x": 0, "y": 0, "z": 0, "vx": 0, "vy": 0, "vz": 0, "s": 0, "g": 0, "gr": false})
+  matrixsteps264.append(i264)
+  colorsteps264.append(i264)
+ var out264: Dictionary = failed264.duplicate()
+ out264["branch"] = "drops_recorded"
+ out264["result"] = true
+ out264["nd_in"] = nd264
+ out264["nd"] = nd264
+ out264["mesh_name"] = "bloodDrops"
+ out264["render_order"] = 2
+ out264["frustum_culled"] = false
+ out264["usage_wording"] = "DynamicDrawUsage"
+ out264["geometry_wording"] = "icosahedron radius 1 detail 0"
+ out264["material_color"] = 0xffffff
+ out264["initial_color"] = 0x7a0b0b
+ out264["zero_scale_wording"] = "M4.makeScale(0, 0, 0)"
+ out264["records"] = records264
+ out264["matrix_steps"] = matrixsteps264
+ out264["color_steps"] = colorsteps264
+ out264["d_head"] = 0
+ out264["d_live"] = 0
+ out264["actions"] = ["drops_creation", "scene_add"]
+ return out264
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
