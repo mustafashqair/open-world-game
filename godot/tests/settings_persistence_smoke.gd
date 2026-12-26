@@ -12391,6 +12391,92 @@ func _run() -> void:
 	expect(String(res223f25.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non finite present rein component")
 	var res223fnr: Dictionary = game._rider_pose0_plan_v223(null)
 	expect(bool(res223fnr.get("ok", true)) == false and String(res223fnr.get("branch", "")) == "no_record", "riderPose0 plan returns no_record as data for a non dictionary caller record")
+	# Batch 224: whistle data plan at
+	# part-002:785-791 over caller records below.
+	# No MNT, H, PL, MOUNT_DEF, spotBehind, HFX or
+	# DOM production read, write or execution and no
+	# production caller; mounted state, active and
+	# list horse selection, horse and player
+	# positions, the spotBehind result and the kind
+	# name are caller supplied data only, with
+	# spotBehind at part-002:792 as the boundary.
+	var res224t1: Dictionary = game._whistle_plan_v224({"mounted_on": false, "has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 200.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": true, "spot": [50.0, 60.0], "kind_name": "Bay"})
+	var act224t1: Array = res224t1.get("actions", []) if typeof(res224t1.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res224t1.get("branch", "")) == "called_planned" and bool(res224t1.get("result", false)) and String(res224t1.get("selected", "")) == "active" and String(res224t1.get("kind", "")) == "hbay" and bool(res224t1.get("called", false)) and is_equal_approx(float(res224t1.get("stuck_t", -1.0)), 0.0) and is_equal_approx(float(res224t1.get("call_t", -1.0)), 0.0) and bool(res224t1.get("spot_applied", false)), "whistle plan selects the owned active horse, applies the far spot and marks the horse called from the part-002:785-791 source order")
+	expect(is_equal_approx(float(res224t1.get("new_x", -1.0)), 50.0) and is_equal_approx(float(res224t1.get("new_z", -1.0)), 60.0), "whistle plan moves the far horse position to the caller spot pair as data only")
+	expect(String(res224t1.get("toast", "")) == "صفّرتَ… Bay قادم إليك" and act224t1.size() == 3 and String(act224t1[0]) == "move_to_spot" and String(act224t1[1]) == "mark_called" and String(act224t1[2]) == "toast", "whistle plan builds the called toast from the exact source prefix and suffix around the caller kind name")
+	var res224t2: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": false, "active_kind": 5, "list_owned_present": true, "list_kind": "hgray", "list_x": 0.0, "list_z": 10.0, "player_x": 0.0, "player_z": 0.0, "spot_present": "bad", "spot": "bad", "kind_name": "Gray"})
+	var act224t2: Array = res224t2.get("actions", []) if typeof(res224t2.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res224t2.get("branch", "")) == "called_planned" and String(res224t2.get("selected", "")) == "list" and String(res224t2.get("kind", "")) == "hgray" and bool(res224t2.get("spot_applied", true)) == false and is_equal_approx(float(res224t2.get("new_x", -1.0)), 0.0) and is_equal_approx(float(res224t2.get("new_z", -1.0)), 10.0), "whistle plan falls back to the first owned list horse and never consults spot fields at middle distance")
+	expect(String(res224t2.get("toast", "")) == "صفّرتَ… Gray قادم إليك" and act224t2.size() == 2 and String(act224t2[0]) == "mark_called" and String(act224t2[1]) == "toast", "whistle plan records called marking and toast without a spot move at middle distance")
+	var res224t3: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 3.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": "bad", "spot": "bad", "kind_name": ""})
+	expect(String(res224t3.get("branch", "")) == "too_close" and bool(res224t3.get("result", true)) == false and bool(res224t3.get("called", true)) == false and String(res224t3.get("toast", "")) == "حصانك بجانبك" and is_equal_approx(float(res224t3.get("new_x", -1.0)), 3.0), "whistle plan stops at the beside toast under distance five without consulting spot or kind name")
+	var res224t3b: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 5.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot": "bad", "kind_name": "Bay"})
+	expect(String(res224t3b.get("branch", "")) == "called_planned" and bool(res224t3b.get("spot_applied", true)) == false and is_equal_approx(float(res224t3b.get("new_x", -1.0)), 5.0), "whistle plan calls the horse at exactly distance five without consulting spot fields")
+	var res224t4: Dictionary = game._whistle_plan_v224({"has_active": false, "active_owned": "bad", "list_owned_present": false, "list_kind": 5, "player_x": "bad", "kind_name": ""})
+	var act224t4: Array = res224t4.get("actions", []) if typeof(res224t4.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res224t4.get("branch", "")) == "no_horse" and bool(res224t4.get("result", true)) == false and res224t4.get("selected", "sentinel") == null and String(res224t4.get("toast", "")) == "ليس لديك حصان بعد — اشترِ واحداً من تاجر الخيل في الإسطبل" and act224t4.size() == 1 and String(act224t4[0]) == "toast", "whistle plan returns the exact no horse toast before any player spot or kind name consultation")
+	var res224t5: Dictionary = game._whistle_plan_v224({"mounted_on": true, "has_active": "bad", "player_x": "bad", "kind_name": 5})
+	var act224t5: Array = res224t5.get("actions", []) if typeof(res224t5.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res224t5.get("branch", "")) == "mounted_noop" and bool(res224t5.get("result", true)) == false and act224t5.size() == 0 and res224t5.get("toast", "sentinel") == null, "whistle plan returns mounted before any horse player or kind name consultation")
+	var res224t6: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 200.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": false, "spot": "bad", "kind_name": "Bay"})
+	expect(String(res224t6.get("branch", "")) == "called_planned" and bool(res224t6.get("spot_applied", true)) == false and is_equal_approx(float(res224t6.get("new_x", -1.0)), 200.0) and is_equal_approx(float(res224t6.get("new_z", -1.0)), 0.0), "whistle plan keeps the horse position when no spot is present beyond distance 170")
+	var rec224fresh: Dictionary = {"mounted_on": false, "has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 200.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": true, "spot": [50.0, 60.0], "kind_name": "Bay"}
+	var first224: Dictionary = game._whistle_plan_v224(rec224fresh)
+	var firstact224: Array = first224.get("actions", []) if typeof(first224.get("actions", null)) == TYPE_ARRAY else []
+	if firstact224.size() > 0:
+		firstact224[0] = "mutated224"
+	var fresh224: Dictionary = game._whistle_plan_v224(rec224fresh)
+	var freshact224: Array = fresh224.get("actions", []) if typeof(fresh224.get("actions", null)) == TYPE_ARRAY else []
+	var recspot224: Array = rec224fresh.get("spot", []) if typeof(rec224fresh.get("spot", null)) == TYPE_ARRAY else []
+	expect(recspot224.size() == 2 and is_equal_approx(float(recspot224[0]), 50.0) and is_equal_approx(float(rec224fresh.get("active_x", -1.0)), 200.0) and String(fresh224.get("branch", "")) == "called_planned" and freshact224.size() == 3 and String(freshact224[0]) == "move_to_spot", "whistle plan leaves the caller record unmutated and returns fresh plans each call")
+	var res224f1: Dictionary = game._whistle_plan_v224({"mounted_on": "yes"})
+	expect(bool(res224f1.get("ok", false)) and String(res224f1.get("branch", "")) == "whistle_failed" and bool(res224f1.get("result", true)) == false, "whistle plan fails closed for a non boolean mounted_on")
+	var res224f2: Dictionary = game._whistle_plan_v224({"has_active": "yes"})
+	expect(String(res224f2.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non boolean has_active")
+	var res224f3: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": "yes"})
+	expect(String(res224f3.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non boolean active_owned when active is present")
+	var res224f4: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay"})
+	expect(String(res224f4.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a missing active horse position")
+	var res224f5: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "", "active_x": 0.0, "active_z": 0.0})
+	expect(String(res224f5.get("branch", "")) == "whistle_failed", "whistle plan fails closed for an empty active kind")
+	var res224f6: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": INF, "active_z": 0.0})
+	expect(String(res224f6.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non finite active horse position")
+	var res224f7: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": 5, "active_x": 0.0, "active_z": 0.0})
+	expect(String(res224f7.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non text active kind")
+	var res224f8: Dictionary = game._whistle_plan_v224({"has_active": false, "list_owned_present": "yes"})
+	expect(String(res224f8.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non boolean list_owned_present on the fallback path")
+	var res224f9: Dictionary = game._whistle_plan_v224({"has_active": false, "list_owned_present": true, "list_kind": "hgray"})
+	expect(String(res224f9.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a missing list horse position")
+	var res224f10: Dictionary = game._whistle_plan_v224({"has_active": false, "list_owned_present": true, "list_kind": "", "list_x": 0.0, "list_z": 0.0})
+	expect(String(res224f10.get("branch", "")) == "whistle_failed", "whistle plan fails closed for an empty list kind")
+	var res224f11: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 10.0, "active_z": 0.0})
+	expect(String(res224f11.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a missing player position after a horse is selected")
+	var res224f12: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 10.0, "active_z": 0.0, "player_x": 0.0, "player_z": INF})
+	expect(String(res224f12.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non finite player position")
+	var res224f13: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 200.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": "yes", "kind_name": "Bay"})
+	expect(String(res224f13.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non boolean spot_present beyond distance 170")
+	var res224f14: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 200.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": true, "kind_name": "Bay"})
+	expect(String(res224f14.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a missing spot pair when a spot is present")
+	var res224f15: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 200.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": true, "spot": [50.0], "kind_name": "Bay"})
+	expect(String(res224f15.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a spot pair without two components")
+	var res224f16: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 200.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "spot_present": true, "spot": [50.0, INF], "kind_name": "Bay"})
+	expect(String(res224f16.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non finite spot component")
+	var res224f17: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 10.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0})
+	expect(String(res224f17.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a missing kind name on the called path")
+	var res224f18: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 10.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "kind_name": ""})
+	expect(String(res224f18.get("branch", "")) == "whistle_failed", "whistle plan fails closed for an empty kind name on the called path")
+	var res224f19: Dictionary = game._whistle_plan_v224({"has_active": true, "active_owned": true, "active_kind": "hbay", "active_x": 10.0, "active_z": 0.0, "player_x": 0.0, "player_z": 0.0, "kind_name": 5})
+	expect(String(res224f19.get("branch", "")) == "whistle_failed", "whistle plan fails closed for a non text kind name on the called path")
+	var res224fnr: Dictionary = game._whistle_plan_v224(null)
+	expect(bool(res224fnr.get("ok", true)) == false and String(res224fnr.get("branch", "")) == "no_record" and bool(res224fnr.get("result", true)) == false, "whistle plan returns no_record as data for a non dictionary caller record")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst224: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin224: Dictionary = game._gear_equip_item_v182(finst224, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin224.get("dmg", -1.0)), 42.0), "whistle plans exercised with preset_pop on and off restored settings")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst223: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}

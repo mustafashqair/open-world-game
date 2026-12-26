@@ -17615,6 +17615,158 @@ func _rider_pose0_plan_v223(rec223) -> Dictionary:
  out223["sides"] = sides223
  out223["actions"] = actions223
  return out223
+func _whistle_plan_v224(rec224) -> Dictionary:
+ var failed224: Dictionary = {"ok": true, "branch": "whistle_failed", "result": false, "selected": null, "kind": null, "new_x": null, "new_z": null, "called": false, "stuck_t": null, "call_t": null, "spot_applied": false, "toast": null, "actions": []}
+ if typeof(rec224) != TYPE_DICTIONARY:
+  var outnr224: Dictionary = failed224.duplicate()
+  outnr224["ok"] = false
+  outnr224["branch"] = "no_record"
+  return outnr224
+ var rd224: Dictionary = rec224
+ var mounted224: bool = false
+ if rd224.has("mounted_on"):
+  if typeof(rd224.get("mounted_on")) != TYPE_BOOL:
+   return failed224
+  mounted224 = bool(rd224.get("mounted_on"))
+ if mounted224:
+  var outm224: Dictionary = failed224.duplicate()
+  outm224["branch"] = "mounted_noop"
+  outm224["actions"] = []
+  return outm224
+ var has_active224: bool = false
+ if rd224.has("has_active"):
+  if typeof(rd224.get("has_active")) != TYPE_BOOL:
+   return failed224
+  has_active224 = bool(rd224.get("has_active"))
+ var use_active224: bool = false
+ if has_active224:
+  var active_owned224: bool = false
+  if rd224.has("active_owned"):
+   if typeof(rd224.get("active_owned")) != TYPE_BOOL:
+    return failed224
+   active_owned224 = bool(rd224.get("active_owned"))
+  if active_owned224:
+   use_active224 = true
+ var selected224 = null
+ var kind224 = null
+ var hx224: float = 0.0
+ var hz224: float = 0.0
+ if use_active224:
+  if not rd224.has("active_kind"):
+   return failed224
+  if typeof(rd224.get("active_kind")) != TYPE_STRING:
+   return failed224
+  var ak224: String = String(rd224.get("active_kind"))
+  if ak224.is_empty():
+   return failed224
+  if not rd224.has("active_x") or not rd224.has("active_z"):
+   return failed224
+  var axchk224: Array = _rider_pose_finite_v222(rd224.get("active_x"))
+  var azchk224: Array = _rider_pose_finite_v222(rd224.get("active_z"))
+  if not bool(axchk224[0]) or not bool(azchk224[0]):
+   return failed224
+  selected224 = "active"
+  kind224 = ak224
+  hx224 = float(axchk224[1])
+  hz224 = float(azchk224[1])
+ else:
+  var list_owned224: bool = false
+  if rd224.has("list_owned_present"):
+   if typeof(rd224.get("list_owned_present")) != TYPE_BOOL:
+    return failed224
+   list_owned224 = bool(rd224.get("list_owned_present"))
+  if not list_owned224:
+   var outnh224: Dictionary = failed224.duplicate()
+   outnh224["branch"] = "no_horse"
+   outnh224["toast"] = "ليس لديك حصان بعد — اشترِ واحداً من تاجر الخيل في الإسطبل"
+   outnh224["actions"] = ["toast"]
+   return outnh224
+  if not rd224.has("list_kind"):
+   return failed224
+  if typeof(rd224.get("list_kind")) != TYPE_STRING:
+   return failed224
+  var lk224: String = String(rd224.get("list_kind"))
+  if lk224.is_empty():
+   return failed224
+  if not rd224.has("list_x") or not rd224.has("list_z"):
+   return failed224
+  var lxchk224: Array = _rider_pose_finite_v222(rd224.get("list_x"))
+  var lzchk224: Array = _rider_pose_finite_v222(rd224.get("list_z"))
+  if not bool(lxchk224[0]) or not bool(lzchk224[0]):
+   return failed224
+  selected224 = "list"
+  kind224 = lk224
+  hx224 = float(lxchk224[1])
+  hz224 = float(lzchk224[1])
+ if not rd224.has("player_x") or not rd224.has("player_z"):
+  return failed224
+ var pxchk224: Array = _rider_pose_finite_v222(rd224.get("player_x"))
+ var pzchk224: Array = _rider_pose_finite_v222(rd224.get("player_z"))
+ if not bool(pxchk224[0]) or not bool(pzchk224[0]):
+  return failed224
+ var dx224: float = hx224 - float(pxchk224[1])
+ var dz224: float = hz224 - float(pzchk224[1])
+ var d224: float = sqrt(dx224 * dx224 + dz224 * dz224)
+ if 5.0 > d224:
+  var outtc224: Dictionary = failed224.duplicate()
+  outtc224["branch"] = "too_close"
+  outtc224["selected"] = selected224
+  outtc224["kind"] = kind224
+  outtc224["new_x"] = hx224
+  outtc224["new_z"] = hz224
+  outtc224["toast"] = "حصانك بجانبك"
+  outtc224["actions"] = ["toast"]
+  return outtc224
+ var nx224: float = hx224
+ var nz224: float = hz224
+ var spot_applied224: bool = false
+ var actions224: Array = []
+ if d224 > 170.0:
+  var spot_present224: bool = false
+  if rd224.has("spot_present"):
+   if typeof(rd224.get("spot_present")) != TYPE_BOOL:
+    return failed224
+   spot_present224 = bool(rd224.get("spot_present"))
+  if spot_present224:
+   if not rd224.has("spot"):
+    return failed224
+   var spotraw224 = rd224.get("spot")
+   if typeof(spotraw224) != TYPE_ARRAY:
+    return failed224
+   var spotarr224: Array = spotraw224
+   if spotarr224.size() != 2:
+    return failed224
+   var sxchk224: Array = _rider_pose_finite_v222(spotarr224[0])
+   var szchk224: Array = _rider_pose_finite_v222(spotarr224[1])
+   if not bool(sxchk224[0]) or not bool(szchk224[0]):
+    return failed224
+   nx224 = float(sxchk224[1])
+   nz224 = float(szchk224[1])
+   spot_applied224 = true
+   actions224.append("move_to_spot")
+ if not rd224.has("kind_name"):
+  return failed224
+ if typeof(rd224.get("kind_name")) != TYPE_STRING:
+  return failed224
+ var kname224: String = String(rd224.get("kind_name"))
+ if kname224.is_empty():
+  return failed224
+ actions224.append("mark_called")
+ actions224.append("toast")
+ var out224: Dictionary = failed224.duplicate()
+ out224["branch"] = "called_planned"
+ out224["result"] = true
+ out224["selected"] = selected224
+ out224["kind"] = kind224
+ out224["new_x"] = nx224
+ out224["new_z"] = nz224
+ out224["called"] = true
+ out224["stuck_t"] = 0.0
+ out224["call_t"] = 0.0
+ out224["spot_applied"] = spot_applied224
+ out224["toast"] = "صفّرتَ… " + kname224 + " قادم إليك"
+ out224["actions"] = actions224
+ return out224
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
