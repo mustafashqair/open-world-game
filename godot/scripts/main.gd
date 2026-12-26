@@ -19077,6 +19077,116 @@ func _gather_solids_no_horse_plan_v231(rec231) -> Dictionary:
  out231["solids"] = solids231
  out231["solids_count"] = solids231.size()
  return out231
+func _horse_solids_plan_v232(rec232) -> Dictionary:
+ var failed232: Dictionary = {"ok": true, "branch": "horse_solids_failed", "result": false, "x": null, "z": null, "ext": null, "no_horse": null, "solids": [], "solids_count": 0, "horses_checked": 0, "horses_kept": 0, "horses_skipped": 0}
+ if typeof(rec232) != TYPE_DICTIONARY:
+  var outnr232: Dictionary = failed232.duplicate()
+  outnr232["ok"] = false
+  outnr232["branch"] = "no_record"
+  return outnr232
+ var rd232: Dictionary = rec232
+ var nohorse232: bool = false
+ if rd232.has("no_horse"):
+  if typeof(rd232.get("no_horse")) != TYPE_BOOL:
+   return failed232
+  nohorse232 = bool(rd232.get("no_horse"))
+ if nohorse232:
+  var skip232: Dictionary = failed232.duplicate()
+  skip232["branch"] = "no_horse_skipped"
+  skip232["no_horse"] = true
+  return skip232
+ if not rd232.has("x"):
+  return failed232
+ var xchk232: Array = _rider_pose_finite_v222(rd232.get("x"))
+ if not bool(xchk232[0]):
+  return failed232
+ var x232: float = float(xchk232[1])
+ if not rd232.has("z"):
+  return failed232
+ var zchk232: Array = _rider_pose_finite_v222(rd232.get("z"))
+ if not bool(zchk232[0]):
+  return failed232
+ var z232: float = float(zchk232[1])
+ if not rd232.has("ext"):
+  return failed232
+ var extchk232: Array = _rider_pose_finite_v222(rd232.get("ext"))
+ if not bool(extchk232[0]):
+  return failed232
+ var ext232: float = float(extchk232[1])
+ if not rd232.has("horses"):
+  return failed232
+ var hraw232 = rd232.get("horses")
+ if typeof(hraw232) != TYPE_ARRAY:
+  return failed232
+ var horses232: Array = hraw232
+ var solids232: Array = []
+ var checked232: int = 0
+ var kept232: int = 0
+ var skipped232: int = 0
+ var bound232: float = ext232 + 2.0
+ for entry232 in horses232:
+  checked232 += 1
+  if typeof(entry232) != TYPE_DICTIONARY:
+   return failed232
+  var hrec232: Dictionary = entry232
+  var mounted232: bool = false
+  if hrec232.has("mounted"):
+   if typeof(hrec232.get("mounted")) != TYPE_BOOL:
+    return failed232
+   mounted232 = bool(hrec232.get("mounted"))
+  if mounted232:
+   skipped232 += 1
+   continue
+  var vis232: bool = false
+  if hrec232.has("vis"):
+   if typeof(hrec232.get("vis")) != TYPE_BOOL:
+    return failed232
+   vis232 = bool(hrec232.get("vis"))
+  if not vis232:
+   skipped232 += 1
+   continue
+  if not hrec232.has("x"):
+   return failed232
+  var hxchk232: Array = _rider_pose_finite_v222(hrec232.get("x"))
+  if not bool(hxchk232[0]):
+   return failed232
+  var hx232: float = float(hxchk232[1])
+  if absf(x232 - hx232) > bound232:
+   skipped232 += 1
+   continue
+  if not hrec232.has("z"):
+   return failed232
+  var hzchk232: Array = _rider_pose_finite_v222(hrec232.get("z"))
+  if not bool(hzchk232[0]):
+   return failed232
+  var hz232: float = float(hzchk232[1])
+  if absf(z232 - hz232) > bound232:
+   skipped232 += 1
+   continue
+  if not hrec232.has("h"):
+   return failed232
+  var hchk232: Array = _rider_pose_finite_v222(hrec232.get("h"))
+  if not bool(hchk232[0]):
+   return failed232
+  var hh232: float = float(hchk232[1])
+  var fx232: float = sin(hh232)
+  var fz232: float = cos(hh232)
+  solids232.append([hx232 + fx232 * 0.65, hz232 + fz232 * 0.65])
+  solids232.append([hx232 - fx232 * 0.6, hz232 - fz232 * 0.6])
+  kept232 += 1
+ var out232: Dictionary = failed232.duplicate()
+ out232["branch"] = "horse_solids_recorded"
+ out232["result"] = true
+ out232["x"] = x232
+ out232["z"] = z232
+ out232["ext"] = ext232
+ out232["no_horse"] = false
+ out232["solids"] = solids232
+ out232["solids_count"] = solids232.size()
+ out232["horses_checked"] = checked232
+ out232["horses_kept"] = kept232
+ out232["horses_skipped"] = skipped232
+ return out232
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
