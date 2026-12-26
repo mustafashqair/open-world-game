@@ -18159,6 +18159,81 @@ func _run() -> void:
 	expect(res283y2["branch"] == "no_record" and res283y2["ok"] == false, "283y2 array record")
 	var res283y3: Dictionary = game._sw_paint_plan_v283("bad")
 	expect(res283y3["branch"] == "no_record" and res283y3["ok"] == false, "283y3 string record")
+	var rec284a: Dictionary = {"tfps_present": true, "row_present": true}
+	var res284a: Dictionary = game._settings_row_try_plan_v284(rec284a)
+	expect(res284a["branch"] == "settings_row_recorded" and res284a["ok"] and res284a["result"] and res284a.size() == 31 and res284a["tfps_present"] == true and res284a["row_present"] == true, "284a1 recorded size31 both present")
+	expect(res284a["tag_out"] == "div" and res284a["class_out"] == "row" and res284a["heading_out"] == "إظهار الدم" and res284a["aria_label_out"] == "إظهار الدم", "284a2 tag class heading aria data")
+	expect(res284a["description_out"] == "رذاذ عند الضرب وبقعة عند القتل" and res284a["button_id_out"] == "tBlood" and res284a["button_class_out"] == "sw" and res284a["button_role_out"] == "switch", "284a3 description button pieces data")
+	expect(res284a["tfps_lookup_wording"] != null and res284a["closest_lookup_wording"] != null and res284a["gate_wording"] != null and res284a["create_wording"] != null and res284a["class_assign_wording"] != null and res284a["inner_html_wording"] != null and res284a["insert_wording"] != null and res284a["onclick_wording"] != null and res284a["toggle_wording"] != null and res284a["saver_wording"] != null and res284a["arrow_swpaint_wording"] != null and res284a["clear_gate_wording"] != null and res284a["immediate_swpaint_wording"] != null, "284a4 all wordings present")
+	expect(res284a["actions"] == ["tfps_lookup_wording", "closest_lookup_wording", "gate_wording", "create_wording", "class_assign_wording", "inner_html_wording", "insert_wording", "onclick_wording", "toggle_wording", "saver_wording", "arrow_swpaint_wording", "clear_gate_wording", "immediate_swpaint_wording"], "284a5 actions literal order full")
+	expect(res284a["err_in"] == null and res284a["err_truthy"] == null and res284a["catch_taken"] == null and res284a["catch_wording"] == null, "284a6 err unconsulted on recorded")
+	expect(rec284a.size() == 2 and rec284a.has("branch") == false and rec284a.has("actions") == false, "284a7 caller untouched")
+	var rec284b: Dictionary = {"row_present": true, "err_in": {"bad": 1}}
+	var res284b: Dictionary = game._settings_row_try_plan_v284(rec284b)
+	expect(res284b["branch"] == "settings_row_recorded" and res284b["result"] and res284b["tfps_present"] == false and res284b["row_present"] == null, "284b1 skipped absent tfps row unconsulted")
+	expect(res284b["actions"] == [] and res284b["tag_out"] == null and res284b["heading_out"] == null and res284b["create_wording"] == null and res284b["onclick_wording"] == null and res284b["immediate_swpaint_wording"] == null, "284b2 skipped no creation wording")
+	expect(res284b["err_in"] == null and res284b["catch_taken"] == null and res284b["catch_wording"] == null, "284b3 err unconsulted on skipped")
+	var rec284b2: Dictionary = {"tfps_present": false, "row_present": true}
+	var res284b2: Dictionary = game._settings_row_try_plan_v284(rec284b2)
+	expect(res284b2["tfps_present"] == false and res284b2["row_present"] == null and res284b2["actions"] == [], "284b4 skipped false tfps row unconsulted")
+	var rec284c: Dictionary = {"tfps_present": true}
+	var res284c: Dictionary = game._settings_row_try_plan_v284(rec284c)
+	expect(res284c["branch"] == "settings_row_recorded" and res284c["row_present"] == false and res284c["tfps_lookup_wording"] != null and res284c["closest_lookup_wording"] != null and res284c["gate_wording"] != null, "284c1 row absent lookups and gate recorded")
+	expect(res284c["tag_out"] == null and res284c["heading_out"] == null and res284c["description_out"] == null and res284c["button_id_out"] == null, "284c2 row absent no markup data")
+	expect(res284c["create_wording"] == null and res284c["inner_html_wording"] == null and res284c["insert_wording"] == null and res284c["onclick_wording"] == null and res284c["immediate_swpaint_wording"] == null, "284c3 row absent no creation wording")
+	expect(res284c["actions"] == ["tfps_lookup_wording", "closest_lookup_wording", "gate_wording"], "284c4 row absent actions staged")
+	var rec284c2: Dictionary = {"tfps_present": true, "row_present": false, "err_in": "boom"}
+	var res284c2: Dictionary = game._settings_row_try_plan_v284(rec284c2)
+	expect(res284c2["row_present"] == false and res284c2["err_in"] == null and res284c2["catch_taken"] == null and res284c2["catch_wording"] == null and res284c2["actions"] == ["tfps_lookup_wording", "closest_lookup_wording", "gate_wording"], "284c5 row false err unconsulted")
+	var rec284d: Dictionary = {"tfps_present": "yes", "row_present": true, "err_in": {"m": 1}}
+	var res284d: Dictionary = game._settings_row_try_plan_v284(rec284d)
+	expect(res284d["branch"] == "settings_row_failed" and res284d["ok"] and res284d["result"] == false and res284d.size() == 31 and res284d["tfps_present"] == null and res284d["row_present"] == null, "284d1 nonbool tfps string failed size31")
+	expect(res284d["err_in"] == {"m": 1} and res284d["err_truthy"] == true and res284d["catch_taken"] == true and res284d["catch_wording"] != null, "284d2 catch recorded on failure err truthy")
+	expect(res284d["actions"] == ["catch_wording"] and res284d["tag_out"] == null and res284d["heading_out"] == null, "284d3 failure actions catch only partials discarded")
+	var rec284d2: Dictionary = {"tfps_present": 1}
+	var res284d2: Dictionary = game._settings_row_try_plan_v284(rec284d2)
+	expect(res284d2["branch"] == "settings_row_failed" and res284d2["result"] == false and res284d2["catch_taken"] == false and res284d2["err_truthy"] == null and res284d2["err_in"] == null and res284d2["actions"] == [], "284d4 nonbool tfps int failed no err")
+	var rec284e: Dictionary = {"tfps_present": true, "row_present": 1, "err_in": "boom"}
+	var res284e: Dictionary = game._settings_row_try_plan_v284(rec284e)
+	expect(res284e["branch"] == "settings_row_failed" and res284e["err_in"] == "boom" and res284e["err_truthy"] == true and res284e["catch_taken"] == true and res284e["actions"] == ["catch_wording"], "284e1 nonbool row failed catch err string")
+	expect(res284e["tag_out"] == null and res284e["tfps_lookup_wording"] == null and res284e["heading_out"] == null, "284e2 nonbool row partials discarded")
+	var rec284e2: Dictionary = {"tfps_present": true, "row_present": "x", "err_in": false}
+	var res284e2: Dictionary = game._settings_row_try_plan_v284(rec284e2)
+	expect(res284e2["branch"] == "settings_row_failed" and res284e2["err_truthy"] == false and res284e2["catch_taken"] == false and res284e2["err_in"] == null and res284e2["catch_wording"] == null, "284e3 nonbool row err falsy no catch wording")
+	var rec284f: Dictionary = rec284a.duplicate(true)
+	rec284f["window"] = true
+	rec284f["document"] = null
+	rec284f["THREE"] = {"x": 1}
+	rec284f["scene"] = INF
+	rec284f["canvas"] = [1]
+	rec284f["LIB"] = "bad"
+	rec284f["S"] = 5
+	rec284f["F"] = {"err": "bad"}
+	rec284f["err_in"] = {"bad": 1}
+	var res284f: Dictionary = game._settings_row_try_plan_v284(rec284f)
+	expect(res284f["result"] and res284f["tag_out"] == "div" and res284f["heading_out"] == "إظهار الدم" and res284f["actions"].size() == 13, "284f1 garbage names unconsulted full")
+	expect(res284f["err_in"] == null and res284f["catch_taken"] == null and res284f["catch_wording"] == null, "284f2 garbage err unconsulted on recorded")
+	expect(rec284f["S"] == 5 and rec284f["F"] == {"err": "bad"} and rec284f.has("branch") == false, "284f3 garbage caller untouched")
+	var rec284g: Dictionary = {"tfps_present": "yes", "err_in": {"m": 1}}
+	var res284g: Dictionary = game._settings_row_try_plan_v284(rec284g)
+	var err284g: Dictionary = res284g["err_in"]
+	err284g["m"] = 999
+	res284g["actions"].append("bad284")
+	var res284g2: Dictionary = game._settings_row_try_plan_v284(rec284g)
+	expect(res284g2["err_in"] == {"m": 1} and res284g2["actions"] == ["catch_wording"], "284g1 fresh return err on failure")
+	expect(rec284g["err_in"] == {"m": 1} and rec284g.has("branch") == false and rec284g.size() == 2, "284g2 caller untouched freshness failure")
+	var rec284h: Dictionary = {"tfps_present": true, "row_present": true}
+	var res284h: Dictionary = game._settings_row_try_plan_v284(rec284h)
+	res284h["actions"].append("bad284")
+	var res284h2: Dictionary = game._settings_row_try_plan_v284(rec284h)
+	expect(res284h2["actions"] == ["tfps_lookup_wording", "closest_lookup_wording", "gate_wording", "create_wording", "class_assign_wording", "inner_html_wording", "insert_wording", "onclick_wording", "toggle_wording", "saver_wording", "arrow_swpaint_wording", "clear_gate_wording", "immediate_swpaint_wording"], "284h1 fresh actions full")
+	expect(rec284h.size() == 2 and rec284h.has("branch") == false, "284h2 caller untouched freshness full")
+	var res284y1: Dictionary = game._settings_row_try_plan_v284(null)
+	expect(res284y1["branch"] == "no_record" and res284y1["ok"] == false and res284y1["result"] == false, "284y1 null record")
+	var res284y2: Dictionary = game._settings_row_try_plan_v284([1, 2])
+	expect(res284y2["branch"] == "no_record" and res284y2["ok"] == false, "284y2 array record")
+	var res284y3: Dictionary = game._settings_row_try_plan_v284("bad")
+	expect(res284y3["branch"] == "no_record" and res284y3["ok"] == false, "284y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

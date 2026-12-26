@@ -30278,6 +30278,133 @@ func _sw_paint_plan_v283(rec283) -> Dictionary:
  out283["actions"] = ["lookup_wording", "gate_wording", "class_wording", "attribute_wording"]
  return out283
 
+func _settings_row_try_plan_v284(rec284) -> Dictionary:
+ # Settings-row try block part-002:1268-1272 as caller-record data plan, batch 284.
+ # Preceding bounds: swPaint :1267 (batch 283), the blood-settings section comment :1266 as a bound note, clear :1264-1265 (batch 282), the updateArrows wrapper :1263 (batch 281) and every earlier bound. Following bounds: the buildPanel wrapper :1273, Object.assign :1274-1277 and every later function, never executed here.
+ # Executor decision: the try block as one caller-record plan, because the staged tFps lookup, the closest row lookup, the row gate, the element creation, the class assignment, the innerHTML assignment, the insertion, the onclick assignment with its body steps, the immediate swPaint call and the catch assignment run in one literal try sequence over caller-owned records, so no split is taken.
+ # Staged gates: tfps_present and row_present are optional bool substitutes for the tFps lookup result and for the closest row result, consulted in literal short-circuit order, tFps first then the row only when tFps is present, following the batch 279 present-gate pattern; absent or false at the taken stage records the skipped branch with no creation, markup, insertion, onclick or immediate wording and consults nothing later, and a non-bool value at either taken stage fails closed as a documented deviation following batch 279.
+ # Lookup wordings: the dollar tFps lookup wording and the closest wording are wording only and are recorded in literal order on the path where the tFps stage is present, before the gate wording; no DOM lookup or closest call is ever executed.
+ # Markup pieces: tag_out, class_out, heading_out, description_out, button_id_out, button_class_out, button_role_out and aria_label_out record the literal pieces as data only, and the full markup string is never copied into any delivered file; the element creation, the class assignment, the innerHTML assignment and the insertion are recorded in words only.
+ # Onclick body: the onclick assignment on a fresh tBlood lookup and each arrow body step in literal order, the blood toggle by negation, the settings saver call, the swPaint call and the clear call gated on the blood setting after the toggle, are recorded in words only, with no blood substitute recorded for the gated clear and no blood value consulted for it.
+ # Immediate call: the immediate swPaint call after the onclick assignment is recorded in words only and is never executed.
+ # Catch: err_in models the caught value and is consulted only on a closed-failure path from a non-bool present substitute, where err_truthy records JS truthiness once through the shared batch 279 helper, catch_taken records that truthiness, the caught value is recorded as data deep-copied when dictionary or array only when truthy, and catch_wording records the F.err String assignment in words only; on recorded and skipped paths err_in is never consulted.
+ # No tFps lookup, closest call, element creation, className assignment, innerHTML assignment, insertion, onclick assignment, blood toggle, settings saver call, swPaint call, clear call or String conversion against production values is executed; no production read or write on window, document, THREE, scene, canvas, LIB, S, F or the dollar helper beyond recorded caller data.
+ var failed284: Dictionary = {}
+ failed284["branch"] = "settings_row_failed"
+ failed284["ok"] = true
+ failed284["result"] = false
+ failed284["tfps_present"] = null
+ failed284["row_present"] = null
+ failed284["tfps_lookup_wording"] = null
+ failed284["closest_lookup_wording"] = null
+ failed284["gate_wording"] = null
+ failed284["tag_out"] = null
+ failed284["class_out"] = null
+ failed284["heading_out"] = null
+ failed284["description_out"] = null
+ failed284["button_id_out"] = null
+ failed284["button_class_out"] = null
+ failed284["button_role_out"] = null
+ failed284["aria_label_out"] = null
+ failed284["create_wording"] = null
+ failed284["class_assign_wording"] = null
+ failed284["inner_html_wording"] = null
+ failed284["insert_wording"] = null
+ failed284["onclick_wording"] = null
+ failed284["toggle_wording"] = null
+ failed284["saver_wording"] = null
+ failed284["arrow_swpaint_wording"] = null
+ failed284["clear_gate_wording"] = null
+ failed284["immediate_swpaint_wording"] = null
+ failed284["err_in"] = null
+ failed284["err_truthy"] = null
+ failed284["catch_taken"] = null
+ failed284["catch_wording"] = null
+ failed284["actions"] = []
+ if typeof(rec284) != TYPE_DICTIONARY:
+  var nr284: Dictionary = failed284.duplicate()
+  nr284["ok"] = false
+  nr284["branch"] = "no_record"
+  return nr284
+ var rd284: Dictionary = rec284 as Dictionary
+ var tfpspres284: bool = false
+ if rd284.has("tfps_present"):
+  if typeof(rd284["tfps_present"]) != TYPE_BOOL:
+   var fout284: Dictionary = failed284.duplicate()
+   if rd284.has("err_in"):
+    var eraw284 = rd284["err_in"]
+    var etruthy284: bool = _hp_paint_truthy_v279(eraw284)
+    fout284["err_truthy"] = etruthy284
+    fout284["catch_taken"] = etruthy284
+    if etruthy284:
+     var errrec284 = eraw284
+     if typeof(eraw284) == TYPE_DICTIONARY:
+      errrec284 = (eraw284 as Dictionary).duplicate(true)
+     elif typeof(eraw284) == TYPE_ARRAY:
+      errrec284 = (eraw284 as Array).duplicate(true)
+     fout284["err_in"] = errrec284
+     fout284["catch_wording"] = "catch F.err String assignment wording only; no F.err written"
+     fout284["actions"] = ["catch_wording"]
+   else:
+    fout284["catch_taken"] = false
+   return fout284
+  tfpspres284 = bool(rd284["tfps_present"])
+ var out284: Dictionary = failed284.duplicate()
+ out284["branch"] = "settings_row_recorded"
+ out284["result"] = true
+ out284["tfps_present"] = tfpspres284
+ if not tfpspres284:
+  return out284
+ var rowpres284: bool = false
+ if rd284.has("row_present"):
+  if typeof(rd284["row_present"]) != TYPE_BOOL:
+   var foutb284: Dictionary = failed284.duplicate()
+   if rd284.has("err_in"):
+    var erawb284 = rd284["err_in"]
+    var etruthyb284: bool = _hp_paint_truthy_v279(erawb284)
+    foutb284["err_truthy"] = etruthyb284
+    foutb284["catch_taken"] = etruthyb284
+    if etruthyb284:
+     var errrecb284 = erawb284
+     if typeof(erawb284) == TYPE_DICTIONARY:
+      errrecb284 = (erawb284 as Dictionary).duplicate(true)
+     elif typeof(erawb284) == TYPE_ARRAY:
+      errrecb284 = (erawb284 as Array).duplicate(true)
+     foutb284["err_in"] = errrecb284
+     foutb284["catch_wording"] = "catch F.err String assignment wording only; no F.err written"
+     foutb284["actions"] = ["catch_wording"]
+   else:
+    foutb284["catch_taken"] = false
+   return foutb284
+  rowpres284 = bool(rd284["row_present"])
+ out284["row_present"] = rowpres284
+ out284["tfps_lookup_wording"] = "dollar tFps element lookup wording only; no DOM lookup executed"
+ out284["closest_lookup_wording"] = "closest row selector lookup wording only; no closest call executed"
+ out284["gate_wording"] = "tFps row truthiness gate wording only; presence recorded as data"
+ if not rowpres284:
+  out284["actions"] = ["tfps_lookup_wording", "closest_lookup_wording", "gate_wording"]
+  return out284
+ out284["tag_out"] = "div"
+ out284["class_out"] = "row"
+ out284["heading_out"] = "إظهار الدم"
+ out284["description_out"] = "رذاذ عند الضرب وبقعة عند القتل"
+ out284["button_id_out"] = "tBlood"
+ out284["button_class_out"] = "sw"
+ out284["button_role_out"] = "switch"
+ out284["aria_label_out"] = "إظهار الدم"
+ out284["create_wording"] = "document.createElement div wording only; no element created"
+ out284["class_assign_wording"] = "r.className row assignment wording only; no className written"
+ out284["inner_html_wording"] = "r.innerHTML assignment wording only; markup pieces recorded as data and no innerHTML written"
+ out284["insert_wording"] = "fr.parentNode.insertBefore(r, fr.nextSibling) wording only; no insertion executed"
+ out284["onclick_wording"] = "dollar tBlood lookup and onclick assignment wording only; no lookup executed and no onclick assigned"
+ out284["toggle_wording"] = "S.blood negation toggle wording only; no blood setting written"
+ out284["saver_wording"] = "saveSettings call wording only; settings saver never executed"
+ out284["arrow_swpaint_wording"] = "swPaint call inside onclick body wording only; swPaint never executed there"
+ out284["clear_gate_wording"] = "clear call gated on blood falsy after toggle wording only; no blood value consulted and clear never executed"
+ out284["immediate_swpaint_wording"] = "immediate swPaint call wording only; swPaint never executed"
+ out284["actions"] = ["tfps_lookup_wording", "closest_lookup_wording", "gate_wording", "create_wording", "class_assign_wording", "inner_html_wording", "insert_wording", "onclick_wording", "toggle_wording", "saver_wording", "arrow_swpaint_wording", "clear_gate_wording", "immediate_swpaint_wording"]
+ return out284
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
