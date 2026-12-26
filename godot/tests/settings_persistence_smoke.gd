@@ -15504,6 +15504,230 @@ func _run() -> void:
 	var res258fr2: Dictionary = game._cam_ray_hit_plan_v258(rec258fr)
 	expect(res258fr2["branch"] == "camrayhit_recorded" and res258fr2["best"] == 3.0 and res258fr2["entries"][0]["outcome"] == "hit", "258r1 fresh")
 	expect(rec258fr.size() == 9 and rec258fr["csol"][0]["o0"] == 5.0 and rec258fr.has("branch") == false and rec258fr.has("entries") == false and rec258fr.has("best") == false, "258r2 caller untouched")
+	var base259: Dictionary = {"dt": 0.0, "yaw": 0.0, "pitch": 0.0, "shoulder": 1.0, "pl_x": 10.0, "pl_y": 20.0, "pl_z": 30.0, "tx_in": 10.0, "ty_in": 20.0, "tz_in": 30.0, "dist_in": 6.0, "org_x": 1.0, "org_z": 2.0, "heights": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+	var res259a1: Dictionary = game._update_camera_plan_v259(base259)
+	expect(res259a1["branch"] == "updatecamera_recorded" and res259a1["ok"] and res259a1["result"] and res259a1["k"] == 0.0 and res259a1["cs"] == 1.0 and res259a1["sn"] == 0.0 and res259a1["cp"] == 1.0 and res259a1["dx"] == 0.0 and res259a1["dy"] == 0.0 and res259a1["dz"] == 1.0, "259a1 dir")
+	expect(res259a1["gx"] == 10.8 and res259a1["gz"] == 30.0 and res259a1["gy"] == 21.6 and res259a1["tx_mid"] == 10.0 and res259a1["ty_mid"] == 20.0 and res259a1["tz_mid"] == 30.0, "259a2 goal")
+	expect(res259a1["terrain_d"] == 6.0 and res259a1["terrain_hit_step"] == null and res259a1["probes"].size() == 12 and res259a1["probes"][11]["height"] == 0.0 and res259a1["probes"][0]["q"] == 0.5 and res259a1["probes"][0]["probe_z"] == 30.5 and res259a1["probes"][0]["below"] == false, "259a3 terrain")
+	expect(res259a1["cd_present"] == false and res259a1["cd_in"] == null and res259a1["cd_branch"] == "snap" and res259a1["cd_out"] == 6.0 and res259a1["d_final"] == 6.0, "259a4 cd absent")
+	expect(res259a1["cam_pos_x"] == 9.0 and res259a1["cam_pos_y"] == 20.0 and res259a1["cam_pos_z"] == 34.0 and res259a1["look_x"] == 9.0 and res259a1["look_y"] == 20.0 and res259a1["look_z"] == 28.0 and res259a1["override_recorded"] == false and res259a1["gather_ext"] == null and res259a1["cam_solids"] == false, "259a5 final")
+	expect(res259a1["actions"].size() == 14 and res259a1["actions"][0] == "height_call" and res259a1["actions"][12] == "camera_position_set" and res259a1["actions"][13] == "camera_look_at", "259a6 actions")
+	var rec259t1: Dictionary = base259.duplicate()
+	rec259t1["heights"] = [25.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var res259t1: Dictionary = game._update_camera_plan_v259(rec259t1)
+	expect(res259t1["terrain_hit_step"] == 1 and res259t1["terrain_q"] == 0.5 and res259t1["terrain_d"] == 1.2 and res259t1["probes"][1]["height"] == null and res259t1["probes"][0]["below"] == true, "259a7 terrain hit t1")
+	expect(res259t1["actions"].count("height_call") == 1 and res259t1["cd_out"] == 1.2, "259a8 terrain hit actions")
+	var rec259t3: Dictionary = base259.duplicate()
+	rec259t3["dist_in"] = 12.0
+	rec259t3["heights"] = [0.0, 0.0, 25.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var res259t3: Dictionary = game._update_camera_plan_v259(rec259t3)
+	expect(res259t3["terrain_hit_step"] == 3 and res259t3["terrain_q"] == 3.0 and res259t3["terrain_d"] == 2.0 and res259t3["probes"][2]["below"] == true and res259t3["probes"][3]["q"] == null, "259a9 terrain hit t3")
+	var rec259te: Dictionary = base259.duplicate()
+	rec259te["heights"] = [19.3, 25.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var res259te: Dictionary = game._update_camera_plan_v259(rec259te)
+	expect(res259te["probes"][0]["below"] == false and res259te["probes"][0]["height_plus"] == 20.0 and res259te["terrain_hit_step"] == 2 and res259te["terrain_d"] == 1.2, "259a10 terrain equality")
+	var rec259f: Dictionary = base259.duplicate()
+	rec259f["cam_solids"] = true
+	rec259f["csol_in"] = [{"tree": true, "top": "bad"}, {"top": 25.0}, {"top": 10.0}, {}, {"top": 20.0}]
+	rec259f["pushout_ok"] = false
+	rec259f["ray_best"] = 10.0
+	var res259f: Dictionary = game._update_camera_plan_v259(rec259f)
+	expect(res259f["gather_ext"] == 8.0 and res259f["csol_count"] == 5 and res259f["csolt"] == [1, 3, 4] and res259f["csolt_count"] == 3 and res259f["csol"][1]["top"] == 25.0, "259a11 filter kept")
+	expect(res259f["filter_entries"][0]["outcome"] == "skipped_tree" and res259f["filter_entries"][0]["top"] == null and res259f["filter_entries"][2]["outcome"] == "filtered_below_target" and res259f["filter_entries"][3]["top_present"] == false and res259f["filter_entries"][4]["outcome"] == "kept", "259a12 filter entries")
+	expect(res259f["actions"][0] == "gather_solids_call" and res259f["actions"][1] == "push_out_call" and res259f["actions"].count("cam_ray_hit_call") == 1, "259a13 filter actions")
+	var rec259ig: Dictionary = base259.duplicate()
+	rec259ig["csol_in"] = "bad"
+	var res259ig: Dictionary = game._update_camera_plan_v259(rec259ig)
+	expect(res259ig["branch"] == "updatecamera_recorded" and res259ig["csol_count"] == 0 and res259ig["gather_ext"] == null and res259ig["cam_solids"] == false, "259a14 solids false ignores")
+	var rec259p: Dictionary = base259.duplicate()
+	rec259p["cam_solids"] = true
+	rec259p["csol_in"] = [{"top": 25.0}]
+	rec259p["pushout_ok"] = true
+	rec259p["pushout_cpt_x"] = 11.0
+	rec259p["pushout_cpt_z"] = 31.0
+	rec259p["ray_best"] = 10.0
+	var res259p: Dictionary = game._update_camera_plan_v259(rec259p)
+	expect(res259p["cpt_x"] == 10.0 and res259p["cpt_z"] == 30.0 and res259p["pushout_applied"] == true and res259p["tx_after_push"] == 11.0 and res259p["tz_after_push"] == 31.0, "259a15 push applied")
+	expect(res259p["probes"][0]["probe_x"] == 11.0 and res259p["probes"][0]["probe_z"] == 31.5 and res259p["cam_pos_x"] == 10.0 and res259p["look_x"] == 10.0 and res259p["look_z"] == 29.0, "259a16 push final")
+	var rec259pf: Dictionary = base259.duplicate()
+	rec259pf["cam_solids"] = true
+	rec259pf["csol_in"] = [{"top": 25.0}]
+	rec259pf["pushout_ok"] = false
+	rec259pf["pushout_cpt_x"] = "bad"
+	rec259pf["ray_best"] = 10.0
+	var res259pf: Dictionary = game._update_camera_plan_v259(rec259pf)
+	expect(res259pf["branch"] == "updatecamera_recorded" and res259pf["tx_after_push"] == 10.0 and res259pf["pushout_cpt_x"] == null and res259pf["pushout_ok"] == false, "259a17 push false ignores")
+	var rec259r: Dictionary = base259.duplicate()
+	rec259r["cam_solids"] = true
+	rec259r["csol_in"] = [{"top": 1.0}]
+	rec259r["ray_best"] = 4.0
+	var res259r: Dictionary = game._update_camera_plan_v259(rec259r)
+	expect(res259r["csolt"] == [] and res259r["pushout_applied"] == false and res259r["pushout_ok"] == null and res259r["cpt_x"] == null and res259r["ray_capped"] == 3.85 and res259r["d_before_smooth"] == 3.85 and res259r["cd_out"] == 3.85, "259a18 ray empty csolt")
+	var rec259rf: Dictionary = base259.duplicate()
+	rec259rf["cam_solids"] = true
+	rec259rf["csol_in"] = [{}]
+	rec259rf["pushout_ok"] = false
+	rec259rf["ray_best"] = 0.5
+	var res259rf: Dictionary = game._update_camera_plan_v259(rec259rf)
+	expect(res259rf["ray_capped"] == 0.6 and res259rf["ray_len"] == 6.0 and res259rf["ray_applied"] == true and res259rf["ray_best"] == 0.5, "259a19 ray floor")
+	var rec259ri: Dictionary = base259.duplicate()
+	rec259ri["ray_best"] = "bad"
+	var res259ri: Dictionary = game._update_camera_plan_v259(rec259ri)
+	expect(res259ri["branch"] == "updatecamera_recorded" and res259ri["ray_applied"] == false and res259ri["ray_best"] == null, "259a20 ray ignored")
+	var rec259ce: Dictionary = base259.duplicate()
+	rec259ce["cd"] = 6.0
+	var res259ce: Dictionary = game._update_camera_plan_v259(rec259ce)
+	expect(res259ce["cd_branch"] == "snap" and res259ce["cd_out"] == 6.0 and res259ce["smoothing_applied"] == false and res259ce["cd_present"] == true and res259ce["cd_in"] == 6.0, "259a21 cd equality")
+	var rec259ca: Dictionary = base259.duplicate()
+	rec259ca["cd"] = 10.0
+	var res259ca: Dictionary = game._update_camera_plan_v259(rec259ca)
+	expect(res259ca["cd_branch"] == "snap" and res259ca["cd_out"] == 6.0 and res259ca["d_final"] == 6.0, "259a22 cd above")
+	var rec259cs: Dictionary = base259.duplicate()
+	rec259cs["cd"] = 2.0
+	var res259cs: Dictionary = game._update_camera_plan_v259(rec259cs)
+	expect(res259cs["cd_branch"] == "smooth" and res259cs["cd_out"] == 2.0 and res259cs["d_final"] == 2.0 and res259cs["cam_pos_z"] == 30.0 and res259cs["smoothing_applied"] == true, "259a23 cd smooth dt0")
+	var rec259cs5: Dictionary = base259.duplicate()
+	rec259cs5["dt"] = 0.5
+	rec259cs5["cd"] = 2.0
+	var res259cs5: Dictionary = game._update_camera_plan_v259(rec259cs5)
+	expect(0.001 > absf(float(res259cs5["cd_out"]) - 5.800851726641877) and res259cs5["cd_branch"] == "smooth", "259a24 cd smooth dt")
+	var rec259k: Dictionary = base259.duplicate()
+	rec259k["dt"] = 0.5
+	var res259k: Dictionary = game._update_camera_plan_v259(rec259k)
+	expect(0.001 > absf(float(res259k["k"]) - 0.9990889488055994) and 0.001 > absf(float(res259k["tx_mid"]) - 10.79927115904448), "259a25 k approx")
+	var rec259pp: Dictionary = base259.duplicate()
+	rec259pp["pitch"] = 1.5707963267948966
+	var res259pp: Dictionary = game._update_camera_plan_v259(rec259pp)
+	expect(0.001 > absf(float(res259pp["dy"]) - 1.0) and 0.001 > absf(float(res259pp["dx"])) and 0.001 > absf(float(res259pp["dz"])), "259a26 pitch dir")
+	expect(res259pp["cam_pos_y"] == 26.0 and res259pp["probes"][11]["y_at"] == 26.0, "259a27 pitch final")
+	var rec259ov: Dictionary = base259.duplicate()
+	rec259ov["override_present"] = true
+	var res259ov: Dictionary = game._update_camera_plan_v259(rec259ov)
+	expect(res259ov["override_recorded"] == true and res259ov["actions"][res259ov["actions"].size() - 1] == "camera_override_hook", "259a28 override")
+	var rec259fl: Dictionary = base259.duplicate()
+	rec259fl["ty_in"] = -10.0
+	rec259fl["pl_y"] = -10.0
+	rec259fl["heights"] = [-100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0]
+	var res259fl: Dictionary = game._update_camera_plan_v259(rec259fl)
+	expect(res259fl["cam_pos_y"] == -0.5 and res259fl["ty_mid"] == -10.0, "259a29 pos y floor")
+	var rec259tr: Dictionary = base259.duplicate()
+	rec259tr["cam_solids"] = true
+	rec259tr["csol_in"] = [{"tree": true, "top": "bad"}]
+	rec259tr["ray_best"] = 10.0
+	var res259tr: Dictionary = game._update_camera_plan_v259(rec259tr)
+	expect(res259tr["branch"] == "updatecamera_recorded" and res259tr["csolt"] == [] and res259tr["filter_entries"][0]["outcome"] == "skipped_tree" and res259tr["ray_applied"] == true, "259a30 tree top ignored")
+	var rec259b1: Dictionary = base259.duplicate()
+	rec259b1.erase("dt")
+	expect(game._update_camera_plan_v259(rec259b1)["branch"] == "updatecamera_failed", "259b1 dt absent")
+	var rec259b2: Dictionary = base259.duplicate()
+	rec259b2["yaw"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b2)["branch"] == "updatecamera_failed", "259b2 yaw bad")
+	var rec259b3: Dictionary = base259.duplicate()
+	rec259b3.erase("pl_x")
+	expect(game._update_camera_plan_v259(rec259b3)["branch"] == "updatecamera_failed", "259b3 pl_x absent")
+	var rec259b4: Dictionary = base259.duplicate()
+	rec259b4["tx_in"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b4)["branch"] == "updatecamera_failed", "259b4 tx bad")
+	var rec259b5: Dictionary = base259.duplicate()
+	rec259b5.erase("pitch")
+	expect(game._update_camera_plan_v259(rec259b5)["branch"] == "updatecamera_failed", "259b5 pitch absent")
+	var rec259b6: Dictionary = base259.duplicate()
+	rec259b6["shoulder"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b6)["branch"] == "updatecamera_failed", "259b6 shoulder bad")
+	var rec259b7: Dictionary = base259.duplicate()
+	rec259b7["dist_in"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b7)["branch"] == "updatecamera_failed", "259b7 dist bad")
+	var rec259b8: Dictionary = base259.duplicate()
+	rec259b8["cam_solids"] = 1
+	expect(game._update_camera_plan_v259(rec259b8)["branch"] == "updatecamera_failed", "259b8 cam_solids nonbool")
+	var rec259b9: Dictionary = base259.duplicate()
+	rec259b9["cam_solids"] = true
+	rec259b9["csol_in"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b9)["branch"] == "updatecamera_failed", "259b9 csol_in nonarray")
+	var rec259b10: Dictionary = base259.duplicate()
+	rec259b10["cam_solids"] = true
+	rec259b10["csol_in"] = [5]
+	expect(game._update_camera_plan_v259(rec259b10)["branch"] == "updatecamera_failed", "259b10 entry nondict")
+	var rec259b11: Dictionary = base259.duplicate()
+	rec259b11["cam_solids"] = true
+	rec259b11["csol_in"] = [{"tree": 1}]
+	expect(game._update_camera_plan_v259(rec259b11)["branch"] == "updatecamera_failed", "259b11 tree nonbool")
+	var rec259b12: Dictionary = base259.duplicate()
+	rec259b12["cam_solids"] = true
+	rec259b12["csol_in"] = [{"top": "bad"}]
+	expect(game._update_camera_plan_v259(rec259b12)["branch"] == "updatecamera_failed", "259b12 top bad")
+	var rec259b13: Dictionary = base259.duplicate()
+	rec259b13.erase("heights")
+	expect(game._update_camera_plan_v259(rec259b13)["branch"] == "updatecamera_failed", "259b13 heights absent")
+	var rec259b14: Dictionary = base259.duplicate()
+	rec259b14["heights"] = ["bad", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	expect(game._update_camera_plan_v259(rec259b14)["branch"] == "updatecamera_failed", "259b14 height bad")
+	var rec259b15: Dictionary = base259.duplicate()
+	rec259b15["heights"] = [0.0, 0.0]
+	var res259b15: Dictionary = game._update_camera_plan_v259(rec259b15)
+	expect(res259b15["branch"] == "updatecamera_failed" and res259b15["probes"] == [], "259b15 heights short")
+	var rec259b16: Dictionary = base259.duplicate()
+	rec259b16["cam_solids"] = true
+	rec259b16["csol_in"] = [{}]
+	expect(game._update_camera_plan_v259(rec259b16)["branch"] == "updatecamera_failed", "259b16 pushout_ok absent")
+	var rec259b17: Dictionary = base259.duplicate()
+	rec259b17["cam_solids"] = true
+	rec259b17["csol_in"] = [{}]
+	rec259b17["pushout_ok"] = 1
+	expect(game._update_camera_plan_v259(rec259b17)["branch"] == "updatecamera_failed", "259b17 pushout_ok nonbool")
+	var rec259b18: Dictionary = base259.duplicate()
+	rec259b18["cam_solids"] = true
+	rec259b18["csol_in"] = [{}]
+	rec259b18["pushout_ok"] = true
+	rec259b18["pushout_cpt_x"] = "bad"
+	rec259b18["pushout_cpt_z"] = 31.0
+	expect(game._update_camera_plan_v259(rec259b18)["branch"] == "updatecamera_failed", "259b18 push cpt bad")
+	var rec259b19: Dictionary = base259.duplicate()
+	rec259b19["cam_solids"] = true
+	rec259b19["csol_in"] = [{}]
+	rec259b19["pushout_ok"] = false
+	expect(game._update_camera_plan_v259(rec259b19)["branch"] == "updatecamera_failed", "259b19 ray_best absent")
+	var rec259b20: Dictionary = base259.duplicate()
+	rec259b20["cam_solids"] = true
+	rec259b20["csol_in"] = [{}]
+	rec259b20["pushout_ok"] = false
+	rec259b20["ray_best"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b20)["branch"] == "updatecamera_failed", "259b20 ray_best bad")
+	var rec259b21: Dictionary = base259.duplicate()
+	rec259b21["cd"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b21)["branch"] == "updatecamera_failed", "259b21 cd bad")
+	var rec259b22: Dictionary = base259.duplicate()
+	rec259b22.erase("org_x")
+	expect(game._update_camera_plan_v259(rec259b22)["branch"] == "updatecamera_failed", "259b22 org_x absent")
+	var rec259b23: Dictionary = base259.duplicate()
+	rec259b23["org_z"] = "bad"
+	expect(game._update_camera_plan_v259(rec259b23)["branch"] == "updatecamera_failed", "259b23 org_z bad")
+	var rec259b24: Dictionary = base259.duplicate()
+	rec259b24["override_present"] = 1
+	expect(game._update_camera_plan_v259(rec259b24)["branch"] == "updatecamera_failed", "259b24 override nonbool")
+	var rec259b25: Dictionary = base259.duplicate()
+	rec259b25["heights"] = [25.0, "bad", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var res259b25: Dictionary = game._update_camera_plan_v259(rec259b25)
+	expect(res259b25["branch"] == "updatecamera_recorded" and res259b25["terrain_hit_step"] == 1, "259b25 height after break")
+	var rec259b26: Dictionary = base259.duplicate()
+	rec259b26["pl_x"] = 1e308
+	rec259b26["shoulder"] = 1e308
+	expect(game._update_camera_plan_v259(rec259b26)["branch"] == "updatecamera_failed", "259b26 gx overflow")
+	var res259y1: Dictionary = game._update_camera_plan_v259(null)
+	expect(res259y1["branch"] == "no_record" and res259y1["ok"] == false and res259y1["result"] == false and res259y1["actions"] == [], "259y1 null")
+	var res259y2: Dictionary = game._update_camera_plan_v259([1, 2])
+	expect(res259y2["branch"] == "no_record" and res259y2["ok"] == false, "259y2 array")
+	var rec259fr: Dictionary = base259.duplicate()
+	rec259fr["cam_solids"] = true
+	rec259fr["csol_in"] = [{"top": 25.0}]
+	rec259fr["pushout_ok"] = false
+	rec259fr["ray_best"] = 10.0
+	var res259fr1: Dictionary = game._update_camera_plan_v259(rec259fr)
+	res259fr1["cam_pos_x"] = 99.0
+	res259fr1["probes"][0]["q"] = 99.0
+	var res259fr2: Dictionary = game._update_camera_plan_v259(rec259fr)
+	expect(res259fr2["branch"] == "updatecamera_recorded" and res259fr2["cam_pos_x"] == 9.0 and res259fr2["probes"][0]["q"] == 0.5, "259r1 fresh")
+	expect(rec259fr.size() == 18 and rec259fr["csol_in"][0]["top"] == 25.0 and rec259fr.has("branch") == false and rec259fr.has("probes") == false and rec259fr.has("cam_pos_x") == false, "259r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

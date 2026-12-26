@@ -24581,6 +24581,515 @@ func _cam_ray_hit_plan_v258(rec258) -> Dictionary:
  out258["best"] = best258
  return out258
 
+func _update_camera_plan_v259(rec259) -> Dictionary:
+ var failed259: Dictionary = {}
+ failed259["branch"] = "updatecamera_failed"
+ failed259["ok"] = true
+ failed259["result"] = false
+ failed259["dt"] = null
+ failed259["k"] = null
+ failed259["yaw"] = null
+ failed259["pitch"] = null
+ failed259["shoulder"] = null
+ failed259["cs"] = null
+ failed259["sn"] = null
+ failed259["cp"] = null
+ failed259["dx"] = null
+ failed259["dy"] = null
+ failed259["dz"] = null
+ failed259["pl_x"] = null
+ failed259["pl_y"] = null
+ failed259["pl_z"] = null
+ failed259["gx"] = null
+ failed259["gz"] = null
+ failed259["gy"] = null
+ failed259["tx_in"] = null
+ failed259["ty_in"] = null
+ failed259["tz_in"] = null
+ failed259["tx_mid"] = null
+ failed259["ty_mid"] = null
+ failed259["tz_mid"] = null
+ failed259["dist_in"] = null
+ failed259["gather_ext"] = null
+ failed259["cd_present"] = null
+ failed259["cd_in"] = null
+ failed259["cam_solids"] = null
+ failed259["csol_count"] = 0
+ failed259["csol"] = []
+ failed259["filter_entries"] = []
+ failed259["csolt_count"] = 0
+ failed259["csolt"] = []
+ failed259["cpt_x"] = null
+ failed259["cpt_z"] = null
+ failed259["pushout_applied"] = false
+ failed259["pushout_ok"] = null
+ failed259["pushout_cpt_x"] = null
+ failed259["pushout_cpt_z"] = null
+ failed259["tx_after_push"] = null
+ failed259["tz_after_push"] = null
+ failed259["probes"] = []
+ failed259["terrain_hit_step"] = null
+ failed259["terrain_q"] = null
+ failed259["terrain_d"] = null
+ failed259["ray_applied"] = false
+ failed259["ray_len"] = null
+ failed259["ray_best"] = null
+ failed259["ray_capped"] = null
+ failed259["d_before_smooth"] = null
+ failed259["cd_branch"] = null
+ failed259["smoothing_applied"] = false
+ failed259["cd_out"] = null
+ failed259["d_final"] = null
+ failed259["org_x"] = null
+ failed259["org_z"] = null
+ failed259["cam_pos_x"] = null
+ failed259["cam_pos_y"] = null
+ failed259["cam_pos_z"] = null
+ failed259["look_x"] = null
+ failed259["look_y"] = null
+ failed259["look_z"] = null
+ failed259["override_recorded"] = false
+ failed259["actions"] = []
+ if typeof(rec259) != TYPE_DICTIONARY:
+  var nr259: Dictionary = failed259.duplicate()
+  nr259["ok"] = false
+  nr259["branch"] = "no_record"
+  return nr259
+ var rd259: Dictionary = rec259 as Dictionary
+ var dtchk259: Array = _rider_pose_finite_v222(rd259.get("dt"))
+ if not bool(dtchk259[0]):
+  return failed259.duplicate()
+ var dt259: float = float(dtchk259[1])
+ var a1259: float = dt259 * 14.0
+ if not is_finite(a1259):
+  return failed259.duplicate()
+ var e1259: float = exp(-a1259)
+ if not is_finite(e1259):
+  return failed259.duplicate()
+ var k259: float = 1.0 - e1259
+ if not is_finite(k259):
+  return failed259.duplicate()
+ var yawchk259: Array = _rider_pose_finite_v222(rd259.get("yaw"))
+ if not bool(yawchk259[0]):
+  return failed259.duplicate()
+ var yaw259: float = float(yawchk259[1])
+ var cs259: float = cos(yaw259)
+ var sn259: float = sin(yaw259)
+ if not is_finite(cs259) or not is_finite(sn259):
+  return failed259.duplicate()
+ var plxchk259: Array = _rider_pose_finite_v222(rd259.get("pl_x"))
+ if not bool(plxchk259[0]):
+  return failed259.duplicate()
+ var plx259: float = float(plxchk259[1])
+ var shchk259: Array = _rider_pose_finite_v222(rd259.get("shoulder"))
+ if not bool(shchk259[0]):
+  return failed259.duplicate()
+ var shoulder259: float = float(shchk259[1])
+ var gp1259: float = cs259 * shoulder259
+ if not is_finite(gp1259):
+  return failed259.duplicate()
+ var gp2259: float = gp1259 * 0.8
+ if not is_finite(gp2259):
+  return failed259.duplicate()
+ var gx259: float = plx259 + gp2259
+ if not is_finite(gx259):
+  return failed259.duplicate()
+ var plzchk259: Array = _rider_pose_finite_v222(rd259.get("pl_z"))
+ if not bool(plzchk259[0]):
+  return failed259.duplicate()
+ var plz259: float = float(plzchk259[1])
+ var gp3259: float = sn259 * shoulder259
+ if not is_finite(gp3259):
+  return failed259.duplicate()
+ var gp4259: float = gp3259 * 0.8
+ if not is_finite(gp4259):
+  return failed259.duplicate()
+ var gz259: float = plz259 - gp4259
+ if not is_finite(gz259):
+  return failed259.duplicate()
+ var plychk259: Array = _rider_pose_finite_v222(rd259.get("pl_y"))
+ if not bool(plychk259[0]):
+  return failed259.duplicate()
+ var ply259: float = float(plychk259[1])
+ var gy259: float = ply259 + 1.6
+ if not is_finite(gy259):
+  return failed259.duplicate()
+ var txinchk259: Array = _rider_pose_finite_v222(rd259.get("tx_in"))
+ if not bool(txinchk259[0]):
+  return failed259.duplicate()
+ var txin259: float = float(txinchk259[1])
+ var tyinchk259: Array = _rider_pose_finite_v222(rd259.get("ty_in"))
+ if not bool(tyinchk259[0]):
+  return failed259.duplicate()
+ var tyin259: float = float(tyinchk259[1])
+ var tzinchk259: Array = _rider_pose_finite_v222(rd259.get("tz_in"))
+ if not bool(tzinchk259[0]):
+  return failed259.duplicate()
+ var tzin259: float = float(tzinchk259[1])
+ var difx259: float = gx259 - txin259
+ if not is_finite(difx259):
+  return failed259.duplicate()
+ var prx259: float = difx259 * k259
+ if not is_finite(prx259):
+  return failed259.duplicate()
+ var txmid259: float = txin259 + prx259
+ if not is_finite(txmid259):
+  return failed259.duplicate()
+ var dify259: float = gy259 - tyin259
+ if not is_finite(dify259):
+  return failed259.duplicate()
+ var pry259: float = dify259 * k259
+ if not is_finite(pry259):
+  return failed259.duplicate()
+ var tymid259: float = tyin259 + pry259
+ if not is_finite(tymid259):
+  return failed259.duplicate()
+ var difz259: float = gz259 - tzin259
+ if not is_finite(difz259):
+  return failed259.duplicate()
+ var prz259: float = difz259 * k259
+ if not is_finite(prz259):
+  return failed259.duplicate()
+ var tzmid259: float = tzin259 + prz259
+ if not is_finite(tzmid259):
+  return failed259.duplicate()
+ var pitchchk259: Array = _rider_pose_finite_v222(rd259.get("pitch"))
+ if not bool(pitchchk259[0]):
+  return failed259.duplicate()
+ var pitch259: float = float(pitchchk259[1])
+ var cp259: float = cos(pitch259)
+ var dy259: float = sin(pitch259)
+ if not is_finite(cp259) or not is_finite(dy259):
+  return failed259.duplicate()
+ var dx259: float = sn259 * cp259
+ if not is_finite(dx259):
+  return failed259.duplicate()
+ var dz259: float = cs259 * cp259
+ if not is_finite(dz259):
+  return failed259.duplicate()
+ var distchk259: Array = _rider_pose_finite_v222(rd259.get("dist_in"))
+ if not bool(distchk259[0]):
+  return failed259.duplicate()
+ var dist259: float = float(distchk259[1])
+ var camsol259: bool = false
+ if rd259.has("cam_solids"):
+  if typeof(rd259.get("cam_solids")) != TYPE_BOOL:
+   return failed259.duplicate()
+  camsol259 = bool(rd259.get("cam_solids"))
+ var actions259: Array = []
+ var gatherext259 = null
+ var eff259: Array = []
+ if camsol259:
+  var gext259: float = dist259 + 2.0
+  if not is_finite(gext259):
+   return failed259.duplicate()
+  gatherext259 = gext259
+  actions259.append("gather_solids_call")
+  if rd259.has("csol_in"):
+   if typeof(rd259.get("csol_in")) != TYPE_ARRAY:
+    return failed259.duplicate()
+   eff259 = (rd259["csol_in"] as Array).duplicate(true)
+ var filt259: Array = []
+ var csolt259: Array = []
+ if eff259.size() > 0:
+  for idx259 in range(eff259.size()):
+   var fent259: Dictionary = {"i": idx259, "outcome": null, "tree": false, "top_present": false, "top": null}
+   var rawf259 = eff259[idx259]
+   if typeof(rawf259) != TYPE_DICTIONARY:
+    return failed259.duplicate()
+   var fdict259: Dictionary = rawf259 as Dictionary
+   var tree259: bool = false
+   if fdict259.has("tree"):
+    if typeof(fdict259.get("tree")) != TYPE_BOOL:
+     return failed259.duplicate()
+    tree259 = bool(fdict259.get("tree"))
+   fent259["tree"] = tree259
+   if tree259:
+    fent259["outcome"] = "skipped_tree"
+    filt259.append(fent259)
+    continue
+   var kept259: bool = true
+   if fdict259.has("top"):
+    var topchk259: Array = _rider_pose_finite_v222(fdict259.get("top"))
+    if not bool(topchk259[0]):
+     return failed259.duplicate()
+    var top259: float = float(topchk259[1])
+    fent259["top_present"] = true
+    fent259["top"] = top259
+    kept259 = not (tymid259 > top259)
+   fent259["outcome"] = "kept" if kept259 else "filtered_below_target"
+   if kept259:
+    csolt259.append(idx259)
+   filt259.append(fent259)
+ var cptx259 = null
+ var cptz259 = null
+ var pushapplied259: bool = false
+ var pushok259 = null
+ var pushcx259 = null
+ var pushcz259 = null
+ var txafter259: float = txmid259
+ var tzafter259: float = tzmid259
+ if csolt259.size() > 0:
+  cptx259 = txmid259
+  cptz259 = tzmid259
+  pushapplied259 = true
+  actions259.append("push_out_call")
+  if not rd259.has("pushout_ok"):
+   return failed259.duplicate()
+  if typeof(rd259.get("pushout_ok")) != TYPE_BOOL:
+   return failed259.duplicate()
+  pushok259 = bool(rd259.get("pushout_ok"))
+  if bool(pushok259):
+   var pcxchk259: Array = _rider_pose_finite_v222(rd259.get("pushout_cpt_x"))
+   if not bool(pcxchk259[0]):
+    return failed259.duplicate()
+   pushcx259 = float(pcxchk259[1])
+   var pczchk259: Array = _rider_pose_finite_v222(rd259.get("pushout_cpt_z"))
+   if not bool(pczchk259[0]):
+    return failed259.duplicate()
+   pushcz259 = float(pczchk259[1])
+   txafter259 = float(pushcx259)
+   tzafter259 = float(pushcz259)
+ if not rd259.has("heights"):
+  return failed259.duplicate()
+ if typeof(rd259.get("heights")) != TYPE_ARRAY:
+  return failed259.duplicate()
+ var heights259: Array = rd259["heights"] as Array
+ var probes259: Array = []
+ for tpre259 in range(1, 13):
+  probes259.append({"t": tpre259, "q": null, "probe_x": null, "probe_z": null, "y_at": null, "height": null, "height_plus": null, "below": null})
+ var dterr259: float = dist259
+ var hitstep259 = null
+ var hitq259 = null
+ for t259 in range(1, 13):
+  if t259 - 1 >= heights259.size():
+   return failed259.duplicate()
+  var hchk259: Array = _rider_pose_finite_v222(heights259[t259 - 1])
+  if not bool(hchk259[0]):
+   return failed259.duplicate()
+  var h259: float = float(hchk259[1])
+  var q1259: float = dist259 * float(t259)
+  if not is_finite(q1259):
+   return failed259.duplicate()
+  var q259: float = q1259 / 12.0
+  if not is_finite(q259):
+   return failed259.duplicate()
+  var sxq259: float = dx259 * q259
+  if not is_finite(sxq259):
+   return failed259.duplicate()
+  var probex259: float = txafter259 + sxq259
+  if not is_finite(probex259):
+   return failed259.duplicate()
+  var szq259: float = dz259 * q259
+  if not is_finite(szq259):
+   return failed259.duplicate()
+  var probez259: float = tzafter259 + szq259
+  if not is_finite(probez259):
+   return failed259.duplicate()
+  var syq259: float = dy259 * q259
+  if not is_finite(syq259):
+   return failed259.duplicate()
+  var yat259: float = tymid259 + syq259
+  if not is_finite(yat259):
+   return failed259.duplicate()
+  var hplus259: float = h259 + 0.7
+  if not is_finite(hplus259):
+   return failed259.duplicate()
+  var below259: bool = hplus259 > yat259
+  var pent259: Dictionary = probes259[t259 - 1] as Dictionary
+  pent259["q"] = q259
+  pent259["probe_x"] = probex259
+  pent259["probe_z"] = probez259
+  pent259["y_at"] = yat259
+  pent259["height"] = h259
+  pent259["height_plus"] = hplus259
+  pent259["below"] = below259
+  actions259.append("height_call")
+  if below259:
+   var dq259: float = dist259 / 12.0
+   if not is_finite(dq259):
+    return failed259.duplicate()
+   var cand259: float = q259 - dq259
+   if not is_finite(cand259):
+    return failed259.duplicate()
+   dterr259 = maxf(1.2, cand259)
+   hitstep259 = t259
+   hitq259 = q259
+   break
+ var dcur259: float = dterr259
+ var rayapplied259: bool = false
+ var raylen259 = null
+ var raybest259 = null
+ var raycapped259 = null
+ if eff259.size() > 0:
+  actions259.append("cam_ray_hit_call")
+  rayapplied259 = true
+  raylen259 = dist259
+  var rbchk259: Array = _rider_pose_finite_v222(rd259.get("ray_best"))
+  if not bool(rbchk259[0]):
+   return failed259.duplicate()
+  raybest259 = float(rbchk259[1])
+  var rb259: float = float(raybest259) - 0.15
+  if not is_finite(rb259):
+   return failed259.duplicate()
+  raycapped259 = maxf(0.6, rb259)
+  dcur259 = minf(dterr259, float(raycapped259))
+ var dbefore259: float = dcur259
+ var cdpresent259: bool = false
+ var cdin259 = null
+ var cdbranch259: String = "snap"
+ var smoothing259: bool = false
+ var cdout259: float = dbefore259
+ if rd259.has("cd"):
+  var cdchk259: Array = _rider_pose_finite_v222(rd259.get("cd"))
+  if not bool(cdchk259[0]):
+   return failed259.duplicate()
+  cdpresent259 = true
+  cdin259 = float(cdchk259[1])
+  if not (dbefore259 > float(cdin259)):
+   cdbranch259 = "snap"
+   cdout259 = dbefore259
+   smoothing259 = false
+  else:
+   var a2259: float = dt259 * 6.0
+   if not is_finite(a2259):
+    return failed259.duplicate()
+   var e2259: float = exp(-a2259)
+   if not is_finite(e2259):
+    return failed259.duplicate()
+   var fac259: float = 1.0 - e2259
+   if not is_finite(fac259):
+    return failed259.duplicate()
+   var cdif259: float = dbefore259 - float(cdin259)
+   if not is_finite(cdif259):
+    return failed259.duplicate()
+   var cpr259: float = cdif259 * fac259
+   if not is_finite(cpr259):
+    return failed259.duplicate()
+   var cout259: float = float(cdin259) + cpr259
+   if not is_finite(cout259):
+    return failed259.duplicate()
+   cdout259 = cout259
+   cdbranch259 = "smooth"
+   smoothing259 = true
+ var dfinal259: float = cdout259
+ var orgxchk259: Array = _rider_pose_finite_v222(rd259.get("org_x"))
+ if not bool(orgxchk259[0]):
+  return failed259.duplicate()
+ var orgx259: float = float(orgxchk259[1])
+ var orgzchk259: Array = _rider_pose_finite_v222(rd259.get("org_z"))
+ if not bool(orgzchk259[0]):
+  return failed259.duplicate()
+ var orgz259: float = float(orgzchk259[1])
+ var sdx259: float = dx259 * dfinal259
+ if not is_finite(sdx259):
+  return failed259.duplicate()
+ var sdxs259: float = txafter259 + sdx259
+ if not is_finite(sdxs259):
+  return failed259.duplicate()
+ var camposx259: float = sdxs259 - orgx259
+ if not is_finite(camposx259):
+  return failed259.duplicate()
+ var sdy259: float = dy259 * dfinal259
+ if not is_finite(sdy259):
+  return failed259.duplicate()
+ var sdys259: float = tymid259 + sdy259
+ if not is_finite(sdys259):
+  return failed259.duplicate()
+ var camposy259: float = maxf(sdys259, -0.5)
+ var sdz259: float = dz259 * dfinal259
+ if not is_finite(sdz259):
+  return failed259.duplicate()
+ var sdzs259: float = tzafter259 + sdz259
+ if not is_finite(sdzs259):
+  return failed259.duplicate()
+ var camposz259: float = sdzs259 - orgz259
+ if not is_finite(camposz259):
+  return failed259.duplicate()
+ var lookx259: float = txafter259 - orgx259
+ if not is_finite(lookx259):
+  return failed259.duplicate()
+ var lookz259: float = tzafter259 - orgz259
+ if not is_finite(lookz259):
+  return failed259.duplicate()
+ actions259.append("camera_position_set")
+ actions259.append("camera_look_at")
+ var override259: bool = false
+ if rd259.has("override_present"):
+  if typeof(rd259.get("override_present")) != TYPE_BOOL:
+   return failed259.duplicate()
+  override259 = bool(rd259.get("override_present"))
+ if override259:
+  actions259.append("camera_override_hook")
+ var out259: Dictionary = failed259.duplicate()
+ out259["branch"] = "updatecamera_recorded"
+ out259["result"] = true
+ out259["dt"] = dt259
+ out259["k"] = k259
+ out259["yaw"] = yaw259
+ out259["pitch"] = pitch259
+ out259["shoulder"] = shoulder259
+ out259["cs"] = cs259
+ out259["sn"] = sn259
+ out259["cp"] = cp259
+ out259["dx"] = dx259
+ out259["dy"] = dy259
+ out259["dz"] = dz259
+ out259["pl_x"] = plx259
+ out259["pl_y"] = ply259
+ out259["pl_z"] = plz259
+ out259["gx"] = gx259
+ out259["gz"] = gz259
+ out259["gy"] = gy259
+ out259["tx_in"] = txin259
+ out259["ty_in"] = tyin259
+ out259["tz_in"] = tzin259
+ out259["tx_mid"] = txmid259
+ out259["ty_mid"] = tymid259
+ out259["tz_mid"] = tzmid259
+ out259["dist_in"] = dist259
+ out259["gather_ext"] = gatherext259
+ out259["cd_present"] = cdpresent259
+ out259["cd_in"] = cdin259
+ out259["cam_solids"] = camsol259
+ out259["csol_count"] = eff259.size()
+ out259["csol"] = eff259
+ out259["filter_entries"] = filt259
+ out259["csolt_count"] = csolt259.size()
+ out259["csolt"] = csolt259
+ out259["cpt_x"] = cptx259
+ out259["cpt_z"] = cptz259
+ out259["pushout_applied"] = pushapplied259
+ out259["pushout_ok"] = pushok259
+ out259["pushout_cpt_x"] = pushcx259
+ out259["pushout_cpt_z"] = pushcz259
+ out259["tx_after_push"] = txafter259
+ out259["tz_after_push"] = tzafter259
+ out259["probes"] = probes259
+ out259["terrain_hit_step"] = hitstep259
+ out259["terrain_q"] = hitq259
+ out259["terrain_d"] = dterr259
+ out259["ray_applied"] = rayapplied259
+ out259["ray_len"] = raylen259
+ out259["ray_best"] = raybest259
+ out259["ray_capped"] = raycapped259
+ out259["d_before_smooth"] = dbefore259
+ out259["cd_branch"] = cdbranch259
+ out259["smoothing_applied"] = smoothing259
+ out259["cd_out"] = cdout259
+ out259["d_final"] = dfinal259
+ out259["org_x"] = orgx259
+ out259["org_z"] = orgz259
+ out259["cam_pos_x"] = camposx259
+ out259["cam_pos_y"] = camposy259
+ out259["cam_pos_z"] = camposz259
+ out259["look_x"] = lookx259
+ out259["look_y"] = tymid259
+ out259["look_z"] = lookz259
+ out259["override_recorded"] = override259
+ out259["actions"] = actions259
+ return out259
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
