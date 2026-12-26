@@ -16407,6 +16407,196 @@ func _run() -> void:
 	var res266a3: Dictionary = game._puff_creation_plan_v266(rec266a)
 	expect(res266a3["branch"] == "puff_recorded" and res266a3["record"]["extra"] == "keep266" and res266a3["initial_records"][0]["l"] == 0 and res266a3["gradient_stops"].size() == 3 and res266a3["actions"] == ["puff_texture", "puff_initial_records", "puff_write"], "266r1 fresh return")
 	expect(rec266a.size() == 10 and rec266a["npuff_in"] == 8 and rec266a.has("branch") == false and rec266a.has("record") == false and rec266a.has("pi") == false and pin266a["l"] == 0 and pin266a["x"] == 0 and pin266a["extra"] == "keep266", "266r2 caller untouched")
+	var pl2267a: Array = [{"m": "mesh0", "t": 9, "on": false, "x": 0, "y": 0, "z": 0, "r": 1, "extra": "keep267"}, {"m": "mesh1", "t": 5, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mesh2", "t": 1, "on": false, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mesh3", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mesh4", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mesh5", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}]
+	var rec267a: Dictionary = {"size_in": 128, "npool_in": 6, "blood_present": true, "blood_value": true, "pl2_in": pl2267a, "x": 1.5, "z": -3, "r": 2.5, "ground_l_in": 0.5, "ground_r_in": 1.5, "ground_b_in": 2.5, "ground_f_in": 3.5, "ground_c_in": 4.5, "rotation_in": 1.25}
+	var res267a: Dictionary = game._splat_pool_creation_plan_v267(rec267a)
+	expect(res267a["branch"] == "splat_pool_recorded" and res267a["ok"] and res267a["result"] and res267a["npool_in"] == 6 and res267a["npool"] == 6 and res267a.size() == 54, "267a1 first branch size")
+	expect(res267a["size_in"] == 128 and res267a["texture_size"] == 128 and res267a["splat_seeds"] == [7, 31, 113] and res267a["splat_center"] == 64 and res267a["splat_fill_style"] == "rgba(105,8,8,1)", "267a2 texture seeds center")
+	expect(res267a["splat_first_steps"] == [0, 1, 2, 3, 4, 5, 6, 7, 8] and res267a["splat_second_steps"].size() == 11 and res267a["splat_second_steps"][10] == 10, "267a3 blotch steps")
+	expect(res267a["splat_lcg_wording"] == "a = (a * 9301 + 49297) modulo 233280; return a / 233280" and res267a["splat_blotch_wording"] == "arc(c + cos(an) * d, c + sin(an) * d, 16 + rnd() * 16, 0, 7) then arc(c + cos(an) * d, c + sin(an) * d, 1.5 + rnd() * 4, 0, 7)", "267a4 lcg blotch wording")
+	expect(res267a["gradient_inner_center"] == [56, 54] and res267a["gradient_inner_radius"] == 2 and res267a["gradient_outer_center"] == [64, 64] and res267a["gradient_outer_radius"] == 58, "267a5 gradient centers radii")
+	expect(res267a["gradient_stops"] == [[0, "rgba(70,0,0,.55)"], [0.6, "rgba(0,0,0,0)"], [1, "rgba(170,30,25,.35)"]] and res267a["composite_operation"] == "source-atop", "267a6 gradient stops composite")
+	expect(res267a["ellipse_center"] == [52, 50] and res267a["ellipse_radii"] == [9, 4] and res267a["ellipse_rotation"] == -0.5 and res267a["ellipse_fill_style"] == "rgba(255,190,180,.22)", "267a7 ellipse data")
+	expect(res267a["plane_geometry_wording"] == "PlaneGeometry(1, 1).rotateX(-PI / 2)" and res267a["pool_full"] == 2.2 and res267a["pool_hold"] == 20 and res267a["pool_end"] == 28, "267a8 plane wording pool constants")
+	expect(res267a["initial_records"].size() == 6 and res267a["initial_records"][0]["t"] == 0 and res267a["initial_records"][0]["on"] == false and res267a["initial_records"][0]["r"] == 1 and res267a["initial_records"][0]["visible"] == false and res267a["initial_records"][0]["render_order"] == 1, "267a9 initials first")
+	expect(res267a["initial_records"][5]["material_map_index"] == 2 and res267a["initial_records"][5]["name"] == "bloodPool" and res267a["initial_records"][5]["scene_add"] == true and res267a["initial_records"][5]["geometry"] == "plGeo" and res267a["initial_records"][0]["material_map_index"] == 0, "267a10 initials last map index")
+	expect(res267a["initial_records"][5]["material_transparent"] == true and res267a["initial_records"][5]["material_depth_write"] == false and res267a["initial_records"][5]["material_polygon_offset"] == true and res267a["initial_records"][5]["material_polygon_offset_factor"] == -4 and res267a["initial_records"][5]["material_polygon_offset_units"] == -4 and res267a["initial_records"][5]["material_color"] == 0xffffff, "267a11 initials material flags")
+	expect(res267a["selection_index"] == 0 and res267a["selection_kind"] == "first_off" and res267a["pool_written"] and res267a["e_value"] == 0.45, "267a12 first off selection")
+	expect(res267a["record"]["on"] == true and res267a["record"]["t"] == 0 and res267a["record"]["x"] == 1.5 and res267a["record"]["z"] == -3.0 and res267a["record"]["r"] == 2.5, "267a13 record writes")
+	expect(res267a["record"]["y"] == 4.5 + 0.035 and res267a["y_out"] == 4.5 + 0.035 and res267a["y0_present"] == false and res267a["y0_in"] == null and res267a["y0_effective"] == 4.5, "267a14 absent y0 y")
+	expect(res267a["record"]["m"] == "mesh0" and res267a["record"]["extra"] == "keep267" and res267a["x_in"] == 1.5 and res267a["z_in"] == -3.0 and res267a["r_in"] == 2.5, "267a15 record survivors params")
+	expect(res267a["ground_l_in"] == 0.5 and res267a["ground_r_in"] == 1.5 and res267a["ground_b_in"] == 2.5 and res267a["ground_f_in"] == 3.5 and res267a["ground_c_in"] == 4.5 and res267a["rotation_in"] == 1.25, "267a16 grounds rotation")
+	expect(res267a["visible_after"] == true and res267a["scale_after"] == 0.01 and res267a["normal_wording"] == "V1.set(hL - hR, 2 * e, hB - hF) words only; QQ and QY words only with rotation_in" and res267a["actions"] == ["splat_textures", "pool_constants", "pl2_initial_records", "pool_write"], "267a17 visible scale actions")
+	var pl2max267: Array = [{"m": "mm0", "t": 1, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm1", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm2", "t": 3, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm3", "t": 7, "on": true, "x": 0, "y": 0, "z": 0, "r": 1, "extra": "keepmax267"}, {"m": "mm4", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm5", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm6", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm7", "t": 7, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm8", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}, {"m": "mm9", "t": 2, "on": true, "x": 0, "y": 0, "z": 0, "r": 1}]
+	var rec267b: Dictionary = rec267a.duplicate(true)
+	rec267b["npool_in"] = 10
+	rec267b["pl2_in"] = pl2max267
+	var res267b: Dictionary = game._splat_pool_creation_plan_v267(rec267b)
+	expect(res267b["selection_index"] == 3 and res267b["selection_kind"] == "max_t" and res267b["record"]["m"] == "mm3" and res267b["record"]["extra"] == "keepmax267" and res267b["record"]["t"] == 0, "267b1 max t earliest tie")
+	expect(res267b["npool"] == 10 and res267b["initial_records"].size() == 10 and res267b["initial_records"][9]["material_map_index"] == 0 and res267b["initial_records"][3]["material_map_index"] == 0, "267b2 ten initials wrap")
+	var fb267: Dictionary = rec267a.duplicate(true)
+	fb267["blood_value"] = false
+	fb267["pl2_in"] = null
+	fb267["x"] = "bad"
+	fb267["z"] = null
+	fb267["r"] = INF
+	fb267["ground_c_in"] = "bad"
+	fb267["rotation_in"] = null
+	fb267["y0"] = "bad"
+	var res267off: Dictionary = game._splat_pool_creation_plan_v267(fb267)
+	expect(res267off["branch"] == "splat_pool_blood_off" and res267off["ok"] and res267off["result"] and res267off["pool_written"] == false and res267off["record"] == null and res267off["selection_index"] == null and res267off["x_in"] == null and res267off["y0_present"] == null, "267c1 blood off consults nothing else")
+	expect(res267off["initial_records"].size() == 6 and res267off["pool_full"] == 2.2 and res267off["visible_after"] == false and res267off["scale_after"] == null and res267off["actions"] == ["splat_textures", "pool_constants", "pl2_initial_records"], "267c2 blood off creation recorded")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("blood_present")
+	fb267.erase("blood_value")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_recorded" and game._splat_pool_creation_plan_v267(fb267)["blood_out"] == true and game._splat_pool_creation_plan_v267(fb267)["blood_present"] == false and game._splat_pool_creation_plan_v267(fb267)["blood_value_in"] == null, "267d1 absent blood pair opens")
+	fb267 = rec267a.duplicate(true)
+	fb267["blood_present"] = false
+	fb267["blood_value"] = "bad"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_recorded" and game._splat_pool_creation_plan_v267(fb267)["blood_out"] == true, "267e1 present false blood opens")
+	fb267 = rec267a.duplicate(true)
+	fb267["y0"] = 10
+	var res267ya: Dictionary = game._splat_pool_creation_plan_v267(fb267)
+	expect(res267ya["y0_present"] == true and res267ya["y0_in"] == 10.0 and res267ya["y0_effective"] == 10.0 and res267ya["y_out"] == 10 + 0.035 and res267ya["record"]["y"] == 10 + 0.035, "267f1 y0 above center")
+	fb267 = rec267a.duplicate(true)
+	fb267["y0"] = 1
+	var res267yb: Dictionary = game._splat_pool_creation_plan_v267(fb267)
+	expect(res267yb["y0_effective"] == 1.0 and res267yb["y_out"] == 4.5 + 0.035 and res267yb["record"]["y"] == 4.5 + 0.035, "267f2 y0 below center")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("size_in")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g1 absent size")
+	fb267 = rec267a.duplicate(true)
+	fb267["size_in"] = 127
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g2 size 127")
+	fb267 = rec267a.duplicate(true)
+	fb267["size_in"] = 128.0
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g3 float size")
+	fb267 = rec267a.duplicate(true)
+	fb267["size_in"] = true
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g4 bool size")
+	fb267 = rec267a.duplicate(true)
+	fb267["size_in"] = "128"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g5 string size")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("npool_in")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g6 absent npool")
+	fb267 = rec267a.duplicate(true)
+	fb267["npool_in"] = true
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g7 bool npool")
+	fb267 = rec267a.duplicate(true)
+	fb267["npool_in"] = 6.0
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g8 float npool")
+	fb267 = rec267a.duplicate(true)
+	fb267["npool_in"] = 7
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g9 npool seven")
+	fb267 = rec267a.duplicate(true)
+	fb267["npool_in"] = "6"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g10 string npool")
+	fb267 = rec267a.duplicate(true)
+	fb267["blood_present"] = 1
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g11 blood present nonbool")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("blood_value")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g12 absent blood value")
+	fb267 = rec267a.duplicate(true)
+	fb267["blood_value"] = "yes"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g13 blood value nonbool")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("pl2_in")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g14 absent pl2")
+	fb267 = rec267a.duplicate(true)
+	fb267["pl2_in"] = {}
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g15 pl2 dictionary")
+	fb267 = rec267a.duplicate(true)
+	var arr267: Array = fb267["pl2_in"]
+	arr267.resize(5)
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g16 pl2 wrong length")
+	fb267 = rec267a.duplicate(true)
+	arr267 = fb267["pl2_in"]
+	arr267[0] = [1]
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g17 pl2 entry array")
+	fb267 = rec267a.duplicate(true)
+	arr267 = fb267["pl2_in"]
+	var ent267: Dictionary = arr267[0]
+	ent267.erase("on")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g18 pl2 on absent")
+	fb267 = rec267a.duplicate(true)
+	arr267 = fb267["pl2_in"]
+	ent267 = arr267[0]
+	ent267["on"] = 1
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g19 pl2 on nonbool")
+	fb267 = rec267a.duplicate(true)
+	arr267 = fb267["pl2_in"]
+	ent267 = arr267[0]
+	ent267.erase("t")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g20 pl2 t absent")
+	fb267 = rec267a.duplicate(true)
+	arr267 = fb267["pl2_in"]
+	ent267 = arr267[0]
+	ent267["t"] = INF
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g21 pl2 t inf")
+	fb267 = rec267a.duplicate(true)
+	arr267 = fb267["pl2_in"]
+	ent267 = arr267[0]
+	ent267["t"] = "1"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g22 pl2 t string")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("x")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g23 absent x")
+	fb267 = rec267a.duplicate(true)
+	fb267["z"] = true
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g24 bool z")
+	fb267 = rec267a.duplicate(true)
+	fb267["r"] = "2"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g25 string r")
+	fb267 = rec267a.duplicate(true)
+	fb267["ground_l_in"] = null
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g26 null ground l")
+	fb267 = rec267a.duplicate(true)
+	fb267["ground_r_in"] = NAN
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g27 nan ground r")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("ground_b_in")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g28 absent ground b")
+	fb267 = rec267a.duplicate(true)
+	fb267["ground_f_in"] = "3"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g29 string ground f")
+	fb267 = rec267a.duplicate(true)
+	fb267["ground_c_in"] = false
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g30 bool ground c")
+	fb267 = rec267a.duplicate(true)
+	fb267["y0"] = null
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g31 null y0")
+	fb267 = rec267a.duplicate(true)
+	fb267["y0"] = "4"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g32 string y0")
+	fb267 = rec267a.duplicate(true)
+	fb267["y0"] = INF
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g33 inf y0")
+	fb267 = rec267a.duplicate(true)
+	fb267.erase("rotation_in")
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g34 absent rotation")
+	fb267 = rec267a.duplicate(true)
+	fb267["rotation_in"] = "1"
+	expect(game._splat_pool_creation_plan_v267(fb267)["branch"] == "splat_pool_failed", "267g35 string rotation")
+	fb267 = rec267a.duplicate(true)
+	fb267["x"] = INF
+	var res267f1: Dictionary = game._splat_pool_creation_plan_v267(fb267)
+	expect(res267f1["branch"] == "splat_pool_failed" and res267f1["ok"] == true and res267f1["result"] == false and res267f1["record"] == null and res267f1["initial_records"] == [] and res267f1["actions"] == [] and res267f1["npool"] == null and res267f1["selection_index"] == null and res267f1.size() == 54, "267h1 failed shape")
+	var res267y1: Dictionary = game._splat_pool_creation_plan_v267(null)
+	expect(res267y1["branch"] == "no_record" and res267y1["ok"] == false and res267y1["result"] == false, "267y1 null record")
+	var res267y2: Dictionary = game._splat_pool_creation_plan_v267([1, 2])
+	expect(res267y2["branch"] == "no_record" and res267y2["ok"] == false, "267y2 array record")
+	var res267y3: Dictionary = game._splat_pool_creation_plan_v267("bad")
+	expect(res267y3["branch"] == "no_record" and res267y3["ok"] == false and res267y3["result"] == false, "267y3 string record")
+	expect(res267a["record"]["extra"] == "keep267", "267r0 baseline record before mutation")
+	res267a["record"]["extra"] = "mut267"
+	res267a["initial_records"][0]["t"] = 99
+	var acts267a: Array = res267a["actions"]
+	acts267a.append("bad267")
+	var res267a3: Dictionary = game._splat_pool_creation_plan_v267(rec267a)
+	expect(res267a3["branch"] == "splat_pool_recorded" and res267a3["record"]["extra"] == "keep267" and res267a3["initial_records"][0]["t"] == 0 and res267a3["actions"] == ["splat_textures", "pool_constants", "pl2_initial_records", "pool_write"], "267r1 fresh return")
+	expect(rec267a.size() == 14 and rec267a["npool_in"] == 6 and rec267a.has("branch") == false and rec267a.has("record") == false and rec267a.has("selection_index") == false and pl2267a[0]["on"] == false and pl2267a[0]["x"] == 0 and pl2267a[0]["extra"] == "keep267" and pl2267a[0]["t"] == 9, "267r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

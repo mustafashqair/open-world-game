@@ -26017,6 +26017,266 @@ func _puff_creation_plan_v266(rec266) -> Dictionary:
  out266["actions"] = ["puff_texture", "puff_initial_records", "puff_write"]
  return out266
 
+func _splat_pool_creation_plan_v267(rec267) -> Dictionary:
+ # BLOODFX splat factory, splTex seeds, pool plane wording, PL2 initials, POOL constants and pool function part-002:1134-1153 as caller-record data plan, batch 267.
+ # cv helper at :1113 is an excluded preceding bound, never executed here.
+ # Splat rnd, canvas, gradient, cos and sin are recorded in words only; cv, rnd, LIB and R are never executed.
+ # rotation_in is the sole caller substitute for R(0, 6.28) at :1151.
+ var failed267: Dictionary = {}
+ failed267["branch"] = "splat_pool_failed"
+ failed267["ok"] = true
+ failed267["result"] = false
+ failed267["npool_in"] = null
+ failed267["npool"] = null
+ failed267["size_in"] = null
+ failed267["texture_size"] = null
+ failed267["splat_seeds"] = []
+ failed267["splat_center"] = null
+ failed267["splat_fill_style"] = null
+ failed267["splat_first_steps"] = []
+ failed267["splat_second_steps"] = []
+ failed267["splat_blotch_wording"] = null
+ failed267["splat_lcg_wording"] = null
+ failed267["gradient_inner_center"] = null
+ failed267["gradient_inner_radius"] = null
+ failed267["gradient_outer_center"] = null
+ failed267["gradient_outer_radius"] = null
+ failed267["gradient_stops"] = []
+ failed267["composite_operation"] = null
+ failed267["ellipse_center"] = null
+ failed267["ellipse_radii"] = null
+ failed267["ellipse_rotation"] = null
+ failed267["ellipse_fill_style"] = null
+ failed267["plane_geometry_wording"] = null
+ failed267["initial_records"] = []
+ failed267["pool_full"] = null
+ failed267["pool_hold"] = null
+ failed267["pool_end"] = null
+ failed267["blood_present"] = null
+ failed267["blood_value_in"] = null
+ failed267["blood_out"] = null
+ failed267["pool_written"] = null
+ failed267["selection_index"] = null
+ failed267["selection_kind"] = null
+ failed267["record"] = null
+ failed267["e_value"] = null
+ failed267["x_in"] = null
+ failed267["z_in"] = null
+ failed267["r_in"] = null
+ failed267["ground_l_in"] = null
+ failed267["ground_r_in"] = null
+ failed267["ground_b_in"] = null
+ failed267["ground_f_in"] = null
+ failed267["ground_c_in"] = null
+ failed267["y0_present"] = null
+ failed267["y0_in"] = null
+ failed267["y0_effective"] = null
+ failed267["y_out"] = null
+ failed267["rotation_in"] = null
+ failed267["normal_wording"] = null
+ failed267["visible_after"] = null
+ failed267["scale_after"] = null
+ failed267["actions"] = []
+ if typeof(rec267) != TYPE_DICTIONARY:
+  var nr267: Dictionary = failed267.duplicate()
+  nr267["ok"] = false
+  nr267["branch"] = "no_record"
+  return nr267
+ var rd267: Dictionary = rec267 as Dictionary
+ if not rd267.has("size_in"):
+  return failed267.duplicate()
+ if typeof(rd267["size_in"]) != TYPE_INT:
+  return failed267.duplicate()
+ var size267: int = int(rd267["size_in"])
+ if size267 != 128:
+  return failed267.duplicate()
+ if not rd267.has("npool_in"):
+  return failed267.duplicate()
+ if typeof(rd267["npool_in"]) != TYPE_INT:
+  return failed267.duplicate()
+ var npool267: int = int(rd267["npool_in"])
+ if npool267 != 6 and npool267 != 10:
+  return failed267.duplicate()
+ var bloodpresent267: bool = false
+ if rd267.has("blood_present"):
+  if typeof(rd267["blood_present"]) != TYPE_BOOL:
+   return failed267.duplicate()
+  bloodpresent267 = bool(rd267["blood_present"])
+ var bloodvaluein267 = null
+ var bloodout267: bool = true
+ if bloodpresent267:
+  if not rd267.has("blood_value"):
+   return failed267.duplicate()
+  if typeof(rd267["blood_value"]) != TYPE_BOOL:
+   return failed267.duplicate()
+  bloodvaluein267 = bool(rd267["blood_value"])
+  bloodout267 = bool(rd267["blood_value"])
+ var firststeps267: Array = []
+ for i267 in range(9):
+  firststeps267.append(i267)
+ var secondsteps267: Array = []
+ for j267 in range(11):
+  secondsteps267.append(j267)
+ var initials267: Array = []
+ for k267 in range(npool267):
+  initials267.append({"t": 0, "on": false, "x": 0, "y": 0, "z": 0, "r": 1, "visible": false, "render_order": 1, "name": "bloodPool", "scene_add": true, "material_map_index": k267 % 3, "material_transparent": true, "material_depth_write": false, "material_polygon_offset": true, "material_polygon_offset_factor": -4, "material_polygon_offset_units": -4, "material_color": 0xffffff, "geometry": "plGeo"})
+ var out267: Dictionary = failed267.duplicate()
+ out267["branch"] = "splat_pool_recorded"
+ out267["result"] = true
+ out267["npool_in"] = npool267
+ out267["npool"] = npool267
+ out267["size_in"] = size267
+ out267["texture_size"] = size267
+ out267["splat_seeds"] = [7, 31, 113]
+ out267["splat_center"] = 64
+ out267["splat_fill_style"] = "rgba(105,8,8,1)"
+ out267["splat_first_steps"] = firststeps267
+ out267["splat_second_steps"] = secondsteps267
+ out267["splat_blotch_wording"] = "arc(c + cos(an) * d, c + sin(an) * d, 16 + rnd() * 16, 0, 7) then arc(c + cos(an) * d, c + sin(an) * d, 1.5 + rnd() * 4, 0, 7)"
+ out267["splat_lcg_wording"] = "a = (a * 9301 + 49297) modulo 233280; return a / 233280"
+ out267["gradient_inner_center"] = [56, 54]
+ out267["gradient_inner_radius"] = 2
+ out267["gradient_outer_center"] = [64, 64]
+ out267["gradient_outer_radius"] = 58
+ out267["gradient_stops"] = [[0, "rgba(70,0,0,.55)"], [0.6, "rgba(0,0,0,0)"], [1, "rgba(170,30,25,.35)"]]
+ out267["composite_operation"] = "source-atop"
+ out267["ellipse_center"] = [52, 50]
+ out267["ellipse_radii"] = [9, 4]
+ out267["ellipse_rotation"] = -0.5
+ out267["ellipse_fill_style"] = "rgba(255,190,180,.22)"
+ out267["plane_geometry_wording"] = "PlaneGeometry(1, 1).rotateX(-PI / 2)"
+ out267["initial_records"] = initials267
+ out267["pool_full"] = 2.2
+ out267["pool_hold"] = 20
+ out267["pool_end"] = 28
+ out267["blood_present"] = bloodpresent267
+ out267["blood_value_in"] = bloodvaluein267
+ out267["blood_out"] = bloodout267
+ out267["pool_written"] = false
+ out267["visible_after"] = false
+ out267["actions"] = ["splat_textures", "pool_constants", "pl2_initial_records"]
+ if not bloodout267:
+  out267["branch"] = "splat_pool_blood_off"
+  return out267
+ if not rd267.has("pl2_in"):
+  return failed267.duplicate()
+ if typeof(rd267["pl2_in"]) != TYPE_ARRAY:
+  return failed267.duplicate()
+ var pl2arr267: Array = rd267["pl2_in"]
+ if pl2arr267.size() != npool267:
+  return failed267.duplicate()
+ var ts267: Array = []
+ var ons267: Array = []
+ for m267 in range(npool267):
+  var entry267 = pl2arr267[m267]
+  if typeof(entry267) != TYPE_DICTIONARY:
+   return failed267.duplicate()
+  var entryd267: Dictionary = entry267 as Dictionary
+  if not entryd267.has("on"):
+   return failed267.duplicate()
+  if typeof(entryd267["on"]) != TYPE_BOOL:
+   return failed267.duplicate()
+  var tchk267: Array = _rider_pose_finite_v222(entryd267.get("t"))
+  if not bool(tchk267[0]):
+   return failed267.duplicate()
+  ons267.append(bool(entryd267["on"]))
+  ts267.append(float(tchk267[1]))
+ var xchk267: Array = _rider_pose_finite_v222(rd267.get("x"))
+ if not bool(xchk267[0]):
+  return failed267.duplicate()
+ var x267: float = float(xchk267[1])
+ var zchk267: Array = _rider_pose_finite_v222(rd267.get("z"))
+ if not bool(zchk267[0]):
+  return failed267.duplicate()
+ var z267: float = float(zchk267[1])
+ var rchk267: Array = _rider_pose_finite_v222(rd267.get("r"))
+ if not bool(rchk267[0]):
+  return failed267.duplicate()
+ var r267: float = float(rchk267[1])
+ var glchk267: Array = _rider_pose_finite_v222(rd267.get("ground_l_in"))
+ if not bool(glchk267[0]):
+  return failed267.duplicate()
+ var gl267: float = float(glchk267[1])
+ var grchk267: Array = _rider_pose_finite_v222(rd267.get("ground_r_in"))
+ if not bool(grchk267[0]):
+  return failed267.duplicate()
+ var gr267: float = float(grchk267[1])
+ var gbchk267: Array = _rider_pose_finite_v222(rd267.get("ground_b_in"))
+ if not bool(gbchk267[0]):
+  return failed267.duplicate()
+ var gb267: float = float(gbchk267[1])
+ var gfchk267: Array = _rider_pose_finite_v222(rd267.get("ground_f_in"))
+ if not bool(gfchk267[0]):
+  return failed267.duplicate()
+ var gf267: float = float(gfchk267[1])
+ var gcchk267: Array = _rider_pose_finite_v222(rd267.get("ground_c_in"))
+ if not bool(gcchk267[0]):
+  return failed267.duplicate()
+ var gc267: float = float(gcchk267[1])
+ var y0present267: bool = rd267.has("y0")
+ var y0in267 = null
+ var y0eff267: float = gc267
+ if y0present267:
+  var y0chk267: Array = _rider_pose_finite_v222(rd267.get("y0"))
+  if not bool(y0chk267[0]):
+   return failed267.duplicate()
+  y0in267 = float(y0chk267[1])
+  y0eff267 = float(y0chk267[1])
+ var rotchk267: Array = _rider_pose_finite_v222(rd267.get("rotation_in"))
+ if not bool(rotchk267[0]):
+  return failed267.duplicate()
+ var rot267: float = float(rotchk267[1])
+ var sel267: int = -1
+ var kind267: String = ""
+ for n267 in range(npool267):
+  if not bool(ons267[n267]):
+   sel267 = n267
+   kind267 = "first_off"
+   break
+ if sel267 == -1:
+  sel267 = 0
+  kind267 = "max_t"
+  for p267 in range(1, npool267):
+   if float(ts267[p267]) > float(ts267[sel267]):
+    sel267 = p267
+ var ymax267: float = gc267
+ if y0eff267 > ymax267:
+  ymax267 = y0eff267
+ var yout267: float = ymax267 + 0.035
+ var ychk267: Array = _rider_pose_finite_v222(yout267)
+ if not bool(ychk267[0]):
+  return failed267.duplicate()
+ var record267: Dictionary = (pl2arr267[sel267] as Dictionary).duplicate(true)
+ record267["on"] = true
+ record267["t"] = 0
+ record267["x"] = x267
+ record267["z"] = z267
+ record267["r"] = r267
+ record267["y"] = yout267
+ out267["pool_written"] = true
+ out267["selection_index"] = sel267
+ out267["selection_kind"] = kind267
+ out267["record"] = record267
+ out267["e_value"] = 0.45
+ out267["x_in"] = x267
+ out267["z_in"] = z267
+ out267["r_in"] = r267
+ out267["ground_l_in"] = gl267
+ out267["ground_r_in"] = gr267
+ out267["ground_b_in"] = gb267
+ out267["ground_f_in"] = gf267
+ out267["ground_c_in"] = gc267
+ out267["y0_present"] = y0present267
+ out267["y0_in"] = y0in267
+ out267["y0_effective"] = y0eff267
+ out267["y_out"] = yout267
+ out267["rotation_in"] = rot267
+ out267["normal_wording"] = "V1.set(hL - hR, 2 * e, hB - hF) words only; QQ and QY words only with rotation_in"
+ out267["visible_after"] = true
+ out267["scale_after"] = 0.01
+ out267["actions"] = ["splat_textures", "pool_constants", "pl2_initial_records", "pool_write"]
+ return out267
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
