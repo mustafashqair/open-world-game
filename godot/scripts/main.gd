@@ -21610,6 +21610,156 @@ func _mount_hint_plan_v246(rec246) -> Dictionary:
  out246["actions"] = actions246
  return out246
 
+func _stall_display_plan_v247(rec247) -> Dictionary:
+ var failed247: Dictionary = {}
+ failed247["ok"] = true
+ failed247["branch"] = "stall_failed"
+ failed247["result"] = false
+ failed247["type"] = ""
+ failed247["group_kind"] = ""
+ failed247["source_smith_keys"] = []
+ failed247["source_food_keys"] = []
+ failed247["items"] = []
+ failed247["skipped_keys"] = []
+ failed247["actions"] = []
+ if typeof(rec247) != TYPE_DICTIONARY:
+  var nr247: Dictionary = failed247.duplicate()
+  nr247["ok"] = false
+  nr247["branch"] = "no_record"
+  return nr247
+ var typ247: String = ""
+ if rec247.has("type"):
+  if typeof(rec247["type"]) != TYPE_STRING:
+   return failed247.duplicate()
+  typ247 = str(rec247["type"])
+ var items247: Array = []
+ var skipped247: Array = []
+ var actions247: Array = []
+ var out247: Dictionary = failed247.duplicate()
+ if typ247 == "smith":
+  var forge247: bool = false
+  if rec247.has("forge_present"):
+   if typeof(rec247["forge_present"]) != TYPE_BOOL:
+    return failed247.duplicate()
+   forge247 = bool(rec247["forge_present"])
+  var wrap247: bool = false
+  if forge247 and rec247.has("forge_wrap_present"):
+   if typeof(rec247["forge_wrap_present"]) != TYPE_BOOL:
+    return failed247.duplicate()
+   wrap247 = bool(rec247["forge_wrap_present"])
+  if forge247 and wrap247:
+   actions247.append("clone_forge_wrap")
+   var smith247: Array = []
+   if rec247.has("smith_keys"):
+    if typeof(rec247["smith_keys"]) != TYPE_ARRAY:
+     return failed247.duplicate()
+    smith247 = rec247["smith_keys"] as Array
+   for idx247 in range(smith247.size()):
+    var key247: Variant = smith247[idx247]
+    if typeof(key247) != TYPE_STRING:
+     return failed247.duplicate()
+    var key247s: String = str(key247)
+    var clone247: bool = false
+    if rec247.has("clone_presents"):
+     if typeof(rec247["clone_presents"]) != TYPE_ARRAY:
+      return failed247.duplicate()
+     var clones247: Array = rec247["clone_presents"] as Array
+     if clones247.size() > idx247:
+      var cel247: Variant = clones247[idx247]
+      if typeof(cel247) != TYPE_BOOL:
+       return failed247.duplicate()
+      clone247 = bool(cel247)
+    if not clone247:
+     skipped247.append(key247s)
+     actions247.append("skip_display_clone")
+     continue
+    var row247: int = 1
+    if 7 > idx247:
+     row247 = 0
+    var col247: int = idx247
+    var n247: int = 6
+    var step247: float = 0.95
+    var z247: float = 3.1
+    if row247 == 0:
+     col247 = idx247
+     n247 = 7
+     step247 = 0.85
+     z247 = 2.2
+    else:
+     col247 = idx247 - 7
+    var x247: float = (float(col247) - float(n247 - 1) / 2.0) * step247
+    var item247: Dictionary = {}
+    item247["key"] = key247s
+    item247["index"] = idx247
+    item247["row"] = row247
+    item247["col"] = col247
+    item247["position"] = [x247, 0.0, z247]
+    items247.append(item247)
+    actions247.append("clone_display")
+    actions247.append("set_display_position")
+    actions247.append("add_to_group")
+   out247["branch"] = "stall_recorded"
+   out247["result"] = true
+   out247["type"] = typ247
+   out247["group_kind"] = "forge_group"
+   out247["source_smith_keys"] = []
+   out247["source_food_keys"] = ["foodApple", "foodBread", "foodSteak", "foodBottle", "foodPot"]
+   out247["items"] = items247
+   out247["skipped_keys"] = skipped247
+   out247["actions"] = actions247
+   return out247
+ actions247.append("create_mesh_data")
+ if rec247.has("stall_geo_present"):
+  if typeof(rec247["stall_geo_present"]) != TYPE_BOOL:
+   return failed247.duplicate()
+ if rec247.has("material_present"):
+  if typeof(rec247["material_present"]) != TYPE_BOOL:
+   return failed247.duplicate()
+ if typ247 == "fruit":
+  var food247: Array = ["foodApple", "foodBread", "foodSteak", "foodBottle", "foodPot"]
+  if rec247.has("food_keys"):
+   if typeof(rec247["food_keys"]) != TYPE_ARRAY:
+    return failed247.duplicate()
+   food247 = rec247["food_keys"] as Array
+  for fidx247 in range(food247.size()):
+   var fkey247: Variant = food247[fidx247]
+   if typeof(fkey247) != TYPE_STRING:
+    return failed247.duplicate()
+   var fkey247s: String = str(fkey247)
+   var fclone247: bool = false
+   if rec247.has("clone_presents"):
+    if typeof(rec247["clone_presents"]) != TYPE_ARRAY:
+     return failed247.duplicate()
+    var fclones247: Array = rec247["clone_presents"] as Array
+    if fclones247.size() > fidx247:
+     var fcel247: Variant = fclones247[fidx247]
+     if typeof(fcel247) != TYPE_BOOL:
+      return failed247.duplicate()
+     fclone247 = bool(fcel247)
+   if not fclone247:
+    skipped247.append(fkey247s)
+    actions247.append("skip_display_clone")
+    continue
+   var fx247: float = (float(fidx247) - float(food247.size() - 1) / 2.0) * 0.75
+   var fitem247: Dictionary = {}
+   fitem247["key"] = fkey247s
+   fitem247["index"] = fidx247
+   fitem247["position"] = [fx247, 1.1, 0.25]
+   items247.append(fitem247)
+   actions247.append("clone_display")
+   actions247.append("set_display_position")
+   actions247.append("add_to_mesh")
+ out247["branch"] = "stall_recorded"
+ out247["result"] = true
+ out247["type"] = typ247
+ out247["group_kind"] = "stall_mesh"
+ out247["source_smith_keys"] = []
+ out247["source_food_keys"] = ["foodApple", "foodBread", "foodSteak", "foodBottle", "foodPot"]
+ out247["items"] = items247
+ out247["skipped_keys"] = skipped247
+ out247["actions"] = actions247
+ return out247
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
