@@ -12761,6 +12761,84 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin232.get("dmg", -1.0)), 42.0), "horseSolids plans exercised with preset_pop on and off restored settings")
+	var lt234: String = char(60)
+	var gt234: String = char(62)
+	var horse_html234t: String = lt234 + "svg horse" + gt234
+	var whis_html234t: String = lt234 + "svg whis" + gt234
+	var gal_html234t: String = lt234 + "svg gal" + gt234
+	var bell_html234t: String = lt234 + "svg bell" + gt234
+	var exp_style234: String = "html body #bHorse,html body #bWhis{width:54px!important;height:54px!important;position:fixed!important}html body #bGal{width:74px!important;height:74px!important;position:fixed!important}html body #bHorse[hidden],html body #bWhis[hidden],html body #bGal[hidden]{display:none!important}" + "html.v19ride body #bAtk,html.v19ride body #bJump{display:none!important}@media (pointer:fine){html:not(.touch) body #bHorse,html:not(.touch) body #bWhis,html:not(.touch) body #bGal{display:none!important}}"
+	var exp_bell_path234: String = lt234 + "path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"" + "/" + gt234 + lt234 + "path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"" + "/" + gt234
+	var res234a: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_icon_html": bell_html234t})
+	expect(bool(res234a.get("ok", false)) and String(res234a.get("branch", "")) == "initui_recorded" and bool(res234a.get("result", false)) == true and String(res234a.get("sb", "")) == "var(--safeB,0px)" and String(res234a.get("style_element", "")) == "style", "initUI records the safe area text and a style element with the ui absent by default")
+	expect(String(res234a.get("style_text", "")) == exp_style234, "initUI records the full literal style text from both source parts")
+	var horse_btn234a: Dictionary = res234a.get("horse_button", {})
+	expect(String(horse_btn234a.get("id", "")) == "bHorse" and String(horse_btn234a.get("icon", "")) == "horse" and String(horse_btn234a.get("label", "")) == "اركب" and String(horse_btn234a.get("aria_label", "")) == "اركب" and String(horse_btn234a.get("dataset_ug", "")) == "اركب", "initUI records the horse button with its literal id icon and Arabic label")
+	expect(String(horse_btn234a.get("element", "")) == "button" and String(horse_btn234a.get("class_name", "")) == "tb" and String(horse_btn234a.get("inner_html", "")) == horse_html234t and bool(horse_btn234a.get("hidden", false)) == true, "initUI records the horse button as a hidden tb button with the caller icon html")
+	expect(String(horse_btn234a.get("style_css_text", "")) == "right:calc(160px + env(safe-area-inset-right,0px));bottom:calc(76px + var(--safeB,0px));", "initUI records the horse button css with the safe area variable")
+	var whis_btn234a: Dictionary = res234a.get("whis_button", {})
+	expect(String(whis_btn234a.get("id", "")) == "bWhis" and String(whis_btn234a.get("icon", "")) == "bell" and String(whis_btn234a.get("label", "")) == "صفّر" and String(whis_btn234a.get("style_css_text", "")) == "right:calc(92px + env(safe-area-inset-right,0px));bottom:calc(138px + var(--safeB,0px));", "initUI records the whis button with its literal id icon label and css")
+	expect(String(whis_btn234a.get("inner_html", "")) == bell_html234t and String(res234a.get("whis_inner_html_before_overwrite", "")) == whis_html234t and String(res234a.get("whis_inner_html", "")) == bell_html234t, "initUI overwrites the whis inner html with the caller bell icon html after recording the before value")
+	var gal_btn234a: Dictionary = res234a.get("gal_button", {})
+	expect(String(gal_btn234a.get("id", "")) == "bGal" and String(gal_btn234a.get("icon", "")) == "zap" and String(gal_btn234a.get("label", "")) == "عدو" and String(gal_btn234a.get("inner_html", "")) == gal_html234t and String(gal_btn234a.get("style_css_text", "")) == "right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + var(--safeB,0px));", "initUI records the gal button with its literal id icon label css and caller icon html")
+	expect((res234a.get("buttons", []) as Array).size() == 3 and String(((res234a.get("buttons", []) as Array)[0] as Dictionary).get("id", "")) == "bHorse" and String(((res234a.get("buttons", []) as Array)[1] as Dictionary).get("id", "")) == "bWhis" and String(((res234a.get("buttons", []) as Array)[2] as Dictionary).get("id", "")) == "bGal", "initUI records the three buttons in horse whis gal source order")
+	expect(bool(res234a.get("bell_present", true)) == false and bool(res234a.get("bell_fallback_applied", false)) == true and String(res234a.get("bell_path", "")) == exp_bell_path234 and String(res234a.get("bell_icon_html", "")) == bell_html234t, "initUI applies the literal bell path fallback when the bell icon is absent by default")
+	expect((res234a.get("actions", []) as Array).size() == 16 and String((res234a.get("actions", []) as Array)[0]) == "create_style_element" and String((res234a.get("actions", []) as Array)[2]) == "append_style_to_head" and String((res234a.get("actions", []) as Array)[6]) == "assign_ui_object" and String((res234a.get("actions", []) as Array)[7]) == "assign_bell_icon_fallback" and String((res234a.get("actions", []) as Array)[8]) == "overwrite_whis_inner_html_bell" and String((res234a.get("actions", []) as Array)[15]) == "listen_window_keydown_toggle_whistle", "initUI records the sixteen source order actions with the bell fallback when absent")
+	expect((res234a.get("listeners", []) as Array).size() == 7 and String(((res234a.get("listeners", []) as Array)[0] as Dictionary).get("call", "")) == "toggle" and String(((res234a.get("listeners", []) as Array)[1] as Dictionary).get("call", "")) == "whistle" and String(((res234a.get("listeners", []) as Array)[2] as Dictionary).get("call", "")) == "gallop_on" and String(((res234a.get("listeners", []) as Array)[6] as Dictionary).get("event", "")) == "keydown", "initUI records the seven listener registrations as data only in source order")
+	var gal_on234a: Dictionary = res234a.get("gallop_on", {})
+	var gal_off234a: Dictionary = res234a.get("gallop_off", {})
+	var keydown234a: Dictionary = res234a.get("keydown", {})
+	expect(bool(gal_on234a.get("gallop_btn", false)) == true and String(gal_on234a.get("gal_class_action", "")) == "add" and bool(gal_on234a.get("prevent_default", false)) == true and bool(gal_off234a.get("gallop_btn", true)) == false and String(gal_off234a.get("gal_class_action", "")) == "remove" and bool(gal_off234a.get("prevent_default", true)) == false, "initUI records the gallop on and off effects as data only")
+	expect(bool(keydown234a.get("ignore_repeat", false)) == true and bool(keydown234a.get("ignore_input_lock", false)) == true and String(keydown234a.get("key_r", "")) == "toggle" and String(keydown234a.get("key_g", "")) == "whistle", "initUI records the keydown guards and KeyR KeyG calls as data only")
+	var res234b: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_present": true, "bell_icon_html": bell_html234t})
+	expect(String(res234b.get("branch", "")) == "initui_recorded" and bool(res234b.get("bell_present", false)) == true and bool(res234b.get("bell_fallback_applied", true)) == false and String(res234b.get("bell_path", "sentinel")) == "" and (res234b.get("actions", []) as Array).size() == 15 and String((res234b.get("actions", []) as Array)[7]) == "overwrite_whis_inner_html_bell", "initUI skips the bell fallback when the bell icon is present and records fifteen actions")
+	var res234skip: Dictionary = game._init_ui_plan_v234({"ui_present": true, "horse_icon_html": 42, "bell_present": "bad", "bell_icon_html": ""})
+	expect(bool(res234skip.get("ok", false)) and String(res234skip.get("branch", "")) == "ui_present_skipped" and bool(res234skip.get("result", true)) == false and String(res234skip.get("sb", "sentinel")) == "" and String(res234skip.get("style_text", "sentinel")) == "" and (res234skip.get("buttons", ["sentinel"]) as Array).size() == 0 and (res234skip.get("actions", ["sentinel"]) as Array).size() == 0, "initUI returns ui_present_skipped with no actions and consults no other field when the ui is already present")
+	var res234absent: Dictionary = game._init_ui_plan_v234({"ui_present": false, "horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_present": false, "bell_icon_html": bell_html234t})
+	expect(String(res234absent.get("branch", "")) == "initui_recorded" and bool(res234absent.get("result", false)) == true, "initUI records normally when the ui present flag is explicitly false")
+	var rec234h: Dictionary = {"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_present": true, "bell_icon_html": bell_html234t}
+	var first234: Dictionary = game._init_ui_plan_v234(rec234h)
+	first234["sb"] = "mutated"
+	(first234.get("horse_button", {}) as Dictionary)["id"] = "mutated"
+	((first234.get("buttons", []) as Array)[0] as Dictionary)["id"] = "mutated"
+	(first234.get("actions", []) as Array)[0] = "mutated"
+	(((first234.get("listeners", []) as Array)[0] as Dictionary))["call"] = "mutated"
+	var second234: Dictionary = game._init_ui_plan_v234(rec234h)
+	expect(String(second234.get("sb", "")) == "var(--safeB,0px)" and String((second234.get("horse_button", {}) as Dictionary).get("id", "")) == "bHorse" and String((second234.get("actions", []) as Array)[0]) == "create_style_element" and String(((second234.get("listeners", []) as Array)[0] as Dictionary).get("call", "")) == "toggle", "initUI returns fresh nested result copies per call")
+	expect(rec234h.size() == 5 and String(rec234h.get("horse_icon_html", "")) == horse_html234t and String(rec234h.get("bell_icon_html", "")) == bell_html234t, "initUI leaves the caller record untouched")
+	var res234f1: Dictionary = game._init_ui_plan_v234({"ui_present": 42, "horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_icon_html": bell_html234t})
+	expect(bool(res234f1.get("ok", false)) and String(res234f1.get("branch", "")) == "initui_failed" and bool(res234f1.get("result", true)) == false and String(res234f1.get("sb", "sentinel")) == "" and (res234f1.get("actions", ["sentinel"]) as Array).size() == 0, "initUI fails closed with empty fields and no actions for a non boolean ui present flag")
+	var res234f2: Dictionary = game._init_ui_plan_v234({})
+	expect(String(res234f2.get("branch", "")) == "initui_failed", "initUI fails closed for a missing horse icon html")
+	var res234f3: Dictionary = game._init_ui_plan_v234({"horse_icon_html": 42, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_icon_html": bell_html234t})
+	expect(String(res234f3.get("branch", "")) == "initui_failed", "initUI fails closed for a non string horse icon html")
+	var res234f4: Dictionary = game._init_ui_plan_v234({"horse_icon_html": "", "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_icon_html": bell_html234t})
+	expect(String(res234f4.get("branch", "")) == "initui_failed", "initUI fails closed for an empty horse icon html")
+	var res234f5: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "gal_icon_html": gal_html234t, "bell_icon_html": bell_html234t})
+	expect(String(res234f5.get("branch", "")) == "initui_failed", "initUI fails closed for a missing whis icon html")
+	var res234f6: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": "", "gal_icon_html": gal_html234t, "bell_icon_html": bell_html234t})
+	expect(String(res234f6.get("branch", "")) == "initui_failed", "initUI fails closed for an empty whis icon html")
+	var res234f7: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "bell_icon_html": bell_html234t})
+	expect(String(res234f7.get("branch", "")) == "initui_failed", "initUI fails closed for a missing gal icon html")
+	var res234f8: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": 42, "bell_icon_html": bell_html234t})
+	expect(String(res234f8.get("branch", "")) == "initui_failed", "initUI fails closed for a non string gal icon html")
+	var res234f9: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_present": "bad", "bell_icon_html": bell_html234t})
+	expect(String(res234f9.get("branch", "")) == "initui_failed", "initUI fails closed for a non boolean bell present flag")
+	var res234f10: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_present": true})
+	expect(String(res234f10.get("branch", "")) == "initui_failed", "initUI fails closed for a missing bell icon html")
+	var res234f11: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_icon_html": ""})
+	expect(String(res234f11.get("branch", "")) == "initui_failed", "initUI fails closed for an empty bell icon html")
+	var res234f12: Dictionary = game._init_ui_plan_v234({"horse_icon_html": horse_html234t, "whis_icon_html": whis_html234t, "gal_icon_html": gal_html234t, "bell_icon_html": 42})
+	expect(String(res234f12.get("branch", "")) == "initui_failed", "initUI fails closed for a non string bell icon html")
+	var res234nr: Dictionary = game._init_ui_plan_v234(null)
+	expect(bool(res234nr.get("ok", true)) == false and String(res234nr.get("branch", "")) == "no_record" and bool(res234nr.get("result", true)) == false, "initUI returns no_record as data for a non dictionary caller record")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst234: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin234: Dictionary = game._gear_equip_item_v182(finst234, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin234.get("dmg", -1.0)), 42.0), "initUI plans exercised with preset_pop on and off restored settings")
 	var lt233: String = char(60)
 	var html233t: String = lt233 + "svg class=\"ic\"" + char(62) + lt233 + "/svg" + char(62)
 	var res233a: Dictionary = game._mk_btn_plan_v233({"id": "bHorse", "icon": "horse", "label": "Ride", "icon_html": html233t, "css": "right:10px;bottom:20px;"})

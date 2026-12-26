@@ -19244,6 +19244,106 @@ func _mk_btn_plan_v233(rec233) -> Dictionary:
  out233["hidden"] = true
  out233["actions"] = ["create_button", "set_class_name_tb", "set_id", "set_aria_label", "set_dataset_ug", "set_inner_html", "set_style_css_text", "set_hidden_true", "append_to_body"]
  return out233
+func _init_ui_plan_v234(rec234) -> Dictionary:
+ var failed234: Dictionary = {"ok": true, "branch": "initui_failed", "result": false, "sb": "", "style_element": "", "style_text": "", "horse_button": {}, "whis_button": {}, "gal_button": {}, "buttons": [], "bell_present": false, "bell_fallback_applied": false, "bell_path": "", "bell_icon_html": "", "whis_inner_html_before_overwrite": "", "whis_inner_html": "", "listeners": [], "gallop_on": {}, "gallop_off": {}, "keydown": {}, "actions": []}
+ if typeof(rec234) != TYPE_DICTIONARY:
+  var outnr234: Dictionary = failed234.duplicate()
+  outnr234["ok"] = false
+  outnr234["branch"] = "no_record"
+  return outnr234
+ var rd234: Dictionary = rec234
+ var ui_present234: bool = false
+ if rd234.has("ui_present"):
+  if typeof(rd234.get("ui_present")) != TYPE_BOOL:
+   return failed234
+  ui_present234 = bool(rd234.get("ui_present"))
+ if ui_present234:
+  var skipped234: Dictionary = failed234.duplicate()
+  skipped234["branch"] = "ui_present_skipped"
+  return skipped234
+ var sb234: String = "var(--safeB,0px)"
+ var style_text234: String = "html body #bHorse,html body #bWhis{width:54px!important;height:54px!important;position:fixed!important}html body #bGal{width:74px!important;height:74px!important;position:fixed!important}html body #bHorse[hidden],html body #bWhis[hidden],html body #bGal[hidden]{display:none!important}" + "html.v19ride body #bAtk,html.v19ride body #bJump{display:none!important}@media (pointer:fine){html:not(.touch) body #bHorse,html:not(.touch) body #bWhis,html:not(.touch) body #bGal{display:none!important}}"
+ if not rd234.has("horse_icon_html"):
+  return failed234
+ if typeof(rd234.get("horse_icon_html")) != TYPE_STRING:
+  return failed234
+ var horse_html234: String = String(rd234.get("horse_icon_html"))
+ if horse_html234.length() == 0:
+  return failed234
+ if not rd234.has("whis_icon_html"):
+  return failed234
+ if typeof(rd234.get("whis_icon_html")) != TYPE_STRING:
+  return failed234
+ var whis_html234: String = String(rd234.get("whis_icon_html"))
+ if whis_html234.length() == 0:
+  return failed234
+ if not rd234.has("gal_icon_html"):
+  return failed234
+ if typeof(rd234.get("gal_icon_html")) != TYPE_STRING:
+  return failed234
+ var gal_html234: String = String(rd234.get("gal_icon_html"))
+ if gal_html234.length() == 0:
+  return failed234
+ var bell_present234: bool = false
+ if rd234.has("bell_present"):
+  if typeof(rd234.get("bell_present")) != TYPE_BOOL:
+   return failed234
+  bell_present234 = bool(rd234.get("bell_present"))
+ var bell_path234: String = ""
+ var bell_fallback234: bool = false
+ if not bell_present234:
+  bell_fallback234 = true
+  bell_path234 = char(60) + "path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"" + "/" + char(62) + char(60) + "path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"" + "/" + char(62)
+ if not rd234.has("bell_icon_html"):
+  return failed234
+ if typeof(rd234.get("bell_icon_html")) != TYPE_STRING:
+  return failed234
+ var bell_html234: String = String(rd234.get("bell_icon_html"))
+ if bell_html234.length() == 0:
+  return failed234
+ var horse_label234: String = "اركب"
+ var whis_label234: String = "صفّر"
+ var gal_label234: String = "عدو"
+ var horse_css234: String = "right:calc(160px + env(safe-area-inset-right,0px));bottom:calc(76px + var(--safeB,0px));"
+ var whis_css234: String = "right:calc(92px + env(safe-area-inset-right,0px));bottom:calc(138px + var(--safeB,0px));"
+ var gal_css234: String = "right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + var(--safeB,0px));"
+ var horse_btn234: Dictionary = {"element": "button", "class_name": "tb", "id": "bHorse", "icon": "horse", "label": horse_label234, "aria_label": horse_label234, "dataset_ug": horse_label234, "inner_html": horse_html234, "style_css_text": horse_css234, "hidden": true}
+ var whis_btn234: Dictionary = {"element": "button", "class_name": "tb", "id": "bWhis", "icon": "bell", "label": whis_label234, "aria_label": whis_label234, "dataset_ug": whis_label234, "inner_html": bell_html234, "style_css_text": whis_css234, "hidden": true}
+ var gal_btn234: Dictionary = {"element": "button", "class_name": "tb", "id": "bGal", "icon": "zap", "label": gal_label234, "aria_label": gal_label234, "dataset_ug": gal_label234, "inner_html": gal_html234, "style_css_text": gal_css234, "hidden": true}
+ var listeners234: Array = [{"target": "horse", "event": "pointerdown", "prevent_default": true, "call": "toggle"}, {"target": "whis", "event": "pointerdown", "prevent_default": true, "call": "whistle"}, {"target": "gal", "event": "pointerdown", "prevent_default": true, "call": "gallop_on"}, {"target": "gal", "event": "pointerup", "prevent_default": false, "call": "gallop_off"}, {"target": "gal", "event": "pointercancel", "prevent_default": false, "call": "gallop_off"}, {"target": "gal", "event": "pointerleave", "prevent_default": false, "call": "gallop_off"}, {"target": "window", "event": "keydown", "prevent_default": false, "call": "keydown_toggle_whistle", "ignore_repeat": true, "ignore_input_lock": true, "key_r": "toggle", "key_g": "whistle"}]
+ var actions234: Array = ["create_style_element", "set_style_text", "append_style_to_head", "create_horse_button", "create_whis_button", "create_gal_button", "assign_ui_object"]
+ if bell_fallback234:
+  actions234.append("assign_bell_icon_fallback")
+ actions234.append("overwrite_whis_inner_html_bell")
+ actions234.append("listen_horse_pointerdown_toggle")
+ actions234.append("listen_whis_pointerdown_whistle")
+ actions234.append("listen_gal_pointerdown_gallop_on")
+ actions234.append("listen_gal_pointerup_gallop_off")
+ actions234.append("listen_gal_pointercancel_gallop_off")
+ actions234.append("listen_gal_pointerleave_gallop_off")
+ actions234.append("listen_window_keydown_toggle_whistle")
+ var out234: Dictionary = failed234.duplicate()
+ out234["branch"] = "initui_recorded"
+ out234["result"] = true
+ out234["sb"] = sb234
+ out234["style_element"] = "style"
+ out234["style_text"] = style_text234
+ out234["horse_button"] = horse_btn234
+ out234["whis_button"] = whis_btn234
+ out234["gal_button"] = gal_btn234
+ out234["buttons"] = [horse_btn234.duplicate(), whis_btn234.duplicate(), gal_btn234.duplicate()]
+ out234["bell_present"] = bell_present234
+ out234["bell_fallback_applied"] = bell_fallback234
+ out234["bell_path"] = bell_path234
+ out234["bell_icon_html"] = bell_html234
+ out234["whis_inner_html_before_overwrite"] = whis_html234
+ out234["whis_inner_html"] = bell_html234
+ out234["listeners"] = listeners234
+ out234["gallop_on"] = {"gallop_btn": true, "gal_class": "on", "gal_class_action": "add", "prevent_default": true}
+ out234["gallop_off"] = {"gallop_btn": false, "gal_class": "on", "gal_class_action": "remove", "prevent_default": false}
+ out234["keydown"] = {"ignore_repeat": true, "ignore_input_lock": true, "key_r": "toggle", "key_g": "whistle"}
+ out234["actions"] = actions234
+ return out234
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
