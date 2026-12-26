@@ -26462,6 +26462,363 @@ func _track_creation_plan_v268(rec268) -> Dictionary:
  out268["tr_after"] = record268.get("tr")
  return out268
 
+func _blood_plan_v269(rec269) -> Dictionary:
+ # Blood function part-002:1165-1173 as caller-record data plan, batch 269.
+ # cv helper at :1113 and track block :1154-1163 are preceding bounds, never executed here.
+ # Drop and puff calls inside the loop are recorded in words only; R, Math.random, drop and puff are never executed.
+ # src is never referenced in the literal body; it is recorded only on the recorded branch with no type requirement.
+ var failed269: Dictionary = {}
+ failed269["branch"] = "blood_failed"
+ failed269["ok"] = true
+ failed269["result"] = false
+ failed269["blood_present"] = null
+ failed269["blood_value_in"] = null
+ failed269["blood_out"] = null
+ failed269["player_x_in"] = null
+ failed269["player_z_in"] = null
+ failed269["player_distance"] = null
+ failed269["x_in"] = null
+ failed269["y_in"] = null
+ failed269["z_in"] = null
+ failed269["dx_in"] = null
+ failed269["dz_in"] = null
+ failed269["k_in"] = null
+ failed269["mob_present"] = null
+ failed269["mob_value_in"] = null
+ failed269["mob_out"] = null
+ failed269["dir_length"] = null
+ failed269["dir_length_effective"] = null
+ failed269["dx_norm"] = null
+ failed269["dz_norm"] = null
+ failed269["k_min2"] = null
+ failed269["drop_base"] = null
+ failed269["drop_span"] = null
+ failed269["drop_span_product"] = null
+ failed269["drop_base_sum"] = null
+ failed269["drop_count"] = null
+ failed269["drop_steps"] = []
+ failed269["drop_wording"] = null
+ failed269["drop_speed_wording"] = null
+ failed269["puff1_x"] = null
+ failed269["puff1_y"] = null
+ failed269["puff1_z"] = null
+ failed269["puff1_size"] = null
+ failed269["puff_first"] = null
+ failed269["second_puff_recorded"] = null
+ failed269["puff2_x"] = null
+ failed269["puff2_y"] = null
+ failed269["puff2_z"] = null
+ failed269["puff2_size"] = null
+ failed269["puff_second"] = null
+ failed269["hits_incremented"] = null
+ failed269["hits_delta"] = null
+ failed269["src_present"] = null
+ failed269["src_in"] = null
+ failed269["actions"] = []
+ if typeof(rec269) != TYPE_DICTIONARY:
+  var nr269: Dictionary = failed269.duplicate()
+  nr269["ok"] = false
+  nr269["branch"] = "no_record"
+  return nr269
+ var rd269: Dictionary = rec269 as Dictionary
+ var bloodpresent269: bool = false
+ if rd269.has("blood_present"):
+  if typeof(rd269["blood_present"]) != TYPE_BOOL:
+   return failed269.duplicate()
+  bloodpresent269 = bool(rd269["blood_present"])
+ var bloodvaluein269 = null
+ var bloodout269: bool = true
+ if bloodpresent269:
+  if not rd269.has("blood_value"):
+   return failed269.duplicate()
+  if typeof(rd269["blood_value"]) != TYPE_BOOL:
+   return failed269.duplicate()
+  bloodvaluein269 = bool(rd269["blood_value"])
+  bloodout269 = bool(rd269["blood_value"])
+ if not bloodout269:
+  var outb269: Dictionary = failed269.duplicate()
+  outb269["branch"] = "blood_off"
+  outb269["result"] = true
+  outb269["blood_present"] = bloodpresent269
+  outb269["blood_value_in"] = bloodvaluein269
+  outb269["blood_out"] = bloodout269
+  outb269["hits_incremented"] = false
+  outb269["hits_delta"] = 0
+  outb269["second_puff_recorded"] = false
+  return outb269
+ var xchk269: Array = _rider_pose_finite_v222(rd269.get("x"))
+ if not bool(xchk269[0]):
+  return failed269.duplicate()
+ var x269: float = float(xchk269[1])
+ var zchk269: Array = _rider_pose_finite_v222(rd269.get("z"))
+ if not bool(zchk269[0]):
+  return failed269.duplicate()
+ var z269: float = float(zchk269[1])
+ var pxchk269: Array = _rider_pose_finite_v222(rd269.get("player_x_in"))
+ if not bool(pxchk269[0]):
+  return failed269.duplicate()
+ var px269: float = float(pxchk269[1])
+ var pzchk269: Array = _rider_pose_finite_v222(rd269.get("player_z_in"))
+ if not bool(pzchk269[0]):
+  return failed269.duplicate()
+ var pz269: float = float(pzchk269[1])
+ var ddx269: float = x269 - px269
+ var ddxchk269: Array = _rider_pose_finite_v222(ddx269)
+ if not bool(ddxchk269[0]):
+  return failed269.duplicate()
+ var ddz269: float = z269 - pz269
+ var ddzchk269: Array = _rider_pose_finite_v222(ddz269)
+ if not bool(ddzchk269[0]):
+  return failed269.duplicate()
+ var sqx269: float = ddx269 * ddx269
+ var sqxchk269: Array = _rider_pose_finite_v222(sqx269)
+ if not bool(sqxchk269[0]):
+  return failed269.duplicate()
+ var sqz269: float = ddz269 * ddz269
+ var sqzchk269: Array = _rider_pose_finite_v222(sqz269)
+ if not bool(sqzchk269[0]):
+  return failed269.duplicate()
+ var sumsq269: float = sqx269 + sqz269
+ var sumschk269: Array = _rider_pose_finite_v222(sumsq269)
+ if not bool(sumschk269[0]):
+  return failed269.duplicate()
+ var dist269: float = sqrt(sumsq269)
+ var distchk269: Array = _rider_pose_finite_v222(dist269)
+ if not bool(distchk269[0]):
+  return failed269.duplicate()
+ if dist269 > 90.0:
+  var outd269: Dictionary = failed269.duplicate()
+  outd269["branch"] = "blood_distance_off"
+  outd269["result"] = true
+  outd269["blood_present"] = bloodpresent269
+  outd269["blood_value_in"] = bloodvaluein269
+  outd269["blood_out"] = bloodout269
+  outd269["player_x_in"] = px269
+  outd269["player_z_in"] = pz269
+  outd269["player_distance"] = dist269
+  outd269["x_in"] = x269
+  outd269["z_in"] = z269
+  outd269["hits_incremented"] = false
+  outd269["hits_delta"] = 0
+  outd269["second_puff_recorded"] = false
+  return outd269
+ var ychk269: Array = _rider_pose_finite_v222(rd269.get("y"))
+ if not bool(ychk269[0]):
+  return failed269.duplicate()
+ var y269: float = float(ychk269[1])
+ var dxchk269: Array = _rider_pose_finite_v222(rd269.get("dx"))
+ if not bool(dxchk269[0]):
+  return failed269.duplicate()
+ var dx269: float = float(dxchk269[1])
+ var dzchk269: Array = _rider_pose_finite_v222(rd269.get("dz"))
+ if not bool(dzchk269[0]):
+  return failed269.duplicate()
+ var dz269: float = float(dzchk269[1])
+ var kchk269: Array = _rider_pose_finite_v222(rd269.get("k"))
+ if not bool(kchk269[0]):
+  return failed269.duplicate()
+ var k269: float = float(kchk269[1])
+ var mobpresent269: bool = false
+ if rd269.has("mob_present"):
+  if typeof(rd269["mob_present"]) != TYPE_BOOL:
+   return failed269.duplicate()
+  mobpresent269 = bool(rd269["mob_present"])
+ var mobvaluein269 = null
+ var mobout269: bool = false
+ if mobpresent269:
+  if not rd269.has("mob_value"):
+   return failed269.duplicate()
+  if typeof(rd269["mob_value"]) != TYPE_BOOL:
+   return failed269.duplicate()
+  mobvaluein269 = bool(rd269["mob_value"])
+  mobout269 = bool(rd269["mob_value"])
+ var sqdx269: float = dx269 * dx269
+ var sqdxchk269: Array = _rider_pose_finite_v222(sqdx269)
+ if not bool(sqdxchk269[0]):
+  return failed269.duplicate()
+ var sqdz269: float = dz269 * dz269
+ var sqdzchk269: Array = _rider_pose_finite_v222(sqdz269)
+ if not bool(sqdzchk269[0]):
+  return failed269.duplicate()
+ var sumdir269: float = sqdx269 + sqdz269
+ var sumdirchk269: Array = _rider_pose_finite_v222(sumdir269)
+ if not bool(sumdirchk269[0]):
+  return failed269.duplicate()
+ var rawlen269: float = sqrt(sumdir269)
+ var rawlenchk269: Array = _rider_pose_finite_v222(rawlen269)
+ if not bool(rawlenchk269[0]):
+  return failed269.duplicate()
+ var efflen269: float = rawlen269
+ if rawlen269 == 0.0:
+  efflen269 = 1.0
+ var ndx269: float = dx269 / efflen269
+ var ndxchk269: Array = _rider_pose_finite_v222(ndx269)
+ if not bool(ndxchk269[0]):
+  return failed269.duplicate()
+ var ndz269: float = dz269 / efflen269
+ var ndzchk269: Array = _rider_pose_finite_v222(ndz269)
+ if not bool(ndzchk269[0]):
+  return failed269.duplicate()
+ var kmin2_269: float = 2.0
+ if 2.0 > k269:
+  kmin2_269 = k269
+ var dropbase269: int = 10
+ var dropspan269: int = 14
+ if mobout269:
+  dropbase269 = 7
+  dropspan269 = 9
+ var spanprod269: float = float(dropspan269) * kmin2_269
+ var spanprodchk269: Array = _rider_pose_finite_v222(spanprod269)
+ if not bool(spanprodchk269[0]):
+  return failed269.duplicate()
+ var basesum269: float = float(dropbase269) + spanprod269
+ var basesumchk269: Array = _rider_pose_finite_v222(basesum269)
+ if not bool(basesumchk269[0]):
+  return failed269.duplicate()
+ var nplus269: float = basesum269 + 0.5
+ var npluschk269: Array = _rider_pose_finite_v222(nplus269)
+ if not bool(npluschk269[0]):
+  return failed269.duplicate()
+ var nf269: float = floorf(nplus269)
+ var nfchk269: Array = _rider_pose_finite_v222(nf269)
+ if not bool(nfchk269[0]):
+  return failed269.duplicate()
+ if nf269 > 1000000.0:
+  return failed269.duplicate()
+ if -1000000.0 > nf269:
+  return failed269.duplicate()
+ var nint269: int = int(nf269)
+ var steps269: Array = []
+ if nint269 > 0:
+  for i269 in range(nint269):
+   steps269.append(i269)
+ var tx1_269: float = ndx269 * 0.15
+ var tx1chk269: Array = _rider_pose_finite_v222(tx1_269)
+ if not bool(tx1chk269[0]):
+  return failed269.duplicate()
+ var px1_269: float = x269 + tx1_269
+ var px1chk269: Array = _rider_pose_finite_v222(px1_269)
+ if not bool(px1chk269[0]):
+  return failed269.duplicate()
+ var tz1_269: float = ndz269 * 0.15
+ var tz1chk269: Array = _rider_pose_finite_v222(tz1_269)
+ if not bool(tz1chk269[0]):
+  return failed269.duplicate()
+ var pz1_269: float = z269 + tz1_269
+ var pz1chk269: Array = _rider_pose_finite_v222(pz1_269)
+ if not bool(pz1chk269[0]):
+  return failed269.duplicate()
+ var st1_269: float = 0.35 * kmin2_269
+ var st1chk269: Array = _rider_pose_finite_v222(st1_269)
+ if not bool(st1chk269[0]):
+  return failed269.duplicate()
+ var psize1_269: float = 0.55 + st1_269
+ var psize1chk269: Array = _rider_pose_finite_v222(psize1_269)
+ if not bool(psize1chk269[0]):
+  return failed269.duplicate()
+ var second269: bool = false
+ var px2_269 = null
+ var py2_269 = null
+ var pz2_269 = null
+ var psize2_269 = null
+ var puffsecond269 = null
+ var actions269: Array = ["drop_loop_wording", "puff_first"]
+ if k269 > 1.2:
+  var tx2_269: float = ndx269 * 0.1
+  var tx2chk269: Array = _rider_pose_finite_v222(tx2_269)
+  if not bool(tx2chk269[0]):
+   return failed269.duplicate()
+  var px2v269: float = x269 - tx2_269
+  var px2chk269: Array = _rider_pose_finite_v222(px2v269)
+  if not bool(px2chk269[0]):
+   return failed269.duplicate()
+  var py2v269: float = y269 - 0.25
+  var py2chk269: Array = _rider_pose_finite_v222(py2v269)
+  if not bool(py2chk269[0]):
+   return failed269.duplicate()
+  var tz2_269: float = ndz269 * 0.1
+  var tz2chk269: Array = _rider_pose_finite_v222(tz2_269)
+  if not bool(tz2chk269[0]):
+   return failed269.duplicate()
+  var pz2v269: float = z269 - tz2_269
+  var pz2chk269: Array = _rider_pose_finite_v222(pz2v269)
+  if not bool(pz2chk269[0]):
+   return failed269.duplicate()
+  var st2_269: float = 0.3 * k269
+  var st2chk269: Array = _rider_pose_finite_v222(st2_269)
+  if not bool(st2chk269[0]):
+   return failed269.duplicate()
+  var psize2v269: float = 0.5 + st2_269
+  var psize2chk269: Array = _rider_pose_finite_v222(psize2v269)
+  if not bool(psize2chk269[0]):
+   return failed269.duplicate()
+  second269 = true
+  px2_269 = px2v269
+  py2_269 = py2v269
+  pz2_269 = pz2v269
+  psize2_269 = psize2v269
+  puffsecond269 = {"x": px2v269, "y": py2v269, "z": pz2v269, "size": psize2v269}
+  actions269.append("puff_second")
+ actions269.append("hits_increment")
+ var srcpresent269: bool = rd269.has("src")
+ var srcin269 = null
+ if srcpresent269:
+  var srcraw269 = rd269.get("src")
+  if typeof(srcraw269) == TYPE_DICTIONARY:
+   srcin269 = (srcraw269 as Dictionary).duplicate(true)
+  elif typeof(srcraw269) == TYPE_ARRAY:
+   srcin269 = (srcraw269 as Array).duplicate(true)
+  else:
+   srcin269 = srcraw269
+ var out269: Dictionary = failed269.duplicate()
+ out269["branch"] = "blood_recorded"
+ out269["result"] = true
+ out269["blood_present"] = bloodpresent269
+ out269["blood_value_in"] = bloodvaluein269
+ out269["blood_out"] = bloodout269
+ out269["player_x_in"] = px269
+ out269["player_z_in"] = pz269
+ out269["player_distance"] = dist269
+ out269["x_in"] = x269
+ out269["y_in"] = y269
+ out269["z_in"] = z269
+ out269["dx_in"] = dx269
+ out269["dz_in"] = dz269
+ out269["k_in"] = k269
+ out269["mob_present"] = mobpresent269
+ out269["mob_value_in"] = mobvaluein269
+ out269["mob_out"] = mobout269
+ out269["dir_length"] = rawlen269
+ out269["dir_length_effective"] = efflen269
+ out269["dx_norm"] = ndx269
+ out269["dz_norm"] = ndz269
+ out269["k_min2"] = kmin2_269
+ out269["drop_base"] = dropbase269
+ out269["drop_span"] = dropspan269
+ out269["drop_span_product"] = spanprod269
+ out269["drop_base_sum"] = basesum269
+ out269["drop_count"] = nint269
+ out269["drop_steps"] = steps269
+ out269["drop_speed_wording"] = "sp = R(1.2, 3.6) * (0.7 + 0.4 * k)"
+ out269["drop_wording"] = "drop(x + R(-0.08, 0.08), y + R(-0.12, 0.12), z + R(-0.08, 0.08), dx * sp + R(-1.3, 1.3), R(0.6, 3.4) * (0.8 + 0.25 * k), dz * sp + R(-1.3, 1.3), R(0.016, 0.034) * (0.85 + 0.3 * min(1.6, k)), R(0.7, 1.25), hex choice from [0x4a0404, 0x620707, 0x7a0a0a, 0x560505] by random index"
+ out269["puff1_x"] = px1_269
+ out269["puff1_y"] = y269
+ out269["puff1_z"] = pz1_269
+ out269["puff1_size"] = psize1_269
+ out269["puff_first"] = {"x": px1_269, "y": y269, "z": pz1_269, "size": psize1_269}
+ out269["second_puff_recorded"] = second269
+ out269["puff2_x"] = px2_269
+ out269["puff2_y"] = py2_269
+ out269["puff2_z"] = pz2_269
+ out269["puff2_size"] = psize2_269
+ out269["puff_second"] = puffsecond269
+ out269["hits_incremented"] = true
+ out269["hits_delta"] = 1
+ out269["src_present"] = srcpresent269
+ out269["src_in"] = srcin269
+ out269["actions"] = actions269
+ return out269
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

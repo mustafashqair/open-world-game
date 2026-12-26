@@ -16791,6 +16791,181 @@ func _run() -> void:
 	var res268a3: Dictionary = game._track_creation_plan_v268(rec268a)
 	expect(res268a3["branch"] == "track_recorded" and res268a3["record"]["extra"] == "keep268b" and res268a3["initial_records"][0]["show"] == 0 and res268a3["actions"] == ["pend_initial_list", "eh_containers", "eh_initial_records", "track_write"], "268r1 fresh return")
 	expect(rec268a.size() == 6 and rec268a["neh_in"] == 4 and rec268a.has("branch") == false and rec268a.has("record") == false and rec268a.has("selection_index") == false and eh268a[1]["t"] == null and eh268a[1]["disp"] == 1 and eh268a[1].has("extra") and eh268a[0]["extra"] == "keep268a", "268r2 caller untouched")
+	var rec269a: Dictionary = {"x": 3, "y": 10, "z": 4, "dx": 3, "dz": 4, "k": 1.0, "player_x_in": 0, "player_z_in": 0}
+	var res269a: Dictionary = game._blood_plan_v269(rec269a)
+	expect(res269a["branch"] == "blood_recorded" and res269a["ok"] and res269a["result"] and res269a.size() == 47, "269a1 first branch size")
+	expect(res269a["blood_present"] == false and res269a["blood_value_in"] == null and res269a["blood_out"] == true and res269a["mob_present"] == false and res269a["mob_value_in"] == null and res269a["mob_out"] == false, "269a2 gate defaults")
+	expect(res269a["x_in"] == 3.0 and res269a["y_in"] == 10.0 and res269a["z_in"] == 4.0 and res269a["player_x_in"] == 0.0 and res269a["player_z_in"] == 0.0 and res269a["player_distance"] == 5.0, "269a3 position echoes")
+	expect(res269a["dx_in"] == 3.0 and res269a["dz_in"] == 4.0 and res269a["k_in"] == 1.0 and res269a["dir_length"] == 5.0 and res269a["dir_length_effective"] == 5.0 and res269a["dx_norm"] == 0.6 and res269a["dz_norm"] == 0.8, "269a4 direction norm")
+	expect(res269a["k_min2"] == 1.0 and res269a["drop_base"] == 10 and res269a["drop_span"] == 14 and res269a["drop_span_product"] == 14.0 and res269a["drop_base_sum"] == 24.0 and res269a["drop_count"] == 24 and res269a["drop_steps"].size() == 24 and res269a["drop_steps"][0] == 0 and res269a["drop_steps"][23] == 23, "269a5 drop count steps")
+	expect(res269a["drop_speed_wording"] == "sp = R(1.2, 3.6) * (0.7 + 0.4 * k)" and res269a["drop_wording"] == "drop(x + R(-0.08, 0.08), y + R(-0.12, 0.12), z + R(-0.08, 0.08), dx * sp + R(-1.3, 1.3), R(0.6, 3.4) * (0.8 + 0.25 * k), dz * sp + R(-1.3, 1.3), R(0.016, 0.034) * (0.85 + 0.3 * min(1.6, k)), R(0.7, 1.25), hex choice from [0x4a0404, 0x620707, 0x7a0a0a, 0x560505] by random index", "269a6 drop wording")
+	expect(is_equal_approx(float(res269a["puff1_x"]), 3.09) and res269a["puff1_y"] == 10.0 and is_equal_approx(float(res269a["puff1_z"]), 4.12) and is_equal_approx(float(res269a["puff1_size"]), 0.9) and is_equal_approx(float(res269a["puff_first"]["x"]), 3.09) and is_equal_approx(float(res269a["puff_first"]["size"]), 0.9), "269a7 puff first")
+	expect(res269a["second_puff_recorded"] == false and res269a["puff2_x"] == null and res269a["puff2_size"] == null and res269a["puff_second"] == null, "269a8 second puff absent")
+	expect(res269a["hits_incremented"] == true and res269a["hits_delta"] == 1 and res269a["src_present"] == false and res269a["src_in"] == null, "269a9 hits src absent")
+	expect(res269a["actions"] == ["drop_loop_wording", "puff_first", "hits_increment"], "269a10 actions")
+	var rec269b: Dictionary = {"blood_present": true, "blood_value": false, "x": "bad", "y": INF, "z": null, "dx": "bad", "dz": NAN, "k": "bad", "player_x_in": INF, "player_z_in": "bad", "mob_present": 7, "src": [1, 2]}
+	var res269b: Dictionary = game._blood_plan_v269(rec269b)
+	expect(res269b["branch"] == "blood_off" and res269b["ok"] and res269b["result"] and res269b["blood_present"] == true and res269b["blood_value_in"] == false and res269b["blood_out"] == false, "269b1 blood off branch")
+	expect(res269b["player_distance"] == null and res269b["x_in"] == null and res269b["y_in"] == null and res269b["k_in"] == null and res269b["mob_out"] == null and res269b["src_present"] == null and res269b["hits_incremented"] == false and res269b["hits_delta"] == 0 and res269b["second_puff_recorded"] == false and res269b["actions"] == [], "269b2 blood off consults nothing later")
+	var rec269c: Dictionary = rec269a.duplicate(true)
+	rec269c["blood_present"] = false
+	rec269c["blood_value"] = "garbage"
+	var res269c: Dictionary = game._blood_plan_v269(rec269c)
+	expect(res269c["branch"] == "blood_recorded" and res269c["blood_present"] == false and res269c["blood_value_in"] == null and res269c["blood_out"] == true, "269c1 present false opens value unconsulted")
+	var rec269d: Dictionary = rec269a.duplicate(true)
+	rec269d["x"] = 90
+	rec269d["z"] = 0
+	rec269d["dx"] = 1
+	rec269d["dz"] = 0
+	rec269d["k"] = 0.3
+	var res269d: Dictionary = game._blood_plan_v269(rec269d)
+	expect(res269d["branch"] == "blood_recorded" and res269d["player_distance"] == 90.0 and res269d["dx_norm"] == 1.0 and res269d["dz_norm"] == 0.0, "269d1 exactly ninety proceeds")
+	expect(res269d["drop_count"] == 14 and is_equal_approx(float(res269d["k_min2"]), 0.3) and is_equal_approx(float(res269d["puff1_size"]), 0.655) and res269d["second_puff_recorded"] == false, "269d2 ninety count puff")
+	var rec269e: Dictionary = rec269a.duplicate(true)
+	rec269e["x"] = 100
+	rec269e["z"] = 0
+	rec269e["y"] = "bad"
+	rec269e["k"] = NAN
+	var res269e: Dictionary = game._blood_plan_v269(rec269e)
+	expect(res269e["branch"] == "blood_distance_off" and res269e["ok"] and res269e["result"] and res269e["player_distance"] == 100.0 and res269e["x_in"] == 100.0 and res269e["z_in"] == 0.0, "269e1 distance off branch")
+	expect(res269e["y_in"] == null and res269e["k_in"] == null and res269e["dx_norm"] == null and res269e["hits_incremented"] == false and res269e["hits_delta"] == 0 and res269e["src_present"] == null and res269e["second_puff_recorded"] == false, "269e2 distance off later unconsulted")
+	var rec269f: Dictionary = rec269a.duplicate(true)
+	rec269f["dx"] = 0
+	rec269f["dz"] = 0
+	rec269f["k"] = 2
+	var res269f: Dictionary = game._blood_plan_v269(rec269f)
+	expect(res269f["dir_length"] == 0.0 and res269f["dir_length_effective"] == 1.0 and res269f["dx_norm"] == 0.0 and res269f["dz_norm"] == 0.0, "269f1 zero direction fallback")
+	expect(res269f["drop_count"] == 38 and res269f["drop_steps"].size() == 38 and res269f["puff1_x"] == 3.0 and is_equal_approx(float(res269f["puff1_size"]), 1.25), "269f2 zero dir count puffone")
+	expect(res269f["second_puff_recorded"] == true and is_equal_approx(float(res269f["puff2_y"]), 9.75) and is_equal_approx(float(res269f["puff2_size"]), 1.1) and is_equal_approx(float(res269f["puff_second"]["size"]), 1.1) and res269f["actions"] == ["drop_loop_wording", "puff_first", "puff_second", "hits_increment"], "269f3 second puff recorded")
+	var rec269g: Dictionary = rec269a.duplicate(true)
+	rec269g["mob_present"] = true
+	rec269g["mob_value"] = true
+	var res269g: Dictionary = game._blood_plan_v269(rec269g)
+	expect(res269g["mob_out"] == true and res269g["drop_base"] == 7 and res269g["drop_span"] == 9 and res269g["drop_span_product"] == 9.0 and res269g["drop_count"] == 16, "269g1 mobile count")
+	var rec269h: Dictionary = rec269a.duplicate(true)
+	rec269h["mob_present"] = false
+	rec269h["mob_value"] = "garbage"
+	rec269h["k"] = 5
+	var res269h: Dictionary = game._blood_plan_v269(rec269h)
+	expect(res269h["mob_present"] == false and res269h["mob_value_in"] == null and res269h["mob_out"] == false and res269h["k_min2"] == 2.0 and res269h["drop_count"] == 38, "269h1 clamp count present false")
+	expect(is_equal_approx(float(res269h["puff1_size"]), 1.25), "269h2 clamp puffone size")
+	expect(res269h["second_puff_recorded"] == true and is_equal_approx(float(res269h["puff2_size"]), 2.0) and is_equal_approx(float(res269h["puff_second"]["size"]), 2.0), "269h3 second size raw k")
+	var rec269i: Dictionary = rec269a.duplicate(true)
+	rec269i["k"] = 1.2
+	var res269i: Dictionary = game._blood_plan_v269(rec269i)
+	expect(res269i["second_puff_recorded"] == false and res269i["puff_second"] == null and res269i["drop_count"] == 27, "269i1 second boundary at one point two")
+	var rec269j: Dictionary = rec269a.duplicate(true)
+	rec269j["k"] = 1.21
+	var res269j: Dictionary = game._blood_plan_v269(rec269j)
+	expect(res269j["second_puff_recorded"] == true and res269j["drop_count"] == 27 and is_equal_approx(float(res269j["puff2_size"]), 0.863), "269j1 second above boundary")
+	var rec269k: Dictionary = rec269a.duplicate(true)
+	rec269k["k"] = -1
+	var res269k: Dictionary = game._blood_plan_v269(rec269k)
+	expect(res269k["drop_count"] == -4 and res269k["drop_steps"].size() == 0 and res269k["k_min2"] == -1.0 and res269k["drop_span_product"] == -14.0 and res269k["drop_base_sum"] == -4.0, "269k1 negative k loop never runs")
+	expect(is_equal_approx(float(res269k["puff1_size"]), 0.2) and res269k["second_puff_recorded"] == false and res269k["hits_incremented"] == true, "269k2 negative k puffs hits")
+	var rec269l: Dictionary = rec269a.duplicate(true)
+	rec269l["src"] = {"tags": [1, 2], "code": 7}
+	var res269l: Dictionary = game._blood_plan_v269(rec269l)
+	expect(res269l["branch"] == "blood_recorded" and res269l["src_present"] == true and res269l["src_in"]["code"] == 7 and res269l["src_in"]["tags"].size() == 2 and res269l["src_in"]["tags"][1] == 2, "269l1 garbage src recorded")
+	var fb269: Dictionary = rec269a.duplicate(true)
+	fb269["blood_present"] = 7
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g01 blood present int")
+	fb269 = rec269a.duplicate(true)
+	fb269["blood_present"] = true
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g02 blood value absent")
+	fb269 = rec269a.duplicate(true)
+	fb269["blood_present"] = true
+	fb269["blood_value"] = "yes"
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g03 blood value string")
+	fb269 = rec269a.duplicate(true)
+	fb269["blood_present"] = true
+	fb269["blood_value"] = 1
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g04 blood value int")
+	fb269 = rec269a.duplicate(true)
+	fb269.erase("player_x_in")
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g05 player x absent")
+	fb269 = rec269a.duplicate(true)
+	fb269["player_x_in"] = "0"
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g06 player x string")
+	fb269 = rec269a.duplicate(true)
+	fb269["player_z_in"] = INF
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g07 player z inf")
+	fb269 = rec269a.duplicate(true)
+	fb269["player_z_in"] = true
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g08 player z bool")
+	fb269 = rec269a.duplicate(true)
+	fb269.erase("x")
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g09 x absent")
+	fb269 = rec269a.duplicate(true)
+	fb269["x"] = "3"
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g10 x string")
+	fb269 = rec269a.duplicate(true)
+	fb269["z"] = null
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g11 z null")
+	fb269 = rec269a.duplicate(true)
+	fb269["z"] = NAN
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g12 z nan")
+	fb269 = rec269a.duplicate(true)
+	fb269["x"] = 1e308
+	fb269["z"] = 0
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g13 distance square overflow")
+	fb269 = rec269a.duplicate(true)
+	fb269.erase("y")
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g14 y absent")
+	fb269 = rec269a.duplicate(true)
+	fb269["y"] = true
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g15 y bool")
+	fb269 = rec269a.duplicate(true)
+	fb269["dx"] = "3"
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g16 dx string")
+	fb269 = rec269a.duplicate(true)
+	fb269["dz"] = INF
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g17 dz inf")
+	fb269 = rec269a.duplicate(true)
+	fb269.erase("k")
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g18 k absent")
+	fb269 = rec269a.duplicate(true)
+	fb269["k"] = null
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g19 k null")
+	fb269 = rec269a.duplicate(true)
+	fb269["k"] = "1"
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g20 k string")
+	fb269 = rec269a.duplicate(true)
+	fb269["dx"] = 1e308
+	fb269["dz"] = 0
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g21 dir square overflow")
+	fb269 = rec269a.duplicate(true)
+	fb269["mob_present"] = 1
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g22 mob present int")
+	fb269 = rec269a.duplicate(true)
+	fb269["mob_present"] = true
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g23 mob value absent")
+	fb269 = rec269a.duplicate(true)
+	fb269["mob_present"] = true
+	fb269["mob_value"] = "yes"
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g24 mob value string")
+	fb269 = rec269a.duplicate(true)
+	fb269["mob_present"] = true
+	fb269["mob_value"] = 0
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g25 mob value int")
+	fb269 = rec269a.duplicate(true)
+	fb269["k"] = -1e308
+	expect(game._blood_plan_v269(fb269)["branch"] == "blood_failed", "269g26 count product overflow")
+	var res269y1: Dictionary = game._blood_plan_v269(null)
+	expect(res269y1["branch"] == "no_record" and res269y1["ok"] == false and res269y1["result"] == false, "269y1 null record")
+	var res269y2: Dictionary = game._blood_plan_v269([1, 2])
+	expect(res269y2["branch"] == "no_record" and res269y2["ok"] == false, "269y2 array record")
+	var res269y3: Dictionary = game._blood_plan_v269("bad")
+	expect(res269y3["branch"] == "no_record" and res269y3["ok"] == false and res269y3["result"] == false, "269y3 string record")
+	expect(is_equal_approx(float(res269a["puff_first"]["x"]), 3.09), "269r0 baseline puff before mutation")
+	res269a["puff_first"]["x"] = 999
+	res269a["drop_steps"].append(999)
+	var acts269a: Array = res269a["actions"]
+	acts269a.append("bad269")
+	res269l["src_in"]["tags"].append(99)
+	var res269a3: Dictionary = game._blood_plan_v269(rec269a)
+	expect(res269a3["branch"] == "blood_recorded" and is_equal_approx(float(res269a3["puff_first"]["x"]), 3.09) and res269a3["drop_steps"].size() == 24 and res269a3["actions"] == ["drop_loop_wording", "puff_first", "hits_increment"], "269r1 fresh return")
+	expect(rec269a.size() == 8 and rec269a["x"] == 3 and rec269a.has("branch") == false and rec269a.has("puff_first") == false and rec269a.has("drop_steps") == false and rec269l["src"]["tags"].size() == 2 and rec269l["src"]["code"] == 7, "269r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
