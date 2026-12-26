@@ -17178,6 +17178,238 @@ func _len_plan_v221(rec221) -> Dictionary:
  out221["distance"] = dist221
  out221["scratch"] = scratch221
  return out221
+func _rider_pose_finite_v222(value222) -> Array:
+ if typeof(value222) != TYPE_INT and typeof(value222) != TYPE_FLOAT:
+  return [false, 0.0]
+ var num222: float = float(value222)
+ if not is_finite(num222):
+  return [false, 0.0]
+ return [true, num222]
+func _rider_pose_plan_v222(rec222) -> Dictionary:
+ var failed222: Dictionary = {"ok": true, "branch": "rider_pose_failed", "result": false, "fallback_rider_pose0": false, "dt": null, "ride_t": null, "mount_t": null, "dism_t": null, "dismt": null, "mtx": null, "mount_dur": null, "dism_spot": null, "new_dism_spot": null, "speed": null, "gallop": null, "k": null, "ks_in": null, "ks": null, "wt": null, "cape_amount": null, "horse_clear": null, "stirrup_created": false, "stirrup": null, "stirrup_visible": null, "seat_local": null, "sides": [], "actions": []}
+ if typeof(rec222) != TYPE_DICTIONARY:
+  var outnr222: Dictionary = failed222.duplicate()
+  outnr222["ok"] = false
+  outnr222["branch"] = "no_record"
+  return outnr222
+ var rd222: Dictionary = rec222
+ var actions222: Array = []
+ var has_p22s222: bool = false
+ if rd222.has("has_p22s"):
+  if typeof(rd222.get("has_p22s")) != TYPE_BOOL:
+   return failed222
+  has_p22s222 = bool(rd222.get("has_p22s"))
+ if not has_p22s222:
+  var outfb222: Dictionary = failed222.duplicate()
+  outfb222["branch"] = "fallback_rider_pose0"
+  outfb222["result"] = true
+  outfb222["fallback_rider_pose0"] = true
+  outfb222["actions"] = ["rider_pose0"]
+  return outfb222
+ actions222.append("update_matrix_world_m")
+ actions222.append("update_matrix_world_avatar")
+ var dt222: float = 0.0
+ if rd222.has("dt"):
+  var dtraw222 = rd222.get("dt")
+  if dtraw222 != null:
+   var dtchk222: Array = _rider_pose_finite_v222(dtraw222)
+   if not bool(dtchk222[0]):
+    return failed222
+   dt222 = float(dtchk222[1])
+ var ride_in222: float = 0.0
+ if rd222.has("ride_t"):
+  var rideraw222 = rd222.get("ride_t")
+  if rideraw222 != null:
+   var ridechk222: Array = _rider_pose_finite_v222(rideraw222)
+   if not bool(ridechk222[0]):
+    return failed222
+   ride_in222 = float(ridechk222[1])
+ var ride_t222: float = ride_in222 + dt222
+ var mount_dur222: float = 0.0
+ var mount_dur_seen222: bool = false
+ var mount_t222 = null
+ if rd222.has("mount_t"):
+  var mountraw222 = rd222.get("mount_t")
+  if mountraw222 != null:
+   var mountchk222: Array = _rider_pose_finite_v222(mountraw222)
+   if not bool(mountchk222[0]):
+    return failed222
+   if not rd222.has("mount_dur"):
+    return failed222
+   var durachk222: Array = _rider_pose_finite_v222(rd222.get("mount_dur"))
+   if not bool(durachk222[0]) or 0.0 >= float(durachk222[1]):
+    return failed222
+   mount_dur222 = float(durachk222[1])
+   mount_dur_seen222 = true
+   var mount_new222: float = float(mountchk222[1]) + dt222
+   if mount_new222 >= mount_dur222:
+    mount_t222 = null
+   else:
+    mount_t222 = mount_new222
+ var dism_t222 = null
+ var dismt222 = null
+ if rd222.has("dism_t"):
+  var dismraw222 = rd222.get("dism_t")
+  if dismraw222 != null:
+   var dismchk222: Array = _rider_pose_finite_v222(dismraw222)
+   if not bool(dismchk222[0]):
+    return failed222
+   if not mount_dur_seen222:
+    if not rd222.has("mount_dur"):
+     return failed222
+    var durbchk222: Array = _rider_pose_finite_v222(rd222.get("mount_dur"))
+    if not bool(durbchk222[0]) or 0.0 >= float(durbchk222[1]):
+     return failed222
+    mount_dur222 = float(durbchk222[1])
+    mount_dur_seen222 = true
+   var dism_new222: float = float(dismchk222[1]) + dt222
+   dism_t222 = dism_new222
+   dismt222 = maxf(0.0, mount_dur222 - dism_new222)
+   if dism_new222 >= mount_dur222:
+    var spot222 = null
+    if rd222.has("dism_spot"):
+     var spotraw222 = rd222.get("dism_spot")
+     if spotraw222 != null:
+      if typeof(spotraw222) != TYPE_ARRAY:
+       return failed222
+      var spotarr222: Array = spotraw222
+      if spotarr222.size() != 2:
+       return failed222
+      var spotok222: bool = true
+      var spotout222: Array = []
+      for sval222 in spotarr222:
+       var schk222: Array = _rider_pose_finite_v222(sval222)
+       if not bool(schk222[0]):
+        spotok222 = false
+       else:
+        spotout222.append(float(schk222[1]))
+      if not spotok222:
+       return failed222
+      spot222 = spotout222
+    var outdone222: Dictionary = failed222.duplicate()
+    outdone222["branch"] = "dismount_completed"
+    outdone222["result"] = true
+    outdone222["dt"] = dt222
+    outdone222["ride_t"] = ride_t222
+    outdone222["mount_t"] = mount_t222
+    outdone222["dism_t"] = dism_t222
+    outdone222["dismt"] = dismt222
+    outdone222["mount_dur"] = mount_dur222
+    outdone222["dism_spot"] = spot222
+    outdone222["new_dism_spot"] = null
+    actions222.append("dismount_now")
+    outdone222["actions"] = actions222
+    return outdone222
+ var mtx222 = null
+ if dismt222 != null:
+  mtx222 = dismt222
+ else:
+  mtx222 = mount_t222
+ if not rd222.has("speed"):
+  return failed222
+ var speedchk222: Array = _rider_pose_finite_v222(rd222.get("speed"))
+ if not bool(speedchk222[0]):
+  return failed222
+ var speed222: float = float(speedchk222[1])
+ if not rd222.has("gallop"):
+  return failed222
+ var gallchk222: Array = _rider_pose_finite_v222(rd222.get("gallop"))
+ if not bool(gallchk222[0]):
+  return failed222
+ var gallop222: float = float(gallchk222[1])
+ var kden222: float = maxf(1.0, gallop222 - 1.0)
+ var k222: float = minf(1.0, maxf(0.0, (speed222 - 1.0) / kden222))
+ var ks_in222: float = 0.0
+ if rd222.has("ks_in"):
+  var ksraw222 = rd222.get("ks_in")
+  if ksraw222 != null:
+   var kschk222: Array = _rider_pose_finite_v222(ksraw222)
+   if not bool(kschk222[0]):
+    return failed222
+   ks_in222 = float(kschk222[1])
+ var ks222: float = ks_in222 + (k222 - ks_in222) * minf(1.0, dt222 * 3.0)
+ actions222.append("ride_pose")
+ var wt222: float = 1.0
+ if mtx222 != null:
+  wt222 = maxf(0.0, minf(1.0, (float(mtx222) - mount_dur222 * 0.55) / (mount_dur222 * 0.45)))
+ var cape222: float = ks222 * wt222
+ var clear222: float = 0.02 + 0.015 * ks222
+ actions222.append("horse_clear")
+ actions222.append("cape_ride")
+ var has_stir222: bool = false
+ if rd222.has("has_stir"):
+  if typeof(rd222.get("has_stir")) != TYPE_BOOL:
+   return failed222
+  has_stir222 = bool(rd222.get("has_stir"))
+ var stirrup222 = null
+ var stirrup_created222: bool = false
+ if not has_stir222:
+  stirrup_created222 = true
+  stirrup222 = {"name": "p22stirrups", "metal_material": {"color": 0xb59a5e, "metalness": 0.75, "roughness": 0.35}, "leather_material": {"color": 0x4a2e1a, "roughness": 0.85}, "sides": [{"side": "L", "ring": {"geometry": "TorusGeometry", "parameters": [0.085, 0.017, 6, 16, PI], "material": "metal", "cast_shadow": false, "frustum_culled": false}, "bar": {"geometry": "BoxGeometry", "parameters": [0.17, 0.022, 0.085], "material": "metal", "cast_shadow": false, "frustum_culled": false}, "strap": {"geometry": "BoxGeometry", "parameters": [0.035, 1.0, 0.01], "material": "leather", "cast_shadow": false, "frustum_culled": false}}, {"side": "R", "ring": {"geometry": "TorusGeometry", "parameters": [0.085, 0.017, 6, 16, PI], "material": "metal", "cast_shadow": false, "frustum_culled": false}, "bar": {"geometry": "BoxGeometry", "parameters": [0.17, 0.022, 0.085], "material": "metal", "cast_shadow": false, "frustum_culled": false}, "strap": {"geometry": "BoxGeometry", "parameters": [0.035, 1.0, 0.01], "material": "leather", "cast_shadow": false, "frustum_culled": false}}]}
+  actions222.append("create_stirrup_group")
+ if not rd222.has("seat_local"):
+  return failed222
+ var seat222: Array = _rider_vec3_array_v221(rd222.get("seat_local"))
+ if seat222.size() != 3:
+  return failed222
+ actions222.append("hide_stirrup_group")
+ actions222.append("world_to_local_seat")
+ actions222.append("upd")
+ var sides222: Array = []
+ var side_defs222: Array = [["L", 1.0, "left_ankle", "left_toe"], ["R", -1.0, "right_ankle", "right_toe"]]
+ for sdef222 in side_defs222:
+  var sarr222: Array = sdef222
+  var side_name222: String = String(sarr222[0])
+  var side_sign222: float = float(sarr222[1])
+  if not rd222.has(String(sarr222[2])):
+   return failed222
+  var an222: Array = _rider_vec3_array_v221(rd222.get(String(sarr222[2])))
+  if an222.size() != 3:
+   return failed222
+  if not rd222.has(String(sarr222[3])):
+   return failed222
+  var to222: Array = _rider_vec3_array_v221(rd222.get(String(sarr222[3])))
+  if to222.size() != 3:
+   return failed222
+  var tr222: Array = [float(an222[0]) + (float(to222[0]) - float(an222[0])) * 0.45, float(an222[1]) + (float(to222[1]) - float(an222[1])) * 0.45 - 0.075, float(an222[2]) + (float(to222[2]) - float(an222[2])) * 0.45]
+  var yaw222: float = atan2(float(to222[0]) - float(an222[0]), float(to222[2]) - float(an222[2]))
+  var top222: Array = [float(tr222[0]), float(tr222[1]) + 0.07, float(tr222[2])]
+  var at222: Array = [float(seat222[0]) + side_sign222 * 0.25, float(seat222[1]) - 0.06, float(seat222[2]) + 0.02]
+  var d222: Array = [float(at222[0]) - float(top222[0]), float(at222[1]) - float(top222[1]), float(at222[2]) - float(top222[2])]
+  var len222: float = sqrt(float(d222[0]) * float(d222[0]) + float(d222[1]) * float(d222[1]) + float(d222[2]) * float(d222[2]))
+  var den222: float = len222
+  if den222 == 0.0:
+   den222 = 1.0
+  var dir222: Array = [float(d222[0]) / den222, float(d222[1]) / den222, float(d222[2]) / den222]
+  var mid222: Array = [float(top222[0]) + float(d222[0]) * 0.5, float(top222[1]) + float(d222[1]) * 0.5, float(top222[2]) + float(d222[2]) * 0.5]
+  var quat222: Array = _rider_quat_from_unit_v221([0.0, 1.0, 0.0], dir222)
+  sides222.append({"side": side_name222, "sign": side_sign222, "ankle": an222, "toe": to222, "tr": tr222, "yaw": yaw222, "sg_position": tr222.duplicate(), "sg_rotation": [0.0, yaw222, 0.0], "ring_rotation": [0.0, PI / 2.0, 0.0], "ring_position": [0.0, 0.0, 0.0], "top": top222, "target": at222, "strap_midpoint": mid222, "strap_length": len222, "strap_direction": dir222, "strap_quaternion": quat222, "strap_scale": [1.0, len222, 1.0]})
+ var out222: Dictionary = failed222.duplicate()
+ out222["branch"] = "posed_planned"
+ out222["result"] = true
+ out222["dt"] = dt222
+ out222["ride_t"] = ride_t222
+ out222["mount_t"] = mount_t222
+ out222["dism_t"] = dism_t222
+ out222["dismt"] = dismt222
+ out222["mtx"] = mtx222
+ if mount_dur_seen222:
+  out222["mount_dur"] = mount_dur222
+ out222["speed"] = speed222
+ out222["gallop"] = gallop222
+ out222["k"] = k222
+ out222["ks_in"] = ks_in222
+ out222["ks"] = ks222
+ out222["wt"] = wt222
+ out222["cape_amount"] = cape222
+ out222["horse_clear"] = clear222
+ out222["stirrup_created"] = stirrup_created222
+ out222["stirrup"] = stirrup222
+ out222["stirrup_visible"] = false
+ out222["seat_local"] = seat222
+ out222["sides"] = sides222
+ out222["actions"] = actions222
+ return out222
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

@@ -12135,6 +12135,128 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin221.get("dmg", -1.0)), 42.0), "aim and len plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 222: riderPose data plan at
+	# part-002:744-765 over caller records below.
+	# No MODELS, mixer, avatar, P22, THREE group or
+	# mesh, bone or scene production read, write or
+	# execution and no production caller; P22S
+	# presence, timers, speed, gallop, seat local
+	# position and ankle/toe positions are caller
+	# supplied data only, with riderPose0 at
+	# part-002:766 as the boundary.
+	var res222t1: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": 0.5, "ride_t": 2.0, "speed": 5.0, "gallop": 9.0, "ks_in": 0.25, "has_stir": false, "seat_local": [1.0, 2.0, 3.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 1.0, 2.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 1.0, 2.0]})
+	var act222t1: Array = res222t1.get("actions", []) if typeof(res222t1.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res222t1.get("branch", "")) == "posed_planned" and bool(res222t1.get("result", false)) and act222t1.size() == 9 and String(act222t1[0]) == "update_matrix_world_m" and String(act222t1[2]) == "ride_pose" and String(act222t1[3]) == "horse_clear" and String(act222t1[4]) == "cape_ride" and String(act222t1[5]) == "create_stirrup_group" and String(act222t1[6]) == "hide_stirrup_group" and String(act222t1[7]) == "world_to_local_seat" and String(act222t1[8]) == "upd", "riderPose plan records matrix updates, ridePose, horseClear, capeRide, stirrup creation, hide, worldToLocal and upd as data only in source order")
+	expect(is_equal_approx(float(res222t1.get("dt", -1.0)), 0.5) and is_equal_approx(float(res222t1.get("ride_t", -1.0)), 2.5) and res222t1.get("mount_t", "sentinel") == null and res222t1.get("dism_t", "sentinel") == null and res222t1.get("mtx", "sentinel") == null and res222t1.get("mount_dur", "sentinel") == null, "riderPose plan advances ride time by dt and keeps absent mount and dismount timers at null without consulting a duration")
+	expect(is_equal_approx(float(res222t1.get("k", -1.0)), 0.5) and is_equal_approx(float(res222t1.get("ks_in", -1.0)), 0.25) and is_equal_approx(float(res222t1.get("ks", -1.0)), 0.5) and is_equal_approx(float(res222t1.get("wt", -1.0)), 1.0) and is_equal_approx(float(res222t1.get("cape_amount", -1.0)), 0.5) and is_equal_approx(float(res222t1.get("horse_clear", -1.0)), 0.0275), "riderPose plan computes gallop factor, smoothed ks, full cape weight, cape amount and horse clear")
+	var stir222t1: Dictionary = res222t1.get("stirrup", {}) if typeof(res222t1.get("stirrup", null)) == TYPE_DICTIONARY else {}
+	var stirsides222t1: Array = stir222t1.get("sides", []) if typeof(stir222t1.get("sides", null)) == TYPE_ARRAY else []
+	var stirL222t1: Dictionary = stirsides222t1[0] if stirsides222t1.size() > 0 and typeof(stirsides222t1[0]) == TYPE_DICTIONARY else {}
+	var ring222t1: Dictionary = stirL222t1.get("ring", {}) if typeof(stirL222t1.get("ring", null)) == TYPE_DICTIONARY else {}
+	var ringparams222t1: Array = ring222t1.get("parameters", []) if typeof(ring222t1.get("parameters", null)) == TYPE_ARRAY else []
+	var metal222t1: Dictionary = stir222t1.get("metal_material", {}) if typeof(stir222t1.get("metal_material", null)) == TYPE_DICTIONARY else {}
+	expect(bool(res222t1.get("stirrup_created", false)) and bool(res222t1.get("stirrup_visible", true)) == false and String(stir222t1.get("name", "")) == "p22stirrups" and stirsides222t1.size() == 2 and is_equal_approx(float(metal222t1.get("color", -1.0)), 11901534.0) and is_equal_approx(float(metal222t1.get("metalness", -1.0)), 0.75), "riderPose plan records stirrup group creation with its name and metal material when no stirrup group is supplied")
+	expect(String(ring222t1.get("geometry", "")) == "TorusGeometry" and ringparams222t1.size() == 5 and is_equal_approx(float(ringparams222t1[0]), 0.085) and is_equal_approx(float(ringparams222t1[2]), 6.0) and is_equal_approx(float(ringparams222t1[4]), 3.141592653589793) and bool(ring222t1.get("cast_shadow", true)) == false and bool(ring222t1.get("frustum_culled", true)) == false, "riderPose plan records the left ring torus parameters with shadows and frustum culling off as data only")
+	var sides222t1: Array = res222t1.get("sides", []) if typeof(res222t1.get("sides", null)) == TYPE_ARRAY else []
+	var sideL222t1: Dictionary = sides222t1[0] if sides222t1.size() > 0 and typeof(sides222t1[0]) == TYPE_DICTIONARY else {}
+	var sideR222t1: Dictionary = sides222t1[1] if sides222t1.size() > 1 and typeof(sides222t1[1]) == TYPE_DICTIONARY else {}
+	var trL222t1: Array = sideL222t1.get("tr", []) if typeof(sideL222t1.get("tr", null)) == TYPE_ARRAY else []
+	var topL222t1: Array = sideL222t1.get("top", []) if typeof(sideL222t1.get("top", null)) == TYPE_ARRAY else []
+	var atL222t1: Array = sideL222t1.get("target", []) if typeof(sideL222t1.get("target", null)) == TYPE_ARRAY else []
+	var midL222t1: Array = sideL222t1.get("strap_midpoint", []) if typeof(sideL222t1.get("strap_midpoint", null)) == TYPE_ARRAY else []
+	expect(trL222t1.size() == 3 and is_equal_approx(float(trL222t1[0]), 0.0) and is_equal_approx(float(trL222t1[1]), 0.375) and is_equal_approx(float(trL222t1[2]), 0.9) and is_equal_approx(float(sideL222t1.get("yaw", 999.0)), 0.0) and topL222t1.size() == 3 and is_equal_approx(float(topL222t1[1]), 0.445) and atL222t1.size() == 3 and is_equal_approx(float(atL222t1[0]), 1.25) and is_equal_approx(float(atL222t1[1]), 1.94) and is_equal_approx(float(atL222t1[2]), 3.02) and midL222t1.size() == 3 and is_equal_approx(float(midL222t1[0]), 0.625) and is_equal_approx(float(midL222t1[1]), 1.1925) and is_equal_approx(float(midL222t1[2]), 1.96), "riderPose plan lerps the left ankle to toe point, lowers it, raises the strap top and offsets the seat target per side")
+	var atR222t1: Array = sideR222t1.get("target", []) if typeof(sideR222t1.get("target", null)) == TYPE_ARRAY else []
+	expect(String(sideL222t1.get("side", "")) == "L" and is_equal_approx(float(sideL222t1.get("sign", 0.0)), 1.0) and String(sideR222t1.get("side", "")) == "R" and is_equal_approx(float(sideR222t1.get("sign", 0.0)), -1.0) and atR222t1.size() == 3 and is_equal_approx(float(atR222t1[0]), 0.75) and is_equal_approx(float(atR222t1[1]), 1.94), "riderPose plan offsets the right stirrup target to the negative seat side")
+	var dirL222t1: Array = sideL222t1.get("strap_direction", []) if typeof(sideL222t1.get("strap_direction", null)) == TYPE_ARRAY else []
+	var scaleL222t1: Array = sideL222t1.get("strap_scale", []) if typeof(sideL222t1.get("strap_scale", null)) == TYPE_ARRAY else []
+	var dirnorm222t1: float = -1.0
+	if dirL222t1.size() == 3:
+		dirnorm222t1 = float(dirL222t1[0]) * float(dirL222t1[0]) + float(dirL222t1[1]) * float(dirL222t1[1]) + float(dirL222t1[2]) * float(dirL222t1[2])
+	expect(scaleL222t1.size() == 3 and is_equal_approx(float(scaleL222t1[0]), 1.0) and is_equal_approx(float(scaleL222t1[2]), 1.0) and is_equal_approx(float(scaleL222t1[1]), float(sideL222t1.get("strap_length", -1.0))) and float(sideL222t1.get("strap_length", -1.0)) > 0.0 and is_equal_approx(dirnorm222t1, 1.0), "riderPose plan scales the left strap by its target distance with a normalized direction")
+	var res222t2: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "speed": 1.0, "gallop": 5.0, "has_stir": true, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.25, -2.0, 0.02], "left_toe": [0.25, -2.0, 0.02], "right_ankle": [-0.25, -2.0, 0.02], "right_toe": [-0.25, -2.0, 0.02]})
+	var sides222t2: Array = res222t2.get("sides", []) if typeof(res222t2.get("sides", null)) == TYPE_ARRAY else []
+	var sideL222t2: Dictionary = sides222t2[0] if sides222t2.size() > 0 and typeof(sides222t2[0]) == TYPE_DICTIONARY else {}
+	var dirL222t2: Array = sideL222t2.get("strap_direction", []) if typeof(sideL222t2.get("strap_direction", null)) == TYPE_ARRAY else []
+	var quatL222t2: Array = sideL222t2.get("strap_quaternion", []) if typeof(sideL222t2.get("strap_quaternion", null)) == TYPE_ARRAY else []
+	var act222t2: Array = res222t2.get("actions", []) if typeof(res222t2.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res222t2.get("branch", "")) == "posed_planned" and act222t2.size() == 8 and is_equal_approx(float(sideL222t2.get("strap_length", -1.0)), 1.945) and dirL222t2.size() == 3 and is_equal_approx(float(dirL222t2[1]), 1.0) and quatL222t2.size() == 4 and is_equal_approx(float(quatL222t2[0]), 0.0) and is_equal_approx(float(quatL222t2[3]), 1.0), "riderPose plan keeps an upward strap direction vertical with the identity quaternion and records no creation when a stirrup group is supplied")
+	var res222t3: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": 0.25, "mount_t": 0.5, "mount_dur": 2.0, "speed": 1.0, "gallop": 5.0, "has_stir": true, "seat_local": [0.0, 1.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(is_equal_approx(float(res222t3.get("mount_t", -1.0)), 0.75) and is_equal_approx(float(res222t3.get("mtx", -1.0)), 0.75) and is_equal_approx(float(res222t3.get("mount_dur", -1.0)), 2.0) and is_equal_approx(float(res222t3.get("wt", -1.0)), 0.0) and is_equal_approx(float(res222t3.get("cape_amount", -1.0)), 0.0) and is_equal_approx(float(res222t3.get("horse_clear", -1.0)), 0.02) and is_equal_approx(float(res222t3.get("ks", -1.0)), 0.0), "riderPose plan advances the mount timer, uses it as mtx and clamps cape weight to zero before the mount window")
+	var act222t3: Array = res222t3.get("actions", []) if typeof(res222t3.get("actions", null)) == TYPE_ARRAY else []
+	expect(bool(res222t3.get("stirrup_created", true)) == false and res222t3.get("stirrup", "sentinel") == null and act222t3.size() == 8 and String(act222t3[5]) == "hide_stirrup_group", "riderPose plan records no stirrup creation and hides the supplied group when a stirrup group already exists")
+	var res222t4: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": 0.25, "mount_t": 1.9, "mount_dur": 2.0, "speed": 1.0, "gallop": 5.0, "has_stir": true, "seat_local": [0.0, 1.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(res222t4.get("mount_t", "sentinel") == null and res222t4.get("mtx", "sentinel") == null and is_equal_approx(float(res222t4.get("wt", -1.0)), 1.0), "riderPose plan clears the mount timer at the mount duration and restores full cape weight")
+	var res222t5: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": 0.25, "dism_t": 0.5, "mount_dur": 2.0, "speed": 9.0, "gallop": 9.0, "has_stir": true, "seat_local": [0.0, 1.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(is_equal_approx(float(res222t5.get("dism_t", -1.0)), 0.75) and is_equal_approx(float(res222t5.get("dismt", -1.0)), 1.25) and is_equal_approx(float(res222t5.get("mtx", -1.0)), 1.25) and is_equal_approx(float(res222t5.get("k", -1.0)), 1.0) and is_equal_approx(float(res222t5.get("ks", -1.0)), 0.75) and is_equal_approx(float(res222t5.get("wt", -1.0)), 0.16666666666666666) and is_equal_approx(float(res222t5.get("cape_amount", -1.0)), 0.125) and is_equal_approx(float(res222t5.get("horse_clear", -1.0)), 0.03125), "riderPose plan advances the dismount timer, derives dmt from the mount duration and blends cape weight inside the window")
+	var res222t6: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": 0.25, "dism_t": 1.9, "mount_dur": 2.0, "dism_spot": [3.0, 4.0], "speed": "x", "gallop": "x"})
+	var act222t6: Array = res222t6.get("actions", []) if typeof(res222t6.get("actions", null)) == TYPE_ARRAY else []
+	var spot222t6: Array = res222t6.get("dism_spot", []) if typeof(res222t6.get("dism_spot", null)) == TYPE_ARRAY else []
+	expect(String(res222t6.get("branch", "")) == "dismount_completed" and bool(res222t6.get("result", false)) and is_equal_approx(float(res222t6.get("dismt", -1.0)), 0.0) and spot222t6.size() == 2 and is_equal_approx(float(spot222t6[0]), 3.0) and is_equal_approx(float(spot222t6[1]), 4.0) and res222t6.get("new_dism_spot", "sentinel") == null and res222t6.get("k", "sentinel") == null and act222t6.size() == 3 and String(act222t6[2]) == "dismount_now", "riderPose plan completes the dismount timer, records dismountNow with the stored spot and returns before speed, gallop, pose or stirrup work")
+	var res222t6b: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dism_t": 2.0, "mount_dur": 2.0})
+	expect(String(res222t6b.get("branch", "")) == "dismount_completed" and is_equal_approx(float(res222t6b.get("dism_t", -1.0)), 2.0) and res222t6b.get("dism_spot", "sentinel") == null, "riderPose plan completes at the exact dismount duration with a null spot when none is stored")
+	var res222t7: Dictionary = game._rider_pose_plan_v222({"has_p22s": false, "dt": "x", "speed": "x"})
+	var act222t7: Array = res222t7.get("actions", []) if typeof(res222t7.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res222t7.get("branch", "")) == "fallback_rider_pose0" and bool(res222t7.get("result", false)) and bool(res222t7.get("fallback_rider_pose0", false)) and act222t7.size() == 1 and String(act222t7[0]) == "rider_pose0" and res222t7.get("dt", "sentinel") == null, "riderPose plan falls back to riderPose0 before consulting dt, timers or speed when no rider object is supplied")
+	var res222t8: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "ride_t": 1.5, "speed": 9.0, "gallop": 9.0, "ks_in": 0.4, "has_stir": true, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(is_equal_approx(float(res222t8.get("dt", -1.0)), 0.0) and is_equal_approx(float(res222t8.get("ride_t", -1.0)), 1.5) and is_equal_approx(float(res222t8.get("k", -1.0)), 1.0) and is_equal_approx(float(res222t8.get("ks", -1.0)), 0.4), "riderPose plan defaults absent dt to zero so ride time and smoothed ks stay unchanged")
+	var res222f1: Dictionary = game._rider_pose_plan_v222({"has_p22s": "x", "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f1.get("branch", "")) == "rider_pose_failed" and bool(res222f1.get("result", true)) == false, "riderPose plan fails closed for a non-boolean rider object flag")
+	var res222f2: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": INF, "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f2.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-finite dt")
+	var res222f3: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": "x", "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f3.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-numeric dt")
+	var res222f4: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "ride_t": "x", "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f4.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-numeric ride time")
+	var res222f5: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "mount_t": "x", "mount_dur": 2.0, "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f5.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-numeric mount timer")
+	var res222f6: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "mount_t": 0.5, "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f6.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed when a mount timer is supplied without a mount duration")
+	var res222f7: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "mount_t": 0.5, "mount_dur": 0.0, "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f7.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a zero mount duration")
+	var res222f8: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dism_t": 0.5, "mount_dur": "x", "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f8.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-numeric mount duration at the dismount timer")
+	var res222f9: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f9.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a missing speed")
+	var res222f10: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "speed": 1.0, "gallop": INF, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f10.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-finite gallop speed")
+	var res222f11: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "speed": 1.0, "gallop": 5.0, "ks_in": "x", "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f11.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-numeric smoothed ks input")
+	var res222f12: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "speed": 1.0, "gallop": 5.0, "has_stir": "x", "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f12.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a non-boolean stirrup group flag")
+	var res222f13: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "speed": 1.0, "gallop": 5.0, "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f13.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a missing seat local position")
+	var res222f14: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 0.0, 0.0]})
+	expect(String(res222f14.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a left ankle without three components")
+	var res222f15: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "speed": 1.0, "gallop": 5.0, "seat_local": [0.0, 0.0, 0.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 0.0, 0.0], "right_ankle": [0.0, 0.0, 0.0]})
+	expect(String(res222f15.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a missing right toe position")
+	var res222f16: Dictionary = game._rider_pose_plan_v222({"has_p22s": true, "dt": 0.25, "dism_t": 1.9, "mount_dur": 2.0, "dism_spot": [3.0]})
+	expect(String(res222f16.get("branch", "")) == "rider_pose_failed", "riderPose plan fails closed for a dismount spot without two components at completion")
+	var res222fnr: Dictionary = game._rider_pose_plan_v222(null)
+	expect(bool(res222fnr.get("ok", true)) == false and String(res222fnr.get("branch", "")) == "no_record", "riderPose plan returns no_record as data for a non dictionary caller record")
+	var rec222fresh: Dictionary = {"has_p22s": true, "dt": 0.5, "ride_t": 2.0, "speed": 5.0, "gallop": 9.0, "ks_in": 0.25, "has_stir": false, "seat_local": [1.0, 2.0, 3.0], "left_ankle": [0.0, 0.0, 0.0], "left_toe": [0.0, 1.0, 2.0], "right_ankle": [0.0, 0.0, 0.0], "right_toe": [0.0, 1.0, 2.0]}
+	var first222: Dictionary = game._rider_pose_plan_v222(rec222fresh)
+	var firstsides222: Array = first222.get("sides", []) if typeof(first222.get("sides", null)) == TYPE_ARRAY else []
+	var firstL222: Dictionary = firstsides222[0] if firstsides222.size() > 0 and typeof(firstsides222[0]) == TYPE_DICTIONARY else {}
+	var firsttr222: Array = firstL222.get("tr", []) if typeof(firstL222.get("tr", null)) == TYPE_ARRAY else []
+	if firsttr222.size() == 3:
+		firsttr222[0] = 999.0
+	var firststir222: Dictionary = first222.get("stirrup", {}) if typeof(first222.get("stirrup", null)) == TYPE_DICTIONARY else {}
+	firststir222["name"] = "mutated"
+	var fresh222: Dictionary = game._rider_pose_plan_v222(rec222fresh)
+	var freshsides222: Array = fresh222.get("sides", []) if typeof(fresh222.get("sides", null)) == TYPE_ARRAY else []
+	var freshL222: Dictionary = freshsides222[0] if freshsides222.size() > 0 and typeof(freshsides222[0]) == TYPE_DICTIONARY else {}
+	var freshtr222: Array = freshL222.get("tr", []) if typeof(freshL222.get("tr", null)) == TYPE_ARRAY else []
+	var freshstir222: Dictionary = fresh222.get("stirrup", {}) if typeof(fresh222.get("stirrup", null)) == TYPE_DICTIONARY else {}
+	var recseat222: Array = rec222fresh.get("seat_local", []) if typeof(rec222fresh.get("seat_local", null)) == TYPE_ARRAY else []
+	var rectoe222: Array = rec222fresh.get("left_toe", []) if typeof(rec222fresh.get("left_toe", null)) == TYPE_ARRAY else []
+	expect(recseat222.size() == 3 and is_equal_approx(float(recseat222[0]), 1.0) and rectoe222.size() == 3 and is_equal_approx(float(rectoe222[2]), 2.0) and String(fresh222.get("branch", "")) == "posed_planned" and freshtr222.size() == 3 and is_equal_approx(float(freshtr222[0]), 0.0) and String(freshstir222.get("name", "")) == "p22stirrups", "riderPose plan leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst222: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin222: Dictionary = game._gear_equip_item_v182(finst222, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin222.get("dmg", -1.0)), 42.0), "riderPose plan exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst219: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
