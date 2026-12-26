@@ -11418,6 +11418,73 @@ func _run() -> void:
 	var horses213c: Array = rec213.get("horses", [])
 	var h4c213: Dictionary = horses213c[4] if horses213c.size() == 5 else {}
 	expect(int(h4c213.get("index", -1)) == 105 and is_equal_approx(float(h4c213.get("x", -999.0)), 0.0) and int(selfresh213.get("index", -1)) == 105 and is_equal_approx(float(selfresh213.get("x", -999.0)), 0.0) and String(resfresh213.get("branch", "")) == "nearest_found", "nearest selection leaves the caller record unmutated and returns fresh plans each call")
+	# Batch 214: bonesOf data and collection plan at
+	# part-002:669-671 over a caller record below. No
+	# H.bones read or write, no avatar traverse
+	# execution and no production caller; the cached
+	# ok shortcut, the bone-only first occurrence
+	# collection in traversal order, the need list at
+	# :670 and the ok flag every need is collected
+	# are recorded as data only, with the _v and _w
+	# scratch vectors at :672 as the boundary.
+	var need214: Array = ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "Spine01"]
+	var rechit214: Dictionary = {"cached_ok": true, "cached_names": ["Hips", "Spine01", "ExtraBone"], "bone_nodes": "x"}
+	var reshit214: Dictionary = game._bones_of_plan_v214(rechit214)
+	var cachehit214 = reshit214.get("cache_bones", "x")
+	expect(bool(reshit214.get("ok", false)) and String(reshit214.get("branch", "")) == "bones_cached" and bool(reshit214.get("result", false)) and reshit214.get("names", []) == ["Hips", "Spine01", "ExtraBone"] and reshit214.get("missing", ["x"]) == [] and cachehit214 == null, "bones plan returns the cached names with no scan when the cached ok flag is true")
+	var nodesfull214: Array = [{"name": "Spine01", "is_bone": true}, {"name": "Hips"}, {"name": "LeftUpLeg", "is_bone": true}, {"name": "LeftLeg", "is_bone": true}, {"name": "LeftFoot", "is_bone": true}, {"name": "RightUpLeg", "is_bone": true}, {"name": "RightLeg", "is_bone": true}, {"name": "RightFoot", "is_bone": true}, {"name": "LeftArm", "is_bone": true}, {"name": "LeftForeArm", "is_bone": true}, {"name": "LeftHand", "is_bone": true}, {"name": "RightArm", "is_bone": true}, {"name": "RightForeArm", "is_bone": true}, {"name": "RightHand", "is_bone": true}, {"name": "Hips", "is_bone": true}, {"name": "NeckBone", "is_bone": true}, {"name": "Spine01", "is_bone": true}, {"name": "LeftArm", "is_bone": false}, {"name": "Rock", "is_bone": false}]
+	var recfull214: Dictionary = {"bone_nodes": nodesfull214}
+	var resfull214: Dictionary = game._bones_of_plan_v214(recfull214)
+	var expfull214: Array = ["Spine01", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "Hips", "NeckBone"]
+	var cachefull214: Dictionary = resfull214.get("cache_bones", {}) if typeof(resfull214.get("cache_bones", null)) == TYPE_DICTIONARY else {}
+	expect(bool(resfull214.get("ok", false)) and String(resfull214.get("branch", "")) == "bones_scanned" and bool(resfull214.get("result", false)) and resfull214.get("names", []) == expfull214 and resfull214.get("missing", ["x"]) == [] and cachefull214.get("names", []) == expfull214 and bool(cachefull214.get("ok", false)), "bones plan collects bone names in traversal order with first occurrence per name winning, non-bone nodes ignored and the full record cached as data")
+	var nodesmiss214: Array = [{"name": "Hips", "is_bone": true}, {"name": "LeftUpLeg", "is_bone": true}, {"name": "LeftLeg", "is_bone": true}, {"name": "LeftFoot", "is_bone": true}, {"name": "RightUpLeg", "is_bone": true}, {"name": "RightLeg", "is_bone": true}, {"name": "RightFoot", "is_bone": true}, {"name": "LeftArm", "is_bone": true}, {"name": "LeftForeArm", "is_bone": true}, {"name": "LeftHand", "is_bone": true}, {"name": "RightArm", "is_bone": true}, {"name": "RightForeArm", "is_bone": true}, {"name": "RightHand", "is_bone": true}]
+	var resmiss214: Dictionary = game._bones_of_plan_v214({"bone_nodes": nodesmiss214})
+	var cachemiss214: Dictionary = resmiss214.get("cache_bones", {}) if typeof(resmiss214.get("cache_bones", null)) == TYPE_DICTIONARY else {}
+	expect(String(resmiss214.get("branch", "")) == "bones_scanned" and bool(resmiss214.get("result", true)) == false and resmiss214.get("names", []).size() == 13 and resmiss214.get("missing", []) == ["Spine01"] and bool(cachemiss214.get("ok", true)) == false, "bones plan reports the single missing need name with result false and caches the incomplete record as data")
+	var resempty214: Dictionary = game._bones_of_plan_v214({"bone_nodes": []})
+	expect(String(resempty214.get("branch", "")) == "bones_scanned" and bool(resempty214.get("result", true)) == false and resempty214.get("names", ["x"]) == [] and resempty214.get("missing", []) == need214, "bones plan reports every need name missing for an empty node list")
+	var resfalse214: Dictionary = game._bones_of_plan_v214({"cached_ok": false, "cached_names": ["Hips"], "bone_nodes": []})
+	expect(String(resfalse214.get("branch", "")) == "bones_scanned" and bool(resfalse214.get("result", true)) == false and resfalse214.get("names", ["x"]) == [] and resfalse214.get("missing", []).size() == 14, "bones plan scans instead of using the cache when the cached ok flag is false")
+	var resf1_214: Dictionary = game._bones_of_plan_v214({"cached_ok": 1, "bone_nodes": []})
+	expect(bool(resf1_214.get("ok", false)) and String(resf1_214.get("branch", "")) == "bones_failed" and bool(resf1_214.get("result", true)) == false and resf1_214.get("names", ["x"]) == [], "bones plan fails closed for a present non-boolean cached ok flag")
+	var resf2_214: Dictionary = game._bones_of_plan_v214({"cached_ok": false, "cached_names": "x", "bone_nodes": []})
+	expect(String(resf2_214.get("branch", "")) == "bones_failed" and bool(resf2_214.get("result", true)) == false and resf2_214.get("names", ["x"]) == [], "bones plan fails closed when cached names is not an array")
+	var resf3_214: Dictionary = game._bones_of_plan_v214({"cached_names": [1], "bone_nodes": []})
+	expect(String(resf3_214.get("branch", "")) == "bones_failed" and bool(resf3_214.get("result", true)) == false and resf3_214.get("names", ["x"]) == [], "bones plan fails closed for a non-text cached name entry")
+	var resf4_214: Dictionary = game._bones_of_plan_v214({"cached_ok": false})
+	expect(String(resf4_214.get("branch", "")) == "bones_failed" and bool(resf4_214.get("result", true)) == false and resf4_214.get("names", ["x"]) == [], "bones plan fails closed when bone nodes is missing")
+	var resf5_214: Dictionary = game._bones_of_plan_v214({"bone_nodes": "x"})
+	expect(String(resf5_214.get("branch", "")) == "bones_failed" and bool(resf5_214.get("result", true)) == false and resf5_214.get("names", ["x"]) == [], "bones plan fails closed when bone nodes is not an array")
+	var resf6_214: Dictionary = game._bones_of_plan_v214({"bone_nodes": ["x"]})
+	expect(String(resf6_214.get("branch", "")) == "bones_failed" and bool(resf6_214.get("result", true)) == false and resf6_214.get("names", ["x"]) == [], "bones plan fails closed for a non-dictionary node entry")
+	var resf7_214: Dictionary = game._bones_of_plan_v214({"bone_nodes": [{"is_bone": true}]})
+	expect(String(resf7_214.get("branch", "")) == "bones_failed" and bool(resf7_214.get("result", true)) == false and resf7_214.get("names", ["x"]) == [], "bones plan fails closed when a node name is missing")
+	var resf8_214: Dictionary = game._bones_of_plan_v214({"bone_nodes": [{"name": 1, "is_bone": true}]})
+	expect(String(resf8_214.get("branch", "")) == "bones_failed" and bool(resf8_214.get("result", true)) == false and resf8_214.get("names", ["x"]) == [], "bones plan fails closed for a non-text node name")
+	var resf9_214: Dictionary = game._bones_of_plan_v214({"bone_nodes": [{"name": "", "is_bone": true}]})
+	expect(String(resf9_214.get("branch", "")) == "bones_failed" and bool(resf9_214.get("result", true)) == false and resf9_214.get("names", ["x"]) == [], "bones plan fails closed for an empty node name")
+	var resf10_214: Dictionary = game._bones_of_plan_v214({"bone_nodes": [{"name": "Hips", "is_bone": 1}]})
+	expect(String(resf10_214.get("branch", "")) == "bones_failed" and bool(resf10_214.get("result", true)) == false and resf10_214.get("names", ["x"]) == [], "bones plan fails closed for a present non-boolean is bone flag")
+	var resnr214: Dictionary = game._bones_of_plan_v214(null)
+	expect(bool(resnr214.get("ok", true)) == false and String(resnr214.get("branch", "")) == "no_record", "bones plan returns no_record as data for a non dictionary caller record")
+	var nameshit214: Array = reshit214.get("names", [])
+	nameshit214.append("Mutated")
+	var reshitfresh214: Dictionary = game._bones_of_plan_v214(rechit214)
+	expect(reshit214.get("names", []).size() == 4 and reshitfresh214.get("names", []) == ["Hips", "Spine01", "ExtraBone"] and String(reshitfresh214.get("branch", "")) == "bones_cached", "bones plan returns fresh cached names each call and leaves the caller record unmutated")
+	var namesfull214: Array = resfull214.get("names", [])
+	namesfull214.append("Mutated")
+	var nodesfull214c: Array = recfull214.get("bone_nodes", [])
+	var node0_214: Dictionary = nodesfull214c[0] if nodesfull214c.size() == 19 else {}
+	var resfullfresh214: Dictionary = game._bones_of_plan_v214(recfull214)
+	expect(nodesfull214c.size() == 19 and String(node0_214.get("name", "")) == "Spine01" and resfull214.get("names", []).size() == 16 and resfullfresh214.get("names", []) == expfull214 and String(resfullfresh214.get("branch", "")) == "bones_scanned", "bones plan leaves the caller node list unmutated and returns fresh scanned plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst214: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin214: Dictionary = game._gear_equip_item_v182(finst214, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin214.get("dmg", -1.0)), 42.0), "bones plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst213: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}

@@ -15946,6 +15946,56 @@ func _nearest_owned_plan_v213(rec213) -> Dictionary:
   base213["result"] = true
   base213["selected"] = best213
  return base213
+func _bones_of_plan_v214(rec214) -> Dictionary:
+ if typeof(rec214) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd214: Dictionary = rec214
+ var failed214: Dictionary = {"ok": true, "branch": "bones_failed", "result": false, "names": [], "missing": [], "cache_bones": null}
+ var cached_ok214: bool = false
+ if rd214.has("cached_ok"):
+  if typeof(rd214.get("cached_ok")) != TYPE_BOOL:
+   return failed214
+  cached_ok214 = bool(rd214.get("cached_ok"))
+ var cached_names214: Array = []
+ if rd214.has("cached_names"):
+  if typeof(rd214.get("cached_names")) != TYPE_ARRAY:
+   return failed214
+  cached_names214 = rd214.get("cached_names")
+  for ci214 in range(cached_names214.size()):
+   if typeof(cached_names214[ci214]) != TYPE_STRING:
+    return failed214
+ if cached_ok214:
+  return {"ok": true, "branch": "bones_cached", "result": true, "names": cached_names214.duplicate(), "missing": [], "cache_bones": null}
+ if not rd214.has("bone_nodes") or typeof(rd214.get("bone_nodes")) != TYPE_ARRAY:
+  return failed214
+ var nodes214: Array = rd214.get("bone_nodes")
+ var need214: Array = ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "Spine01"]
+ var collected214: Array = []
+ for ni214 in range(nodes214.size()):
+  var ne214 = nodes214[ni214]
+  if typeof(ne214) != TYPE_DICTIONARY:
+   return failed214
+  var ned214: Dictionary = ne214
+  if not ned214.has("name"):
+   return failed214
+  if typeof(ned214.get("name")) != TYPE_STRING:
+   return failed214
+  var nm214: String = String(ned214.get("name"))
+  if nm214.is_empty():
+   return failed214
+  var is_bone214: bool = false
+  if ned214.has("is_bone"):
+   if typeof(ned214.get("is_bone")) != TYPE_BOOL:
+    return failed214
+   is_bone214 = bool(ned214.get("is_bone"))
+  if is_bone214 and not collected214.has(nm214):
+   collected214.append(nm214)
+ var missing214: Array = []
+ for qi214 in range(need214.size()):
+  if not collected214.has(need214[qi214]):
+   missing214.append(need214[qi214])
+ var ok_all214: bool = missing214.is_empty()
+ return {"ok": true, "branch": "bones_scanned", "result": ok_all214, "names": collected214, "missing": missing214, "cache_bones": {"names": collected214.duplicate(), "ok": ok_all214}}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
