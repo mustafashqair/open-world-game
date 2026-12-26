@@ -20676,6 +20676,193 @@ func _horse_slope_transform_plan_v241(rec241) -> Dictionary:
  out241["entries"] = out_entries241
  out241["actions"] = out_actions241
  return out241
+func _tick_tail_plan_v242(rec242) -> Dictionary:
+ var failed242: Dictionary = {"ok": true, "branch": "ticktail_failed", "result": false, "mr_present": false, "dt_consulted": false, "dt": 0.0, "rider_pose_called": false, "rider_pose_error_consulted": false, "rider_pose_error_present": false, "perr_consulted": false, "perr_present": false, "perr_after": false, "warn_rider_pose_recorded": false, "rider_pose_warn_text": "", "hint_t_consulted": false, "hint_t": 0.0, "hint_t_after_dt": 0.0, "hint_expired": false, "hint_t_new": 0.0, "ui_sync_called": false, "txt": "", "nearest_owned_consulted": false, "nearest_owned_present": false, "nearest_kind_name_consulted": false, "nearest_kind_name": "", "ihint_consulted": false, "ihint_present": false, "ihint_text_consulted": false, "ihint_text": "", "ihint_hidden_set_false": false, "ihint_text_update_needed": false, "ihint_text_after": "", "save_t_consulted": false, "save_t": 0.0, "save_t_after_dt": 0.0, "save_expired": false, "save_t_new": 0.0, "any_owned_consulted": false, "any_owned": false, "save_called": false, "actions": []}
+ if typeof(rec242) != TYPE_DICTIONARY:
+  var outnr242: Dictionary = failed242.duplicate()
+  outnr242["ok"] = false
+  outnr242["branch"] = "no_record"
+  return outnr242
+ var rd242: Dictionary = rec242
+ var actions242: Array = []
+ var mr242: bool = false
+ if rd242.has("mr_present"):
+  if typeof(rd242.get("mr_present")) != TYPE_BOOL:
+   return failed242
+  mr242 = bool(rd242.get("mr_present"))
+ var dt242: float = 0.0
+ var dt_consulted242: bool = false
+ var rider_called242: bool = false
+ var rider_err_consulted242: bool = false
+ var rider_err242: bool = false
+ var perr_consulted242: bool = false
+ var perr242: bool = false
+ var perr_after242: bool = false
+ var warn_rider242: bool = false
+ var warn_text242: String = ""
+ if mr242:
+  dt_consulted242 = true
+  if not rd242.has("dt"):
+   return failed242
+  var dchk242: Array = _rider_pose_finite_v222(rd242.get("dt"))
+  if not bool(dchk242[0]):
+   return failed242
+  dt242 = float(dchk242[1])
+  rider_called242 = true
+  actions242.append("call_rider_pose")
+  rider_err_consulted242 = true
+  if rd242.has("rider_pose_error_present"):
+   if typeof(rd242.get("rider_pose_error_present")) != TYPE_BOOL:
+    return failed242
+   rider_err242 = bool(rd242.get("rider_pose_error_present"))
+  if rider_err242:
+   perr_consulted242 = true
+   if rd242.has("perr_present"):
+    if typeof(rd242.get("perr_present")) != TYPE_BOOL:
+     return failed242
+    perr242 = bool(rd242.get("perr_present"))
+   perr_after242 = true
+   if not perr242:
+    warn_rider242 = true
+    warn_text242 = "[v19] وضعية الفارس"
+    actions242.append("warn_rider_pose")
+ if not dt_consulted242:
+  dt_consulted242 = true
+  if not rd242.has("dt"):
+   return failed242
+  var dchk242b: Array = _rider_pose_finite_v222(rd242.get("dt"))
+  if not bool(dchk242b[0]):
+   return failed242
+  dt242 = float(dchk242b[1])
+ if not rd242.has("hint_t"):
+  return failed242
+ var hchk242: Array = _rider_pose_finite_v222(rd242.get("hint_t"))
+ if not bool(hchk242[0]):
+  return failed242
+ var hint_in242: float = float(hchk242[1])
+ var hint_after242: float = hint_in242 - dt242
+ var hint_expired242: bool = false
+ if 0.0 >= hint_after242:
+  hint_expired242 = true
+ var hint_new242: float = hint_after242
+ var ui_sync242: bool = false
+ if hint_expired242:
+  hint_new242 = 0.25
+  ui_sync242 = true
+  actions242.append("call_ui_sync")
+ var txt242: String = ""
+ var near_consulted242: bool = false
+ var near242: bool = false
+ var kind_consulted242: bool = false
+ var kind242: String = ""
+ if mr242:
+  txt242 = "اضغط «انزل» للنزول — «عدو» للركض"
+ else:
+  near_consulted242 = true
+  if rd242.has("nearest_owned_present"):
+   if typeof(rd242.get("nearest_owned_present")) != TYPE_BOOL:
+    return failed242
+   near242 = bool(rd242.get("nearest_owned_present"))
+  if near242:
+   kind_consulted242 = true
+   if rd242.has("nearest_kind_name"):
+    if typeof(rd242.get("nearest_kind_name")) != TYPE_STRING:
+     return failed242
+    kind242 = String(rd242.get("nearest_kind_name"))
+   txt242 = "اضغط «اركب» لركوب " + kind242
+ var ihint_consulted242: bool = false
+ var ihint_present242: bool = false
+ var ihint_text_consulted242: bool = false
+ var ihint_text242: String = ""
+ var ihint_hidden242: bool = false
+ var ihint_update242: bool = false
+ var ihint_after242: String = ""
+ if txt242.length() > 0:
+  ihint_consulted242 = true
+  if rd242.has("ihint_present"):
+   if typeof(rd242.get("ihint_present")) != TYPE_BOOL:
+    return failed242
+   ihint_present242 = bool(rd242.get("ihint_present"))
+  if ihint_present242:
+   ihint_hidden242 = true
+   actions242.append("set_ihint_hidden_false")
+   ihint_text_consulted242 = true
+   if rd242.has("ihint_text"):
+    if typeof(rd242.get("ihint_text")) != TYPE_STRING:
+     return failed242
+    ihint_text242 = String(rd242.get("ihint_text"))
+   if ihint_text242 != txt242:
+    ihint_update242 = true
+    ihint_after242 = txt242
+    actions242.append("set_ihint_text")
+   else:
+    ihint_after242 = ihint_text242
+ if not rd242.has("save_t"):
+  return failed242
+ var schk242: Array = _rider_pose_finite_v222(rd242.get("save_t"))
+ if not bool(schk242[0]):
+  return failed242
+ var save_in242: float = float(schk242[1])
+ var save_after242: float = save_in242 - dt242
+ var save_expired242: bool = false
+ if 0.0 >= save_after242:
+  save_expired242 = true
+ var save_new242: float = save_after242
+ var any_consulted242: bool = false
+ var any242: bool = false
+ var save_called242: bool = false
+ if save_expired242:
+  save_new242 = 3.0
+  any_consulted242 = true
+  if rd242.has("any_owned"):
+   if typeof(rd242.get("any_owned")) != TYPE_BOOL:
+    return failed242
+   any242 = bool(rd242.get("any_owned"))
+  if any242:
+   save_called242 = true
+   actions242.append("call_save")
+ var out242: Dictionary = failed242.duplicate()
+ out242["branch"] = "ticktail_recorded"
+ out242["result"] = true
+ out242["mr_present"] = mr242
+ out242["dt_consulted"] = dt_consulted242
+ out242["dt"] = dt242
+ out242["rider_pose_called"] = rider_called242
+ out242["rider_pose_error_consulted"] = rider_err_consulted242
+ out242["rider_pose_error_present"] = rider_err242
+ out242["perr_consulted"] = perr_consulted242
+ out242["perr_present"] = perr242
+ out242["perr_after"] = perr_after242
+ out242["warn_rider_pose_recorded"] = warn_rider242
+ out242["rider_pose_warn_text"] = warn_text242
+ out242["hint_t_consulted"] = true
+ out242["hint_t"] = hint_in242
+ out242["hint_t_after_dt"] = hint_after242
+ out242["hint_expired"] = hint_expired242
+ out242["hint_t_new"] = hint_new242
+ out242["ui_sync_called"] = ui_sync242
+ out242["txt"] = txt242
+ out242["nearest_owned_consulted"] = near_consulted242
+ out242["nearest_owned_present"] = near242
+ out242["nearest_kind_name_consulted"] = kind_consulted242
+ out242["nearest_kind_name"] = kind242
+ out242["ihint_consulted"] = ihint_consulted242
+ out242["ihint_present"] = ihint_present242
+ out242["ihint_text_consulted"] = ihint_text_consulted242
+ out242["ihint_text"] = ihint_text242
+ out242["ihint_hidden_set_false"] = ihint_hidden242
+ out242["ihint_text_update_needed"] = ihint_update242
+ out242["ihint_text_after"] = ihint_after242
+ out242["save_t_consulted"] = true
+ out242["save_t"] = save_in242
+ out242["save_t_after_dt"] = save_after242
+ out242["save_expired"] = save_expired242
+ out242["save_t_new"] = save_new242
+ out242["any_owned_consulted"] = any_consulted242
+ out242["any_owned"] = any242
+ out242["save_called"] = save_called242
+ out242["actions"] = actions242
+ return out242
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
