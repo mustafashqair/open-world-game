@@ -22671,6 +22671,284 @@ func _camera_aspect_plan_v253(rec253) -> Dictionary:
  out253["actions"] = ["update_projection_call", "apply_settings_call"]
  return out253
 
+func _step_input_plan_v254(rec254) -> Dictionary:
+ var failed254: Dictionary = {}
+ failed254["ok"] = true
+ failed254["branch"] = "stepinput_failed"
+ failed254["result"] = false
+ failed254["input_lock"] = false
+ failed254["key_w"] = null
+ failed254["key_arrow_up"] = null
+ failed254["key_s"] = null
+ failed254["key_arrow_down"] = null
+ failed254["key_d"] = null
+ failed254["key_arrow_right"] = null
+ failed254["key_a"] = null
+ failed254["key_arrow_left"] = null
+ failed254["sv_y"] = 0.0
+ failed254["sv_x"] = 0.0
+ failed254["f_raw"] = null
+ failed254["s_raw"] = null
+ failed254["hl"] = null
+ failed254["mag"] = null
+ failed254["f"] = null
+ failed254["s"] = null
+ failed254["shift_left"] = null
+ failed254["shift_right"] = null
+ failed254["run_toggle"] = null
+ failed254["stick_id_present"] = null
+ failed254["run"] = false
+ failed254["pl_ground"] = null
+ failed254["running"] = false
+ failed254["pl_swim"] = null
+ failed254["step_t"] = 0.0
+ failed254["dt"] = 0.0
+ failed254["step_t_out"] = null
+ failed254["noise"] = false
+ failed254["actions"] = []
+ if typeof(rec254) != TYPE_DICTIONARY:
+  var nr254: Dictionary = failed254.duplicate()
+  nr254["ok"] = false
+  nr254["branch"] = "no_record"
+  return nr254
+ var rd254: Dictionary = rec254 as Dictionary
+ var locked254: bool = false
+ if rd254.has("input_lock"):
+  if typeof(rd254.get("input_lock")) != TYPE_BOOL:
+   return failed254.duplicate()
+  locked254 = bool(rd254.get("input_lock"))
+ var kw254 = null
+ var kaw254 = null
+ var ks254 = null
+ var kad254 = null
+ var kd254 = null
+ var kar254 = null
+ var ka254 = null
+ var kal254 = null
+ var svy254 = null
+ var svx254 = null
+ var fraw254: float = 0.0
+ var sraw254: float = 0.0
+ if not locked254:
+  var kwb254: bool = false
+  if rd254.has("key_w"):
+   if typeof(rd254.get("key_w")) != TYPE_BOOL:
+    return failed254.duplicate()
+   kwb254 = bool(rd254.get("key_w"))
+  kw254 = kwb254
+  var kawb254: bool = false
+  if not kwb254:
+   if rd254.has("key_arrow_up"):
+    if typeof(rd254.get("key_arrow_up")) != TYPE_BOOL:
+     return failed254.duplicate()
+    kawb254 = bool(rd254.get("key_arrow_up"))
+   kaw254 = kawb254
+  var termw254: float = 0.0
+  if kwb254:
+   termw254 = 1.0
+  elif kaw254 != null and bool(kaw254):
+   termw254 = 1.0
+  var ksb254: bool = false
+  if rd254.has("key_s"):
+   if typeof(rd254.get("key_s")) != TYPE_BOOL:
+    return failed254.duplicate()
+   ksb254 = bool(rd254.get("key_s"))
+  ks254 = ksb254
+  var kadb254: bool = false
+  if not ksb254:
+   if rd254.has("key_arrow_down"):
+    if typeof(rd254.get("key_arrow_down")) != TYPE_BOOL:
+     return failed254.duplicate()
+    kadb254 = bool(rd254.get("key_arrow_down"))
+   kad254 = kadb254
+  var termback254: float = 0.0
+  if ksb254:
+   termback254 = 1.0
+  elif kad254 != null and bool(kad254):
+   termback254 = 1.0
+  var svychk254: Array = _rider_pose_finite_v222(rd254.get("sv_y"))
+  if not bool(svychk254[0]):
+   return failed254.duplicate()
+  svy254 = float(svychk254[1])
+  fraw254 = termw254 - termback254 - float(svy254)
+  if not is_finite(fraw254):
+   return failed254.duplicate()
+  var kdb254: bool = false
+  if rd254.has("key_d"):
+   if typeof(rd254.get("key_d")) != TYPE_BOOL:
+    return failed254.duplicate()
+   kdb254 = bool(rd254.get("key_d"))
+  kd254 = kdb254
+  var karb254: bool = false
+  if not kdb254:
+   if rd254.has("key_arrow_right"):
+    if typeof(rd254.get("key_arrow_right")) != TYPE_BOOL:
+     return failed254.duplicate()
+    karb254 = bool(rd254.get("key_arrow_right"))
+   kar254 = karb254
+  var termd254: float = 0.0
+  if kdb254:
+   termd254 = 1.0
+  elif kar254 != null and bool(kar254):
+   termd254 = 1.0
+  var kab254: bool = false
+  if rd254.has("key_a"):
+   if typeof(rd254.get("key_a")) != TYPE_BOOL:
+    return failed254.duplicate()
+   kab254 = bool(rd254.get("key_a"))
+  ka254 = kab254
+  var kalb254: bool = false
+  if not kab254:
+   if rd254.has("key_arrow_left"):
+    if typeof(rd254.get("key_arrow_left")) != TYPE_BOOL:
+     return failed254.duplicate()
+    kalb254 = bool(rd254.get("key_arrow_left"))
+   kal254 = kalb254
+  var terma254: float = 0.0
+  if kab254:
+   terma254 = 1.0
+  elif kal254 != null and bool(kal254):
+   terma254 = 1.0
+  var svxchk254: Array = _rider_pose_finite_v222(rd254.get("sv_x"))
+  if not bool(svxchk254[0]):
+   return failed254.duplicate()
+  svx254 = float(svxchk254[1])
+  sraw254 = termd254 - terma254 + float(svx254)
+  if not is_finite(sraw254):
+   return failed254.duplicate()
+ var hl254: float = sqrt(fraw254 * fraw254 + sraw254 * sraw254)
+ if not is_finite(hl254):
+  return failed254.duplicate()
+ var mag254: float = minf(1.0, hl254)
+ var f254: float = fraw254
+ var s254: float = sraw254
+ if hl254 > 0.0:
+  f254 = fraw254 / hl254
+  if not is_finite(f254):
+   return failed254.duplicate()
+  s254 = sraw254 / hl254
+  if not is_finite(s254):
+   return failed254.duplicate()
+ var sl254 = null
+ var sr254 = null
+ var rt254 = null
+ var stick254 = null
+ var run254: bool = false
+ if not locked254:
+  var slb254: bool = false
+  if rd254.has("shift_left"):
+   if typeof(rd254.get("shift_left")) != TYPE_BOOL:
+    return failed254.duplicate()
+   slb254 = bool(rd254.get("shift_left"))
+  sl254 = slb254
+  if slb254:
+   run254 = true
+  else:
+   var srb254: bool = false
+   if rd254.has("shift_right"):
+    if typeof(rd254.get("shift_right")) != TYPE_BOOL:
+     return failed254.duplicate()
+    srb254 = bool(rd254.get("shift_right"))
+   sr254 = srb254
+   if srb254:
+    run254 = true
+   else:
+    var rtb254: bool = false
+    if rd254.has("run_toggle"):
+     if typeof(rd254.get("run_toggle")) != TYPE_BOOL:
+      return failed254.duplicate()
+     rtb254 = bool(rd254.get("run_toggle"))
+    rt254 = rtb254
+    if rtb254:
+     run254 = true
+    else:
+     var stickb254: bool = false
+     if rd254.has("stick_id_present"):
+      if typeof(rd254.get("stick_id_present")) != TYPE_BOOL:
+       return failed254.duplicate()
+      stickb254 = bool(rd254.get("stick_id_present"))
+     stick254 = stickb254
+     if stickb254 and mag254 > 0.9:
+      run254 = true
+ var pg254 = null
+ var running254: bool = false
+ if run254 and mag254 > 0.1:
+  var pgb254: bool = false
+  if rd254.has("pl_ground"):
+   if typeof(rd254.get("pl_ground")) != TYPE_BOOL:
+    return failed254.duplicate()
+   pgb254 = bool(rd254.get("pl_ground"))
+  pg254 = pgb254
+  running254 = pgb254
+ var psw254 = null
+ var stept254 = null
+ var dt254 = null
+ var stepout254 = null
+ var noise254: bool = false
+ var actions254: Array = []
+ if running254:
+  var psb254: bool = false
+  if rd254.has("pl_swim"):
+   if typeof(rd254.get("pl_swim")) != TYPE_BOOL:
+    return failed254.duplicate()
+   psb254 = bool(rd254.get("pl_swim"))
+  psw254 = psb254
+  if not psb254:
+   var stbase254: float = 0.0
+   if rd254.has("step_t"):
+    var stchk254: Array = _rider_pose_finite_v222(rd254.get("step_t"))
+    if not bool(stchk254[0]):
+     return failed254.duplicate()
+    stbase254 = float(stchk254[1])
+   stept254 = stbase254
+   var dtchk254: Array = _rider_pose_finite_v222(rd254.get("dt"))
+   if not bool(dtchk254[0]):
+    return failed254.duplicate()
+   dt254 = float(dtchk254[1])
+   var tmp254: float = stbase254 - float(dt254)
+   if not is_finite(tmp254):
+    return failed254.duplicate()
+   if 0.0 >= tmp254:
+    stepout254 = 0.42
+    noise254 = true
+    actions254.append("make_noise_call")
+   else:
+    stepout254 = tmp254
+ var out254: Dictionary = failed254.duplicate()
+ out254["branch"] = "stepinput_recorded"
+ out254["result"] = true
+ out254["input_lock"] = locked254
+ out254["key_w"] = kw254
+ out254["key_arrow_up"] = kaw254
+ out254["key_s"] = ks254
+ out254["key_arrow_down"] = kad254
+ out254["key_d"] = kd254
+ out254["key_arrow_right"] = kar254
+ out254["key_a"] = ka254
+ out254["key_arrow_left"] = kal254
+ out254["sv_y"] = svy254
+ out254["sv_x"] = svx254
+ out254["f_raw"] = fraw254
+ out254["s_raw"] = sraw254
+ out254["hl"] = hl254
+ out254["mag"] = mag254
+ out254["f"] = f254
+ out254["s"] = s254
+ out254["shift_left"] = sl254
+ out254["shift_right"] = sr254
+ out254["run_toggle"] = rt254
+ out254["stick_id_present"] = stick254
+ out254["run"] = run254
+ out254["pl_ground"] = pg254
+ out254["running"] = running254
+ out254["pl_swim"] = psw254
+ out254["step_t"] = stept254
+ out254["dt"] = dt254
+ out254["step_t_out"] = stepout254
+ out254["noise"] = noise254
+ out254["actions"] = actions254
+ return out254
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
