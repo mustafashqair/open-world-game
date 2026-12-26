@@ -23636,6 +23636,512 @@ func _step_move_slope_plan_v256(rec256) -> Dictionary:
  out256["actions"] = actions256
  return out256
 
+func _step_facing_ground_plan_v257(rec257) -> Dictionary:
+ var failed257: Dictionary = {}
+ failed257["branch"] = "stepfacingground_failed"
+ failed257["ok"] = true
+ failed257["result"] = false
+ failed257["pl_vx"] = null
+ failed257["pl_vz"] = null
+ failed257["speed"] = null
+ failed257["mounted"] = null
+ failed257["face"] = null
+ failed257["face_target"] = null
+ failed257["face_delta"] = null
+ failed257["face_factor"] = null
+ failed257["out_face"] = null
+ failed257["face_applied"] = false
+ failed257["dt"] = null
+ failed257["pl_x"] = null
+ failed257["pl_z"] = null
+ failed257["height_c"] = null
+ failed257["height_xp"] = null
+ failed257["height_xm"] = null
+ failed257["height_zp"] = null
+ failed257["height_zm"] = null
+ failed257["gh"] = null
+ failed257["swim_initial"] = null
+ failed257["pl_swim"] = null
+ failed257["seat_in"] = null
+ failed257["seat"] = null
+ failed257["pl_y"] = null
+ failed257["pl_vy"] = null
+ failed257["sg_present"] = null
+ failed257["sg_in"] = null
+ failed257["sg_after"] = null
+ failed257["sg_cleared"] = false
+ failed257["y_minus_seat"] = null
+ failed257["g_t"] = null
+ failed257["sg_plus_seat"] = null
+ failed257["gy"] = null
+ failed257["on_solid"] = null
+ failed257["pl_ground"] = false
+ failed257["input_lock"] = null
+ failed257["key_space"] = null
+ failed257["in_jump"] = null
+ failed257["st_dead"] = null
+ failed257["st_act"] = null
+ failed257["jump_gate"] = false
+ failed257["jump_applied"] = false
+ failed257["vy_after_jump"] = null
+ failed257["ground_after_jump"] = false
+ failed257["in_jump_reset"] = false
+ failed257["grav"] = null
+ failed257["vy_gravity"] = null
+ failed257["y_gravity"] = null
+ failed257["snap_applied"] = false
+ failed257["snap_via_first"] = false
+ failed257["snap_via_second"] = false
+ failed257["snap_ground"] = null
+ failed257["snap_not_swim"] = null
+ failed257["snap_not_mounted"] = null
+ failed257["snap_vy_down"] = null
+ failed257["snap_below"] = null
+ failed257["gy_plus_015"] = null
+ failed257["ground_cleared"] = false
+ failed257["out_y"] = null
+ failed257["out_vy"] = null
+ failed257["out_ground"] = false
+ failed257["cfg_ch"] = null
+ failed257["cx"] = null
+ failed257["cz"] = null
+ failed257["org_x"] = null
+ failed257["org_z"] = null
+ failed257["recenter_applied"] = false
+ failed257["actions"] = []
+ if typeof(rec257) != TYPE_DICTIONARY:
+  var nr257: Dictionary = failed257.duplicate()
+  nr257["ok"] = false
+  nr257["branch"] = "no_record"
+  return nr257
+ var rd257: Dictionary = rec257 as Dictionary
+ var vxchk257: Array = _rider_pose_finite_v222(rd257.get("pl_vx"))
+ if not bool(vxchk257[0]):
+  return failed257.duplicate()
+ var vx257: float = float(vxchk257[1])
+ var vzchk257: Array = _rider_pose_finite_v222(rd257.get("pl_vz"))
+ if not bool(vzchk257[0]):
+  return failed257.duplicate()
+ var vz257: float = float(vzchk257[1])
+ var speedsq257: float = vx257 * vx257 + vz257 * vz257
+ if not is_finite(speedsq257):
+  return failed257.duplicate()
+ var speed257: float = sqrt(speedsq257)
+ if not is_finite(speed257):
+  return failed257.duplicate()
+ var mounted257: bool = false
+ if rd257.has("mounted"):
+  if typeof(rd257.get("mounted")) != TYPE_BOOL:
+   return failed257.duplicate()
+  mounted257 = bool(rd257.get("mounted"))
+ var faceapplied257: bool = false
+ if not mounted257 and speed257 > 0.4:
+  faceapplied257 = true
+ var facerec257 = null
+ var outface257 = null
+ var facetarget257 = null
+ var facedelta257 = null
+ var facefactor257 = null
+ var dt257: float = 0.0
+ var dtvalidated257: bool = false
+ if faceapplied257:
+  var facechk257: Array = _rider_pose_finite_v222(rd257.get("face"))
+  if not bool(facechk257[0]):
+   return failed257.duplicate()
+  var facein257: float = float(facechk257[1])
+  var dtchk257: Array = _rider_pose_finite_v222(rd257.get("dt"))
+  if not bool(dtchk257[0]):
+   return failed257.duplicate()
+  dt257 = float(dtchk257[1])
+  dtvalidated257 = true
+  var ftarget257: float = atan2(-vx257, -vz257)
+  if not is_finite(ftarget257):
+   return failed257.duplicate()
+  var fdraw257: float = ftarget257 - facein257
+  if not is_finite(fdraw257):
+   return failed257.duplicate()
+  var fdelta257: float = atan2(sin(fdraw257), cos(fdraw257))
+  if not is_finite(fdelta257):
+   return failed257.duplicate()
+  var farg257: float = -dt257 * 12.0
+  var ffactor257: float = 1.0 - exp(farg257)
+  if not is_finite(ffactor257):
+   return failed257.duplicate()
+  var fout257: float = facein257 + fdelta257 * ffactor257
+  if not is_finite(fout257):
+   return failed257.duplicate()
+  facerec257 = facein257
+  outface257 = fout257
+  facetarget257 = ftarget257
+  facedelta257 = fdelta257
+  facefactor257 = ffactor257
+ else:
+  var facechk257b: Array = _rider_pose_finite_v222(rd257.get("face"))
+  if bool(facechk257b[0]):
+   facerec257 = float(facechk257b[1])
+   outface257 = float(facechk257b[1])
+ var plxchk257: Array = _rider_pose_finite_v222(rd257.get("pl_x"))
+ if not bool(plxchk257[0]):
+  return failed257.duplicate()
+ var plx257: float = float(plxchk257[1])
+ var plzchk257: Array = _rider_pose_finite_v222(rd257.get("pl_z"))
+ if not bool(plzchk257[0]):
+  return failed257.duplicate()
+ var plz257: float = float(plzchk257[1])
+ var hcchk257: Array = _rider_pose_finite_v222(rd257.get("height_c"))
+ if not bool(hcchk257[0]):
+  return failed257.duplicate()
+ var hc257: float = float(hcchk257[1])
+ var hxpchk257: Array = _rider_pose_finite_v222(rd257.get("height_xp"))
+ if not bool(hxpchk257[0]):
+  return failed257.duplicate()
+ var hxp257: float = float(hxpchk257[1])
+ var hxmchk257: Array = _rider_pose_finite_v222(rd257.get("height_xm"))
+ if not bool(hxmchk257[0]):
+  return failed257.duplicate()
+ var hxm257: float = float(hxmchk257[1])
+ var hzpchk257: Array = _rider_pose_finite_v222(rd257.get("height_zp"))
+ if not bool(hzpchk257[0]):
+  return failed257.duplicate()
+ var hzp257: float = float(hzpchk257[1])
+ var hzmchk257: Array = _rider_pose_finite_v222(rd257.get("height_zm"))
+ if not bool(hzmchk257[0]):
+  return failed257.duplicate()
+ var hzm257: float = float(hzmchk257[1])
+ var htotal257: float = hc257 + hxp257
+ if not is_finite(htotal257):
+  return failed257.duplicate()
+ htotal257 = htotal257 + hxm257
+ if not is_finite(htotal257):
+  return failed257.duplicate()
+ htotal257 = htotal257 + hzp257
+ if not is_finite(htotal257):
+  return failed257.duplicate()
+ htotal257 = htotal257 + hzm257
+ if not is_finite(htotal257):
+  return failed257.duplicate()
+ var gh257: float = htotal257 / 5.0
+ if not is_finite(gh257):
+  return failed257.duplicate()
+ var swiminit257: bool = -1.3 > gh257
+ var seatin257 = null
+ var seat257: float = 0.0
+ if mounted257:
+  var seatchk257: Array = _rider_pose_finite_v222(rd257.get("seat"))
+  if not bool(seatchk257[0]):
+   return failed257.duplicate()
+  seatin257 = float(seatchk257[1])
+  seat257 = float(seatchk257[1])
+ var plychk257: Array = _rider_pose_finite_v222(rd257.get("pl_y"))
+ if not bool(plychk257[0]):
+  return failed257.duplicate()
+ var ply257: float = float(plychk257[1])
+ var yminusseat257: float = ply257 - seat257
+ if not is_finite(yminusseat257):
+  return failed257.duplicate()
+ var sginf257: bool = false
+ var sgin257 = null
+ if rd257.has("sg_present"):
+  if typeof(rd257.get("sg_present")) != TYPE_BOOL:
+   return failed257.duplicate()
+  if bool(rd257.get("sg_present")):
+   var sgchk257: Array = _rider_pose_finite_v222(rd257.get("sg"))
+   if not bool(sgchk257[0]):
+    return failed257.duplicate()
+   sgin257 = float(sgchk257[1])
+  else:
+   sginf257 = true
+ elif rd257.has("sg"):
+  var sgchk257b: Array = _rider_pose_finite_v222(rd257.get("sg"))
+  if not bool(sgchk257b[0]):
+   return failed257.duplicate()
+  sgin257 = float(sgchk257b[1])
+ else:
+  sginf257 = true
+ var sgpresent257: bool = not sginf257
+ var plyvchk257: Array = _rider_pose_finite_v222(rd257.get("pl_vy"))
+ if not bool(plyvchk257[0]):
+  return failed257.duplicate()
+ var plyv257: float = float(plyvchk257[1])
+ var sgcleared257: bool = false
+ var sgafterinf257: bool = sginf257
+ if plyv257 > 0.0 and not sginf257:
+  if float(sgin257) > yminusseat257:
+   sgafterinf257 = true
+   sgcleared257 = true
+ var sgafter257 = null
+ if not sgafterinf257:
+  sgafter257 = sgin257
+ var plswim257: bool = swiminit257
+ if plswim257 and not sgafterinf257:
+  if float(sgafter257) > -1.0:
+   plswim257 = false
+ var gt257: float = gh257
+ if mounted257:
+  gt257 = gh257 + seat257
+  if not is_finite(gt257):
+   return failed257.duplicate()
+ elif plswim257:
+  gt257 = -1.0
+ var sgplus257 = null
+ var gy257: float = gt257
+ var onsolid257: bool = false
+ if not sgafterinf257:
+  var sgplusval257: float = float(sgafter257) + seat257
+  if not is_finite(sgplusval257):
+   return failed257.duplicate()
+  sgplus257 = sgplusval257
+  gy257 = maxf(gt257, sgplusval257)
+  onsolid257 = sgplusval257 > gt257
+ var plground257: bool = false
+ if rd257.has("pl_ground"):
+  if typeof(rd257.get("pl_ground")) != TYPE_BOOL:
+   return failed257.duplicate()
+  plground257 = bool(rd257.get("pl_ground"))
+ var inputlock257 = null
+ var keyspace257 = null
+ var injump257 = null
+ var stdead257 = null
+ var stact257 = null
+ var jumpterm257: bool = plground257
+ if jumpterm257:
+  var il257: bool = false
+  if rd257.has("input_lock"):
+   if typeof(rd257.get("input_lock")) != TYPE_BOOL:
+    return failed257.duplicate()
+   il257 = bool(rd257.get("input_lock"))
+  inputlock257 = il257
+  jumpterm257 = not il257
+ if jumpterm257:
+  jumpterm257 = not mounted257
+ if jumpterm257:
+  var ks257: bool = false
+  if rd257.has("key_space"):
+   if typeof(rd257.get("key_space")) != TYPE_BOOL:
+    return failed257.duplicate()
+   ks257 = bool(rd257.get("key_space"))
+  keyspace257 = ks257
+  var held257: bool = ks257
+  if not ks257:
+   var ij257: bool = false
+   if rd257.has("in_jump"):
+    if typeof(rd257.get("in_jump")) != TYPE_BOOL:
+     return failed257.duplicate()
+    ij257 = bool(rd257.get("in_jump"))
+   injump257 = ij257
+   held257 = ij257
+  jumpterm257 = held257
+ if jumpterm257:
+  jumpterm257 = not plswim257
+ if jumpterm257:
+  var sd257: bool = false
+  if rd257.has("st_dead"):
+   if typeof(rd257.get("st_dead")) != TYPE_BOOL:
+    return failed257.duplicate()
+   sd257 = bool(rd257.get("st_dead"))
+  stdead257 = sd257
+  jumpterm257 = not sd257
+ if jumpterm257:
+  var sa257 = null
+  if rd257.has("st_act"):
+   if typeof(rd257.get("st_act")) != TYPE_STRING:
+    return failed257.duplicate()
+   sa257 = rd257.get("st_act")
+  stact257 = sa257
+  jumpterm257 = sa257 != "dodge"
+ var jumpgate257: bool = jumpterm257
+ var vyafterjump257: float = plyv257
+ var groundafterjump257: bool = plground257
+ if jumpgate257:
+  vyafterjump257 = 8.5
+  groundafterjump257 = false
+ if not dtvalidated257:
+  var dtchk257b: Array = _rider_pose_finite_v222(rd257.get("dt"))
+  if not bool(dtchk257b[0]):
+   return failed257.duplicate()
+  dt257 = float(dtchk257b[1])
+ var grav257: float = 24.0
+ if rd257.has("grav"):
+  var gravchk257: Array = _rider_pose_finite_v222(rd257.get("grav"))
+  if not bool(gravchk257[0]):
+   return failed257.duplicate()
+  grav257 = float(gravchk257[1])
+ var gravdt257: float = grav257 * dt257
+ if not is_finite(gravdt257):
+  return failed257.duplicate()
+ var vygrav257: float = vyafterjump257 - gravdt257
+ if not is_finite(vygrav257):
+  return failed257.duplicate()
+ var ydelta257: float = vygrav257 * dt257
+ if not is_finite(ydelta257):
+  return failed257.duplicate()
+ var yg257: float = ply257 + ydelta257
+ if not is_finite(yg257):
+  return failed257.duplicate()
+ var snapfirst257: bool = not (yg257 > gy257)
+ var snapground257 = null
+ var snapnotswim257 = null
+ var snapnotmounted257 = null
+ var snapvydown257 = null
+ var snapbelow257 = null
+ var snapsecond257: bool = false
+ if not snapfirst257:
+  snapground257 = groundafterjump257
+  var snapterm257: bool = groundafterjump257
+  if snapterm257:
+   snapnotswim257 = not plswim257
+   snapterm257 = not plswim257
+  if snapterm257:
+   snapnotmounted257 = not mounted257
+   snapterm257 = not mounted257
+  if snapterm257:
+   snapvydown257 = not (vygrav257 > 0.0)
+   snapterm257 = not (vygrav257 > 0.0)
+  if snapterm257:
+   var ydiff257: float = yg257 - gy257
+   if not is_finite(ydiff257):
+    return failed257.duplicate()
+   snapbelow257 = 0.55 > ydiff257
+   snapterm257 = bool(snapbelow257)
+  snapsecond257 = snapterm257
+ var snapapplied257: bool = snapfirst257 or snapsecond257
+ var gyplus257 = null
+ var groundcleared257: bool = false
+ var outy257: float = yg257
+ var outvy257: float = vygrav257
+ var outground257: bool = groundafterjump257
+ if snapapplied257:
+  outy257 = gy257
+  outvy257 = 0.0
+  outground257 = true
+ else:
+  var gyplusval257: float = gy257 + 0.15
+  if not is_finite(gyplusval257):
+   return failed257.duplicate()
+  gyplus257 = gyplusval257
+  if yg257 > gyplusval257:
+   outground257 = false
+   groundcleared257 = true
+ var cfgch257: float = 128.0
+ if rd257.has("cfg_ch"):
+  var cfgchchk257: Array = _rider_pose_finite_v222(rd257.get("cfg_ch"))
+  if not bool(cfgchchk257[0]):
+   return failed257.duplicate()
+  cfgch257 = float(cfgchchk257[1])
+ if cfgch257 == 0.0:
+  return failed257.duplicate()
+ var qx257: float = plx257 / cfgch257
+ if not is_finite(qx257):
+  return failed257.duplicate()
+ var cx257: float = floorf(qx257)
+ if not is_finite(cx257):
+  return failed257.duplicate()
+ var qz257: float = plz257 / cfgch257
+ if not is_finite(qz257):
+  return failed257.duplicate()
+ var cz257: float = floorf(qz257)
+ if not is_finite(cz257):
+  return failed257.duplicate()
+ var orgxchk257: Array = _rider_pose_finite_v222(rd257.get("org_x"))
+ if not bool(orgxchk257[0]):
+  return failed257.duplicate()
+ var orgx257: float = float(orgxchk257[1])
+ var orgz257 = null
+ var dx257: float = plx257 - orgx257
+ if not is_finite(dx257):
+  return failed257.duplicate()
+ var recenter257: bool = false
+ if absf(dx257) > 400.0:
+  recenter257 = true
+ else:
+  var orgzchk257: Array = _rider_pose_finite_v222(rd257.get("org_z"))
+  if not bool(orgzchk257[0]):
+   return failed257.duplicate()
+  orgz257 = float(orgzchk257[1])
+  var dz257: float = plz257 - float(orgz257)
+  if not is_finite(dz257):
+   return failed257.duplicate()
+  if absf(dz257) > 400.0:
+   recenter257 = true
+ var actions257: Array = ["solid_ground_call"]
+ if jumpgate257:
+  actions257.append("jump_set")
+ actions257.append("in_jump_reset")
+ if recenter257:
+  actions257.append("recenter_call")
+ var out257: Dictionary = failed257.duplicate()
+ out257["branch"] = "stepfacingground_recorded"
+ out257["result"] = true
+ out257["pl_vx"] = vx257
+ out257["pl_vz"] = vz257
+ out257["speed"] = speed257
+ out257["mounted"] = mounted257
+ out257["face"] = facerec257
+ out257["face_target"] = facetarget257
+ out257["face_delta"] = facedelta257
+ out257["face_factor"] = facefactor257
+ out257["out_face"] = outface257
+ out257["face_applied"] = faceapplied257
+ out257["dt"] = dt257
+ out257["pl_x"] = plx257
+ out257["pl_z"] = plz257
+ out257["height_c"] = hc257
+ out257["height_xp"] = hxp257
+ out257["height_xm"] = hxm257
+ out257["height_zp"] = hzp257
+ out257["height_zm"] = hzm257
+ out257["gh"] = gh257
+ out257["swim_initial"] = swiminit257
+ out257["pl_swim"] = plswim257
+ out257["seat_in"] = seatin257
+ out257["seat"] = seat257
+ out257["pl_y"] = ply257
+ out257["pl_vy"] = plyv257
+ out257["sg_present"] = sgpresent257
+ out257["sg_in"] = sgin257
+ out257["sg_after"] = sgafter257
+ out257["sg_cleared"] = sgcleared257
+ out257["y_minus_seat"] = yminusseat257
+ out257["g_t"] = gt257
+ out257["sg_plus_seat"] = sgplus257
+ out257["gy"] = gy257
+ out257["on_solid"] = onsolid257
+ out257["pl_ground"] = plground257
+ out257["input_lock"] = inputlock257
+ out257["key_space"] = keyspace257
+ out257["in_jump"] = injump257
+ out257["st_dead"] = stdead257
+ out257["st_act"] = stact257
+ out257["jump_gate"] = jumpgate257
+ out257["jump_applied"] = jumpgate257
+ out257["vy_after_jump"] = vyafterjump257
+ out257["ground_after_jump"] = groundafterjump257
+ out257["in_jump_reset"] = true
+ out257["grav"] = grav257
+ out257["vy_gravity"] = vygrav257
+ out257["y_gravity"] = yg257
+ out257["snap_applied"] = snapapplied257
+ out257["snap_via_first"] = snapfirst257
+ out257["snap_via_second"] = snapsecond257
+ out257["snap_ground"] = snapground257
+ out257["snap_not_swim"] = snapnotswim257
+ out257["snap_not_mounted"] = snapnotmounted257
+ out257["snap_vy_down"] = snapvydown257
+ out257["snap_below"] = snapbelow257
+ out257["gy_plus_015"] = gyplus257
+ out257["ground_cleared"] = groundcleared257
+ out257["out_y"] = outy257
+ out257["out_vy"] = outvy257
+ out257["out_ground"] = outground257
+ out257["cfg_ch"] = cfgch257
+ out257["cx"] = cx257
+ out257["cz"] = cz257
+ out257["org_x"] = orgx257
+ out257["org_z"] = orgz257
+ out257["recenter_applied"] = recenter257
+ out257["actions"] = actions257
+ return out257
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

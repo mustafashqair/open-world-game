@@ -14877,6 +14877,349 @@ func _run() -> void:
 	var res256fr2: Dictionary = game._step_move_slope_plan_v256(rec256fr)
 	expect(res256fr2["branch"] == "stepmoveslope_recorded" and res256fr2["out_x"] == 10.0 and res256fr2["actions"] == ["move_collide_call"], "256r1 fresh result")
 	expect(rec256fr.size() == 7 and rec256fr["extra"]["n"] == 1 and rec256fr["pl_x"] == 10.0 and rec256fr.has("branch") == false and rec256fr.has("actions") == false and rec256fr.has("out_x") == false, "256r2 caller untouched")
+	var base257: Dictionary = {"pl_vx": 3.0, "pl_vz": 4.0, "mounted": false, "face": 0.0, "dt": 0.25, "pl_x": 10.0, "pl_z": 20.0, "height_c": 0.0, "height_xp": 0.0, "height_xm": 0.0, "height_zp": 0.0, "height_zm": 0.0, "pl_y": 10.0, "pl_vy": 0.0, "sg": 5.0, "org_x": 0.0, "org_z": 0.0}
+	var res257a: Dictionary = game._step_facing_ground_plan_v257(base257)
+	expect(res257a["branch"] == "stepfacingground_recorded" and res257a["ok"] and res257a["result"] and res257a["speed"] == 5.0 and res257a["face_applied"], "257a1 basic speed facing")
+	var ft257: float = atan2(-3.0, -4.0)
+	var fd257: float = atan2(sin(ft257 - 0.0), cos(ft257 - 0.0))
+	expect(res257a["face_target"] == ft257 and res257a["face_delta"] == fd257 and res257a["out_face"] == 0.0 + fd257 * (1.0 - exp(-0.25 * 12.0)), "257a2 facing expression")
+	expect(res257a["gh"] == 0.0 and res257a["swim_initial"] == false and res257a["pl_swim"] == false and res257a["g_t"] == 0.0 and res257a["gy"] == 5.0 and res257a["on_solid"] == true, "257a3 ground target")
+	expect(res257a["vy_gravity"] == -6.0 and res257a["y_gravity"] == 8.5 and res257a["out_y"] == 8.5 and res257a["out_vy"] == -6.0 and res257a["out_ground"] == false and res257a["ground_cleared"] and res257a["gy_plus_015"] == 5.15, "257a4 gravity snap else clear")
+	expect(res257a["grav"] == 24.0 and res257a["cfg_ch"] == 128.0 and res257a["cx"] == 0.0 and res257a["cz"] == 0.0 and res257a["recenter_applied"] == false and res257a["org_z"] == 0.0, "257a5 literals chunk")
+	expect(res257a["actions"] == ["solid_ground_call", "in_jump_reset"] and res257a["in_jump_reset"] == true and res257a["seat"] == 0.0 and res257a["seat_in"] == null, "257a6 actions seat")
+	expect(res257a["pl_ground"] == false and res257a["input_lock"] == null and res257a["key_space"] == null and res257a["in_jump"] == null and res257a["st_dead"] == null and res257a["st_act"] == null and res257a["jump_gate"] == false, "257a7 jump lazy nulls")
+	expect(res257a["snap_via_first"] == false and res257a["snap_ground"] == false and res257a["snap_not_swim"] == null and res257a["snap_below"] == null, "257a8 snap lazy nulls")
+	var rec257b1: Dictionary = base257.duplicate()
+	rec257b1["mounted"] = true
+	rec257b1["face"] = "bad"
+	rec257b1["seat"] = 2.0
+	var res257b1: Dictionary = game._step_facing_ground_plan_v257(rec257b1)
+	expect(res257b1["branch"] == "stepfacingground_recorded" and res257b1["face_applied"] == false and res257b1["face"] == null and res257b1["out_face"] == null and res257b1["seat"] == 2.0 and res257b1["seat_in"] == 2.0, "257b1 mounted face lazy")
+	var rec257b2: Dictionary = base257.duplicate()
+	rec257b2["pl_vx"] = 0.4
+	rec257b2["pl_vz"] = 0.0
+	rec257b2["face"] = "bad"
+	var res257b2: Dictionary = game._step_facing_ground_plan_v257(rec257b2)
+	expect(res257b2["speed"] == 0.4 and res257b2["face_applied"] == false and res257b2["face"] == null, "257b2 speed boundary strict")
+	var rec257b3: Dictionary = base257.duplicate()
+	rec257b3["pl_vx"] = 0.5
+	rec257b3["pl_vz"] = 0.0
+	var res257b3: Dictionary = game._step_facing_ground_plan_v257(rec257b3)
+	expect(res257b3["face_applied"] and res257b3["face_target"] == atan2(-0.5, -0.0), "257b3 facing above boundary")
+	var rec257c1: Dictionary = base257.duplicate()
+	rec257c1["height_c"] = 0.0
+	rec257c1["height_xp"] = 1.0
+	rec257c1["height_xm"] = 2.0
+	rec257c1["height_zp"] = 3.0
+	rec257c1["height_zm"] = 4.0
+	var res257c1: Dictionary = game._step_facing_ground_plan_v257(rec257c1)
+	expect(res257c1["gh"] == 2.0 and res257c1["pl_swim"] == false, "257c1 gh average")
+	var rec257c2: Dictionary = base257.duplicate()
+	for k257 in ["height_c", "height_xp", "height_xm", "height_zp", "height_zm"]:
+		rec257c2[k257] = -2.0
+	rec257c2["sg"] = -5.0
+	var res257c2: Dictionary = game._step_facing_ground_plan_v257(rec257c2)
+	expect(res257c2["gh"] == -2.0 and res257c2["swim_initial"] == true and res257c2["pl_swim"] == true and res257c2["g_t"] == -1.0 and res257c2["gy"] == -1.0 and res257c2["on_solid"] == false, "257c2 swim stays")
+	var rec257c3: Dictionary = base257.duplicate()
+	for k257 in ["height_c", "height_xp", "height_xm", "height_zp", "height_zm"]:
+		rec257c3[k257] = -2.0
+	rec257c3["sg"] = 0.0
+	var res257c3: Dictionary = game._step_facing_ground_plan_v257(rec257c3)
+	expect(res257c3["pl_swim"] == false and res257c3["g_t"] == -2.0 and res257c3["gy"] == 0.0 and res257c3["on_solid"] == true, "257c3 swim corrected on solid")
+	var rec257c4: Dictionary = base257.duplicate()
+	rec257c4["height_c"] = -1.0
+	rec257c4["height_xp"] = -1.5
+	rec257c4["height_xm"] = -1.25
+	rec257c4["height_zp"] = -1.25
+	rec257c4["height_zm"] = -1.5
+	var res257c4: Dictionary = game._step_facing_ground_plan_v257(rec257c4)
+	expect(res257c4["gh"] == -1.3 and res257c4["swim_initial"] == false, "257c4 swim boundary strict")
+	var rec257d1: Dictionary = base257.duplicate()
+	rec257d1["mounted"] = true
+	rec257d1["seat"] = 2.0
+	rec257d1["pl_vy"] = 1.0
+	rec257d1["sg"] = 9.0
+	for k257 in ["height_c", "height_xp", "height_xm", "height_zp", "height_zm"]:
+		rec257d1[k257] = 1.0
+	var res257d1: Dictionary = game._step_facing_ground_plan_v257(rec257d1)
+	expect(res257d1["sg_cleared"] and res257d1["sg_after"] == null and res257d1["sg_in"] == 9.0 and res257d1["y_minus_seat"] == 8.0 and res257d1["g_t"] == 3.0 and res257d1["gy"] == 3.0 and res257d1["on_solid"] == false and res257d1["sg_plus_seat"] == null, "257d1 rising clears sg mounted")
+	var rec257d2: Dictionary = base257.duplicate()
+	rec257d2["mounted"] = true
+	rec257d2["seat"] = 2.0
+	rec257d2["pl_vy"] = 0.0
+	rec257d2["sg"] = 9.0
+	for k257 in ["height_c", "height_xp", "height_xm", "height_zp", "height_zm"]:
+		rec257d2[k257] = 1.0
+	var res257d2: Dictionary = game._step_facing_ground_plan_v257(rec257d2)
+	expect(res257d2["sg_cleared"] == false and res257d2["sg_after"] == 9.0 and res257d2["sg_plus_seat"] == 11.0 and res257d2["gy"] == 11.0 and res257d2["on_solid"] == true, "257d2 sg kept seat added")
+	var rec257d3: Dictionary = base257.duplicate()
+	rec257d3["seat"] = "bad"
+	var res257d3: Dictionary = game._step_facing_ground_plan_v257(rec257d3)
+	expect(res257d3["branch"] == "stepfacingground_recorded" and res257d3["seat"] == 0.0 and res257d3["seat_in"] == null, "257d3 seat lazy unmounted")
+	var rec257d4: Dictionary = base257.duplicate()
+	rec257d4["sg_present"] = false
+	rec257d4["sg"] = "bad"
+	var res257d4: Dictionary = game._step_facing_ground_plan_v257(rec257d4)
+	expect(res257d4["branch"] == "stepfacingground_recorded" and res257d4["sg_present"] == false and res257d4["sg_in"] == null and res257d4["sg_after"] == null and res257d4["gy"] == res257d4["g_t"], "257d4 sg absent sentinel lazy")
+	var rec257d5: Dictionary = base257.duplicate()
+	rec257d5.erase("sg")
+	var res257d5: Dictionary = game._step_facing_ground_plan_v257(rec257d5)
+	expect(res257d5["sg_present"] == false and res257d5["sg_after"] == null and res257d5["gy"] == 0.0, "257d5 sg absent reads minus inf")
+	var rec257e1: Dictionary = base257.duplicate()
+	rec257e1["pl_ground"] = true
+	rec257e1["input_lock"] = false
+	rec257e1["key_space"] = true
+	rec257e1["in_jump"] = "bad"
+	rec257e1["st_act"] = "walk"
+	var res257e1: Dictionary = game._step_facing_ground_plan_v257(rec257e1)
+	expect(res257e1["jump_gate"] and res257e1["jump_applied"] and res257e1["vy_after_jump"] == 8.5 and res257e1["ground_after_jump"] == false and res257e1["in_jump"] == null and res257e1["st_dead"] == false and res257e1["st_act"] == "walk", "257e1 jump pass space lazy in")
+	expect(res257e1["vy_gravity"] == 2.5 and res257e1["y_gravity"] == 10.625 and res257e1["actions"] == ["solid_ground_call", "jump_set", "in_jump_reset"], "257e2 jump gravity actions")
+	var rec257e3: Dictionary = base257.duplicate()
+	rec257e3["pl_ground"] = false
+	rec257e3["input_lock"] = "bad"
+	rec257e3["key_space"] = "bad"
+	rec257e3["st_act"] = 123
+	var res257e3: Dictionary = game._step_facing_ground_plan_v257(rec257e3)
+	expect(res257e3["branch"] == "stepfacingground_recorded" and res257e3["input_lock"] == null and res257e3["key_space"] == null and res257e3["st_act"] == null and res257e3["jump_gate"] == false, "257e3 jump ground false lazy all")
+	var rec257e4: Dictionary = base257.duplicate()
+	rec257e4["pl_ground"] = true
+	rec257e4["input_lock"] = true
+	rec257e4["key_space"] = "bad"
+	var res257e4: Dictionary = game._step_facing_ground_plan_v257(rec257e4)
+	expect(res257e4["input_lock"] == true and res257e4["key_space"] == null and res257e4["jump_gate"] == false, "257e4 jump input lock blocks")
+	var rec257e5: Dictionary = base257.duplicate()
+	rec257e5["pl_ground"] = true
+	rec257e5["input_lock"] = false
+	rec257e5["mounted"] = true
+	rec257e5["seat"] = 1.0
+	rec257e5["key_space"] = "bad"
+	var res257e5: Dictionary = game._step_facing_ground_plan_v257(rec257e5)
+	expect(res257e5["key_space"] == null and res257e5["jump_gate"] == false and res257e5["mounted"] == true, "257e5 jump mounted blocks")
+	var rec257e6: Dictionary = base257.duplicate()
+	rec257e6["pl_ground"] = true
+	rec257e6["key_space"] = false
+	rec257e6["in_jump"] = true
+	for k257 in ["height_c", "height_xp", "height_xm", "height_zp", "height_zm"]:
+		rec257e6[k257] = -2.0
+	rec257e6["sg"] = -5.0
+	rec257e6["st_dead"] = "bad"
+	rec257e6["st_act"] = "bad"
+	var res257e6: Dictionary = game._step_facing_ground_plan_v257(rec257e6)
+	expect(res257e6["key_space"] == false and res257e6["in_jump"] == true and res257e6["pl_swim"] == true and res257e6["st_dead"] == null and res257e6["st_act"] == null and res257e6["jump_gate"] == false, "257e6 jump swim blocks before dead")
+	var rec257e7: Dictionary = base257.duplicate()
+	rec257e7["pl_ground"] = true
+	rec257e7["key_space"] = true
+	rec257e7["st_dead"] = true
+	rec257e7["st_act"] = "bad"
+	var res257e7: Dictionary = game._step_facing_ground_plan_v257(rec257e7)
+	expect(res257e7["st_dead"] == true and res257e7["st_act"] == null and res257e7["jump_gate"] == false, "257e7 jump dead blocks before act")
+	var rec257e8: Dictionary = base257.duplicate()
+	rec257e8["pl_ground"] = true
+	rec257e8["key_space"] = true
+	rec257e8["st_act"] = "dodge"
+	var res257e8: Dictionary = game._step_facing_ground_plan_v257(rec257e8)
+	expect(res257e8["st_act"] == "dodge" and res257e8["jump_gate"] == false and res257e8["vy_after_jump"] == 0.0, "257e8 jump dodge blocks last")
+	var rec257f1: Dictionary = base257.duplicate()
+	rec257f1["pl_y"] = 6.5
+	var res257f1: Dictionary = game._step_facing_ground_plan_v257(rec257f1)
+	expect(res257f1["y_gravity"] == 5.0 and res257f1["snap_via_first"] and res257f1["snap_applied"] and res257f1["out_y"] == 5.0 and res257f1["out_vy"] == 0.0 and res257f1["out_ground"] == true and res257f1["snap_ground"] == null and res257f1["gy_plus_015"] == null, "257f1 snap first equality lazy")
+	var rec257f2: Dictionary = base257.duplicate()
+	rec257f2["pl_ground"] = true
+	rec257f2["input_lock"] = true
+	rec257f2["pl_y"] = 7.0
+	var res257f2: Dictionary = game._step_facing_ground_plan_v257(rec257f2)
+	expect(res257f2["y_gravity"] == 5.5 and res257f2["snap_via_second"] and res257f2["snap_ground"] == true and res257f2["snap_not_swim"] == true and res257f2["snap_not_mounted"] == true and res257f2["snap_vy_down"] == true and res257f2["snap_below"] == true and res257f2["out_y"] == 5.0 and res257f2["out_ground"] == true, "257f2 snap second diff half")
+	var rec257f3: Dictionary = base257.duplicate()
+	rec257f3["pl_ground"] = true
+	rec257f3["input_lock"] = true
+	rec257f3["pl_vy"] = 10.0
+	rec257f3["pl_y"] = 4.5
+	var res257f3: Dictionary = game._step_facing_ground_plan_v257(rec257f3)
+	expect(res257f3["vy_gravity"] == 4.0 and res257f3["y_gravity"] == 5.5 and res257f3["snap_vy_down"] == false and res257f3["snap_below"] == null and res257f3["ground_cleared"] and res257f3["out_ground"] == false, "257f3 snap vy up blocks then clears")
+	var rec257f4: Dictionary = base257.duplicate()
+	rec257f4["pl_ground"] = true
+	for k257 in ["height_c", "height_xp", "height_xm", "height_zp", "height_zm"]:
+		rec257f4[k257] = -2.0
+	rec257f4["sg"] = -5.0
+	rec257f4["pl_y"] = 0.6
+	var res257f4: Dictionary = game._step_facing_ground_plan_v257(rec257f4)
+	expect(res257f4["y_gravity"] == -0.9 and res257f4["gy"] == -1.0 and res257f4["snap_ground"] == true and res257f4["snap_not_swim"] == false and res257f4["snap_not_mounted"] == null and res257f4["ground_cleared"] == false and res257f4["out_ground"] == true and res257f4["gy_plus_015"] == -0.85, "257f4 snap swim blocks ground stays")
+	var rec257g1: Dictionary = base257.duplicate()
+	rec257g1["pl_x"] = -1.0
+	rec257g1["pl_z"] = -129.0
+	var res257g1: Dictionary = game._step_facing_ground_plan_v257(rec257g1)
+	expect(res257g1["cx"] == -1.0 and res257g1["cz"] == -2.0, "257g1 chunk negative floor")
+	var rec257g2: Dictionary = base257.duplicate()
+	rec257g2["pl_x"] = 25.0
+	rec257g2["pl_z"] = -5.0
+	rec257g2["cfg_ch"] = 10.0
+	var res257g2: Dictionary = game._step_facing_ground_plan_v257(rec257g2)
+	expect(res257g2["cfg_ch"] == 10.0 and res257g2["cx"] == 2.0 and res257g2["cz"] == -1.0, "257g2 chunk replacement")
+	var rec257g3: Dictionary = base257.duplicate()
+	rec257g3["pl_x"] = 400.0
+	rec257g3["org_x"] = 0.0
+	rec257g3["org_z"] = 0.0
+	var res257g3: Dictionary = game._step_facing_ground_plan_v257(rec257g3)
+	expect(res257g3["recenter_applied"] == false and res257g3["org_z"] == 0.0, "257g3 recenter boundary strict")
+	var rec257g4: Dictionary = base257.duplicate()
+	rec257g4["pl_x"] = 401.0
+	rec257g4["org_x"] = 0.0
+	rec257g4["org_z"] = "bad"
+	var res257g4: Dictionary = game._step_facing_ground_plan_v257(rec257g4)
+	expect(res257g4["recenter_applied"] and res257g4["org_z"] == null and res257g4["actions"][-1] == "recenter_call", "257g4 recenter x lazy z")
+	var rec257g5: Dictionary = base257.duplicate()
+	rec257g5["pl_z"] = 401.0
+	var res257g5: Dictionary = game._step_facing_ground_plan_v257(rec257g5)
+	expect(res257g5["recenter_applied"] and res257g5["org_z"] == 0.0, "257g5 recenter z")
+	var rec257z: Dictionary = base257.duplicate()
+	rec257z.erase("pl_vx")
+	var res257z1: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z1["branch"] == "stepfacingground_failed" and res257z1["ok"] and res257z1["result"] == false and res257z1["actions"] == [] and res257z1["speed"] == null, "257z1 vx absent")
+	rec257z = base257.duplicate()
+	rec257z["pl_vx"] = INF
+	var res257z2: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z2["branch"] == "stepfacingground_failed" and res257z2["actions"] == [], "257z2 vx inf")
+	rec257z = base257.duplicate()
+	rec257z["pl_vz"] = "bad"
+	var res257z3: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z3["branch"] == "stepfacingground_failed", "257z3 vz bad")
+	rec257z = base257.duplicate()
+	rec257z["mounted"] = "bad"
+	var res257z4: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z4["branch"] == "stepfacingground_failed", "257z4 mounted bad")
+	rec257z = base257.duplicate()
+	rec257z["face"] = "bad"
+	var res257z5: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z5["branch"] == "stepfacingground_failed", "257z5 face bad applied")
+	rec257z = base257.duplicate()
+	rec257z["dt"] = "bad"
+	var res257z6: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z6["branch"] == "stepfacingground_failed", "257z6 dt bad applied")
+	rec257z = base257.duplicate()
+	rec257z["pl_x"] = "bad"
+	var res257z7: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z7["branch"] == "stepfacingground_failed", "257z7 plx bad")
+	rec257z = base257.duplicate()
+	rec257z.erase("height_c")
+	var res257z8: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z8["branch"] == "stepfacingground_failed", "257z8 height c absent")
+	rec257z = base257.duplicate()
+	rec257z["height_xm"] = INF
+	var res257z9: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z9["branch"] == "stepfacingground_failed", "257z9 height xm inf")
+	rec257z = base257.duplicate()
+	rec257z["mounted"] = true
+	rec257z["seat"] = "bad"
+	var res257z10: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z10["branch"] == "stepfacingground_failed", "257z10 seat bad mounted")
+	rec257z = base257.duplicate()
+	rec257z["sg"] = "bad"
+	var res257z11: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z11["branch"] == "stepfacingground_failed", "257z11 sg bad")
+	rec257z = base257.duplicate()
+	rec257z["sg_present"] = "bad"
+	var res257z12: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z12["branch"] == "stepfacingground_failed", "257z12 sg_present bad")
+	rec257z = base257.duplicate()
+	rec257z["pl_y"] = true
+	var res257z13: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z13["branch"] == "stepfacingground_failed", "257z13 ply bool")
+	rec257z = base257.duplicate()
+	rec257z["pl_vy"] = "bad"
+	var res257z14: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z14["branch"] == "stepfacingground_failed", "257z14 plvy bad")
+	rec257z = base257.duplicate()
+	rec257z["grav"] = "bad"
+	var res257z15: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z15["branch"] == "stepfacingground_failed", "257z15 grav bad")
+	rec257z = base257.duplicate()
+	rec257z["cfg_ch"] = 0.0
+	var res257z16: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z16["branch"] == "stepfacingground_failed", "257z16 cfgch zero")
+	rec257z = base257.duplicate()
+	rec257z["cfg_ch"] = INF
+	var res257z17: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z17["branch"] == "stepfacingground_failed", "257z17 cfgch inf")
+	rec257z = base257.duplicate()
+	rec257z.erase("org_x")
+	var res257z18: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z18["branch"] == "stepfacingground_failed", "257z18 orgx absent")
+	rec257z = base257.duplicate()
+	rec257z["org_z"] = "bad"
+	var res257z19: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z19["branch"] == "stepfacingground_failed", "257z19 orgz bad consulted")
+	rec257z = base257.duplicate()
+	rec257z["pl_ground"] = true
+	rec257z["input_lock"] = "bad"
+	var res257z20: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z20["branch"] == "stepfacingground_failed", "257z20 inputlock bad consulted")
+	rec257z = base257.duplicate()
+	rec257z["pl_ground"] = true
+	rec257z["key_space"] = "bad"
+	var res257z21: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z21["branch"] == "stepfacingground_failed", "257z21 keyspace bad consulted")
+	rec257z = base257.duplicate()
+	rec257z["pl_ground"] = true
+	rec257z["key_space"] = false
+	rec257z["in_jump"] = "bad"
+	var res257z22: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z22["branch"] == "stepfacingground_failed", "257z22 injump bad consulted")
+	rec257z = base257.duplicate()
+	rec257z["pl_ground"] = true
+	rec257z["key_space"] = true
+	rec257z["st_dead"] = "bad"
+	var res257z23: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z23["branch"] == "stepfacingground_failed", "257z23 stdead bad consulted")
+	rec257z = base257.duplicate()
+	rec257z["pl_ground"] = true
+	rec257z["key_space"] = true
+	rec257z["st_act"] = 123
+	var res257z24: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z24["branch"] == "stepfacingground_failed", "257z24 stact bad consulted")
+	rec257z = base257.duplicate()
+	rec257z["pl_vx"] = 1e308
+	rec257z["pl_vz"] = 1e308
+	var res257z25: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z25["branch"] == "stepfacingground_failed" and res257z25["speed"] == null, "257z25 speed overflow")
+	rec257z = base257.duplicate()
+	for k257 in ["height_c", "height_xp", "height_xm", "height_zp", "height_zm"]:
+		rec257z[k257] = 1e308
+	var res257z26: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z26["branch"] == "stepfacingground_failed" and res257z26["gh"] == null, "257z26 gh overflow")
+	rec257z = base257.duplicate()
+	rec257z["dt"] = -1e308
+	var res257z27: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z27["branch"] == "stepfacingground_failed", "257z27 face exp overflow")
+	rec257z = base257.duplicate()
+	rec257z["mounted"] = true
+	rec257z["seat"] = 0.0
+	rec257z["dt"] = 1e308
+	rec257z["pl_vx"] = 0.0
+	rec257z["pl_vz"] = 0.0
+	var res257z28: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z28["branch"] == "stepfacingground_failed", "257z28 gravity overflow")
+	rec257z = base257.duplicate()
+	rec257z["pl_x"] = 1e308
+	rec257z["cfg_ch"] = 1e-308
+	var res257z29: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z29["branch"] == "stepfacingground_failed", "257z29 chunk overflow")
+	rec257z = base257.duplicate()
+	rec257z["pl_x"] = 1e308
+	rec257z["org_x"] = -1e308
+	var res257z30: Dictionary = game._step_facing_ground_plan_v257(rec257z)
+	expect(res257z30["branch"] == "stepfacingground_failed", "257z30 recenter diff overflow")
+	var res257y1: Dictionary = game._step_facing_ground_plan_v257(null)
+	expect(res257y1["branch"] == "no_record" and res257y1["ok"] == false and res257y1["result"] == false and res257y1["actions"] == [] and res257y1["speed"] == null, "257y1 null no record")
+	var res257y2: Dictionary = game._step_facing_ground_plan_v257([1, 2])
+	expect(res257y2["branch"] == "no_record" and res257y2["ok"] == false, "257y2 array no record")
+	var rec257fr: Dictionary = base257.duplicate()
+	rec257fr["extra"] = {"n": 1}
+	var res257fr1: Dictionary = game._step_facing_ground_plan_v257(rec257fr)
+	res257fr1["out_y"] = 99
+	res257fr1["actions"].append("mutated")
+	var res257fr2: Dictionary = game._step_facing_ground_plan_v257(rec257fr)
+	expect(res257fr2["branch"] == "stepfacingground_recorded" and res257fr2["out_y"] == 8.5 and res257fr2["actions"] == ["solid_ground_call", "in_jump_reset"], "257r1 fresh result")
+	expect(rec257fr.size() == 18 and rec257fr["extra"]["n"] == 1 and rec257fr["pl_y"] == 10.0 and rec257fr.has("branch") == false and rec257fr.has("actions") == false and rec257fr.has("out_y") == false, "257r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
