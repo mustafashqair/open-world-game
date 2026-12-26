@@ -17003,6 +17003,181 @@ func _head_probe_plan_v220(rec220) -> Dictionary:
  out220["player_z"] = player_z220
  out220["probes"] = probes220
  return out220
+func _rider_scratch_v221() -> Dictionary:
+ return {"p": [0.0, 0.0, 0.0], "c": [0.0, 0.0, 0.0], "a": [0.0, 0.0, 0.0], "b": [0.0, 0.0, 0.0], "q": [0.0, 0.0, 0.0, 1.0], "qw": [0.0, 0.0, 0.0, 1.0], "qp": [0.0, 0.0, 0.0, 1.0], "t": [0.0, 0.0, 0.0], "fw": [0.0, 0.0, 0.0], "rt": [0.0, 0.0, 0.0], "out": [0.0, 0.0, 0.0]}
+func _rider_vec3_array_v221(value221) -> Array:
+ if typeof(value221) != TYPE_ARRAY:
+  return []
+ var arr221: Array = value221
+ if arr221.size() != 3:
+  return []
+ var out221: Array = []
+ for v221 in arr221:
+  if typeof(v221) != TYPE_INT and typeof(v221) != TYPE_FLOAT:
+   return []
+  if not is_finite(float(v221)):
+   return []
+  out221.append(float(v221))
+ return out221
+func _rider_quat_array_v221(value221) -> Array:
+ if typeof(value221) != TYPE_ARRAY:
+  return []
+ var arr221: Array = value221
+ if arr221.size() != 4:
+  return []
+ var out221: Array = []
+ for v221 in arr221:
+  if typeof(v221) != TYPE_INT and typeof(v221) != TYPE_FLOAT:
+   return []
+  if not is_finite(float(v221)):
+   return []
+  out221.append(float(v221))
+ return out221
+func _rider_quat_multiply_v221(a221, b221) -> Array:
+ if typeof(a221) != TYPE_ARRAY or typeof(b221) != TYPE_ARRAY or (a221 as Array).size() != 4 or (b221 as Array).size() != 4:
+  return [0.0, 0.0, 0.0, 0.0]
+ var aa221: Array = a221
+ var bb221: Array = b221
+ var ax221: float = float(aa221[0])
+ var ay221: float = float(aa221[1])
+ var az221: float = float(aa221[2])
+ var aw221: float = float(aa221[3])
+ var bx221: float = float(bb221[0])
+ var by221: float = float(bb221[1])
+ var bz221: float = float(bb221[2])
+ var bw221: float = float(bb221[3])
+ return [ax221 * bw221 + aw221 * bx221 + ay221 * bz221 - az221 * by221, ay221 * bw221 + aw221 * by221 + az221 * bx221 - ax221 * bz221, az221 * bw221 + aw221 * bz221 + ax221 * by221 - ay221 * bx221, aw221 * bw221 - ax221 * bx221 - ay221 * by221 - az221 * bz221]
+func _rider_quat_from_unit_v221(from221, to221) -> Array:
+ var fx221: float = float(from221[0])
+ var fy221: float = float(from221[1])
+ var fz221: float = float(from221[2])
+ var tx221: float = float(to221[0])
+ var ty221: float = float(to221[1])
+ var tz221: float = float(to221[2])
+ var r221: float = fx221 * tx221 + fy221 * ty221 + fz221 * tz221 + 1.0
+ var qx221: float = 0.0
+ var qy221: float = 0.0
+ var qz221: float = 0.0
+ var qw221: float = r221
+ if 2.220446049250313e-16 > r221:
+  r221 = 0.0
+  qw221 = r221
+  if absf(fx221) > absf(fz221):
+   qx221 = -fy221
+   qy221 = fx221
+   qz221 = 0.0
+  else:
+   qx221 = 0.0
+   qy221 = -fz221
+   qz221 = fy221
+ else:
+  qx221 = fy221 * tz221 - fz221 * ty221
+  qy221 = fz221 * tx221 - fx221 * tz221
+  qz221 = fx221 * ty221 - fy221 * tx221
+  qw221 = r221
+ var l221: float = sqrt(qx221 * qx221 + qy221 * qy221 + qz221 * qz221 + qw221 * qw221)
+ if l221 == 0.0:
+  return [0.0, 0.0, 0.0, 1.0]
+ return [qx221 / l221, qy221 / l221, qz221 / l221, qw221 / l221]
+func _aim_plan_v221(rec221) -> Dictionary:
+ var failed221: Dictionary = {"ok": true, "branch": "aim_failed", "result": false, "new_bone_quaternion": null, "actions": [], "scratch": _rider_scratch_v221()}
+ if typeof(rec221) != TYPE_DICTIONARY:
+  var outnr221: Dictionary = failed221.duplicate()
+  outnr221["ok"] = false
+  outnr221["branch"] = "no_record"
+  return outnr221
+ var rd221: Dictionary = rec221
+ if not rd221.has("bone_position"):
+  return failed221
+ var bone221: Array = _rider_vec3_array_v221(rd221.get("bone_position"))
+ if bone221.size() != 3:
+  return failed221
+ if not rd221.has("child_position"):
+  return failed221
+ var child221: Array = _rider_vec3_array_v221(rd221.get("child_position"))
+ if child221.size() != 3:
+  return failed221
+ var scratch221: Dictionary = _rider_scratch_v221()
+ scratch221["p"] = bone221
+ scratch221["c"] = child221
+ var araw221: Array = [float(child221[0]) - float(bone221[0]), float(child221[1]) - float(bone221[1]), float(child221[2]) - float(bone221[2])]
+ scratch221["a"] = araw221
+ var l221: float = sqrt(float(araw221[0]) * float(araw221[0]) + float(araw221[1]) * float(araw221[1]) + float(araw221[2]) * float(araw221[2]))
+ if 1e-5 > l221:
+  var outnoop221: Dictionary = failed221.duplicate()
+  outnoop221["branch"] = "aim_noop"
+  outnoop221["scratch"] = scratch221
+  return outnoop221
+ var inv221: float = 1.0 / l221
+ var anorm221: Array = [float(araw221[0]) * inv221, float(araw221[1]) * inv221, float(araw221[2]) * inv221]
+ scratch221["a"] = anorm221
+ if not rd221.has("target"):
+  return failed221
+ var target221: Array = _rider_vec3_array_v221(rd221.get("target"))
+ if target221.size() != 3:
+  return failed221
+ var braw221: Array = [float(target221[0]) - float(bone221[0]), float(target221[1]) - float(bone221[1]), float(target221[2]) - float(bone221[2])]
+ var lb221: float = sqrt(float(braw221[0]) * float(braw221[0]) + float(braw221[1]) * float(braw221[1]) + float(braw221[2]) * float(braw221[2]))
+ var den221: float = lb221
+ if den221 == 0.0:
+  den221 = 1.0
+ var bnorm221: Array = [float(braw221[0]) / den221, float(braw221[1]) / den221, float(braw221[2]) / den221]
+ scratch221["b"] = bnorm221
+ var q221: Array = _rider_quat_from_unit_v221(anorm221, bnorm221)
+ scratch221["q"] = q221
+ if not rd221.has("bone_world_quaternion"):
+  return failed221
+ var boneq221: Array = _rider_quat_array_v221(rd221.get("bone_world_quaternion"))
+ if boneq221.size() != 4:
+  return failed221
+ var qw221: Array = _rider_quat_multiply_v221(q221, boneq221)
+ scratch221["qw"] = qw221
+ if not rd221.has("parent_world_quaternion"):
+  return failed221
+ var parq221: Array = _rider_quat_array_v221(rd221.get("parent_world_quaternion"))
+ if parq221.size() != 4:
+  return failed221
+ var qp221: Array = [-float(parq221[0]), -float(parq221[1]), -float(parq221[2]), float(parq221[3])]
+ scratch221["qp"] = qp221
+ var newq221: Array = _rider_quat_multiply_v221(qp221, qw221)
+ var out221: Dictionary = failed221.duplicate()
+ out221["branch"] = "aimed_planned"
+ out221["result"] = true
+ out221["new_bone_quaternion"] = newq221
+ out221["actions"] = ["copy_bone_quaternion", "update_matrix_world"]
+ out221["scratch"] = scratch221
+ return out221
+func _len_plan_v221(rec221) -> Dictionary:
+ var failed221: Dictionary = {"ok": true, "branch": "len_failed", "result": false, "distance": null, "scratch": _rider_scratch_v221()}
+ if typeof(rec221) != TYPE_DICTIONARY:
+  var outnr221: Dictionary = failed221.duplicate()
+  outnr221["ok"] = false
+  outnr221["branch"] = "no_record"
+  return outnr221
+ var rd221: Dictionary = rec221
+ if not rd221.has("a_position"):
+  return failed221
+ var apos221: Array = _rider_vec3_array_v221(rd221.get("a_position"))
+ if apos221.size() != 3:
+  return failed221
+ if not rd221.has("b_position"):
+  return failed221
+ var bpos221: Array = _rider_vec3_array_v221(rd221.get("b_position"))
+ if bpos221.size() != 3:
+  return failed221
+ var scratch221: Dictionary = _rider_scratch_v221()
+ scratch221["p"] = apos221
+ scratch221["c"] = bpos221
+ var dx221: float = float(apos221[0]) - float(bpos221[0])
+ var dy221: float = float(apos221[1]) - float(bpos221[1])
+ var dz221: float = float(apos221[2]) - float(bpos221[2])
+ var dist221: float = sqrt(dx221 * dx221 + dy221 * dy221 + dz221 * dz221)
+ var out221: Dictionary = failed221.duplicate()
+ out221["branch"] = "len_planned"
+ out221["result"] = true
+ out221["distance"] = dist221
+ out221["scratch"] = scratch221
+ return out221
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

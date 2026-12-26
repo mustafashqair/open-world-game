@@ -11999,6 +11999,142 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin220.get("dmg", -1.0)), 42.0), "headProbe plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 221: rider scratch, aim and len data plans at
+	# part-002:740-743 over caller records below.
+	# No THREE, V3, bone, child, MODELS, avatar or
+	# scene production read, write or execution and
+	# no production caller; bone and child world
+	# positions, target, bone and parent world
+	# quaternions and the two len world positions
+	# are caller supplied numeric arrays only, with
+	# riderPose at part-002:744 as the boundary.
+	var sc221t0: Dictionary = game._rider_scratch_v221()
+	var p221t0: Array = sc221t0.get("p", []) if typeof(sc221t0.get("p", null)) == TYPE_ARRAY else []
+	var q221t0: Array = sc221t0.get("q", []) if typeof(sc221t0.get("q", null)) == TYPE_ARRAY else []
+	var out221t0: Array = sc221t0.get("out", []) if typeof(sc221t0.get("out", null)) == TYPE_ARRAY else []
+	expect(p221t0.size() == 3 and q221t0.size() == 4 and out221t0.size() == 3 and is_equal_approx(float(p221t0[0]), 0.0) and is_equal_approx(float(q221t0[3]), 1.0) and is_equal_approx(float(out221t0[2]), 0.0), "rider scratch factory returns zero vectors and identity quaternions from the part-002:740 declaration")
+	if p221t0.size() == 3:
+		p221t0[0] = 999.0
+	var sc221t0b: Dictionary = game._rider_scratch_v221()
+	var p221t0b: Array = sc221t0b.get("p", []) if typeof(sc221t0b.get("p", null)) == TYPE_ARRAY else []
+	expect(p221t0b.size() == 3 and is_equal_approx(float(p221t0b[0]), 0.0), "rider scratch factory returns fresh arrays on every call")
+	var res221t1: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0], "target": [0.0, 0.0, 5.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0], "parent_world_quaternion": [0.0, 0.0, 0.0, 1.0]})
+	var sc221t1: Dictionary = res221t1.get("scratch", {}) if typeof(res221t1.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var a221t1: Array = sc221t1.get("a", []) if typeof(sc221t1.get("a", null)) == TYPE_ARRAY else []
+	var b221t1: Array = sc221t1.get("b", []) if typeof(sc221t1.get("b", null)) == TYPE_ARRAY else []
+	var q221t1: Array = sc221t1.get("q", []) if typeof(sc221t1.get("q", null)) == TYPE_ARRAY else []
+	var qw221t1: Array = sc221t1.get("qw", []) if typeof(sc221t1.get("qw", null)) == TYPE_ARRAY else []
+	var qp221t1: Array = sc221t1.get("qp", []) if typeof(sc221t1.get("qp", null)) == TYPE_ARRAY else []
+	var new221t1: Array = res221t1.get("new_bone_quaternion", []) if typeof(res221t1.get("new_bone_quaternion", null)) == TYPE_ARRAY else []
+	var act221t1: Array = res221t1.get("actions", []) if typeof(res221t1.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res221t1.get("branch", "")) == "aimed_planned" and bool(res221t1.get("result", false)) and act221t1.size() == 2 and String(act221t1[0]) == "copy_bone_quaternion" and String(act221t1[1]) == "update_matrix_world", "aim plan records copy then update matrix world as data only on the planned branch")
+	expect(new221t1.size() == 4 and is_equal_approx(float(new221t1[0]), 0.7071067811865476) and is_equal_approx(float(new221t1[1]), 0.0) and is_equal_approx(float(new221t1[2]), 0.0) and is_equal_approx(float(new221t1[3]), 0.7071067811865476), "aim plan rotates the bone direction to the target direction with identity world quaternions")
+	expect(a221t1.size() == 3 and b221t1.size() == 3 and is_equal_approx(float(a221t1[1]), 1.0) and is_equal_approx(float(b221t1[2]), 1.0), "aim plan normalizes the bone to child vector and the bone to target vector in source order")
+	expect(q221t1.size() == 4 and qw221t1.size() == 4 and qp221t1.size() == 4 and is_equal_approx(float(q221t1[0]), 0.7071067811865476) and is_equal_approx(float(qw221t1[0]), 0.7071067811865476) and is_equal_approx(float(qp221t1[3]), 1.0), "aim plan records the unit rotation, premultiplied world quaternion and inverted parent quaternion in scratch")
+	var res221t2: Dictionary = game._aim_plan_v221({"bone_position": [1.0, 1.0, 1.0], "child_position": [1.0, 3.0, 1.0], "target": [1.0, 1.0, 6.0], "bone_world_quaternion": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476], "parent_world_quaternion": [0.7071067811865476, 0.0, 0.0, 0.7071067811865476]})
+	var sc221t2: Dictionary = res221t2.get("scratch", {}) if typeof(res221t2.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var qw221t2: Array = sc221t2.get("qw", []) if typeof(sc221t2.get("qw", null)) == TYPE_ARRAY else []
+	var qp221t2: Array = sc221t2.get("qp", []) if typeof(sc221t2.get("qp", null)) == TYPE_ARRAY else []
+	var new221t2: Array = res221t2.get("new_bone_quaternion", []) if typeof(res221t2.get("new_bone_quaternion", null)) == TYPE_ARRAY else []
+	expect(new221t2.size() == 4 and qw221t2.size() == 4 and qp221t2.size() == 4 and is_equal_approx(float(new221t2[0]), 0.0) and is_equal_approx(float(new221t2[1]), 0.0) and is_equal_approx(float(new221t2[2]), 0.7071067811865476) and is_equal_approx(float(new221t2[3]), 0.7071067811865476) and is_equal_approx(float(qw221t2[0]), 0.5) and is_equal_approx(float(qw221t2[1]), -0.5) and is_equal_approx(float(qp221t2[0]), -0.7071067811865476), "aim plan composes parent inverse times aim rotation times bone world quaternion in source order")
+	var res221t3: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [2.0, 0.0, 0.0], "target": [-5.0, 0.0, 0.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0], "parent_world_quaternion": [0.0, 0.0, 0.0, 1.0]})
+	var new221t3: Array = res221t3.get("new_bone_quaternion", []) if typeof(res221t3.get("new_bone_quaternion", null)) == TYPE_ARRAY else []
+	expect(String(res221t3.get("branch", "")) == "aimed_planned" and new221t3.size() == 4 and is_equal_approx(float(new221t3[0]), 0.0) and is_equal_approx(float(new221t3[1]), 1.0) and is_equal_approx(float(new221t3[2]), 0.0) and is_equal_approx(float(new221t3[3]), 0.0), "aim plan takes the opposite-vector branch on the x axis when directions are reversed")
+	var res221t4: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 0.0, 2.0], "target": [0.0, 0.0, -4.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0], "parent_world_quaternion": [0.0, 0.0, 0.0, 1.0]})
+	var new221t4: Array = res221t4.get("new_bone_quaternion", []) if typeof(res221t4.get("new_bone_quaternion", null)) == TYPE_ARRAY else []
+	expect(new221t4.size() == 4 and is_equal_approx(float(new221t4[0]), 0.0) and is_equal_approx(float(new221t4[1]), -1.0) and is_equal_approx(float(new221t4[2]), 0.0) and is_equal_approx(float(new221t4[3]), 0.0), "aim plan takes the opposite-vector branch on the z axis when directions are reversed")
+	var res221t5: Dictionary = game._aim_plan_v221({"bone_position": [1.0, 2.0, 3.0], "child_position": [1.0, 2.0, 6.0], "target": [1.0, 2.0, 3.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0], "parent_world_quaternion": [0.0, 0.0, 0.0, 1.0]})
+	var sc221t5: Dictionary = res221t5.get("scratch", {}) if typeof(res221t5.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var b221t5: Array = sc221t5.get("b", []) if typeof(sc221t5.get("b", null)) == TYPE_ARRAY else []
+	var new221t5: Array = res221t5.get("new_bone_quaternion", []) if typeof(res221t5.get("new_bone_quaternion", null)) == TYPE_ARRAY else []
+	expect(String(res221t5.get("branch", "")) == "aimed_planned" and b221t5.size() == 3 and is_equal_approx(float(b221t5[0]), 0.0) and is_equal_approx(float(b221t5[1]), 0.0) and is_equal_approx(float(b221t5[2]), 0.0) and new221t5.size() == 4 and is_equal_approx(float(new221t5[3]), 1.0), "aim plan keeps a zero target vector at zero and yields the identity rotation as in the source normalize rule")
+	var res221t6: Dictionary = game._aim_plan_v221({"bone_position": [1.0, 2.0, 3.0], "child_position": [1.0, 2.0, 3.0], "target": "x", "bone_world_quaternion": "x", "parent_world_quaternion": "x"})
+	var sc221t6: Dictionary = res221t6.get("scratch", {}) if typeof(res221t6.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var a221t6: Array = sc221t6.get("a", []) if typeof(sc221t6.get("a", null)) == TYPE_ARRAY else []
+	var act221t6: Array = res221t6.get("actions", []) if typeof(res221t6.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res221t6.get("branch", "")) == "aim_noop" and bool(res221t6.get("result", true)) == false and res221t6.get("new_bone_quaternion", "sentinel") == null and act221t6.size() == 0 and a221t6.size() == 3 and is_equal_approx(float(a221t6[0]), 0.0), "aim plan returns before consulting target or quaternions when bone and child coincide")
+	var res221t7: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.000005, 0.0, 0.0], "target": "x", "bone_world_quaternion": "x", "parent_world_quaternion": "x"})
+	var sc221t7: Dictionary = res221t7.get("scratch", {}) if typeof(res221t7.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var a221t7: Array = sc221t7.get("a", []) if typeof(sc221t7.get("a", null)) == TYPE_ARRAY else []
+	expect(String(res221t7.get("branch", "")) == "aim_noop" and a221t7.size() == 3 and is_equal_approx(float(a221t7[0]), 0.000005), "aim plan returns as a no-op below the source length threshold")
+	var res221t8: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.00002, 0.0, 0.0], "target": [1.0, 0.0, 0.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0], "parent_world_quaternion": [0.0, 0.0, 0.0, 1.0]})
+	var sc221t8: Dictionary = res221t8.get("scratch", {}) if typeof(res221t8.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var a221t8: Array = sc221t8.get("a", []) if typeof(sc221t8.get("a", null)) == TYPE_ARRAY else []
+	expect(String(res221t8.get("branch", "")) == "aimed_planned" and a221t8.size() == 3 and is_equal_approx(float(a221t8[0]), 1.0), "aim plan proceeds above the source length threshold")
+	var res221f1: Dictionary = game._aim_plan_v221({})
+	expect(String(res221f1.get("branch", "")) == "aim_failed" and bool(res221f1.get("result", true)) == false and res221f1.get("new_bone_quaternion", "sentinel") == null, "aim plan fails closed for a missing bone position")
+	var res221f2: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0], "child_position": [0.0, 1.0, 0.0]})
+	expect(String(res221f2.get("branch", "")) == "aim_failed", "aim plan fails closed for a bone position without three components")
+	var res221f3: Dictionary = game._aim_plan_v221({"bone_position": [INF, 0.0, 0.0], "child_position": [0.0, 1.0, 0.0]})
+	expect(String(res221f3.get("branch", "")) == "aim_failed", "aim plan fails closed for a non-finite bone position component")
+	var res221f4: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": "x"})
+	expect(String(res221f4.get("branch", "")) == "aim_failed", "aim plan fails closed for a non-array child position")
+	var res221f5: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0]})
+	expect(String(res221f5.get("branch", "")) == "aim_failed", "aim plan fails closed for a missing target above the length threshold")
+	var res221f6: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0], "target": ["x", 0.0, 0.0]})
+	expect(String(res221f6.get("branch", "")) == "aim_failed", "aim plan fails closed for a non-numeric target component")
+	var res221f7: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0], "target": [0.0, 0.0, 5.0]})
+	expect(String(res221f7.get("branch", "")) == "aim_failed", "aim plan fails closed for a missing bone world quaternion")
+	var res221f8: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0], "target": [0.0, 0.0, 5.0], "bone_world_quaternion": [0.0, 0.0, 1.0]})
+	expect(String(res221f8.get("branch", "")) == "aim_failed", "aim plan fails closed for a bone world quaternion without four components")
+	var res221f9: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0], "target": [0.0, 0.0, 5.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0]})
+	expect(String(res221f9.get("branch", "")) == "aim_failed", "aim plan fails closed for a missing parent world quaternion")
+	var res221f10: Dictionary = game._aim_plan_v221({"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0], "target": [0.0, 0.0, 5.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0], "parent_world_quaternion": [0.0, 0.0, 0.0, INF]})
+	expect(String(res221f10.get("branch", "")) == "aim_failed", "aim plan fails closed for a non-finite parent world quaternion component")
+	var res221fnr: Dictionary = game._aim_plan_v221(null)
+	expect(bool(res221fnr.get("ok", true)) == false and String(res221fnr.get("branch", "")) == "no_record", "aim plan returns no_record as data for a non dictionary caller record")
+	var rec221fresh: Dictionary = {"bone_position": [0.0, 0.0, 0.0], "child_position": [0.0, 2.0, 0.0], "target": [0.0, 0.0, 5.0], "bone_world_quaternion": [0.0, 0.0, 0.0, 1.0], "parent_world_quaternion": [0.0, 0.0, 0.0, 1.0]}
+	var first221: Dictionary = game._aim_plan_v221(rec221fresh)
+	var firstnew221: Array = first221.get("new_bone_quaternion", []) if typeof(first221.get("new_bone_quaternion", null)) == TYPE_ARRAY else []
+	var firstsc221: Dictionary = first221.get("scratch", {}) if typeof(first221.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var firstp221: Array = firstsc221.get("p", []) if typeof(firstsc221.get("p", null)) == TYPE_ARRAY else []
+	if firstnew221.size() == 4:
+		firstnew221[0] = 999.0
+	if firstp221.size() == 3:
+		firstp221[0] = 999.0
+	var fresh221: Dictionary = game._aim_plan_v221(rec221fresh)
+	var freshnew221: Array = fresh221.get("new_bone_quaternion", []) if typeof(fresh221.get("new_bone_quaternion", null)) == TYPE_ARRAY else []
+	var freshsc221: Dictionary = fresh221.get("scratch", {}) if typeof(fresh221.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var freshp221: Array = freshsc221.get("p", []) if typeof(freshsc221.get("p", null)) == TYPE_ARRAY else []
+	var recchild221: Array = rec221fresh.get("child_position", []) if typeof(rec221fresh.get("child_position", null)) == TYPE_ARRAY else []
+	expect(recchild221.size() == 3 and is_equal_approx(float(recchild221[1]), 2.0) and String(fresh221.get("branch", "")) == "aimed_planned" and freshnew221.size() == 4 and is_equal_approx(float(freshnew221[0]), 0.7071067811865476) and freshp221.size() == 3 and is_equal_approx(float(freshp221[0]), 0.0), "aim plan leaves the caller record unmutated and returns fresh plans each call")
+	var res221l1: Dictionary = game._len_plan_v221({"a_position": [0.0, 0.0, 0.0], "b_position": [3.0, 4.0, 0.0]})
+	var scl221l1: Dictionary = res221l1.get("scratch", {}) if typeof(res221l1.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var p221l1: Array = scl221l1.get("p", []) if typeof(scl221l1.get("p", null)) == TYPE_ARRAY else []
+	var c221l1: Array = scl221l1.get("c", []) if typeof(scl221l1.get("c", null)) == TYPE_ARRAY else []
+	var a221l1: Array = scl221l1.get("a", []) if typeof(scl221l1.get("a", null)) == TYPE_ARRAY else []
+	expect(String(res221l1.get("branch", "")) == "len_planned" and bool(res221l1.get("result", false)) and is_equal_approx(float(res221l1.get("distance", -1.0)), 5.0), "len plan returns the Euclidean distance between the two world positions")
+	expect(p221l1.size() == 3 and c221l1.size() == 3 and is_equal_approx(float(c221l1[0]), 3.0) and is_equal_approx(float(c221l1[1]), 4.0) and a221l1.size() == 3 and is_equal_approx(float(a221l1[0]), 0.0), "len plan records both positions in the shared scratch slots without touching the aim vectors")
+	var res221l2: Dictionary = game._len_plan_v221({"a_position": [1.0, 1.0, 1.0], "b_position": [1.0, 1.0, 1.0]})
+	expect(String(res221l2.get("branch", "")) == "len_planned" and is_equal_approx(float(res221l2.get("distance", -1.0)), 0.0), "len plan returns zero for coincident world positions")
+	var res221l3: Dictionary = game._len_plan_v221({"a_position": [-1.0, -2.0, -3.0], "b_position": [2.0, 2.0, 1.0]})
+	expect(String(res221l3.get("branch", "")) == "len_planned" and is_equal_approx(float(res221l3.get("distance", -1.0)), 6.4031242374328485), "len plan measures three dimensional distance across negative coordinates")
+	var res221lf1: Dictionary = game._len_plan_v221({})
+	expect(String(res221lf1.get("branch", "")) == "len_failed" and bool(res221lf1.get("result", true)) == false and res221lf1.get("distance", "sentinel") == null, "len plan fails closed for a missing first world position")
+	var res221lf2: Dictionary = game._len_plan_v221({"a_position": [0.0, 0.0, 0.0]})
+	expect(String(res221lf2.get("branch", "")) == "len_failed", "len plan fails closed for a missing second world position")
+	var res221lf3: Dictionary = game._len_plan_v221({"a_position": [0.0, 0.0, 0.0], "b_position": [1.0, 2.0]})
+	expect(String(res221lf3.get("branch", "")) == "len_failed", "len plan fails closed for a second world position without three components")
+	var res221lf4: Dictionary = game._len_plan_v221({"a_position": [0.0, INF, 0.0], "b_position": [1.0, 2.0, 3.0]})
+	expect(String(res221lf4.get("branch", "")) == "len_failed", "len plan fails closed for a non-finite first world position component")
+	var res221lnr: Dictionary = game._len_plan_v221(null)
+	expect(bool(res221lnr.get("ok", true)) == false and String(res221lnr.get("branch", "")) == "no_record", "len plan returns no_record as data for a non dictionary caller record")
+	var recl221fresh: Dictionary = {"a_position": [0.0, 0.0, 0.0], "b_position": [3.0, 4.0, 0.0]}
+	var firstl221: Dictionary = game._len_plan_v221(recl221fresh)
+	var firstscl221: Dictionary = firstl221.get("scratch", {}) if typeof(firstl221.get("scratch", null)) == TYPE_DICTIONARY else {}
+	var firstpl221: Array = firstscl221.get("p", []) if typeof(firstscl221.get("p", null)) == TYPE_ARRAY else []
+	if firstpl221.size() == 3:
+		firstpl221[0] = 999.0
+	var freshl221: Dictionary = game._len_plan_v221(recl221fresh)
+	var recb221: Array = recl221fresh.get("b_position", []) if typeof(recl221fresh.get("b_position", null)) == TYPE_ARRAY else []
+	expect(recb221.size() == 3 and is_equal_approx(float(recb221[0]), 3.0) and String(freshl221.get("branch", "")) == "len_planned" and is_equal_approx(float(freshl221.get("distance", -1.0)), 5.0), "len plan leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst221: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin221: Dictionary = game._gear_equip_item_v182(finst221, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin221.get("dmg", -1.0)), 42.0), "aim and len plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst219: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
