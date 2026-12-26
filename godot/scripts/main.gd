@@ -21760,6 +21760,147 @@ func _stall_display_plan_v247(rec247) -> Dictionary:
  out247["actions"] = actions247
  return out247
 
+func _spot_food_counter_plan_v248(rec248) -> Dictionary:
+ var failed248: Dictionary = {}
+ failed248["ok"] = true
+ failed248["branch"] = "spotfood_failed"
+ failed248["result"] = false
+ failed248["spot_t"] = 0.0
+ failed248["source_spot_t"] = 0.0
+ failed248["bulb"] = {"radius": 0.0, "width_segments": 0, "height_segments": 0, "translate": []}
+ failed248["source_bulb"] = {"radius": 0.0, "width_segments": 0, "height_segments": 0, "translate": []}
+ failed248["source_food_keys"] = []
+ failed248["items"] = []
+ failed248["skipped_keys"] = []
+ failed248["actions"] = []
+ if typeof(rec248) != TYPE_DICTIONARY:
+  var nr248: Dictionary = failed248.duplicate()
+  nr248["ok"] = false
+  nr248["branch"] = "no_record"
+  return nr248
+ var actions248: Array = []
+ var spot248: float = 1.4
+ if rec248.has("spot_t"):
+  var spotchk248: Array = _rider_pose_finite_v222(rec248["spot_t"])
+  if not bool(spotchk248[0]):
+   return failed248.duplicate()
+  spot248 = float(spotchk248[1])
+ actions248.append("record_spot_t")
+ var radius248: float = 0.1
+ if rec248.has("bulb_radius"):
+  var radchk248: Array = _rider_pose_finite_v222(rec248["bulb_radius"])
+  if not bool(radchk248[0]):
+   return failed248.duplicate()
+  radius248 = float(radchk248[1])
+ var width248: int = 6
+ if rec248.has("bulb_width_segments"):
+  if typeof(rec248["bulb_width_segments"]) != TYPE_INT:
+   return failed248.duplicate()
+  width248 = int(rec248["bulb_width_segments"])
+ var height248: int = 5
+ if rec248.has("bulb_height_segments"):
+  if typeof(rec248["bulb_height_segments"]) != TYPE_INT:
+   return failed248.duplicate()
+  height248 = int(rec248["bulb_height_segments"])
+ var translate248: Array = [-0.001, 0.902, -0.017]
+ if rec248.has("bulb_translate"):
+  if typeof(rec248["bulb_translate"]) != TYPE_ARRAY:
+   return failed248.duplicate()
+  var traw248: Array = rec248["bulb_translate"] as Array
+  if traw248.size() != 3:
+   return failed248.duplicate()
+  var tvals248: Array = []
+  for tidx248 in range(3):
+   var tchk248: Array = _rider_pose_finite_v222(traw248[tidx248])
+   if not bool(tchk248[0]):
+    return failed248.duplicate()
+   tvals248.append(float(tchk248[1]))
+  translate248 = tvals248
+ actions248.append("record_bulb_geometry")
+ if rec248.has("det_present"):
+  if typeof(rec248["det_present"]) != TYPE_BOOL:
+   return failed248.duplicate()
+ var lxchk248: Array = _rider_pose_finite_v222(rec248.get("lx"))
+ if not bool(lxchk248[0]):
+  return failed248.duplicate()
+ var lx248: float = float(lxchk248[1])
+ var ychk248: Array = _rider_pose_finite_v222(rec248.get("y"))
+ if not bool(ychk248[0]):
+  return failed248.duplicate()
+ var y248: float = float(ychk248[1])
+ var lzchk248: Array = _rider_pose_finite_v222(rec248.get("lz"))
+ if not bool(lzchk248[0]):
+  return failed248.duplicate()
+ var lz248: float = float(lzchk248[1])
+ var yawchk248: Array = _rider_pose_finite_v222(rec248.get("yaw"))
+ if not bool(yawchk248[0]):
+  return failed248.duplicate()
+ var yaw248: float = float(yawchk248[1])
+ var c248: float = cos(yaw248)
+ var s248: float = sin(yaw248)
+ var food248: Array = ["foodApple", "foodBread", "foodSteak", "foodBottle", "foodPot"]
+ if rec248.has("food_keys"):
+  if typeof(rec248["food_keys"]) != TYPE_ARRAY:
+   return failed248.duplicate()
+  food248 = rec248["food_keys"] as Array
+ var items248: Array = []
+ var skipped248: Array = []
+ for idx248 in range(food248.size()):
+  var key248: Variant = food248[idx248]
+  if typeof(key248) != TYPE_STRING:
+   return failed248.duplicate()
+  var key248s: String = str(key248)
+  var clone248: bool = false
+  if rec248.has("clone_presents"):
+   if typeof(rec248["clone_presents"]) != TYPE_ARRAY:
+    return failed248.duplicate()
+   var clones248: Array = rec248["clone_presents"] as Array
+   if clones248.size() > idx248:
+    var cel248: Variant = clones248[idx248]
+    if typeof(cel248) != TYPE_BOOL:
+     return failed248.duplicate()
+    clone248 = bool(cel248)
+  if not clone248:
+   skipped248.append(key248s)
+   actions248.append("skip_display_clone")
+   continue
+  var ox248: float = (float(idx248) - float(food248.size() - 1) / 2.0) * 0.62
+  var oz248: float = -0.12
+  var item248: Dictionary = {}
+  item248["key"] = key248s
+  item248["index"] = idx248
+  item248["ox"] = ox248
+  item248["oz"] = oz248
+  item248["position"] = [lx248 + ox248 * c248 + oz248 * s248, y248 + 1.24, lz248 - ox248 * s248 + oz248 * c248]
+  item248["rotation_y"] = yaw248
+  items248.append(item248)
+  actions248.append("clone_display")
+  actions248.append("set_display_position")
+  actions248.append("set_rotation_y")
+  actions248.append("add_to_det")
+ var bulb248: Dictionary = {}
+ bulb248["radius"] = radius248
+ bulb248["width_segments"] = width248
+ bulb248["height_segments"] = height248
+ bulb248["translate"] = translate248
+ var srcbulb248: Dictionary = {}
+ srcbulb248["radius"] = 0.1
+ srcbulb248["width_segments"] = 6
+ srcbulb248["height_segments"] = 5
+ srcbulb248["translate"] = [-0.001, 0.902, -0.017]
+ var out248: Dictionary = failed248.duplicate()
+ out248["branch"] = "spotfood_recorded"
+ out248["result"] = true
+ out248["spot_t"] = spot248
+ out248["source_spot_t"] = 1.4
+ out248["bulb"] = bulb248
+ out248["source_bulb"] = srcbulb248
+ out248["source_food_keys"] = ["foodApple", "foodBread", "foodSteak", "foodBottle", "foodPot"]
+ out248["items"] = items248
+ out248["skipped_keys"] = skipped248
+ out248["actions"] = actions248
+ return out248
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
