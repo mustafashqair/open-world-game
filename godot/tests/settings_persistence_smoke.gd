@@ -11183,6 +11183,66 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin209.get("dmg", -1.0)), 42.0), "makeRail plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 210: railSolids data plan at
+	# part-002:637-641 over a caller record below. No
+	# CITY read, LIB.height call, solidBox or topOf
+	# execution, list push, scene or production
+	# execution; the rail offset, ground height, the
+	# two obstacle centers, sizes, halves, radii, box
+	# arrays, tops, solid and obst lists and push
+	# actions in source order are recorded as
+	# caller-owned data only, with :643 as the boundary.
+	var rec210: Dictionary = {"city_x": 100.0, "city_z": 50.0, "ground_y": 3.5}
+	var res210: Dictionary = game._rail_solids_plan_v210(rec210)
+	var obs210t: Array = res210.get("obstacles", [])
+	var o1t210: Dictionary = obs210t[0] if obs210t.size() == 2 else {}
+	var o2t210: Dictionary = obs210t[1] if obs210t.size() == 2 else {}
+	var box1t210: Array = o1t210.get("box", [])
+	var box2t210: Array = o2t210.get("box", [])
+	var sol210t: Array = res210.get("solids", [])
+	var obst210t: Array = res210.get("obst", [])
+	expect(bool(res210.get("ok", false)) and String(res210.get("branch", "")) == "solids_planned" and bool(res210.get("result", false)) and is_equal_approx(float(res210.get("x", -999.0)), 66.7) and is_equal_approx(float(res210.get("y", -999.0)), 3.5) and obs210t.size() == 2, "railSolids plan records city offset x and caller ground y with two planned obstacles")
+	expect(is_equal_approx(float(o1t210.get("center_x", -999.0)), 66.7) and is_equal_approx(float(o1t210.get("center_z", -999.0)), 171.5) and is_equal_approx(float(o1t210.get("width", -1.0)), 0.3) and is_equal_approx(float(o1t210.get("depth", -1.0)), 8.5) and is_equal_approx(float(o1t210.get("yaw", -1.0)), 0.0) and is_equal_approx(float(o1t210.get("pad", -1.0)), 0.0) and is_equal_approx(float(o1t210.get("half_width", -1.0)), 0.15) and is_equal_approx(float(o1t210.get("half_depth", -1.0)), 4.25) and is_equal_approx(float(o1t210.get("radius", -1.0)), sqrt(0.15 * 0.15 + 4.25 * 4.25)) and is_equal_approx(float(o1t210.get("top", -999.0)), 4.6), "railSolids plan records the first obstacle center size halves hypot radius and top at ground plus 1.1")
+	expect(box1t210.size() == 8 and is_equal_approx(float(box1t210[0]), 66.7) and is_equal_approx(float(box1t210[1]), 171.5) and is_equal_approx(float(box1t210[2]), sqrt(0.15 * 0.15 + 4.25 * 4.25)) and is_equal_approx(float(box1t210[3]), 0.15) and is_equal_approx(float(box1t210[4]), 4.25) and is_equal_approx(float(box1t210[5]), 0.0) and is_equal_approx(float(box1t210[6]), 1.0) and is_equal_approx(float(box1t210[7]), 0.0), "railSolids plan records the first solidBox array with yaw zero cos one and sin zero")
+	expect(is_equal_approx(float(o2t210.get("center_x", -999.0)), 66.7) and is_equal_approx(float(o2t210.get("center_z", -999.0)), 183.5) and is_equal_approx(float(o2t210.get("width", -1.0)), 0.7) and is_equal_approx(float(o2t210.get("depth", -1.0)), 2.2) and is_equal_approx(float(o2t210.get("yaw", -1.0)), 0.0) and is_equal_approx(float(o2t210.get("pad", -1.0)), 0.0) and is_equal_approx(float(o2t210.get("half_width", -1.0)), 0.35) and is_equal_approx(float(o2t210.get("half_depth", -1.0)), 1.1) and is_equal_approx(float(o2t210.get("radius", -1.0)), sqrt(0.35 * 0.35 + 1.1 * 1.1)) and is_equal_approx(float(o2t210.get("top", -999.0)), 3.96), "railSolids plan records the second obstacle center size halves hypot radius and top at ground plus 0.46")
+	expect(box2t210.size() == 8 and is_equal_approx(float(box2t210[0]), 66.7) and is_equal_approx(float(box2t210[1]), 183.5) and is_equal_approx(float(box2t210[2]), sqrt(0.35 * 0.35 + 1.1 * 1.1)) and is_equal_approx(float(box2t210[3]), 0.35) and is_equal_approx(float(box2t210[4]), 1.1) and is_equal_approx(float(box2t210[5]), 0.0) and is_equal_approx(float(box2t210[6]), 1.0) and is_equal_approx(float(box2t210[7]), 0.0), "railSolids plan records the second solidBox array with yaw zero cos one and sin zero")
+	expect(sol210t.size() == 2 and obst210t.size() == 2 and is_equal_approx(float((sol210t[0] as Dictionary).get("top", -999.0)), 4.6) and is_equal_approx(float((sol210t[1] as Dictionary).get("top", -999.0)), 3.96) and is_equal_approx(float((obst210t[0] as Dictionary).get("center_z", -999.0)), 171.5) and is_equal_approx(float((obst210t[1] as Dictionary).get("center_z", -999.0)), 183.5) and res210.get("actions", []) == ["push_solid", "push_obst", "push_solid", "push_obst"], "railSolids plan lists both obstacles in the solids and obst lists with push actions in source order")
+	var res210n: Dictionary = game._rail_solids_plan_v210({"city_x": 0, "city_z": -10.0, "ground_y": -2.0})
+	var obs210n: Array = res210n.get("obstacles", [])
+	var o1n210: Dictionary = obs210n[0] if obs210n.size() == 2 else {}
+	expect(String(res210n.get("branch", "")) == "solids_planned" and bool(res210n.get("result", false)) and is_equal_approx(float(res210n.get("x", 999.0)), -33.3) and is_equal_approx(float(o1n210.get("center_z", -999.0)), 111.5) and is_equal_approx(float(o1n210.get("top", 999.0)), -0.9), "railSolids plan accepts zero and negative finite coordinates as plain numbers")
+	var res210m1: Dictionary = game._rail_solids_plan_v210({"city_z": 50.0, "ground_y": 3.5})
+	expect(bool(res210m1.get("ok", false)) and String(res210m1.get("branch", "")) == "solids_failed" and bool(res210m1.get("result", true)) == false and res210m1.get("obstacles", [1]) == [] and res210m1.get("actions", [1]) == [], "railSolids plan fails closed when city_x is missing")
+	var res210m2: Dictionary = game._rail_solids_plan_v210({"city_x": 100.0, "ground_y": 3.5})
+	expect(String(res210m2.get("branch", "")) == "solids_failed" and bool(res210m2.get("result", true)) == false and res210m2.get("solids", [1]) == [], "railSolids plan fails closed when city_z is missing")
+	var res210m3: Dictionary = game._rail_solids_plan_v210({"city_x": 100.0, "city_z": 50.0})
+	expect(String(res210m3.get("branch", "")) == "solids_failed" and bool(res210m3.get("result", true)) == false and res210m3.get("obst", [1]) == [], "railSolids plan fails closed when ground_y is missing")
+	var res210bt: Dictionary = game._rail_solids_plan_v210({"city_x": "x", "city_z": 50.0, "ground_y": 3.5})
+	expect(String(res210bt.get("branch", "")) == "solids_failed" and bool(res210bt.get("result", true)) == false and res210bt.get("obstacles", [1]) == [], "railSolids plan fails closed for a text city_x field")
+	var res210bb: Dictionary = game._rail_solids_plan_v210({"city_x": true, "city_z": 50.0, "ground_y": 3.5})
+	expect(String(res210bb.get("branch", "")) == "solids_failed" and bool(res210bb.get("result", true)) == false and res210bb.get("obstacles", [1]) == [], "railSolids plan fails closed for a boolean city_x field")
+	var res210infz: Dictionary = game._rail_solids_plan_v210({"city_x": 100.0, "city_z": INF, "ground_y": 3.5})
+	expect(String(res210infz.get("branch", "")) == "solids_failed" and bool(res210infz.get("result", true)) == false and res210infz.get("obstacles", [1]) == [], "railSolids plan fails closed for a non-finite city_z field")
+	var res210infy: Dictionary = game._rail_solids_plan_v210({"city_x": 100.0, "city_z": 50.0, "ground_y": INF})
+	expect(String(res210infy.get("branch", "")) == "solids_failed" and bool(res210infy.get("result", true)) == false and res210infy.get("obstacles", [1]) == [], "railSolids plan fails closed for a non-finite ground_y field")
+	var resnr210: Dictionary = game._rail_solids_plan_v210(null)
+	expect(bool(resnr210.get("ok", true)) == false and String(resnr210.get("branch", "")) == "no_record", "railSolids plan returns no_record as data for a non dictionary caller record")
+	var obs_mut210: Array = res210.get("obstacles", [])
+	var o1_mut210: Dictionary = obs_mut210[0]
+	o1_mut210["top"] = -1.0
+	var acts_mut210: Array = res210.get("actions", [])
+	acts_mut210[0] = "Changed"
+	var resfresh210: Dictionary = game._rail_solids_plan_v210(rec210)
+	var obsfresh210: Array = resfresh210.get("obstacles", [])
+	var o1fresh210: Dictionary = obsfresh210[0] if obsfresh210.size() == 2 else {}
+	expect(rec210.size() == 3 and is_equal_approx(float(rec210.get("city_x", -1.0)), 100.0) and is_equal_approx(float(rec210.get("ground_y", -1.0)), 3.5) and is_equal_approx(float(o1fresh210.get("top", -1.0)), 4.6) and resfresh210.get("actions", []) == ["push_solid", "push_obst", "push_solid", "push_obst"] and String(resfresh210.get("branch", "")) == "solids_planned", "railSolids plan leaves the caller record unmutated and returns fresh obstacles lists and actions each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst210: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin210: Dictionary = game._gear_equip_item_v182(finst210, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin210.get("dmg", -1.0)), 42.0), "railSolids plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

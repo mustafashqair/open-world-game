@@ -15602,6 +15602,39 @@ func _make_rail_plan_v209(rec209) -> Dictionary:
  parts209.append({"kind": "trough_box", "size": [0.7, 0.45, 2.2], "translate": [0.0, 0.22, 133.5], "color": 0x4a3220})
  parts209.append({"kind": "trough_water", "size": [0.56, 0.06, 2.06], "translate": [0.0, 0.44, 133.5], "color": 0x3a5a6a})
  return {"ok": true, "branch": "rail_planned", "result": true, "hq": hq209, "wood": wood209, "dark": dark209, "segment": {"z0": z0_209, "z1": z1_209}, "post_count": n209, "parts": parts209, "material": {"vertex_colors": true, "roughness": 0.92}, "cast_shadow": hq209, "receive_shadow": true, "actions": ["merge_geo", "create_mesh", "add_to_scene"]}
+func _rail_solids_plan_v210(rec210) -> Dictionary:
+ if typeof(rec210) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd210: Dictionary = rec210
+ var failed210: Dictionary = {"ok": true, "branch": "solids_failed", "result": false, "x": 0.0, "y": 0.0, "obstacles": [], "solids": [], "obst": [], "actions": []}
+ if not rd210.has("city_x") or not rd210.has("city_z") or not rd210.has("ground_y"):
+  return failed210
+ if typeof(rd210.get("city_x")) != TYPE_INT and typeof(rd210.get("city_x")) != TYPE_FLOAT:
+  return failed210
+ if typeof(rd210.get("city_z")) != TYPE_INT and typeof(rd210.get("city_z")) != TYPE_FLOAT:
+  return failed210
+ if typeof(rd210.get("ground_y")) != TYPE_INT and typeof(rd210.get("ground_y")) != TYPE_FLOAT:
+  return failed210
+ if not is_finite(float(rd210.get("city_x"))) or not is_finite(float(rd210.get("city_z"))) or not is_finite(float(rd210.get("ground_y"))):
+  return failed210
+ var city_x210: float = float(rd210.get("city_x"))
+ var city_z210: float = float(rd210.get("city_z"))
+ var ground_y210: float = float(rd210.get("ground_y"))
+ var x210: float = city_x210 - 33.3
+ var y210: float = ground_y210
+ var hw1_210: float = 0.3 / 2.0 + 0.0
+ var hd1_210: float = 8.5 / 2.0 + 0.0
+ var rad1_210: float = sqrt(hw1_210 * hw1_210 + hd1_210 * hd1_210)
+ var cz1_210: float = city_z210 + 121.5
+ var box1_210: Array = [x210, cz1_210, rad1_210, hw1_210, hd1_210, 0.0, 1.0, 0.0]
+ var o1_210: Dictionary = {"center_x": x210, "center_z": cz1_210, "width": 0.3, "depth": 8.5, "yaw": 0.0, "pad": 0.0, "half_width": hw1_210, "half_depth": hd1_210, "radius": rad1_210, "box": box1_210, "top": y210 + 1.1}
+ var hw2_210: float = 0.7 / 2.0 + 0.0
+ var hd2_210: float = 2.2 / 2.0 + 0.0
+ var rad2_210: float = sqrt(hw2_210 * hw2_210 + hd2_210 * hd2_210)
+ var cz2_210: float = city_z210 + 133.5
+ var box2_210: Array = [x210, cz2_210, rad2_210, hw2_210, hd2_210, 0.0, 1.0, 0.0]
+ var o2_210: Dictionary = {"center_x": x210, "center_z": cz2_210, "width": 0.7, "depth": 2.2, "yaw": 0.0, "pad": 0.0, "half_width": hw2_210, "half_depth": hd2_210, "radius": rad2_210, "box": box2_210, "top": y210 + 0.46}
+ return {"ok": true, "branch": "solids_planned", "result": true, "x": x210, "y": y210, "obstacles": [o1_210, o2_210], "solids": [o1_210, o2_210], "obst": [o1_210, o2_210], "actions": ["push_solid", "push_obst", "push_solid", "push_obst"]}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
