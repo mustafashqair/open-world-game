@@ -15576,6 +15576,32 @@ func _make_thumbs_plan_v208(rec208) -> Dictionary:
  if all_planned208:
   final_actions208 = ["dispose_renderer", "force_context_loss"]
  return {"ok": true, "branch": "thumbs_planned", "result": true, "setup": setup208, "kinds": entries208, "final_actions": final_actions208, "thumbs": all_planned208}
+func _make_rail_plan_v209(rec209) -> Dictionary:
+ if typeof(rec209) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd209: Dictionary = rec209
+ var failed209: Dictionary = {"ok": true, "branch": "rail_failed", "result": false, "hq": false, "wood": 0, "dark": 0, "segment": {}, "post_count": 0, "parts": [], "material": {}, "cast_shadow": false, "receive_shadow": false, "actions": []}
+ var hq209: bool = false
+ if rd209.has("hq"):
+  if typeof(rd209.get("hq")) != TYPE_BOOL:
+   return failed209
+  hq209 = bool(rd209.get("hq"))
+ var wood209: int = 0x5a3a22
+ var dark209: int = 0x3b2616
+ var z0_209: float = 117.4
+ var z1_209: float = 125.6
+ var n209: int = maxi(2, int(round((z1_209 - z0_209) / 2.4)) + 1)
+ var parts209: Array = []
+ for i209 in range(n209):
+  var z209: float = z0_209 + (z1_209 - z0_209) * float(i209) / float(n209 - 1)
+  parts209.append({"kind": "post", "size": [0.16, 1.15, 0.16], "translate": [0.0, 0.575, z209], "color": dark209})
+ var mid209: float = (z0_209 + z1_209) / 2.0
+ var span209: float = z1_209 - z0_209
+ parts209.append({"kind": "rail", "size": [0.12, 0.12, span209 + 0.3], "translate": [0.0, 1.05, mid209], "color": wood209})
+ parts209.append({"kind": "rail", "size": [0.08, 0.08, span209 + 0.2], "translate": [0.0, 0.62, mid209], "color": wood209})
+ parts209.append({"kind": "trough_box", "size": [0.7, 0.45, 2.2], "translate": [0.0, 0.22, 133.5], "color": 0x4a3220})
+ parts209.append({"kind": "trough_water", "size": [0.56, 0.06, 2.06], "translate": [0.0, 0.44, 133.5], "color": 0x3a5a6a})
+ return {"ok": true, "branch": "rail_planned", "result": true, "hq": hq209, "wood": wood209, "dark": dark209, "segment": {"z0": z0_209, "z1": z1_209}, "post_count": n209, "parts": parts209, "material": {"vertex_colors": true, "roughness": 0.92}, "cast_shadow": hq209, "receive_shadow": true, "actions": ["merge_geo", "create_mesh", "add_to_scene"]}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

@@ -11105,6 +11105,84 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin208.get("dmg", -1.0)), 42.0), "makeThumbs plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 209: makeRail parts data plan at
+	# part-002:627-636 over a caller record below. No
+	# BoxGeometry, merge, mesh, scene or production
+	# execution; the wood and dark colors, the segment
+	# bounds, the post count computed by the literal seg
+	# rule, the per-part sizes, translates and colors in
+	# source order, the material data, the cast and receive
+	# shadow flags and the merge, mesh and scene actions
+	# are recorded as caller-owned data only, with :637
+	# as the boundary.
+	var rec209: Dictionary = {"hq": true}
+	var res209: Dictionary = game._make_rail_plan_v209(rec209)
+	var seg209: Dictionary = res209.get("segment", {})
+	var mat209: Dictionary = res209.get("material", {})
+	var parts209t: Array = res209.get("parts", [])
+	var p0_209: Dictionary = parts209t[0] if parts209t.size() == 8 else {}
+	var p1_209: Dictionary = parts209t[1] if parts209t.size() == 8 else {}
+	var p2_209: Dictionary = parts209t[2] if parts209t.size() == 8 else {}
+	var p3_209: Dictionary = parts209t[3] if parts209t.size() == 8 else {}
+	var p4_209: Dictionary = parts209t[4] if parts209t.size() == 8 else {}
+	var p5_209: Dictionary = parts209t[5] if parts209t.size() == 8 else {}
+	var p6_209: Dictionary = parts209t[6] if parts209t.size() == 8 else {}
+	var p7_209: Dictionary = parts209t[7] if parts209t.size() == 8 else {}
+	var s0_209: Array = p0_209.get("size", [])
+	var t0_209: Array = p0_209.get("translate", [])
+	var t1_209: Array = p1_209.get("translate", [])
+	var t2_209: Array = p2_209.get("translate", [])
+	var t3_209: Array = p3_209.get("translate", [])
+	var s4_209: Array = p4_209.get("size", [])
+	var t4_209: Array = p4_209.get("translate", [])
+	var s5_209: Array = p5_209.get("size", [])
+	var t5_209: Array = p5_209.get("translate", [])
+	var s6_209: Array = p6_209.get("size", [])
+	var t6_209: Array = p6_209.get("translate", [])
+	var s7_209: Array = p7_209.get("size", [])
+	var t7_209: Array = p7_209.get("translate", [])
+	expect(bool(res209.get("ok", false)) and String(res209.get("branch", "")) == "rail_planned" and bool(res209.get("result", false)) and bool(res209.get("hq", false)) and int(res209.get("wood", -1)) == 0x5a3a22 and int(res209.get("dark", -1)) == 0x3b2616 and is_equal_approx(float(seg209.get("z0", -1.0)), 117.4) and is_equal_approx(float(seg209.get("z1", -1.0)), 125.6) and int(res209.get("post_count", -1)) == 4 and parts209t.size() == 8 and bool(mat209.get("vertex_colors", false)) and is_equal_approx(float(mat209.get("roughness", -1.0)), 0.92) and bool(res209.get("cast_shadow", false)) and bool(res209.get("receive_shadow", false)) and res209.get("actions", []) == ["merge_geo", "create_mesh", "add_to_scene"], "makeRail plan at part-002:627-636 records wood and dark colors, segment bounds, four posts, material data, shadow flags and merge mesh scene actions in source order")
+	expect(String(p0_209.get("kind", "")) == "post" and s0_209.size() == 3 and is_equal_approx(float(s0_209[0]), 0.16) and is_equal_approx(float(s0_209[1]), 1.15) and is_equal_approx(float(s0_209[2]), 0.16) and t0_209.size() == 3 and is_equal_approx(float(t0_209[0]), 0.0) and is_equal_approx(float(t0_209[1]), 0.575) and is_equal_approx(float(t0_209[2]), 117.4) and int(p0_209.get("color", -1)) == 0x3b2616, "makeRail plan records the first post at the segment start with post size translate and dark color")
+	expect(String(p1_209.get("kind", "")) == "post" and t1_209.size() == 3 and is_equal_approx(float(t1_209[2]), 120.13333333333333) and int(p1_209.get("color", -1)) == 0x3b2616, "makeRail plan computes the second post z by the literal seg rule over three steps")
+	expect(String(p2_209.get("kind", "")) == "post" and t2_209.size() == 3 and is_equal_approx(float(t2_209[2]), 122.86666666666666) and int(p2_209.get("color", -1)) == 0x3b2616, "makeRail plan computes the third post z by the literal seg rule over three steps")
+	expect(String(p3_209.get("kind", "")) == "post" and t3_209.size() == 3 and is_equal_approx(float(t3_209[2]), 125.6) and int(p3_209.get("color", -1)) == 0x3b2616, "makeRail plan records the fourth post at the segment end with dark color")
+	expect(String(p4_209.get("kind", "")) == "rail" and s4_209.size() == 3 and is_equal_approx(float(s4_209[0]), 0.12) and is_equal_approx(float(s4_209[1]), 0.12) and is_equal_approx(float(s4_209[2]), 8.5) and t4_209.size() == 3 and is_equal_approx(float(t4_209[1]), 1.05) and is_equal_approx(float(t4_209[2]), 121.5) and int(p4_209.get("color", -1)) == 0x5a3a22, "makeRail plan records the upper rail after the posts with span plus 0.3 length at segment mid height 1.05 and wood color")
+	expect(String(p5_209.get("kind", "")) == "rail" and s5_209.size() == 3 and is_equal_approx(float(s5_209[0]), 0.08) and is_equal_approx(float(s5_209[1]), 0.08) and is_equal_approx(float(s5_209[2]), 8.4) and t5_209.size() == 3 and is_equal_approx(float(t5_209[1]), 0.62) and is_equal_approx(float(t5_209[2]), 121.5) and int(p5_209.get("color", -1)) == 0x5a3a22, "makeRail plan records the lower rail with span plus 0.2 length at segment mid height 0.62 and wood color following the literal source")
+	expect(String(p6_209.get("kind", "")) == "trough_box" and s6_209.size() == 3 and is_equal_approx(float(s6_209[0]), 0.7) and is_equal_approx(float(s6_209[1]), 0.45) and is_equal_approx(float(s6_209[2]), 2.2) and t6_209.size() == 3 and is_equal_approx(float(t6_209[1]), 0.22) and is_equal_approx(float(t6_209[2]), 133.5) and int(p6_209.get("color", -1)) == 0x4a3220, "makeRail plan records the trough box part with literal size translate and color")
+	expect(String(p7_209.get("kind", "")) == "trough_water" and s7_209.size() == 3 and is_equal_approx(float(s7_209[0]), 0.56) and is_equal_approx(float(s7_209[1]), 0.06) and is_equal_approx(float(s7_209[2]), 2.06) and t7_209.size() == 3 and is_equal_approx(float(t7_209[1]), 0.44) and is_equal_approx(float(t7_209[2]), 133.5) and int(p7_209.get("color", -1)) == 0x3a5a6a, "makeRail plan records the trough water part with literal size translate and color")
+	var kinds209t: Array = []
+	for part209 in parts209t:
+		kinds209t.append(String((part209 as Dictionary).get("kind", "")))
+	expect(kinds209t == ["post", "post", "post", "post", "rail", "rail", "trough_box", "trough_water"], "makeRail plan lists four posts then two rails then the two trough parts in source order")
+	var res209f: Dictionary = game._make_rail_plan_v209({"hq": false})
+	expect(String(res209f.get("branch", "")) == "rail_planned" and bool(res209f.get("result", false)) and bool(res209f.get("cast_shadow", true)) == false and bool(res209f.get("hq", true)) == false and (res209f.get("parts", []) as Array).size() == 8, "makeRail plan echoes a false hq flag into cast_shadow while still planning all eight parts")
+	var res209a: Dictionary = game._make_rail_plan_v209({})
+	expect(String(res209a.get("branch", "")) == "rail_planned" and bool(res209a.get("cast_shadow", true)) == false and bool(res209a.get("hq", true)) == false and (res209a.get("parts", []) as Array).size() == 8, "makeRail plan reads an absent hq flag as false without inventing a production HQ value")
+	var res209bs: Dictionary = game._make_rail_plan_v209({"hq": "x"})
+	expect(bool(res209bs.get("ok", false)) and String(res209bs.get("branch", "")) == "rail_failed" and bool(res209bs.get("result", true)) == false and res209bs.get("parts", [1]) == [] and res209bs.get("actions", [1]) == [] and bool(res209bs.get("cast_shadow", true)) == false, "makeRail plan fails closed for a non-boolean text hq flag")
+	var res209bi: Dictionary = game._make_rail_plan_v209({"hq": 1})
+	expect(String(res209bi.get("branch", "")) == "rail_failed" and bool(res209bi.get("result", true)) == false and res209bi.get("parts", [1]) == [], "makeRail plan fails closed for a non-boolean integer hq flag")
+	var resnr209: Dictionary = game._make_rail_plan_v209(null)
+	expect(bool(resnr209.get("ok", true)) == false and String(resnr209.get("branch", "")) == "no_record", "makeRail plan returns no_record as data for a non dictionary caller record")
+	var parts_mut209: Array = res209.get("parts", [])
+	var first_mut209: Dictionary = parts_mut209[0]
+	first_mut209["kind"] = "Changed"
+	var acts_mut209: Array = res209.get("actions", [])
+	acts_mut209[0] = "Changed"
+	var mat_mut209: Dictionary = res209.get("material", {})
+	mat_mut209["roughness"] = -1.0
+	var resfresh209: Dictionary = game._make_rail_plan_v209(rec209)
+	var partsfresh209: Array = resfresh209.get("parts", [])
+	var firstfresh209: Dictionary = partsfresh209[0] if partsfresh209.size() == 8 else {}
+	var matfresh209: Dictionary = resfresh209.get("material", {})
+	expect(rec209.size() == 1 and bool(rec209.get("hq", false)) and String(firstfresh209.get("kind", "")) == "post" and resfresh209.get("actions", []) == ["merge_geo", "create_mesh", "add_to_scene"] and is_equal_approx(float(matfresh209.get("roughness", -1.0)), 0.92) and String(resfresh209.get("branch", "")) == "rail_planned", "makeRail plan leaves the caller record unmutated and returns fresh parts material and actions each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst209: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin209: Dictionary = game._gear_equip_item_v182(finst209, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin209.get("dmg", -1.0)), 42.0), "makeRail plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
