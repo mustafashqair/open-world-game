@@ -23283,6 +23283,359 @@ func _step_velocity_plan_v255(rec255) -> Dictionary:
  out255["actions"] = actions255
  return out255
 
+func _step_move_slope_plan_v256(rec256) -> Dictionary:
+ var failed256: Dictionary = {}
+ failed256["ok"] = true
+ failed256["branch"] = "stepmoveslope_failed"
+ failed256["result"] = false
+ failed256["pl_x"] = null
+ failed256["pl_z"] = null
+ failed256["ox"] = null
+ failed256["oz"] = null
+ failed256["vx"] = null
+ failed256["vz"] = null
+ failed256["dt"] = null
+ failed256["cfg_hw"] = null
+ failed256["cfg_hh"] = null
+ failed256["target_x"] = null
+ failed256["target_z"] = null
+ failed256["move_dx"] = null
+ failed256["move_dz"] = null
+ failed256["coast_dist"] = null
+ failed256["coast_reset"] = false
+ failed256["cur_x"] = null
+ failed256["cur_z"] = null
+ failed256["pl_ground"] = false
+ failed256["pl_swim"] = null
+ failed256["mounted"] = null
+ failed256["v19_present"] = null
+ failed256["pl_on_solid"] = null
+ failed256["slope_gate"] = false
+ failed256["height_xp"] = null
+ failed256["height_xm"] = null
+ failed256["height_zp"] = null
+ failed256["height_zm"] = null
+ failed256["e"] = null
+ failed256["gxh"] = null
+ failed256["gzh"] = null
+ failed256["sl"] = null
+ failed256["ux"] = null
+ failed256["uz"] = null
+ failed256["up"] = null
+ failed256["cut_f"] = null
+ failed256["cut"] = null
+ failed256["cut_applied"] = false
+ failed256["out_x"] = null
+ failed256["out_z"] = null
+ failed256["out_vx"] = null
+ failed256["out_vz"] = null
+ failed256["slide_k"] = null
+ failed256["slide_sp"] = null
+ failed256["slide_dx"] = null
+ failed256["slide_dz"] = null
+ failed256["slide_applied"] = false
+ failed256["actions"] = []
+ if typeof(rec256) != TYPE_DICTIONARY:
+  var nr256: Dictionary = failed256.duplicate()
+  nr256["ok"] = false
+  nr256["branch"] = "no_record"
+  return nr256
+ var rd256: Dictionary = rec256 as Dictionary
+ var plxchk256: Array = _rider_pose_finite_v222(rd256.get("pl_x"))
+ if not bool(plxchk256[0]):
+  return failed256.duplicate()
+ var plx256: float = float(plxchk256[1])
+ var plzchk256: Array = _rider_pose_finite_v222(rd256.get("pl_z"))
+ if not bool(plzchk256[0]):
+  return failed256.duplicate()
+ var plz256: float = float(plzchk256[1])
+ var ox256: float = plx256
+ var oz256: float = plz256
+ var vxchk256: Array = _rider_pose_finite_v222(rd256.get("vx"))
+ if not bool(vxchk256[0]):
+  return failed256.duplicate()
+ var vx256: float = float(vxchk256[1])
+ var vzchk256: Array = _rider_pose_finite_v222(rd256.get("vz"))
+ if not bool(vzchk256[0]):
+  return failed256.duplicate()
+ var vz256: float = float(vzchk256[1])
+ var dtchk256: Array = _rider_pose_finite_v222(rd256.get("dt"))
+ if not bool(dtchk256[0]):
+  return failed256.duplicate()
+ var dt256: float = float(dtchk256[1])
+ var cfghw256: float = 5000.0
+ if rd256.has("cfg_hw"):
+  var cfghwchk256: Array = _rider_pose_finite_v222(rd256.get("cfg_hw"))
+  if not bool(cfghwchk256[0]):
+   return failed256.duplicate()
+  cfghw256 = float(cfghwchk256[1])
+ var rawx256: float = plx256 + vx256 * dt256
+ if not is_finite(rawx256):
+  return failed256.duplicate()
+ var tx256: float = maxf(-cfghw256 + 100.0, minf(cfghw256 - 100.0, rawx256))
+ if not is_finite(tx256):
+  return failed256.duplicate()
+ var mdx256: float = tx256 - plx256
+ if not is_finite(mdx256):
+  return failed256.duplicate()
+ var cfghh256: float = 5000.0
+ if rd256.has("cfg_hh"):
+  var cfghhchk256: Array = _rider_pose_finite_v222(rd256.get("cfg_hh"))
+  if not bool(cfghhchk256[0]):
+   return failed256.duplicate()
+  cfghh256 = float(cfghhchk256[1])
+ var rawz256: float = plz256 + vz256 * dt256
+ if not is_finite(rawz256):
+  return failed256.duplicate()
+ var tz256: float = maxf(-cfghh256 + 100.0, minf(cfghh256 - 100.0, rawz256))
+ if not is_finite(tz256):
+  return failed256.duplicate()
+ var mdz256: float = tz256 - plz256
+ if not is_finite(mdz256):
+  return failed256.duplicate()
+ var coastchk256: Array = _rider_pose_finite_v222(rd256.get("coast_dist"))
+ if not bool(coastchk256[0]):
+  return failed256.duplicate()
+ var coast256: float = float(coastchk256[1])
+ var coastreset256: bool = false
+ if -500.0 > coast256:
+  coastreset256 = true
+ var actions256: Array = ["move_collide_call"]
+ var effx256: float = ox256
+ var effz256: float = oz256
+ var outvx256 = null
+ var outvz256 = null
+ if coastreset256:
+  effx256 = ox256
+  effz256 = oz256
+  outvx256 = 0.0
+  outvz256 = 0.0
+ else:
+  effx256 = plx256
+  if rd256.has("cur_x"):
+   var curxchk256: Array = _rider_pose_finite_v222(rd256.get("cur_x"))
+   if not bool(curxchk256[0]):
+    return failed256.duplicate()
+   effx256 = float(curxchk256[1])
+  effz256 = plz256
+  if rd256.has("cur_z"):
+   var curzchk256: Array = _rider_pose_finite_v222(rd256.get("cur_z"))
+   if not bool(curzchk256[0]):
+    return failed256.duplicate()
+   effz256 = float(curzchk256[1])
+  outvx256 = vx256
+  outvz256 = vz256
+ var outx256: float = effx256
+ var outz256: float = effz256
+ var plground256: bool = false
+ if rd256.has("pl_ground"):
+  if typeof(rd256.get("pl_ground")) != TYPE_BOOL:
+   return failed256.duplicate()
+  plground256 = bool(rd256.get("pl_ground"))
+ var plswim256 = null
+ var mounted256 = null
+ var v19present256 = null
+ var onsolid256 = null
+ var slopegate256: bool = false
+ if plground256:
+  plswim256 = false
+  if rd256.has("pl_swim"):
+   if typeof(rd256.get("pl_swim")) != TYPE_BOOL:
+    return failed256.duplicate()
+   plswim256 = bool(rd256.get("pl_swim"))
+  if not bool(plswim256):
+   mounted256 = false
+   if rd256.has("mounted"):
+    if typeof(rd256.get("mounted")) != TYPE_BOOL:
+     return failed256.duplicate()
+    mounted256 = bool(rd256.get("mounted"))
+   var proceed256: bool = true
+   if bool(mounted256):
+    v19present256 = false
+    if rd256.has("v19_present"):
+     if typeof(rd256.get("v19_present")) != TYPE_BOOL:
+      return failed256.duplicate()
+     v19present256 = bool(rd256.get("v19_present"))
+    if not bool(v19present256):
+     proceed256 = false
+   if proceed256:
+    onsolid256 = false
+    if rd256.has("pl_on_solid"):
+     if typeof(rd256.get("pl_on_solid")) != TYPE_BOOL:
+      return failed256.duplicate()
+     onsolid256 = bool(rd256.get("pl_on_solid"))
+    slopegate256 = not bool(onsolid256)
+ var hxp256 = null
+ var hxm256 = null
+ var hzp256 = null
+ var hzm256 = null
+ var eout256 = null
+ var gxh256 = null
+ var gzh256 = null
+ var sl256 = null
+ var ux256 = null
+ var uz256 = null
+ var up256 = null
+ var cutf256 = null
+ var cut256 = null
+ var cutapplied256: bool = false
+ var slidek256 = null
+ var slidesp256 = null
+ var slidedx256 = null
+ var slidedz256 = null
+ var slideapplied256: bool = false
+ if slopegate256:
+  var hxpchk256: Array = _rider_pose_finite_v222(rd256.get("height_xp"))
+  if not bool(hxpchk256[0]):
+   return failed256.duplicate()
+  hxp256 = float(hxpchk256[1])
+  var hxmchk256: Array = _rider_pose_finite_v222(rd256.get("height_xm"))
+  if not bool(hxmchk256[0]):
+   return failed256.duplicate()
+  hxm256 = float(hxmchk256[1])
+  var hzpchk256: Array = _rider_pose_finite_v222(rd256.get("height_zp"))
+  if not bool(hzpchk256[0]):
+   return failed256.duplicate()
+  hzp256 = float(hzpchk256[1])
+  var hzmchk256: Array = _rider_pose_finite_v222(rd256.get("height_zm"))
+  if not bool(hzmchk256[0]):
+   return failed256.duplicate()
+  hzm256 = float(hzmchk256[1])
+  var eval256: float = 0.5
+  eout256 = eval256
+  var diffx256: float = float(hxp256) - float(hxm256)
+  if not is_finite(diffx256):
+   return failed256.duplicate()
+  var gxhval256: float = diffx256 / (2.0 * eval256)
+  if not is_finite(gxhval256):
+   return failed256.duplicate()
+  gxh256 = gxhval256
+  var diffz256: float = float(hzp256) - float(hzm256)
+  if not is_finite(diffz256):
+   return failed256.duplicate()
+  var gzhval256: float = diffz256 / (2.0 * eval256)
+  if not is_finite(gzhval256):
+   return failed256.duplicate()
+  gzh256 = gzhval256
+  var slval256: float = sqrt(gxhval256 * gxhval256 + gzhval256 * gzhval256)
+  if not is_finite(slval256):
+   return failed256.duplicate()
+  sl256 = slval256
+  if slval256 > 0.75:
+   var uxval256: float = gxhval256 / slval256
+   if not is_finite(uxval256):
+    return failed256.duplicate()
+   var uzval256: float = gzhval256 / slval256
+   if not is_finite(uzval256):
+    return failed256.duplicate()
+   ux256 = uxval256
+   uz256 = uzval256
+   var upval256: float = (effx256 - ox256) * uxval256 + (effz256 - oz256) * uzval256
+   if not is_finite(upval256):
+    return failed256.duplicate()
+   up256 = upval256
+   if upval256 > 0.0:
+    var cutfval256: float = maxf(0.15, 1.0 - (slval256 - 0.75) / 0.6)
+    if not is_finite(cutfval256):
+     return failed256.duplicate()
+    var cutval256: float = upval256 * (1.0 - cutfval256)
+    if not is_finite(cutval256):
+     return failed256.duplicate()
+    var adjx256: float = effx256 - uxval256 * cutval256
+    if not is_finite(adjx256):
+     return failed256.duplicate()
+    var adjz256: float = effz256 - uzval256 * cutval256
+    if not is_finite(adjz256):
+     return failed256.duplicate()
+    cutf256 = cutfval256
+    cut256 = cutval256
+    outx256 = adjx256
+    outz256 = adjz256
+    cutapplied256 = true
+    actions256.append("slope_cut")
+  if slval256 > 1.0:
+   var slidekval256: float = minf(1.0, (slval256 - 1.0) / 0.5)
+   if not is_finite(slidekval256):
+    return failed256.duplicate()
+   var slidespval256: float = 1.5 + 3.5 * slidekval256
+   if not is_finite(slidespval256):
+    return failed256.duplicate()
+   var sstepx256: float = -gxhval256 / slval256
+   if not is_finite(sstepx256):
+    return failed256.duplicate()
+   var sstepx2_256: float = sstepx256 * slidespval256
+   if not is_finite(sstepx2_256):
+    return failed256.duplicate()
+   var slidedxval256: float = sstepx2_256 * dt256
+   if not is_finite(slidedxval256):
+    return failed256.duplicate()
+   var sstepz256: float = -gzhval256 / slval256
+   if not is_finite(sstepz256):
+    return failed256.duplicate()
+   var sstepz2_256: float = sstepz256 * slidespval256
+   if not is_finite(sstepz2_256):
+    return failed256.duplicate()
+   var slidedzval256: float = sstepz2_256 * dt256
+   if not is_finite(slidedzval256):
+    return failed256.duplicate()
+   slidek256 = slidekval256
+   slidesp256 = slidespval256
+   slidedx256 = slidedxval256
+   slidedz256 = slidedzval256
+   slideapplied256 = true
+   actions256.append("move_collide_call")
+ var out256: Dictionary = failed256.duplicate()
+ out256["branch"] = "stepmoveslope_recorded"
+ out256["result"] = true
+ out256["pl_x"] = plx256
+ out256["pl_z"] = plz256
+ out256["ox"] = ox256
+ out256["oz"] = oz256
+ out256["vx"] = vx256
+ out256["vz"] = vz256
+ out256["dt"] = dt256
+ out256["cfg_hw"] = cfghw256
+ out256["cfg_hh"] = cfghh256
+ out256["target_x"] = tx256
+ out256["target_z"] = tz256
+ out256["move_dx"] = mdx256
+ out256["move_dz"] = mdz256
+ out256["coast_dist"] = coast256
+ out256["coast_reset"] = coastreset256
+ out256["cur_x"] = effx256
+ out256["cur_z"] = effz256
+ out256["pl_ground"] = plground256
+ out256["pl_swim"] = plswim256
+ out256["mounted"] = mounted256
+ out256["v19_present"] = v19present256
+ out256["pl_on_solid"] = onsolid256
+ out256["slope_gate"] = slopegate256
+ out256["height_xp"] = hxp256
+ out256["height_xm"] = hxm256
+ out256["height_zp"] = hzp256
+ out256["height_zm"] = hzm256
+ out256["e"] = eout256
+ out256["gxh"] = gxh256
+ out256["gzh"] = gzh256
+ out256["sl"] = sl256
+ out256["ux"] = ux256
+ out256["uz"] = uz256
+ out256["up"] = up256
+ out256["cut_f"] = cutf256
+ out256["cut"] = cut256
+ out256["cut_applied"] = cutapplied256
+ out256["out_x"] = outx256
+ out256["out_z"] = outz256
+ out256["out_vx"] = outvx256
+ out256["out_vz"] = outvz256
+ out256["slide_k"] = slidek256
+ out256["slide_sp"] = slidesp256
+ out256["slide_dx"] = slidedx256
+ out256["slide_dz"] = slidedz256
+ out256["slide_applied"] = slideapplied256
+ out256["actions"] = actions256
+ return out256
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
