@@ -22949,6 +22949,340 @@ func _step_input_plan_v254(rec254) -> Dictionary:
  out254["actions"] = actions254
  return out254
 
+func _step_velocity_plan_v255(rec255) -> Dictionary:
+ var failed255: Dictionary = {}
+ failed255["ok"] = true
+ failed255["branch"] = "stepvelocity_failed"
+ failed255["result"] = false
+ failed255["f"] = null
+ failed255["s"] = null
+ failed255["mag"] = null
+ failed255["run"] = false
+ failed255["pl_swim"] = false
+ failed255["dt"] = null
+ failed255["mounted"] = false
+ failed255["mount_kind"] = null
+ failed255["mount_run_speed"] = null
+ failed255["mount_walk_speed"] = null
+ failed255["run_speed"] = null
+ failed255["walk_speed"] = null
+ failed255["base_speed"] = null
+ failed255["swim_factor"] = null
+ failed255["state_factor"] = null
+ failed255["st_dead"] = false
+ failed255["st_act"] = null
+ failed255["st_blocking"] = null
+ failed255["cam_yaw"] = null
+ failed255["sy"] = null
+ failed255["cy"] = null
+ failed255["tx"] = null
+ failed255["tz"] = null
+ failed255["sp"] = null
+ failed255["v19_present"] = null
+ failed255["ride_vel_present"] = null
+ failed255["ride_vel_call"] = false
+ failed255["k"] = null
+ failed255["pl_vx"] = null
+ failed255["pl_vz"] = null
+ failed255["st_dx"] = null
+ failed255["st_dz"] = null
+ failed255["dodge_applied"] = false
+ failed255["phys_fv"] = false
+ failed255["phys_fvx"] = null
+ failed255["phys_fvz"] = null
+ failed255["forced_applied"] = false
+ failed255["vx"] = null
+ failed255["vz"] = null
+ failed255["actions"] = []
+ if typeof(rec255) != TYPE_DICTIONARY:
+  var nr255: Dictionary = failed255.duplicate()
+  nr255["ok"] = false
+  nr255["branch"] = "no_record"
+  return nr255
+ var rd255: Dictionary = rec255 as Dictionary
+ var fchk255: Array = _rider_pose_finite_v222(rd255.get("f"))
+ if not bool(fchk255[0]):
+  return failed255.duplicate()
+ var f255: float = float(fchk255[1])
+ var schk255: Array = _rider_pose_finite_v222(rd255.get("s"))
+ if not bool(schk255[0]):
+  return failed255.duplicate()
+ var s255: float = float(schk255[1])
+ var magchk255: Array = _rider_pose_finite_v222(rd255.get("mag"))
+ if not bool(magchk255[0]):
+  return failed255.duplicate()
+ var mag255: float = float(magchk255[1])
+ if not rd255.has("run"):
+  return failed255.duplicate()
+ if typeof(rd255.get("run")) != TYPE_BOOL:
+  return failed255.duplicate()
+ var run255: bool = bool(rd255.get("run"))
+ var plswim255: bool = false
+ if rd255.has("pl_swim"):
+  if typeof(rd255.get("pl_swim")) != TYPE_BOOL:
+   return failed255.duplicate()
+  plswim255 = bool(rd255.get("pl_swim"))
+ var mounted255: bool = false
+ if rd255.has("mounted"):
+  if typeof(rd255.get("mounted")) != TYPE_BOOL:
+   return failed255.duplicate()
+  mounted255 = bool(rd255.get("mounted"))
+ var mountkind255 = null
+ var mrun255 = null
+ var mwalk255 = null
+ var rsp255 = null
+ var wsp255 = null
+ var base255: float = 0.0
+ if mounted255:
+  if not rd255.has("mount_kind"):
+   return failed255.duplicate()
+  if typeof(rd255.get("mount_kind")) != TYPE_STRING:
+   return failed255.duplicate()
+  mountkind255 = rd255.get("mount_kind")
+  if run255:
+   var mrchk255: Array = _rider_pose_finite_v222(rd255.get("mount_run_speed"))
+   if not bool(mrchk255[0]):
+    return failed255.duplicate()
+   mrun255 = float(mrchk255[1])
+   base255 = float(mrun255)
+  else:
+   var mwchk255: Array = _rider_pose_finite_v222(rd255.get("mount_walk_speed"))
+   if not bool(mwchk255[0]):
+    return failed255.duplicate()
+   mwalk255 = float(mwchk255[1])
+   base255 = float(mwalk255)
+ else:
+  if run255:
+   var rspval255: float = 9.5
+   if rd255.has("run_speed"):
+    var rspchk255: Array = _rider_pose_finite_v222(rd255.get("run_speed"))
+    if not bool(rspchk255[0]):
+     return failed255.duplicate()
+    rspval255 = float(rspchk255[1])
+   rsp255 = rspval255
+   base255 = rspval255
+  else:
+   var wspval255: float = 1.5
+   if rd255.has("walk_speed"):
+    var wspchk255: Array = _rider_pose_finite_v222(rd255.get("walk_speed"))
+    if not bool(wspchk255[0]):
+     return failed255.duplicate()
+    wspval255 = float(wspchk255[1])
+   wsp255 = wspval255
+   base255 = wspval255
+ var swimfactor255: float = 1.0
+ if plswim255:
+  swimfactor255 = 0.5
+ var stdead255: bool = false
+ if rd255.has("st_dead"):
+  if typeof(rd255.get("st_dead")) != TYPE_BOOL:
+   return failed255.duplicate()
+  stdead255 = bool(rd255.get("st_dead"))
+ var stact255 = null
+ var stblocking255 = null
+ var statefactor255: float = 1.0
+ if stdead255:
+  statefactor255 = 0.0
+ else:
+  if rd255.has("st_act"):
+   if typeof(rd255.get("st_act")) != TYPE_STRING:
+    return failed255.duplicate()
+   stact255 = rd255.get("st_act")
+  if stact255 != null and String(stact255) == "attack":
+   statefactor255 = 0.35
+  elif stact255 != null and String(stact255) == "hit":
+   statefactor255 = 0.4
+  else:
+   var blockval255: bool = false
+   if rd255.has("st_blocking"):
+    if typeof(rd255.get("st_blocking")) != TYPE_BOOL:
+     return failed255.duplicate()
+    blockval255 = bool(rd255.get("st_blocking"))
+   stblocking255 = blockval255
+   if blockval255:
+    statefactor255 = 0.45
+   else:
+    statefactor255 = 1.0
+ var sp255: float = base255 * swimfactor255
+ if not is_finite(sp255):
+  return failed255.duplicate()
+ sp255 = sp255 * mag255
+ if not is_finite(sp255):
+  return failed255.duplicate()
+ sp255 = sp255 * statefactor255
+ if not is_finite(sp255):
+  return failed255.duplicate()
+ var camchk255: Array = _rider_pose_finite_v222(rd255.get("cam_yaw"))
+ if not bool(camchk255[0]):
+  return failed255.duplicate()
+ var camyaw255: float = float(camchk255[1])
+ var sy255: float = sin(camyaw255)
+ if not is_finite(sy255):
+  return failed255.duplicate()
+ var cy255: float = cos(camyaw255)
+ if not is_finite(cy255):
+  return failed255.duplicate()
+ var tx255: float = (-sy255 * f255 + cy255 * s255) * sp255
+ if not is_finite(tx255):
+  return failed255.duplicate()
+ var tz255: float = (-cy255 * f255 - sy255 * s255) * sp255
+ if not is_finite(tz255):
+  return failed255.duplicate()
+ var v19present255 = null
+ var ridepresent255 = null
+ var ridecall255: bool = false
+ if mounted255:
+  var v19val255: bool = false
+  if rd255.has("v19_present"):
+   if typeof(rd255.get("v19_present")) != TYPE_BOOL:
+    return failed255.duplicate()
+   v19val255 = bool(rd255.get("v19_present"))
+  v19present255 = v19val255
+  if v19val255:
+   var rideval255: bool = false
+   if rd255.has("ride_vel_present"):
+    if typeof(rd255.get("ride_vel_present")) != TYPE_BOOL:
+     return failed255.duplicate()
+    rideval255 = bool(rd255.get("ride_vel_present"))
+   ridepresent255 = rideval255
+   ridecall255 = rideval255
+ var dtchk255: Array = _rider_pose_finite_v222(rd255.get("dt"))
+ if not bool(dtchk255[0]):
+  return failed255.duplicate()
+ var dt255: float = float(dtchk255[1])
+ var k255 = null
+ var plvx255 = null
+ var plvz255 = null
+ var vx255 = null
+ var vz255 = null
+ var actions255: Array = []
+ if ridecall255:
+  actions255.append("ride_vel_call")
+  var pvxchk255: Array = _rider_pose_finite_v222(rd255.get("pl_vx"))
+  if bool(pvxchk255[0]):
+   plvx255 = float(pvxchk255[1])
+  var pvzchk255: Array = _rider_pose_finite_v222(rd255.get("pl_vz"))
+  if bool(pvzchk255[0]):
+   plvz255 = float(pvzchk255[1])
+  vx255 = plvx255
+  vz255 = plvz255
+ else:
+  var kval255: float = 1.0 - exp(-dt255 * 10.0)
+  if not is_finite(kval255):
+   return failed255.duplicate()
+  k255 = kval255
+  var lvxchk255: Array = _rider_pose_finite_v222(rd255.get("pl_vx"))
+  if not bool(lvxchk255[0]):
+   return failed255.duplicate()
+  plvx255 = float(lvxchk255[1])
+  var lvzchk255: Array = _rider_pose_finite_v222(rd255.get("pl_vz"))
+  if not bool(lvzchk255[0]):
+   return failed255.duplicate()
+  plvz255 = float(lvzchk255[1])
+  var vxval255: float = float(plvx255) + (tx255 - float(plvx255)) * kval255
+  if not is_finite(vxval255):
+   return failed255.duplicate()
+  var vzval255: float = float(plvz255) + (tz255 - float(plvz255)) * kval255
+  if not is_finite(vzval255):
+   return failed255.duplicate()
+  vx255 = vxval255
+  vz255 = vzval255
+ if rd255.has("st_act"):
+  if typeof(rd255.get("st_act")) != TYPE_STRING:
+   return failed255.duplicate()
+  stact255 = rd255.get("st_act")
+ else:
+  stact255 = null
+ var stdx255 = null
+ var stdz255 = null
+ var dodge255: bool = false
+ if stact255 != null and String(stact255) == "dodge":
+  var dxchk255: Array = _rider_pose_finite_v222(rd255.get("st_dx"))
+  if not bool(dxchk255[0]):
+   return failed255.duplicate()
+  var dxval255: float = float(dxchk255[1])
+  var dzchk255: Array = _rider_pose_finite_v222(rd255.get("st_dz"))
+  if not bool(dzchk255[0]):
+   return failed255.duplicate()
+  var dzval255: float = float(dzchk255[1])
+  var dvx255: float = dxval255 * 11.0
+  if not is_finite(dvx255):
+   return failed255.duplicate()
+  var dvz255: float = dzval255 * 11.0
+  if not is_finite(dvz255):
+   return failed255.duplicate()
+  stdx255 = dxval255
+  stdz255 = dzval255
+  vx255 = dvx255
+  vz255 = dvz255
+  dodge255 = true
+ var physfv255: bool = false
+ if rd255.has("phys_fv"):
+  if typeof(rd255.get("phys_fv")) != TYPE_BOOL:
+   return failed255.duplicate()
+  physfv255 = bool(rd255.get("phys_fv"))
+ var physfvx255 = null
+ var physfvz255 = null
+ var forced255: bool = false
+ if physfv255:
+  var pfvxchk255: Array = _rider_pose_finite_v222(rd255.get("phys_fvx"))
+  if not bool(pfvxchk255[0]):
+   return failed255.duplicate()
+  var pfvxval255: float = float(pfvxchk255[1])
+  var pfvzchk255: Array = _rider_pose_finite_v222(rd255.get("phys_fvz"))
+  if not bool(pfvzchk255[0]):
+   return failed255.duplicate()
+  var pfvzval255: float = float(pfvzchk255[1])
+  physfvx255 = pfvxval255
+  physfvz255 = pfvzval255
+  vx255 = pfvxval255
+  vz255 = pfvzval255
+  forced255 = true
+ var out255: Dictionary = failed255.duplicate()
+ out255["branch"] = "stepvelocity_recorded"
+ out255["result"] = true
+ out255["f"] = f255
+ out255["s"] = s255
+ out255["mag"] = mag255
+ out255["run"] = run255
+ out255["pl_swim"] = plswim255
+ out255["dt"] = dt255
+ out255["mounted"] = mounted255
+ out255["mount_kind"] = mountkind255
+ out255["mount_run_speed"] = mrun255
+ out255["mount_walk_speed"] = mwalk255
+ out255["run_speed"] = rsp255
+ out255["walk_speed"] = wsp255
+ out255["base_speed"] = base255
+ out255["swim_factor"] = swimfactor255
+ out255["state_factor"] = statefactor255
+ out255["st_dead"] = stdead255
+ out255["st_act"] = stact255
+ out255["st_blocking"] = stblocking255
+ out255["cam_yaw"] = camyaw255
+ out255["sy"] = sy255
+ out255["cy"] = cy255
+ out255["tx"] = tx255
+ out255["tz"] = tz255
+ out255["sp"] = sp255
+ out255["v19_present"] = v19present255
+ out255["ride_vel_present"] = ridepresent255
+ out255["ride_vel_call"] = ridecall255
+ out255["k"] = k255
+ out255["pl_vx"] = plvx255
+ out255["pl_vz"] = plvz255
+ out255["st_dx"] = stdx255
+ out255["st_dz"] = stdz255
+ out255["dodge_applied"] = dodge255
+ out255["phys_fv"] = physfv255
+ out255["phys_fvx"] = physfvx255
+ out255["phys_fvz"] = physfvz255
+ out255["forced_applied"] = forced255
+ out255["vx"] = vx255
+ out255["vz"] = vz255
+ out255["actions"] = actions255
+ return out255
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
