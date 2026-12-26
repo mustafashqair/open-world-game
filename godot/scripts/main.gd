@@ -30644,6 +30644,37 @@ func _fauna_opening_plan_v289(rec289) -> Dictionary:
  out289["actions"] = ["opening_wording", "base_out", "mixd_out", "hide_out", "shd_out", "spd_out", "spd_keys", "run_out", "run_keys", "size_out", "size_keys", "graze_out", "graze_keys", "tpl_out", "wait_out", "bad_out", "q_out", "active_out", "loader_out"]
  return out289
 
+func _f36_table_plan_v290(rec290) -> Dictionary:
+ # F36 model-name table part-002:1290-1292 as caller-record data plan, batch 290.
+ # Preceding bounds: the v36 section comment :1289 as a bound note, the FAUNA IIFE opening block :1282-1288 (batch 289) as the preceding executed bound, the FAUNA section comment :1279-1281 as a bound note, the IIFE closing :1277-1278 (batch 288) and every earlier bound. Following bounds: the KB normalizer :1293, the crow table additions :1294, the fauna F initial record :1295, the H helper :1296, the hash helper :1297, the rngF helper :1298, the lazy-loading section comment and pump2 :1299-1300, fire :1306, need :1307 and every later function, never executed here.
+ # Executor decision: the F36 table alone as one caller-record plan, because the three physical lines form one literal const declaration with no intervening statement between them, so no split at the physical seams between the three physical lines is taken.
+ # Binding: no F36 binding substitute is taken and the declaration step is recorded in words only in declaration_wording, following the wording-only assignment precedents; any F36 or FAUNA name in the caller record is therefore unconsulted garbage.
+ # Table: the twenty-one F36 entries are recorded as data in one full dictionary plus a key list in literal order from cow to wolf-olive, following the pure table recording pattern, including the hyphenated keys and values exactly as written; no recomputation is done on the literal entries.
+ # Gate and catch handling: the declaration has no typeof test and no try block of its own, so no gate substitute and no err substitute are taken, the failed template stays unreachable on the recorded path, and any err name in the caller record is unconsulted garbage.
+ # No F36 declaration against production values is executed and no declaration is executed against production state; no production read or write on window, document, THREE, scene, canvas, LIB, S, F, PEND, FAUNA, F36 or any exported name beyond recorded caller data.
+ var failed290: Dictionary = {}
+ failed290["branch"] = "f36_table_failed"
+ failed290["ok"] = true
+ failed290["result"] = false
+ failed290["declaration_wording"] = null
+ failed290["f36_out"] = null
+ failed290["f36_keys"] = null
+ failed290["actions"] = []
+ if typeof(rec290) != TYPE_DICTIONARY:
+  var nr290: Dictionary = failed290.duplicate()
+  nr290["ok"] = false
+  nr290["branch"] = "no_record"
+  return nr290
+ var f36_290: Dictionary = {"cow": "cow", "bull": "bull", "sheep": "sheep", "ram": "ram", "woolsheep": "fluffysheep", "chicken": "rooster", "goose": "goose", "peacock": "peacock", "raven": "raven", "crow": "crow", "deer": "stag-brown", "deer-red": "stag-red", "deer-black": "stag-black", "deer-olive": "stag-olive", "hwolf": "wolf-grey", "hdeer": "stag-red", "wolf": "wolf-grey", "wolf-black": "wolf-black", "wolf-white": "wolf-white", "wolf-red": "wolf-red", "wolf-olive": "wolf-olive"}
+ var out290: Dictionary = failed290.duplicate()
+ out290["branch"] = "f36_table_recorded"
+ out290["result"] = true
+ out290["declaration_wording"] = "F36 declaration wording only; binding recorded in words only, never executed against production values and no binding substitute taken"
+ out290["f36_out"] = f36_290
+ out290["f36_keys"] = ["cow", "bull", "sheep", "ram", "woolsheep", "chicken", "goose", "peacock", "raven", "crow", "deer", "deer-red", "deer-black", "deer-olive", "hwolf", "hdeer", "wolf", "wolf-black", "wolf-white", "wolf-red", "wolf-olive"]
+ out290["actions"] = ["declaration_wording", "f36_out", "f36_keys"]
+ return out290
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

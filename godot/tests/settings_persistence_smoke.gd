@@ -18421,6 +18421,40 @@ func _run() -> void:
 	expect(res289y2["branch"] == "no_record" and res289y2["ok"] == false, "289y2 array record")
 	var res289y3: Dictionary = game._fauna_opening_plan_v289("bad")
 	expect(res289y3["branch"] == "no_record" and res289y3["ok"] == false, "289y3 string record")
+	var rec290a: Dictionary = {"marker": 1}
+	var res290a: Dictionary = game._f36_table_plan_v290(rec290a)
+	expect(res290a["branch"] == "f36_table_recorded" and res290a["ok"] and res290a["result"] and res290a.size() == 7, "290a1 recorded size7")
+	expect(res290a["f36_out"] == {"cow": "cow", "bull": "bull", "sheep": "sheep", "ram": "ram", "woolsheep": "fluffysheep", "chicken": "rooster", "goose": "goose", "peacock": "peacock", "raven": "raven", "crow": "crow", "deer": "stag-brown", "deer-red": "stag-red", "deer-black": "stag-black", "deer-olive": "stag-olive", "hwolf": "wolf-grey", "hdeer": "stag-red", "wolf": "wolf-grey", "wolf-black": "wolf-black", "wolf-white": "wolf-white", "wolf-red": "wolf-red", "wolf-olive": "wolf-olive"}, "290a2 f36 table as data")
+	expect(res290a["f36_keys"] == ["cow", "bull", "sheep", "ram", "woolsheep", "chicken", "goose", "peacock", "raven", "crow", "deer", "deer-red", "deer-black", "deer-olive", "hwolf", "hdeer", "wolf", "wolf-black", "wolf-white", "wolf-red", "wolf-olive"] and res290a["f36_keys"].size() == 21, "290a3 f36 keys literal order size21")
+	expect(res290a["f36_out"].size() == 21 and res290a["f36_out"]["woolsheep"] == "fluffysheep" and res290a["f36_out"]["chicken"] == "rooster" and res290a["f36_out"]["deer-red"] == "stag-red" and res290a["f36_out"]["deer-olive"] == "stag-olive" and res290a["f36_out"]["wolf-olive"] == "wolf-olive" and res290a["f36_out"]["hwolf"] == "wolf-grey", "290a4 hyphenated and renamed entries literal")
+	expect(res290a["actions"] == ["declaration_wording", "f36_out", "f36_keys"] and res290a["actions"].size() == 3, "290a5 actions literal order size3")
+	expect(res290a["declaration_wording"] != null, "290a6 declaration wording present")
+	expect(rec290a.size() == 1 and rec290a["marker"] == 1 and rec290a.has("branch") == false and rec290a.has("actions") == false, "290a7 caller untouched")
+	var rec290b: Dictionary = {"window": true, "document": null, "THREE": {"x": 1}, "scene": INF, "canvas": [1], "LIB": "bad", "S": 5, "F": {"err": "bad"}, "PEND": [{"w": 9}], "FAUNA": "bad290", "F36": {"cow": "bad"}, "err_in": {"bad": 1}}
+	var res290b: Dictionary = game._f36_table_plan_v290(rec290b)
+	expect(res290b["branch"] == "f36_table_recorded" and res290b["result"] and res290b["ok"] and res290b.size() == 7 and res290b["actions"].size() == 3, "290b1 garbage names recorded same")
+	expect(res290b["f36_out"]["cow"] == "cow" and res290b["f36_out"]["deer-red"] == "stag-red" and res290b["f36_out"]["wolf-olive"] == "wolf-olive" and res290b["f36_keys"][0] == "cow" and res290b["f36_keys"][20] == "wolf-olive", "290b2 garbage table literal spots")
+	expect(rec290b["FAUNA"] == "bad290" and rec290b["F36"] == {"cow": "bad"} and rec290b["err_in"] == {"bad": 1} and rec290b.has("branch") == false, "290b3 garbage caller untouched")
+	var rec290c: Dictionary = {"marker": 2}
+	var res290c: Dictionary = game._f36_table_plan_v290(rec290c)
+	res290c["f36_out"]["cow"] = "bad290c"
+	res290c["f36_keys"].append("bad290c")
+	res290c["actions"].append("bad290c")
+	res290c["result"] = false
+	var res290c2: Dictionary = game._f36_table_plan_v290(rec290c)
+	expect(res290c2["f36_out"]["cow"] == "cow" and res290c2["actions"].size() == 3 and res290c2["result"] == true, "290c1 fresh f36 actions and result")
+	expect(res290c2["f36_keys"].size() == 21 and res290c2["f36_keys"][0] == "cow" and res290c2["f36_keys"][20] == "wolf-olive" and res290c2["f36_out"]["deer"] == "stag-brown", "290c2 fresh keys literal")
+	expect(rec290c.size() == 1 and rec290c["marker"] == 2 and rec290c.has("actions") == false, "290c3 caller untouched freshness case")
+	var rec290d: Dictionary = {}
+	var res290d: Dictionary = game._f36_table_plan_v290(rec290d)
+	expect(res290d["branch"] == "f36_table_recorded" and res290d["result"] and res290d["actions"].size() == 3, "290d1 empty record recorded")
+	expect(rec290d.size() == 0 and rec290d.has("actions") == false, "290d2 empty caller untouched")
+	var res290y1: Dictionary = game._f36_table_plan_v290(null)
+	expect(res290y1["branch"] == "no_record" and res290y1["ok"] == false and res290y1["result"] == false, "290y1 null record")
+	var res290y2: Dictionary = game._f36_table_plan_v290([1, 2])
+	expect(res290y2["branch"] == "no_record" and res290y2["ok"] == false, "290y2 array record")
+	var res290y3: Dictionary = game._f36_table_plan_v290("bad")
+	expect(res290y3["branch"] == "no_record" and res290y3["ok"] == false, "290y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
