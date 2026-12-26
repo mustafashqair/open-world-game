@@ -16576,6 +16576,338 @@ func _dismount_now_plan_v218(rec218) -> Dictionary:
  out218["toast"] = "نزلتَ عن " + kind_name218 + " — سيبقى هنا"
  out218["actions"] = acts218
  return out218
+func _ride_vel_plan_v219(rec219) -> Dictionary:
+ var failed219: Dictionary = {"ok": true, "branch": "ridevel_failed", "result": false, "target": 0.0, "turn": 0.0, "rate": 0.0, "acc": 0.0, "speed": 0.0, "h": 0.0, "real_speed": null, "real": null, "wall_slowed": false, "px": null, "pz": null, "player": null, "running": false, "walk_key": false, "input_f": 0.0, "input_s": 0.0, "input_mag": 0.0, "input_run": false}
+ if typeof(rec219) != TYPE_DICTIONARY:
+  var outnr219: Dictionary = failed219.duplicate()
+  outnr219["ok"] = false
+  outnr219["branch"] = "no_record"
+  return outnr219
+ var rd219: Dictionary = rec219
+ var mount_t219: bool = false
+ if rd219.has("mount_t_present"):
+  if typeof(rd219.get("mount_t_present")) != TYPE_BOOL:
+   return failed219
+  mount_t219 = bool(rd219.get("mount_t_present"))
+ var dism_t219: bool = false
+ if not mount_t219 and rd219.has("dism_t_present"):
+  if typeof(rd219.get("dism_t_present")) != TYPE_BOOL:
+   return failed219
+  dism_t219 = bool(rd219.get("dism_t_present"))
+ var timer219: bool = mount_t219 or dism_t219
+ var has_px219: bool = false
+ if rd219.has("has_px"):
+  if typeof(rd219.get("has_px")) != TYPE_BOOL:
+   return failed219
+  has_px219 = bool(rd219.get("has_px"))
+ if not rd219.has("dt"):
+  return failed219
+ var dtv219 = rd219.get("dt")
+ if typeof(dtv219) != TYPE_INT and typeof(dtv219) != TYPE_FLOAT:
+  return failed219
+ if not is_finite(float(dtv219)):
+  return failed219
+ var dt219: float = float(dtv219)
+ var gated219: bool = has_px219 and dt219 > 0.0
+ var speed_work219: float = 0.0
+ var speed_ready219: bool = false
+ var real_speed219 = null
+ var real_out219 = null
+ var wall219: bool = false
+ var player_x219: float = 0.0
+ var player_z219: float = 0.0
+ if gated219:
+  if not rd219.has("prev_x"):
+   return failed219
+  var pvx219 = rd219.get("prev_x")
+  if typeof(pvx219) != TYPE_INT and typeof(pvx219) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(pvx219)):
+   return failed219
+  if not rd219.has("prev_z"):
+   return failed219
+  var pvz219 = rd219.get("prev_z")
+  if typeof(pvz219) != TYPE_INT and typeof(pvz219) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(pvz219)):
+   return failed219
+  if not rd219.has("player_x"):
+   return failed219
+  var plxv219 = rd219.get("player_x")
+  if typeof(plxv219) != TYPE_INT and typeof(plxv219) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(plxv219)):
+   return failed219
+  player_x219 = float(plxv219)
+  if not rd219.has("player_z"):
+   return failed219
+  var plz219 = rd219.get("player_z")
+  if typeof(plz219) != TYPE_INT and typeof(plz219) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(plz219)):
+   return failed219
+  player_z219 = float(plz219)
+  if not rd219.has("speed_in"):
+   return failed219
+  var spdv219 = rd219.get("speed_in")
+  if typeof(spdv219) != TYPE_INT and typeof(spdv219) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(spdv219)):
+   return failed219
+  speed_work219 = float(spdv219)
+  speed_ready219 = true
+  var dxa219: float = player_x219 - float(pvx219)
+  var dza219: float = player_z219 - float(pvz219)
+  var rs219: float = sqrt(dxa219 * dxa219 + dza219 * dza219) / dt219
+  real_speed219 = rs219
+  if speed_work219 > 1.5 and not (rs219 >= speed_work219 * 0.45):
+   speed_work219 = maxf(rs219 + 0.3, speed_work219 * 0.6)
+   wall219 = true
+  if not rd219.has("real_in"):
+   return failed219
+  var riv219 = rd219.get("real_in")
+  if typeof(riv219) != TYPE_INT and typeof(riv219) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(riv219)):
+   return failed219
+  real_out219 = float(riv219) + (rs219 - float(riv219)) * minf(1.0, dt219 * 8.0)
+ else:
+  if not rd219.has("player_x"):
+   return failed219
+  var plxv219b = rd219.get("player_x")
+  if typeof(plxv219b) != TYPE_INT and typeof(plxv219b) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(plxv219b)):
+   return failed219
+  player_x219 = float(plxv219b)
+  if not rd219.has("player_z"):
+   return failed219
+  var plz219b = rd219.get("player_z")
+  if typeof(plz219b) != TYPE_INT and typeof(plz219b) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(plz219b)):
+   return failed219
+  player_z219 = float(plz219b)
+ var moving219: bool = false
+ var in_f219: float = 0.0
+ var in_s219: float = 0.0
+ var in_mag219: float = 0.0
+ var in_run219: bool = false
+ var walk_key219: bool = false
+ var target219: float = 0.0
+ var turn219: float = 0.0
+ var rate219: float = 0.0
+ var h_final219: float = 0.0
+ var h_ready219: bool = false
+ var walk219: float = 0.0
+ var walk_ready219: bool = false
+ var trot219: float = 0.0
+ var trot_ready219: bool = false
+ if not timer219:
+  if not rd219.has("mag"):
+   return failed219
+  var magv219 = rd219.get("mag")
+  if typeof(magv219) != TYPE_INT and typeof(magv219) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(magv219)):
+   return failed219
+  var mag219: float = float(magv219)
+  in_mag219 = mag219
+  if mag219 > 0.08:
+   var dead219: bool = false
+   if rd219.has("dead"):
+    if typeof(rd219.get("dead")) != TYPE_BOOL:
+     return failed219
+    dead219 = bool(rd219.get("dead"))
+   if not dead219:
+    var lock219: bool = false
+    if rd219.has("input_lock"):
+     if typeof(rd219.get("input_lock")) != TYPE_BOOL:
+      return failed219
+     lock219 = bool(rd219.get("input_lock"))
+    if not lock219:
+     moving219 = true
+     if not rd219.has("cam_yaw"):
+      return failed219
+     var cyaw219 = rd219.get("cam_yaw")
+     if typeof(cyaw219) != TYPE_INT and typeof(cyaw219) != TYPE_FLOAT:
+      return failed219
+     if not is_finite(float(cyaw219)):
+      return failed219
+     if not rd219.has("f"):
+      return failed219
+     var fv219 = rd219.get("f")
+     if typeof(fv219) != TYPE_INT and typeof(fv219) != TYPE_FLOAT:
+      return failed219
+     if not is_finite(float(fv219)):
+      return failed219
+     in_f219 = float(fv219)
+     if not rd219.has("s"):
+      return failed219
+     var sv219 = rd219.get("s")
+     if typeof(sv219) != TYPE_INT and typeof(sv219) != TYPE_FLOAT:
+      return failed219
+     if not is_finite(float(sv219)):
+      return failed219
+     in_s219 = float(sv219)
+     var alt219: bool = false
+     if rd219.has("alt_left"):
+      if typeof(rd219.get("alt_left")) != TYPE_BOOL:
+       return failed219
+      alt219 = bool(rd219.get("alt_left"))
+     var keyv219: bool = false
+     if not alt219 and rd219.has("key_v"):
+      if typeof(rd219.get("key_v")) != TYPE_BOOL:
+       return failed219
+      keyv219 = bool(rd219.get("key_v"))
+     walk_key219 = alt219 or keyv219
+     if rd219.has("run"):
+      if typeof(rd219.get("run")) != TYPE_BOOL:
+       return failed219
+      in_run219 = bool(rd219.get("run"))
+     var gallop_btn219: bool = false
+     if not in_run219 and rd219.has("gallop_btn"):
+      if typeof(rd219.get("gallop_btn")) != TYPE_BOOL:
+       return failed219
+      gallop_btn219 = bool(rd219.get("gallop_btn"))
+     var sy219: float = sin(float(cyaw219))
+     var cy219: float = cos(float(cyaw219))
+     var dx219: float = -sy219 * in_f219 + cy219 * in_s219
+     var dz219: float = -cy219 * in_f219 - sy219 * in_s219
+     var want219: float = atan2(dx219, dz219)
+     if (in_run219 or gallop_btn219) and not walk_key219:
+      if not rd219.has("gallop"):
+       return failed219
+      var galv219 = rd219.get("gallop")
+      if typeof(galv219) != TYPE_INT and typeof(galv219) != TYPE_FLOAT:
+       return failed219
+      if not is_finite(float(galv219)):
+       return failed219
+      target219 = float(galv219)
+     elif walk_key219 or not (mag219 >= 0.62):
+      if not rd219.has("walk"):
+       return failed219
+      var wav219 = rd219.get("walk")
+      if typeof(wav219) != TYPE_INT and typeof(wav219) != TYPE_FLOAT:
+       return failed219
+      if not is_finite(float(wav219)):
+       return failed219
+      walk219 = float(wav219)
+      walk_ready219 = true
+      target219 = walk219 * maxf(0.45, minf(1.0, mag219 / 0.55))
+     else:
+      if not rd219.has("trot"):
+       return failed219
+      var trv219 = rd219.get("trot")
+      if typeof(trv219) != TYPE_INT and typeof(trv219) != TYPE_FLOAT:
+       return failed219
+      if not is_finite(float(trv219)):
+       return failed219
+      trot219 = float(trv219)
+      trot_ready219 = true
+      target219 = trot219
+     if not rd219.has("h_in"):
+      return failed219
+     var hv219 = rd219.get("h_in")
+     if typeof(hv219) != TYPE_INT and typeof(hv219) != TYPE_FLOAT:
+      return failed219
+     if not is_finite(float(hv219)):
+      return failed219
+     var h_work219: float = float(hv219)
+     var dd219: float = atan2(sin(want219 - h_work219), cos(want219 - h_work219))
+     if not speed_ready219:
+      if not rd219.has("speed_in"):
+       return failed219
+      var spdv219b = rd219.get("speed_in")
+      if typeof(spdv219b) != TYPE_INT and typeof(spdv219b) != TYPE_FLOAT:
+       return failed219
+      if not is_finite(float(spdv219b)):
+       return failed219
+      speed_work219 = float(spdv219b)
+      speed_ready219 = true
+     rate219 = 2.4
+     if speed_work219 >= 0.8:
+      rate219 = 2.1
+     if speed_work219 >= 3.0:
+      rate219 = 1.75
+     if speed_work219 >= 7.0:
+      rate219 = 1.35
+     turn219 = maxf(-1.0, minf(1.0, dd219 / (rate219 * 0.25)))
+     h_final219 = h_work219 + maxf(-rate219 * dt219, minf(rate219 * dt219, dd219))
+     h_ready219 = true
+     if absf(dd219) > 1.7:
+      if not walk_ready219:
+       if not rd219.has("walk"):
+        return failed219
+       var wav219b = rd219.get("walk")
+       if typeof(wav219b) != TYPE_INT and typeof(wav219b) != TYPE_FLOAT:
+        return failed219
+       if not is_finite(float(wav219b)):
+        return failed219
+       walk219 = float(wav219b)
+       walk_ready219 = true
+      target219 = minf(target219, walk219)
+ if not speed_ready219:
+  if not rd219.has("speed_in"):
+   return failed219
+  var spdv219c = rd219.get("speed_in")
+  if typeof(spdv219c) != TYPE_INT and typeof(spdv219c) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(spdv219c)):
+   return failed219
+  speed_work219 = float(spdv219c)
+  speed_ready219 = true
+ if not h_ready219:
+  if not rd219.has("h_in"):
+   return failed219
+  var hv219b = rd219.get("h_in")
+  if typeof(hv219b) != TYPE_INT and typeof(hv219b) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(hv219b)):
+   return failed219
+  h_final219 = float(hv219b)
+  h_ready219 = true
+ if not trot_ready219:
+  if not rd219.has("trot"):
+   return failed219
+  var trv219b = rd219.get("trot")
+  if typeof(trv219b) != TYPE_INT and typeof(trv219b) != TYPE_FLOAT:
+   return failed219
+  if not is_finite(float(trv219b)):
+   return failed219
+  trot219 = float(trv219b)
+  trot_ready219 = true
+ var acc219: float = 0.0
+ if target219 > speed_work219:
+  acc219 = 3.6 if target219 > trot219 else 3.0
+ else:
+  acc219 = 5.5 if not (target219 >= 0.1) else 4.0
+ var speed_out219: float = speed_work219 + maxf(-acc219 * dt219, minf(acc219 * dt219, target219 - speed_work219))
+ if not (speed_out219 >= 0.02):
+  speed_out219 = 0.0
+ var player219: Dictionary = {"vx": sin(h_final219) * speed_out219, "vz": cos(h_final219) * speed_out219, "face": h_final219 + PI}
+ var out219: Dictionary = failed219.duplicate()
+ out219["branch"] = "moving_planned" if moving219 else "no_input_planned"
+ out219["result"] = true
+ out219["target"] = target219
+ out219["turn"] = turn219
+ out219["rate"] = rate219
+ out219["acc"] = acc219
+ out219["speed"] = speed_out219
+ out219["h"] = h_final219
+ out219["real_speed"] = real_speed219
+ out219["real"] = real_out219
+ out219["wall_slowed"] = wall219
+ out219["px"] = player_x219
+ out219["pz"] = player_z219
+ out219["player"] = player219
+ out219["running"] = speed_out219 > trot219 + 0.5
+ out219["walk_key"] = walk_key219
+ out219["input_f"] = in_f219
+ out219["input_s"] = in_s219
+ out219["input_mag"] = in_mag219
+ out219["input_run"] = in_run219
+ return out219
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
