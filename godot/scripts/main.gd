@@ -17987,6 +17987,154 @@ func _hfx_solids_plan_v226(rec226) -> Dictionary:
  out226s["solids"] = solids226
  out226s["actions"] = ["record_solids"]
  return out226s
+func _hfx_blocked_plan_v227(rec227) -> Dictionary:
+ var failed227: Dictionary = {"ok": true, "branch": "hfx_blocked_failed", "result": false, "blocked": false, "x0": null, "z0": null, "x1": null, "z1": null, "r": null, "length": null, "k": null, "sample_index": null, "entry_index": null, "sample_x": null, "sample_z": null, "sdist_calls": 0, "prefilter_skips": 0, "actions": []}
+ if typeof(rec227) != TYPE_DICTIONARY:
+  var outnr227: Dictionary = failed227.duplicate()
+  outnr227["ok"] = false
+  outnr227["branch"] = "no_record"
+  return outnr227
+ var rd227: Dictionary = rec227
+ if not rd227.has("x0"):
+  return failed227
+ var x0chk227: Array = _rider_pose_finite_v222(rd227.get("x0"))
+ if not bool(x0chk227[0]):
+  return failed227
+ var x0227: float = float(x0chk227[1])
+ if not rd227.has("z0"):
+  return failed227
+ var z0chk227: Array = _rider_pose_finite_v222(rd227.get("z0"))
+ if not bool(z0chk227[0]):
+  return failed227
+ var z0227: float = float(z0chk227[1])
+ if not rd227.has("x1"):
+  return failed227
+ var x1chk227: Array = _rider_pose_finite_v222(rd227.get("x1"))
+ if not bool(x1chk227[0]):
+  return failed227
+ var x1227: float = float(x1chk227[1])
+ if not rd227.has("z1"):
+  return failed227
+ var z1chk227: Array = _rider_pose_finite_v222(rd227.get("z1"))
+ if not bool(z1chk227[0]):
+  return failed227
+ var z1227: float = float(z1chk227[1])
+ if not rd227.has("r"):
+  return failed227
+ var rchk227: Array = _rider_pose_finite_v222(rd227.get("r"))
+ if not bool(rchk227[0]):
+  return failed227
+ var r227: float = float(rchk227[1])
+ if not rd227.has("solids"):
+  return failed227
+ var sraw227 = rd227.get("solids")
+ if typeof(sraw227) != TYPE_ARRAY:
+  return failed227
+ var sarr227: Array = sraw227
+ var dx227: float = x1227 - x0227
+ var dz227: float = z1227 - z0227
+ var len227: float = sqrt(dx227 * dx227 + dz227 * dz227)
+ var k227: int = maxi(1, int(ceil(len227 / 0.4)))
+ var calls227: int = 0
+ var skips227: int = 0
+ for i227 in range(k227 + 1):
+  var x227: float = x0227 + dx227 * float(i227) / float(k227)
+  var z227: float = z0227 + dz227 * float(i227) / float(k227)
+  for j227 in range(sarr227.size()):
+   var eraw227 = sarr227[j227]
+   if typeof(eraw227) != TYPE_ARRAY:
+    return failed227
+   var entry227: Array = eraw227
+   if 3 > entry227.size():
+    return failed227
+   var radchk227: Array = _rider_pose_finite_v222(entry227[2])
+   if not bool(radchk227[0]):
+    return failed227
+   var erad227: float = float(radchk227[1])
+   var oxchk227: Array = _rider_pose_finite_v222(entry227[0])
+   if not bool(oxchk227[0]):
+    return failed227
+   var ox227: float = float(oxchk227[1])
+   var ozchk227: Array = _rider_pose_finite_v222(entry227[1])
+   if not bool(ozchk227[0]):
+    return failed227
+   var oz227: float = float(ozchk227[1])
+   var e227: float = erad227 + r227
+   if absf(x227 - ox227) > e227 or absf(z227 - oz227) > e227:
+    skips227 += 1
+    continue
+   calls227 += 1
+   var dxo227: float = x227 - ox227
+   var dzo227: float = z227 - oz227
+   var sd227: float = 0.0
+   if 6 > entry227.size():
+    sd227 = sqrt(dxo227 * dxo227 + dzo227 * dzo227) - erad227
+   else:
+    if 8 > entry227.size():
+     return failed227
+    var cchk227: Array = _rider_pose_finite_v222(entry227[6])
+    if not bool(cchk227[0]):
+     return failed227
+    var c227: float = float(cchk227[1])
+    var schk227: Array = _rider_pose_finite_v222(entry227[7])
+    if not bool(schk227[0]):
+     return failed227
+    var s227: float = float(schk227[1])
+    var hwchk227: Array = _rider_pose_finite_v222(entry227[3])
+    if not bool(hwchk227[0]):
+     return failed227
+    var hw227: float = float(hwchk227[1])
+    var hdchk227: Array = _rider_pose_finite_v222(entry227[4])
+    if not bool(hdchk227[0]):
+     return failed227
+    var hd227: float = float(hdchk227[1])
+    var lx227: float = dxo227 * c227 - dzo227 * s227
+    var lz227: float = dxo227 * s227 + dzo227 * c227
+    var qx227: float = absf(lx227) - hw227
+    var qz227: float = absf(lz227) - hd227
+    if qx227 > 0.0 or qz227 > 0.0:
+     var ex227: float = maxf(qx227, 0.0)
+     var ez227: float = maxf(qz227, 0.0)
+     sd227 = sqrt(ex227 * ex227 + ez227 * ez227)
+    elif qx227 > qz227:
+     sd227 = qx227
+    else:
+     sd227 = qz227
+   if r227 > sd227:
+    var outb227: Dictionary = failed227.duplicate()
+    outb227["branch"] = "blocked"
+    outb227["result"] = true
+    outb227["blocked"] = true
+    outb227["x0"] = x0227
+    outb227["z0"] = z0227
+    outb227["x1"] = x1227
+    outb227["z1"] = z1227
+    outb227["r"] = r227
+    outb227["length"] = len227
+    outb227["k"] = k227
+    outb227["sample_index"] = i227
+    outb227["entry_index"] = j227
+    outb227["sample_x"] = x227
+    outb227["sample_z"] = z227
+    outb227["sdist_calls"] = calls227
+    outb227["prefilter_skips"] = skips227
+    outb227["actions"] = ["return_blocked"]
+    return outb227
+ var outc227: Dictionary = failed227.duplicate()
+ outc227["branch"] = "clear"
+ outc227["result"] = false
+ outc227["blocked"] = false
+ outc227["x0"] = x0227
+ outc227["z0"] = z0227
+ outc227["x1"] = x1227
+ outc227["z1"] = z1227
+ outc227["r"] = r227
+ outc227["length"] = len227
+ outc227["k"] = k227
+ outc227["sdist_calls"] = calls227
+ outc227["prefilter_skips"] = skips227
+ outc227["actions"] = ["return_clear"]
+ return outc227
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
