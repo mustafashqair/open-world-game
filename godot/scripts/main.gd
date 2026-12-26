@@ -19672,6 +19672,99 @@ func _tick_prologue_plan_v236(rec236) -> Dictionary:
  out236["returned_not_ready"] = returned236
  out236["actions"] = actions236
  return out236
+func _tick_dead_swim_plan_v237(rec237) -> Dictionary:
+ var failed237: Dictionary = {"ok": true, "branch": "deadswim_failed", "result": false, "dead": false, "mounted_on_consulted": false, "mounted_on": false, "dead_branch_entered": false, "cam_d0_present_consulted": false, "cam_d0_present": false, "cam_d0": 0.0, "cam_restore_recorded": false, "cam_d0_cleared": false, "mount_cleared": false, "ui_sync_called": false, "mr_present": false, "mounted_after": false, "swim_consulted": false, "swim": false, "dismount_now_called": false, "actions": []}
+ if typeof(rec237) != TYPE_DICTIONARY:
+  var outnr237: Dictionary = failed237.duplicate()
+  outnr237["ok"] = false
+  outnr237["branch"] = "no_record"
+  return outnr237
+ var rd237: Dictionary = rec237
+ var dead237: bool = false
+ if rd237.has("dead"):
+  if typeof(rd237.get("dead")) != TYPE_BOOL:
+   return failed237
+  dead237 = bool(rd237.get("dead"))
+ var mounted_consulted237: bool = false
+ var mounted237: bool = false
+ if dead237:
+  mounted_consulted237 = true
+  if rd237.has("mounted_on"):
+   if typeof(rd237.get("mounted_on")) != TYPE_BOOL:
+    return failed237
+   mounted237 = bool(rd237.get("mounted_on"))
+ var dead_branch237: bool = dead237 and mounted237
+ var cam_present_consulted237: bool = false
+ var cam_present237: bool = false
+ var cam_d0237: float = 0.0
+ var cam_restore237: bool = false
+ var cam_cleared237: bool = false
+ var mount_cleared237: bool = false
+ var ui_sync237: bool = false
+ var actions237: Array = []
+ if dead_branch237:
+  actions237.append("set_mount_mounted_false")
+  actions237.append("set_mount_speed_zero")
+  actions237.append("clear_mount")
+  mount_cleared237 = true
+  cam_present_consulted237 = true
+  if rd237.has("cam_d0_present"):
+   if typeof(rd237.get("cam_d0_present")) != TYPE_BOOL:
+    return failed237
+   cam_present237 = bool(rd237.get("cam_d0_present"))
+  if cam_present237:
+   if not rd237.has("cam_d0"):
+    return failed237
+   var camraw237 = rd237.get("cam_d0")
+   if typeof(camraw237) != TYPE_INT and typeof(camraw237) != TYPE_FLOAT:
+    return failed237
+   if not is_finite(float(camraw237)):
+    return failed237
+   cam_d0237 = float(camraw237)
+   actions237.append("set_cam_dist_from_cam_d0")
+   actions237.append("clear_cam_d0")
+   cam_restore237 = true
+   cam_cleared237 = true
+  actions237.append("call_ui_sync")
+  ui_sync237 = true
+ var mr237: bool = false
+ if rd237.has("mr_present"):
+  if typeof(rd237.get("mr_present")) != TYPE_BOOL:
+   return failed237
+  mr237 = bool(rd237.get("mr_present"))
+ var swim_consulted237: bool = false
+ var swim237: bool = false
+ var dismount237: bool = false
+ if mr237:
+  swim_consulted237 = true
+  if rd237.has("swim"):
+   if typeof(rd237.get("swim")) != TYPE_BOOL:
+    return failed237
+   swim237 = bool(rd237.get("swim"))
+  if swim237:
+   dismount237 = true
+   actions237.append("call_dismount_now_null")
+ var out237: Dictionary = failed237.duplicate()
+ out237["branch"] = "deadswim_recorded"
+ out237["result"] = true
+ out237["dead"] = dead237
+ out237["mounted_on_consulted"] = mounted_consulted237
+ out237["mounted_on"] = mounted237
+ out237["dead_branch_entered"] = dead_branch237
+ out237["cam_d0_present_consulted"] = cam_present_consulted237
+ out237["cam_d0_present"] = cam_present237
+ out237["cam_d0"] = cam_d0237
+ out237["cam_restore_recorded"] = cam_restore237
+ out237["cam_d0_cleared"] = cam_cleared237
+ out237["mount_cleared"] = mount_cleared237
+ out237["ui_sync_called"] = ui_sync237
+ out237["mr_present"] = mr237
+ out237["mounted_after"] = mr237
+ out237["swim_consulted"] = swim_consulted237
+ out237["swim"] = swim237
+ out237["dismount_now_called"] = dismount237
+ out237["actions"] = actions237
+ return out237
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
