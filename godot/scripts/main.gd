@@ -19009,6 +19009,74 @@ func _move_called_plan_v230(rec230) -> Dictionary:
  out230["stuck_t"] = newstuck230
  out230["actions"] = actions230
  return out230
+func _gather_solids_no_horse_plan_v231(rec231) -> Dictionary:
+ var failed231: Dictionary = {"ok": true, "branch": "gather_no_horse_failed", "result": false, "x": null, "z": null, "ext": null, "no_horse_before": null, "no_horse_during": false, "no_horse_after": false, "gather_failed": false, "solids": [], "solids_count": 0, "actions": []}
+ if typeof(rec231) != TYPE_DICTIONARY:
+  var outnr231: Dictionary = failed231.duplicate()
+  outnr231["ok"] = false
+  outnr231["branch"] = "no_record"
+  return outnr231
+ var rd231: Dictionary = rec231
+ if not rd231.has("x"):
+  return failed231
+ var xchk231: Array = _rider_pose_finite_v222(rd231.get("x"))
+ if not bool(xchk231[0]):
+  return failed231
+ var x231: float = float(xchk231[1])
+ if not rd231.has("z"):
+  return failed231
+ var zchk231: Array = _rider_pose_finite_v222(rd231.get("z"))
+ if not bool(zchk231[0]):
+  return failed231
+ var z231: float = float(zchk231[1])
+ if not rd231.has("ext"):
+  return failed231
+ var extchk231: Array = _rider_pose_finite_v222(rd231.get("ext"))
+ if not bool(extchk231[0]):
+  return failed231
+ var ext231: float = float(extchk231[1])
+ var before231: bool = false
+ if rd231.has("no_horse_before"):
+  if typeof(rd231.get("no_horse_before")) != TYPE_BOOL:
+   return failed231
+  before231 = bool(rd231.get("no_horse_before"))
+ var gfail231: bool = false
+ if rd231.has("gather_failed"):
+  if typeof(rd231.get("gather_failed")) != TYPE_BOOL:
+   return failed231
+  gfail231 = bool(rd231.get("gather_failed"))
+ var out231: Dictionary = failed231.duplicate()
+ out231["x"] = x231
+ out231["z"] = z231
+ out231["ext"] = ext231
+ out231["no_horse_before"] = before231
+ out231["no_horse_during"] = true
+ out231["no_horse_after"] = false
+ out231["gather_failed"] = gfail231
+ out231["actions"] = ["set_no_horse_true", "gather_solids_supplied", "restore_no_horse_false"]
+ if gfail231:
+  out231["branch"] = "gather_exception_recorded"
+  out231["result"] = false
+  return out231
+ if not rd231.has("solids"):
+  return failed231
+ var sraw231 = rd231.get("solids")
+ if typeof(sraw231) != TYPE_ARRAY:
+  return failed231
+ var sarr231: Array = sraw231
+ var solids231: Array = []
+ for entry231 in sarr231:
+  if typeof(entry231) == TYPE_ARRAY:
+   solids231.append((entry231 as Array).duplicate())
+  elif typeof(entry231) == TYPE_DICTIONARY:
+   solids231.append((entry231 as Dictionary).duplicate())
+  else:
+   solids231.append(entry231)
+ out231["branch"] = "gather_recorded"
+ out231["result"] = true
+ out231["solids"] = solids231
+ out231["solids_count"] = solids231.size()
+ return out231
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
