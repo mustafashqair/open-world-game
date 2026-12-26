@@ -19344,6 +19344,80 @@ func _init_ui_plan_v234(rec234) -> Dictionary:
  out234["keydown"] = {"ignore_repeat": true, "ignore_input_lock": true, "key_r": "toggle", "key_g": "whistle"}
  out234["actions"] = actions234
  return out234
+func _ui_sync_plan_v235(rec235) -> Dictionary:
+ var failed235: Dictionary = {"ok": true, "branch": "uisync_failed", "result": false, "ui_present": false, "mounted_on": false, "any_owned": false, "toggle_v19ride": false, "gal_hidden": false, "whis_hidden": false, "nearest_owned_consulted": false, "nearest_owned_present": false, "near": false, "horse_hidden": false, "label": "", "horse_dataset_ug_before": "", "label_update_needed": false, "horse_dataset_ug_after": "", "horse_aria_label_after": "", "actions": []}
+ if typeof(rec235) != TYPE_DICTIONARY:
+  var outnr235: Dictionary = failed235.duplicate()
+  outnr235["ok"] = false
+  outnr235["branch"] = "no_record"
+  return outnr235
+ var rd235: Dictionary = rec235
+ var ui_present235: bool = false
+ if rd235.has("ui_present"):
+  if typeof(rd235.get("ui_present")) != TYPE_BOOL:
+   return failed235
+  ui_present235 = bool(rd235.get("ui_present"))
+ if not ui_present235:
+  var skipped235: Dictionary = failed235.duplicate()
+  skipped235["branch"] = "ui_absent_skipped"
+  return skipped235
+ var mounted_on235: bool = false
+ if rd235.has("mounted_on"):
+  if typeof(rd235.get("mounted_on")) != TYPE_BOOL:
+   return failed235
+  mounted_on235 = bool(rd235.get("mounted_on"))
+ var any_owned235: bool = false
+ if rd235.has("any_owned"):
+  if typeof(rd235.get("any_owned")) != TYPE_BOOL:
+   return failed235
+  any_owned235 = bool(rd235.get("any_owned"))
+ var nearest_consulted235: bool = false
+ var near235: bool = false
+ if not mounted_on235:
+  nearest_consulted235 = true
+  if rd235.has("nearest_owned_present"):
+   if typeof(rd235.get("nearest_owned_present")) != TYPE_BOOL:
+    return failed235
+   near235 = bool(rd235.get("nearest_owned_present"))
+ var before235: String = ""
+ if rd235.has("horse_dataset_ug"):
+  var raw_before235 = rd235.get("horse_dataset_ug")
+  if raw_before235 != null:
+   if typeof(raw_before235) != TYPE_STRING:
+    return failed235
+   before235 = String(raw_before235)
+ var label235: String = "انزل" if mounted_on235 else "اركب"
+ var update235: bool = before235 != label235
+ var gal_hidden235: bool = not mounted_on235
+ var whis_hidden235: bool = mounted_on235 or not any_owned235
+ var horse_hidden235: bool = not (mounted_on235 or near235)
+ var actions235: Array = ["toggle_v19ride_class", "set_gal_hidden", "set_whis_hidden"]
+ if nearest_consulted235:
+  actions235.append("consult_nearest_owned")
+ actions235.append("set_horse_hidden")
+ if update235:
+  actions235.append("set_horse_dataset_ug")
+  actions235.append("set_horse_aria_label")
+ var out235: Dictionary = failed235.duplicate()
+ out235["branch"] = "uisync_recorded"
+ out235["result"] = true
+ out235["ui_present"] = true
+ out235["mounted_on"] = mounted_on235
+ out235["any_owned"] = any_owned235
+ out235["toggle_v19ride"] = mounted_on235
+ out235["gal_hidden"] = gal_hidden235
+ out235["whis_hidden"] = whis_hidden235
+ out235["nearest_owned_consulted"] = nearest_consulted235
+ out235["nearest_owned_present"] = near235
+ out235["near"] = near235
+ out235["horse_hidden"] = horse_hidden235
+ out235["label"] = label235
+ out235["horse_dataset_ug_before"] = before235
+ out235["label_update_needed"] = update235
+ out235["horse_dataset_ug_after"] = label235
+ out235["horse_aria_label_after"] = label235 if update235 else ""
+ out235["actions"] = actions235
+ return out235
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
