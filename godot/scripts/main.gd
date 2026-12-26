@@ -21103,6 +21103,268 @@ func _update_mounts0_prologue_plan_v244(rec244) -> Dictionary:
  out244["mount_make_calls"] = []
  out244["actions"] = actions244
  return out244
+func _mount_loop_plan_v245(rec245) -> Dictionary:
+ var failed245: Dictionary = {}
+ failed245["ok"] = true
+ failed245["branch"] = "mountloop_failed"
+ failed245["result"] = false
+ failed245["count"] = 0
+ failed245["visible_count"] = 0
+ failed245["skipped_count"] = 0
+ failed245["mixer_count"] = 0
+ failed245["clip_count"] = 0
+ failed245["entries"] = []
+ failed245["actions"] = []
+ if typeof(rec245) != TYPE_DICTIONARY:
+  var nr245: Dictionary = failed245.duplicate()
+  nr245["ok"] = false
+  nr245["branch"] = "no_record"
+  return nr245
+ var raw245: Array = []
+ if rec245.has("entries"):
+  if typeof(rec245["entries"]) != TYPE_ARRAY:
+   return failed245.duplicate()
+  raw245 = rec245["entries"] as Array
+ var px245: float = 0.0
+ var px_ok245: bool = false
+ var pz245: float = 0.0
+ var pz_ok245: bool = false
+ var pface245: float = 0.0
+ var pface_ok245: bool = false
+ var pspeed245: float = 0.0
+ var pspeed_ok245: bool = false
+ var orgx245: float = 0.0
+ var orgx_ok245: bool = false
+ var orgz245: float = 0.0
+ var orgz_ok245: bool = false
+ var dt245: float = 0.0
+ var dt_ok245: bool = false
+ var gchk245: Array = []
+ var out_entries245: Array = []
+ var out_actions245: Array = []
+ var visible245total: int = 0
+ var skipped245total: int = 0
+ var mixer245total: int = 0
+ var clip245total: int = 0
+ for idx245 in range(raw245.size()):
+  var ent245: Variant = raw245[idx245]
+  if typeof(ent245) != TYPE_DICTIONARY:
+   return failed245.duplicate()
+  var e245: Dictionary = {}
+  e245["index"] = idx245
+  e245["mounted"] = false
+  e245["copy_recorded"] = false
+  e245["x"] = 0.0
+  e245["z"] = 0.0
+  e245["face"] = 0.0
+  e245["face_consulted"] = false
+  e245["height_consulted"] = false
+  e245["height"] = 0.0
+  e245["distance_consulted"] = false
+  e245["distance"] = 0.0
+  e245["vis"] = false
+  e245["group_visible_recorded"] = false
+  e245["skipped"] = false
+  e245["mixer_present_consulted"] = false
+  e245["mixer_present"] = false
+  e245["dt_consulted"] = false
+  e245["dt"] = 0.0
+  e245["mixer_update_recorded"] = false
+  e245["speed_consulted"] = false
+  e245["player_speed"] = 0.0
+  e245["clip_recorded"] = false
+  e245["clip"] = ""
+  e245["fade"] = 0.0
+  e245["group_position"] = []
+  e245["group_rotation_y"] = 0.0
+  e245["actions"] = []
+  var eacts245: Array = []
+  var echk245: Array = []
+  var mounted245: bool = false
+  if ent245.has("mounted"):
+   if typeof(ent245["mounted"]) != TYPE_BOOL:
+    return failed245.duplicate()
+   mounted245 = bool(ent245["mounted"])
+  e245["mounted"] = mounted245
+  var x245: float = 0.0
+  var z245: float = 0.0
+  var face245: float = 0.0
+  if mounted245:
+   if not px_ok245:
+    if not rec245.has("player_x"):
+     return failed245.duplicate()
+    gchk245 = _rider_pose_finite_v222(rec245["player_x"])
+    if not bool(gchk245[0]):
+     return failed245.duplicate()
+    px245 = float(gchk245[1])
+    px_ok245 = true
+   if not pz_ok245:
+    if not rec245.has("player_z"):
+     return failed245.duplicate()
+    gchk245 = _rider_pose_finite_v222(rec245["player_z"])
+    if not bool(gchk245[0]):
+     return failed245.duplicate()
+    pz245 = float(gchk245[1])
+    pz_ok245 = true
+   if not pface_ok245:
+    if not rec245.has("player_face"):
+     return failed245.duplicate()
+    gchk245 = _rider_pose_finite_v222(rec245["player_face"])
+    if not bool(gchk245[0]):
+     return failed245.duplicate()
+    pface245 = float(gchk245[1])
+    pface_ok245 = true
+   x245 = px245
+   z245 = pz245
+   face245 = pface245
+   e245["face"] = face245
+   e245["face_consulted"] = true
+   e245["copy_recorded"] = true
+   eacts245.append("copy_player_point")
+  else:
+   if not ent245.has("x"):
+    return failed245.duplicate()
+   echk245 = _rider_pose_finite_v222(ent245["x"])
+   if not bool(echk245[0]):
+    return failed245.duplicate()
+   x245 = float(echk245[1])
+   if not ent245.has("z"):
+    return failed245.duplicate()
+   echk245 = _rider_pose_finite_v222(ent245["z"])
+   if not bool(echk245[0]):
+    return failed245.duplicate()
+   z245 = float(echk245[1])
+  e245["x"] = x245
+  e245["z"] = z245
+  e245["height_consulted"] = true
+  if not ent245.has("height"):
+   return failed245.duplicate()
+  echk245 = _rider_pose_finite_v222(ent245["height"])
+  if not bool(echk245[0]):
+   return failed245.duplicate()
+  var height245: float = float(echk245[1])
+  e245["height"] = height245
+  eacts245.append("call_lib_height")
+  if not px_ok245:
+   if not rec245.has("player_x"):
+    return failed245.duplicate()
+   gchk245 = _rider_pose_finite_v222(rec245["player_x"])
+   if not bool(gchk245[0]):
+    return failed245.duplicate()
+   px245 = float(gchk245[1])
+   px_ok245 = true
+  if not pz_ok245:
+   if not rec245.has("player_z"):
+    return failed245.duplicate()
+   gchk245 = _rider_pose_finite_v222(rec245["player_z"])
+   if not bool(gchk245[0]):
+    return failed245.duplicate()
+   pz245 = float(gchk245[1])
+   pz_ok245 = true
+  e245["distance_consulted"] = true
+  var dx245: float = px245 - x245
+  var dz245: float = pz245 - z245
+  var dist245: float = sqrt(dx245 * dx245 + dz245 * dz245)
+  e245["distance"] = dist245
+  var vis245: bool = false
+  if 220.0 > dist245:
+   vis245 = true
+  e245["vis"] = vis245
+  e245["group_visible_recorded"] = true
+  eacts245.append("set_group_visible")
+  if vis245:
+   visible245total += 1
+   e245["mixer_present_consulted"] = true
+   var mixp245: bool = false
+   if ent245.has("mixer_present"):
+    if typeof(ent245["mixer_present"]) != TYPE_BOOL:
+     return failed245.duplicate()
+    mixp245 = bool(ent245["mixer_present"])
+   e245["mixer_present"] = mixp245
+   if mixp245:
+    if 80.0 > dist245:
+     if not dt_ok245:
+      if not rec245.has("dt"):
+       return failed245.duplicate()
+      gchk245 = _rider_pose_finite_v222(rec245["dt"])
+      if not bool(gchk245[0]):
+       return failed245.duplicate()
+      dt245 = float(gchk245[1])
+      dt_ok245 = true
+     e245["dt_consulted"] = true
+     e245["dt"] = dt245
+     e245["mixer_update_recorded"] = true
+     eacts245.append("call_mixer_update")
+     mixer245total += 1
+    var clip245: String = "Idle"
+    if mounted245:
+     e245["speed_consulted"] = true
+     if not pspeed_ok245:
+      if not rec245.has("player_speed"):
+       return failed245.duplicate()
+      gchk245 = _rider_pose_finite_v222(rec245["player_speed"])
+      if not bool(gchk245[0]):
+       return failed245.duplicate()
+      pspeed245 = float(gchk245[1])
+      pspeed_ok245 = true
+     e245["player_speed"] = pspeed245
+     if pspeed245 > 7.5:
+      clip245 = "Gallop"
+     elif pspeed245 > 0.5:
+      clip245 = "Walk"
+     else:
+      clip245 = "Idle"
+    e245["clip_recorded"] = true
+    e245["clip"] = clip245
+    e245["fade"] = 0.3
+    eacts245.append("call_sk_play")
+    clip245total += 1
+   if not orgx_ok245:
+    if not rec245.has("org_x"):
+     return failed245.duplicate()
+    gchk245 = _rider_pose_finite_v222(rec245["org_x"])
+    if not bool(gchk245[0]):
+     return failed245.duplicate()
+    orgx245 = float(gchk245[1])
+    orgx_ok245 = true
+   if not orgz_ok245:
+    if not rec245.has("org_z"):
+     return failed245.duplicate()
+    gchk245 = _rider_pose_finite_v222(rec245["org_z"])
+    if not bool(gchk245[0]):
+     return failed245.duplicate()
+    orgz245 = float(gchk245[1])
+    orgz_ok245 = true
+   if not mounted245:
+    e245["face_consulted"] = true
+    if not ent245.has("face"):
+     return failed245.duplicate()
+    echk245 = _rider_pose_finite_v222(ent245["face"])
+    if not bool(echk245[0]):
+     return failed245.duplicate()
+    face245 = float(echk245[1])
+    e245["face"] = face245
+   e245["group_position"] = [x245 - orgx245, height245, z245 - orgz245]
+   e245["group_rotation_y"] = face245
+   eacts245.append("set_group_position")
+   eacts245.append("set_group_rotation")
+  else:
+   skipped245total += 1
+   e245["skipped"] = true
+  e245["actions"] = eacts245
+  out_entries245.append(e245)
+  out_actions245.append_array(eacts245)
+ var out245: Dictionary = failed245.duplicate()
+ out245["branch"] = "mountloop_recorded"
+ out245["result"] = true
+ out245["count"] = out_entries245.size()
+ out245["visible_count"] = visible245total
+ out245["skipped_count"] = skipped245total
+ out245["mixer_count"] = mixer245total
+ out245["clip_count"] = clip245total
+ out245["entries"] = out_entries245
+ out245["actions"] = out_actions245
+ return out245
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
