@@ -21365,6 +21365,251 @@ func _mount_loop_plan_v245(rec245) -> Dictionary:
  out245["entries"] = out_entries245
  out245["actions"] = out_actions245
  return out245
+func _mount_hint_plan_v246(rec246) -> Dictionary:
+ var failed246: Dictionary = {}
+ failed246["ok"] = true
+ failed246["branch"] = "mounthint_failed"
+ failed246["result"] = false
+ failed246["hint_t_before"] = 0.0
+ failed246["dt"] = 0.0
+ failed246["hint_t_minus_dt"] = 0.0
+ failed246["expired"] = false
+ failed246["hint_t_new"] = 0.0
+ failed246["txt"] = ""
+ failed246["txt_source"] = "none"
+ failed246["mount_match_index"] = -1
+ failed246["npc_near_index"] = -1
+ failed246["npc_best_dist"] = 0.0
+ failed246["ihint_present_consulted"] = false
+ failed246["ihint_present"] = false
+ failed246["ihint_hidden"] = false
+ failed246["ihint_text"] = ""
+ failed246["actions"] = []
+ if typeof(rec246) != TYPE_DICTIONARY:
+  var nr246: Dictionary = failed246.duplicate()
+  nr246["ok"] = false
+  nr246["branch"] = "no_record"
+  return nr246
+ if not rec246.has("dt"):
+  return failed246.duplicate()
+ var dchk246: Array = _rider_pose_finite_v222(rec246["dt"])
+ if not bool(dchk246[0]):
+  return failed246.duplicate()
+ var dt246: float = float(dchk246[1])
+ if not rec246.has("hint_t"):
+  return failed246.duplicate()
+ var hchk246: Array = _rider_pose_finite_v222(rec246["hint_t"])
+ if not bool(hchk246[0]):
+  return failed246.duplicate()
+ var hint_before246: float = float(hchk246[1])
+ var minus246: float = hint_before246 - dt246
+ var expired246: bool = false
+ if not (minus246 > 0.0):
+  expired246 = true
+ var out246: Dictionary = failed246.duplicate()
+ out246["branch"] = "mounthint_recorded"
+ out246["result"] = true
+ out246["hint_t_before"] = hint_before246
+ out246["dt"] = dt246
+ out246["hint_t_minus_dt"] = minus246
+ out246["expired"] = expired246
+ var actions246: Array = []
+ actions246.append("decrement_hint_t")
+ if not expired246:
+  out246["hint_t_new"] = minus246
+  out246["txt"] = ""
+  out246["txt_source"] = "none"
+  out246["mount_match_index"] = -1
+  out246["npc_near_index"] = -1
+  out246["npc_best_dist"] = 4.5
+  out246["ihint_present_consulted"] = false
+  out246["ihint_present"] = false
+  out246["ihint_hidden"] = false
+  out246["ihint_text"] = ""
+  out246["actions"] = actions246
+  return out246
+ out246["hint_t_new"] = 0.2
+ actions246.append("reset_hint_t")
+ var txt246: String = ""
+ var source246: String = "none"
+ var mount_idx246: int = -1
+ var npc_idx246: int = -1
+ var bd246: float = 4.5
+ var px246: float = 0.0
+ var px_ok246: bool = false
+ var pz246: float = 0.0
+ var pz_ok246: bool = false
+ var gchk246: Array = []
+ var mnt_on246: bool = false
+ if rec246.has("mnt_on_present"):
+  if typeof(rec246["mnt_on_present"]) != TYPE_BOOL:
+   return failed246.duplicate()
+  mnt_on246 = bool(rec246["mnt_on_present"])
+ if mnt_on246:
+  txt246 = "اضغط تفاعل للنزول"
+  source246 = "dismount"
+  actions246.append("set_hint_txt_dismount")
+ else:
+  var no_ride246: bool = false
+  if rec246.has("no_ride_present"):
+   if typeof(rec246["no_ride_present"]) != TYPE_BOOL:
+    return failed246.duplicate()
+   no_ride246 = bool(rec246["no_ride_present"])
+  if not no_ride246:
+   var mounts246: Array = []
+   if rec246.has("mounts"):
+    if typeof(rec246["mounts"]) != TYPE_ARRAY:
+     return failed246.duplicate()
+    mounts246 = rec246["mounts"] as Array
+   for midx246 in range(mounts246.size()):
+    var ment246: Variant = mounts246[midx246]
+    if typeof(ment246) != TYPE_DICTIONARY:
+     return failed246.duplicate()
+    var owned246: bool = false
+    if ment246.has("owned"):
+     if typeof(ment246["owned"]) != TYPE_BOOL:
+      return failed246.duplicate()
+     owned246 = bool(ment246["owned"])
+    if not owned246:
+     continue
+    var disp246: bool = false
+    if ment246.has("disp"):
+     if typeof(ment246["disp"]) != TYPE_BOOL:
+      return failed246.duplicate()
+     disp246 = bool(ment246["disp"])
+    if disp246:
+     continue
+    if not ment246.has("x"):
+     return failed246.duplicate()
+    var mxchk246: Array = _rider_pose_finite_v222(ment246["x"])
+    if not bool(mxchk246[0]):
+     return failed246.duplicate()
+    var mx246: float = float(mxchk246[1])
+    if not ment246.has("z"):
+     return failed246.duplicate()
+    var mzchk246: Array = _rider_pose_finite_v222(ment246["z"])
+    if not bool(mzchk246[0]):
+     return failed246.duplicate()
+    var mz246: float = float(mzchk246[1])
+    if not px_ok246:
+     if not rec246.has("player_x"):
+      return failed246.duplicate()
+     gchk246 = _rider_pose_finite_v222(rec246["player_x"])
+     if not bool(gchk246[0]):
+      return failed246.duplicate()
+     px246 = float(gchk246[1])
+     px_ok246 = true
+    if not pz_ok246:
+     if not rec246.has("player_z"):
+      return failed246.duplicate()
+     gchk246 = _rider_pose_finite_v222(rec246["player_z"])
+     if not bool(gchk246[0]):
+      return failed246.duplicate()
+     pz246 = float(gchk246[1])
+     pz_ok246 = true
+    var mdx246: float = mx246 - px246
+    var mdz246: float = mz246 - pz246
+    var mdist246: float = sqrt(mdx246 * mdx246 + mdz246 * mdz246)
+    if 3.2 > mdist246:
+     var kind_name246: String = ""
+     if ment246.has("kind_name"):
+      if typeof(ment246["kind_name"]) != TYPE_STRING:
+       return failed246.duplicate()
+      kind_name246 = str(ment246["kind_name"])
+     txt246 = "اضغط تفاعل لركوب " + kind_name246
+     source246 = "mount"
+     mount_idx246 = midx246
+     actions246.append("set_hint_txt_mount")
+     break
+  if txt246 == "":
+   var npcs246: Array = []
+   if rec246.has("npcs"):
+    if typeof(rec246["npcs"]) != TYPE_ARRAY:
+     return failed246.duplicate()
+    npcs246 = rec246["npcs"] as Array
+   var near_ent246: Dictionary = {}
+   for nidx246 in range(npcs246.size()):
+    var nent246: Variant = npcs246[nidx246]
+    if typeof(nent246) != TYPE_DICTIONARY:
+     return failed246.duplicate()
+    var shop246: bool = false
+    if nent246.has("shop"):
+     if typeof(nent246["shop"]) != TYPE_BOOL:
+      return failed246.duplicate()
+     shop246 = bool(nent246["shop"])
+    if not shop246:
+     continue
+    var dead246: bool = false
+    if nent246.has("dead"):
+     if typeof(nent246["dead"]) != TYPE_BOOL:
+      return failed246.duplicate()
+     dead246 = bool(nent246["dead"])
+    if dead246:
+     continue
+    if not nent246.has("x"):
+     return failed246.duplicate()
+    var nxchk246: Array = _rider_pose_finite_v222(nent246["x"])
+    if not bool(nxchk246[0]):
+     return failed246.duplicate()
+    var nx246: float = float(nxchk246[1])
+    if not nent246.has("z"):
+     return failed246.duplicate()
+    var nzchk246: Array = _rider_pose_finite_v222(nent246["z"])
+    if not bool(nzchk246[0]):
+     return failed246.duplicate()
+    var nz246: float = float(nzchk246[1])
+    if not px_ok246:
+     if not rec246.has("player_x"):
+      return failed246.duplicate()
+     gchk246 = _rider_pose_finite_v222(rec246["player_x"])
+     if not bool(gchk246[0]):
+      return failed246.duplicate()
+     px246 = float(gchk246[1])
+     px_ok246 = true
+    if not pz_ok246:
+     if not rec246.has("player_z"):
+      return failed246.duplicate()
+     gchk246 = _rider_pose_finite_v222(rec246["player_z"])
+     if not bool(gchk246[0]):
+      return failed246.duplicate()
+     pz246 = float(gchk246[1])
+     pz_ok246 = true
+    var ndx246: float = nx246 - px246
+    var ndz246: float = nz246 - pz246
+    var q246: float = sqrt(ndx246 * ndx246 + ndz246 * ndz246)
+    if bd246 > q246:
+     bd246 = q246
+     npc_idx246 = nidx246
+     near_ent246 = nent246
+   if npc_idx246 > -1:
+    var near_name246: String = ""
+    if near_ent246.has("name"):
+     if typeof(near_ent246["name"]) != TYPE_STRING:
+      return failed246.duplicate()
+     near_name246 = str(near_ent246["name"])
+    txt246 = "اضغط للتفاعل مع " + near_name246
+    source246 = "npc"
+    actions246.append("set_hint_txt_npc")
+ out246["txt"] = txt246
+ out246["txt_source"] = source246
+ out246["mount_match_index"] = mount_idx246
+ out246["npc_near_index"] = npc_idx246
+ out246["npc_best_dist"] = bd246
+ out246["ihint_present_consulted"] = true
+ var ihint246: bool = false
+ if rec246.has("ihint_present"):
+  if typeof(rec246["ihint_present"]) != TYPE_BOOL:
+   return failed246.duplicate()
+  ihint246 = bool(rec246["ihint_present"])
+ out246["ihint_present"] = ihint246
+ if ihint246:
+  out246["ihint_hidden"] = (txt246 == "")
+  out246["ihint_text"] = txt246
+  actions246.append("set_ihint_hidden")
+  actions246.append("set_ihint_text")
+ out246["actions"] = actions246
+ return out246
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
