@@ -17216,6 +17216,107 @@ func _run() -> void:
 	expect(res272a3["branch"] == "onhit_recorded" and res272a3["kd_entry"] == [1.2, 2.6, 1.95] and res272a3["actions"] == ["sparks_wording", "track_wording"], "272r1 fresh return")
 	expect(rec272a.size() == 9 and rec272a["kind_in"] == "npc" and rec272a.has("branch") == false and rec272a.has("kd_entry") == false and rec272a.has("actions") == false, "272r2 caller untouched")
 	expect(rec272j["sparks"] == "bad" and rec272j["kd"] == "garbage", "272r3 garbage caller untouched")
+	var rec273a: Dictionary = {"kx_in": 3, "kz_in": 4}
+	var res273a: Dictionary = game._dirof_plan_v273(rec273a)
+	expect(res273a["branch"] == "dirof_recorded" and res273a["ok"] and res273a["result"] and res273a.size() == 35, "273a1 first branch size")
+	expect(is_equal_approx(float(res273a["nx"]), 0.6) and is_equal_approx(float(res273a["nz"]), 0.8) and res273a["pair"].size() == 2 and is_equal_approx(float(res273a["pair"][0]), 0.6) and is_equal_approx(float(res273a["pair"][1]), 0.8), "273a2 pair")
+	expect(res273a["kx_kind"] == "number" and res273a["kx_coerced"] == 3.0 and res273a["kz_coerced"] == 4.0 and res273a["kx_zero_fallback"] == false and res273a["dx_initial"] == 3.0 and res273a["dz_initial"] == 4.0, "273a3 coercion number")
+	expect(res273a["abs_dx"] == 3.0 and res273a["abs_dz"] == 4.0 and res273a["abs_sum"] == 7.0 and res273a["fallback_taken"] == false and res273a["dx_source"] == "kx" and res273a["dz_source"] == "kz", "273a4 abs sum sources")
+	expect(res273a["tx_in"] == null and res273a["plx_in"] == null and res273a["tz_in"] == null and res273a["plz_in"] == null and res273a["diff_x"] == null and res273a["diff_z"] == null and res273a["dx_eff"] == 3.0 and res273a["dz_eff"] == 4.0, "273a5 no fallback fields")
+	expect(res273a["sq_x"] == 9.0 and res273a["sq_z"] == 16.0 and res273a["sq_sum"] == 25.0 and res273a["length_raw"] == 5.0 and res273a["length_eff"] == 5.0 and res273a["length_fallback"] == false, "273a6 length")
+	expect(res273a["actions"] == ["normalize"], "273a7 actions")
+	var rec273b: Dictionary = {"kx_in": 0, "kz_in": 0, "tx_in": 10, "plx_in": 7, "tz_in": 20, "plz_in": 16}
+	var res273b: Dictionary = game._dirof_plan_v273(rec273b)
+	expect(res273b["fallback_taken"] == true and is_equal_approx(float(res273b["nx"]), 0.6) and is_equal_approx(float(res273b["nz"]), 0.8), "273b1 zero fallback pair")
+	expect(res273b["tx_in"] == 10.0 and res273b["plx_in"] == 7.0 and res273b["tz_in"] == 20.0 and res273b["plz_in"] == 16.0 and res273b["diff_x"] == 3.0 and res273b["diff_z"] == 4.0 and res273b["dx_eff"] == 3.0 and res273b["dx_source"] == "fallback", "273b2 fallback diffs")
+	expect(res273b["kx_zero_fallback"] == true and res273b["kz_zero_fallback"] == true and res273b["actions"] == ["fallback_diff", "normalize"], "273b3 fallback actions")
+	var rec273c: Dictionary = {"kx_in": 0.00003, "kz_in": 0.00004, "tx_in": 5, "plx_in": 5, "tz_in": 5, "plz_in": 5}
+	var res273c: Dictionary = game._dirof_plan_v273(rec273c)
+	expect(res273c["fallback_taken"] == true and res273c["length_raw"] == 0.0 and res273c["length_eff"] == 1.0 and res273c["length_fallback"] == true, "273c1 length fallback")
+	expect(res273c["nx"] == 0.0 and res273c["nz"] == 0.0 and is_equal_approx(float(res273c["pair"][0]), 0.0) and is_equal_approx(float(res273c["pair"][1]), 0.0), "273c2 zero pair")
+	var rec273d: Dictionary = {"kx_in": 0.0001, "kz_in": 0, "tx_in": "bad", "plx_in": INF, "tz_in": [1], "plz_in": {"x": 1}}
+	var res273d: Dictionary = game._dirof_plan_v273(rec273d)
+	expect(res273d["fallback_taken"] == false and is_equal_approx(float(res273d["nx"]), 1.0) and res273d["nz"] == 0.0, "273d1 at threshold")
+	expect(res273d["tx_in"] == null and is_equal_approx(float(res273d["length_raw"]), 0.0001), "273d2 garbage unconsulted")
+	var rec273e: Dictionary = {"kx_in": true, "kz_in": false}
+	var res273e: Dictionary = game._dirof_plan_v273(rec273e)
+	expect(res273e["kx_kind"] == "bool" and res273e["kx_coerced"] == 1.0 and res273e["kz_coerced"] == 0.0 and res273e["nx"] == 1.0 and res273e["nz"] == 0.0, "273e1 bool coercion")
+	var rec273f: Dictionary = {"kx_in": "", "kz_in": null, "tx_in": 10, "plx_in": 7, "tz_in": 20, "plz_in": 16}
+	var res273f: Dictionary = game._dirof_plan_v273(rec273f)
+	expect(res273f["kx_kind"] == "string_empty" and res273f["kz_kind"] == "null" and is_equal_approx(float(res273f["nx"]), 0.6), "273f1 empty null coercion")
+	var rec273g: Dictionary = {"kz_in": "bad", "tx_in": 10, "plx_in": 7, "tz_in": 20, "plz_in": 16}
+	var res273g: Dictionary = game._dirof_plan_v273(rec273g)
+	expect(res273g["kx_kind"] == "absent" and res273g["kx_coerced"] == null and res273g["kz_kind"] == "string_non_numeric" and res273g["kz_coerced"] == null and res273g["kx_zero_fallback"] == true, "273g1 absent nonnumeric")
+	expect(is_equal_approx(float(res273g["nx"]), 0.6) and is_equal_approx(float(res273g["nz"]), 0.8), "273g2 nan fallback pair")
+	var rec273h: Dictionary = {"kx_in": "2.5", "kz_in": "-0.5"}
+	var res273h: Dictionary = game._dirof_plan_v273(rec273h)
+	expect(res273h["kx_kind"] == "string_numeric" and res273h["kx_coerced"] == 2.5 and res273h["kz_coerced"] == -0.5, "273h1 decimal strings")
+	expect(is_equal_approx(float(res273h["length_raw"]), sqrt(6.5)) and is_equal_approx(float(res273h["nx"]), 2.5 / sqrt(6.5)), "273h2 decimal length")
+	var rec273i: Dictionary = {"kx_in": " 4 ", "kz_in": "1e1"}
+	var res273i: Dictionary = game._dirof_plan_v273(rec273i)
+	expect(res273i["kz_coerced"] == 10.0 and is_equal_approx(float(res273i["length_raw"]), sqrt(116.0)), "273i1 trim exponent")
+	var rec273j: Dictionary = rec273a.duplicate(true)
+	rec273j["tx_in"] = "bad"
+	rec273j["plx_in"] = INF
+	rec273j["tz_in"] = [1]
+	rec273j["plz_in"] = {"x": 1}
+	rec273j["t"] = "bad"
+	rec273j["PL"] = INF
+	rec273j["Math"] = [1]
+	rec273j["wrap"] = true
+	rec273j["onHit"] = {"x": 1}
+	rec273j["LIB"] = null
+	rec273j["dirOf"] = "bad"
+	var res273j: Dictionary = game._dirof_plan_v273(rec273j)
+	expect(res273j["branch"] == "dirof_recorded" and res273j["fallback_taken"] == false and is_equal_approx(float(res273j["nx"]), 0.6), "273j1 garbage names unconsulted")
+	expect(rec273j["t"] == "bad" and rec273j["tx_in"] == "bad" and rec273j["dirOf"] == "bad", "273j2 garbage caller untouched")
+	var fb273: Dictionary = rec273a.duplicate(true)
+	fb273["kx_in"] = [3]
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x01 kx array failed")
+	fb273 = rec273a.duplicate(true)
+	fb273["kx_in"] = {"x": 3}
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x02 kx dict failed")
+	fb273 = rec273a.duplicate(true)
+	fb273["kx_in"] = INF
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x03 kx inf failed")
+	fb273 = rec273a.duplicate(true)
+	fb273["kz_in"] = NAN
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x04 kz nan failed")
+	fb273 = rec273a.duplicate(true)
+	fb273["kx_in"] = "1e999"
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x05 string overflow failed")
+	fb273 = {"kx_in": 0, "kz_in": 0, "plx_in": 7, "tz_in": 20, "plz_in": 16}
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x06 tx absent failed")
+	fb273 = rec273b.duplicate(true)
+	fb273["plx_in"] = "bad"
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x07 plx string failed")
+	fb273 = rec273b.duplicate(true)
+	fb273["tz_in"] = INF
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x08 tz inf failed")
+	fb273 = rec273b.duplicate(true)
+	fb273["plz_in"] = true
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x09 plz bool failed")
+	fb273 = {"kx_in": 1e308, "kz_in": 1e308}
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x10 abs sum overflow failed")
+	fb273 = {"kx_in": 0, "kz_in": 0, "tx_in": 1e308, "plx_in": -1e308, "tz_in": 0, "plz_in": 0}
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x11 diff overflow failed")
+	fb273 = {"kx_in": 1e200, "kz_in": 0}
+	expect(game._dirof_plan_v273(fb273)["branch"] == "dirof_failed", "273x12 square overflow failed")
+	var res273y1: Dictionary = game._dirof_plan_v273(null)
+	expect(res273y1["branch"] == "no_record" and res273y1["ok"] == false and res273y1["result"] == false, "273y1 null record")
+	var res273y2: Dictionary = game._dirof_plan_v273([1, 2])
+	expect(res273y2["branch"] == "no_record" and res273y2["ok"] == false, "273y2 array record")
+	var res273y3: Dictionary = game._dirof_plan_v273("bad")
+	expect(res273y3["branch"] == "no_record" and res273y3["ok"] == false and res273y3["result"] == false, "273y3 string record")
+	expect(is_equal_approx(float(res273a["nx"]), 0.6), "273r0 baseline before mutation")
+	res273a["pair"][0] = 999
+	res273a["actions"].append("bad273")
+	var acts273a: Array = res273a["actions"]
+	acts273a.append("bad273")
+	var res273a3: Dictionary = game._dirof_plan_v273(rec273a)
+	expect(res273a3["branch"] == "dirof_recorded" and is_equal_approx(float(res273a3["pair"][0]), 0.6) and res273a3["actions"] == ["normalize"], "273r1 fresh return")
+	expect(rec273a.size() == 2 and rec273a["kx_in"] == 3 and rec273a.has("branch") == false and rec273a.has("pair") == false and rec273a.has("actions") == false, "273r2 caller untouched")
+	expect(rec273j["t"] == "bad" and rec273j["tx_in"] == "bad", "273r3 garbage caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

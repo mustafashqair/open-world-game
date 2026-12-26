@@ -27268,6 +27268,299 @@ func _onhit_plan_v272(rec272) -> Dictionary:
  out272["actions"] = actions272
  return out272
 
+func _dir_of_decimal_v273(s273: String) -> Array:
+ # Decimal-only validation for the string unary-plus forms recorded in batch 273.
+ # Returns is_numeric and the parsed value; hex, binary, octal and Infinity word forms are not decimal and read as non-numeric here.
+ var n273: int = s273.length()
+ if n273 == 0:
+  return [false, 0.0]
+ var i273: int = 0
+ var c0273: int = s273.unicode_at(0)
+ if c0273 == 43 or c0273 == 45:
+  i273 = 1
+  if i273 == n273:
+   return [false, 0.0]
+ var before273: int = 0
+ var mant273: bool = false
+ while i273 != n273:
+  var ch273: int = s273.unicode_at(i273)
+  if ch273 >= 48 and not (ch273 >= 58):
+   i273 += 1
+   before273 += 1
+   if ch273 != 48:
+    mant273 = true
+  else:
+   break
+ var after273: int = 0
+ if i273 != n273 and s273.unicode_at(i273) == 46:
+  i273 += 1
+  while i273 != n273:
+   var chb273: int = s273.unicode_at(i273)
+   if chb273 >= 48 and not (chb273 >= 58):
+    i273 += 1
+    after273 += 1
+    if chb273 != 48:
+     mant273 = true
+   else:
+    break
+ if before273 == 0 and after273 == 0:
+  return [false, 0.0]
+ var expneg273: bool = false
+ var expval273: int = 0
+ if i273 != n273 and (s273.unicode_at(i273) == 101 or s273.unicode_at(i273) == 69):
+  i273 += 1
+  if i273 != n273 and (s273.unicode_at(i273) == 43 or s273.unicode_at(i273) == 45):
+   if s273.unicode_at(i273) == 45:
+    expneg273 = true
+   i273 += 1
+  var exp273: int = 0
+  while i273 != n273:
+   var che273: int = s273.unicode_at(i273)
+   if che273 >= 48 and not (che273 >= 58):
+    i273 += 1
+    exp273 += 1
+    expval273 = min(expval273 * 10 + (che273 - 48), 9999)
+   else:
+    break
+  if exp273 == 0:
+   return [false, 0.0]
+  if expval273 >= 309:
+   if not mant273:
+    return [true, 0.0]
+   if expneg273:
+    return [true, 0.0]
+   return [true, INF]
+ if i273 != n273:
+  return [false, 0.0]
+ return [true, s273.to_float()]
+
+func _dir_of_coerce_v273(rec273: Dictionary, key273: String) -> Array:
+ # JS unary-plus coercion for one caller raw field as fixed in batch 273.
+ # Returns ok, kind, coerced value or null for the NaN forms, and the effective value after the literal or-zero fallback.
+ # Array and dictionary raw values fail closed here as a documented deviation; production wrap intercepts an object kx before dirOf.
+ if not rec273.has(key273):
+  return [true, "absent", null, 0.0]
+ var raw273 = rec273[key273]
+ if typeof(raw273) == TYPE_NIL:
+  return [true, "null", 0.0, 0.0]
+ if typeof(raw273) == TYPE_BOOL:
+  var b273: float = 1.0 if bool(raw273) else 0.0
+  return [true, "bool", b273, b273]
+ if typeof(raw273) == TYPE_INT or typeof(raw273) == TYPE_FLOAT:
+  var nchk273: Array = _rider_pose_finite_v222(raw273)
+  if not bool(nchk273[0]):
+   return [false, "number", null, 0.0]
+  var nv273: float = float(nchk273[1])
+  return [true, "number", nv273, nv273]
+ if typeof(raw273) == TYPE_STRING:
+  var s273: String = String(raw273).strip_edges()
+  if s273.length() == 0:
+   return [true, "string_empty", 0.0, 0.0]
+  var dec273: Array = _dir_of_decimal_v273(s273)
+  if not bool(dec273[0]):
+   return [true, "string_non_numeric", null, 0.0]
+  var dv273: float = float(dec273[1])
+  var dchk273: Array = _rider_pose_finite_v222(dv273)
+  if not bool(dchk273[0]):
+   return [false, "string_numeric", null, 0.0]
+  return [true, "string_numeric", dv273, dv273]
+ return [false, "unsupported", null, 0.0]
+
+func _dirof_plan_v273(rec273) -> Dictionary:
+ # dirOf helper part-002:1189 as caller-record data plan, batch 273.
+ # The onHit function :1180-1188 is the preceding bound (batch 272), never executed here beyond caller-recorded inputs.
+ # The wrap helper :1190-1196 and every later wrap registration and BLOODFX function are following bounds, never executed here.
+ # Executor decision: the whole helper as one caller-record plan, because kx and kz coercion, the small-sum fallback, the length fallback and the normalized pair flow in one literal line.
+ # Coercion: kx_in and kz_in are raw caller values with no up-front type requirement, coerced by the recorded unary-plus table in _dir_of_coerce_v273; absent and non-numeric string forms coerce to null here and fall back to zero, null and false coerce to zero, true coerces to one, finite numbers and finite decimal strings keep their value, non-finite numbers and overflowing decimal strings fail closed, and array or dictionary raw values fail closed as a documented deviation.
+ # Fallback substitutes tx_in, plx_in, tz_in and plz_in model t.x, PL.x, t.z and PL.z and are consulted only when the absolute sum is below 0.0001, recorded by greater-or-equal negation, in literal order tx and PL-x for dx then tz and PL-z for dz.
+ # Length: squared terms, their sum and the root are staged finite checks in place of the literal hypot call, so overflow in a consulted square fails closed as a documented deviation; a zero root uses effective length one, reachable on the fallback path when both differences are zero and unreachable on the non-fallback path above the threshold.
+ # No wrap, onHit, blood, sparks, track, pool, LIB, PL or Math behavior is executed in this slice; those names are recorded in words and data only.
+ var failed273: Dictionary = {}
+ failed273["branch"] = "dirof_failed"
+ failed273["ok"] = true
+ failed273["result"] = false
+ failed273["kx_kind"] = null
+ failed273["kx_coerced"] = null
+ failed273["kx_zero_fallback"] = null
+ failed273["dx_initial"] = null
+ failed273["kz_kind"] = null
+ failed273["kz_coerced"] = null
+ failed273["kz_zero_fallback"] = null
+ failed273["dz_initial"] = null
+ failed273["abs_dx"] = null
+ failed273["abs_dz"] = null
+ failed273["abs_sum"] = null
+ failed273["fallback_taken"] = null
+ failed273["dx_source"] = null
+ failed273["dz_source"] = null
+ failed273["tx_in"] = null
+ failed273["plx_in"] = null
+ failed273["tz_in"] = null
+ failed273["plz_in"] = null
+ failed273["diff_x"] = null
+ failed273["diff_z"] = null
+ failed273["dx_eff"] = null
+ failed273["dz_eff"] = null
+ failed273["sq_x"] = null
+ failed273["sq_z"] = null
+ failed273["sq_sum"] = null
+ failed273["length_raw"] = null
+ failed273["length_eff"] = null
+ failed273["length_fallback"] = null
+ failed273["nx"] = null
+ failed273["nz"] = null
+ failed273["pair"] = []
+ failed273["actions"] = []
+ if typeof(rec273) != TYPE_DICTIONARY:
+  var nr273: Dictionary = failed273.duplicate()
+  nr273["ok"] = false
+  nr273["branch"] = "no_record"
+  return nr273
+ var rd273: Dictionary = rec273 as Dictionary
+ var kx273: Array = _dir_of_coerce_v273(rd273, "kx_in")
+ if not bool(kx273[0]):
+  return failed273.duplicate()
+ var kz273: Array = _dir_of_coerce_v273(rd273, "kz_in")
+ if not bool(kz273[0]):
+  return failed273.duplicate()
+ var dx0273: float = float(kx273[3])
+ var dz0273: float = float(kz273[3])
+ var kxf273: bool = false
+ if kx273[2] == null:
+  kxf273 = true
+ elif float(kx273[2]) == 0.0:
+  kxf273 = true
+ var kzf273: bool = false
+ if kz273[2] == null:
+  kzf273 = true
+ elif float(kz273[2]) == 0.0:
+  kzf273 = true
+ var adx273: float = absf(dx0273)
+ var adxchk273: Array = _rider_pose_finite_v222(adx273)
+ if not bool(adxchk273[0]):
+  return failed273.duplicate()
+ var adz273: float = absf(dz0273)
+ var adzchk273: Array = _rider_pose_finite_v222(adz273)
+ if not bool(adzchk273[0]):
+  return failed273.duplicate()
+ var asum273: float = adx273 + adz273
+ var asumchk273: Array = _rider_pose_finite_v222(asum273)
+ if not bool(asumchk273[0]):
+  return failed273.duplicate()
+ var fb273: bool = not (asum273 >= 0.0001)
+ var dxeff273: float = dx0273
+ var dzeff273: float = dz0273
+ var dxsrc273: String = "kx"
+ var dzsrc273: String = "kz"
+ var tx273 = null
+ var plx273 = null
+ var tz273 = null
+ var plz273 = null
+ var diffx273 = null
+ var diffz273 = null
+ if fb273:
+  var txchk273: Array = _rider_pose_finite_v222(rd273.get("tx_in"))
+  if not bool(txchk273[0]):
+   return failed273.duplicate()
+  var plxchk273: Array = _rider_pose_finite_v222(rd273.get("plx_in"))
+  if not bool(plxchk273[0]):
+   return failed273.duplicate()
+  var ddx273: float = float(txchk273[1]) - float(plxchk273[1])
+  var ddxchk273: Array = _rider_pose_finite_v222(ddx273)
+  if not bool(ddxchk273[0]):
+   return failed273.duplicate()
+  var tzchk273: Array = _rider_pose_finite_v222(rd273.get("tz_in"))
+  if not bool(tzchk273[0]):
+   return failed273.duplicate()
+  var plzchk273: Array = _rider_pose_finite_v222(rd273.get("plz_in"))
+  if not bool(plzchk273[0]):
+   return failed273.duplicate()
+  var ddz273: float = float(tzchk273[1]) - float(plzchk273[1])
+  var ddzchk273: Array = _rider_pose_finite_v222(ddz273)
+  if not bool(ddzchk273[0]):
+   return failed273.duplicate()
+  tx273 = float(txchk273[1])
+  plx273 = float(plxchk273[1])
+  tz273 = float(tzchk273[1])
+  plz273 = float(plzchk273[1])
+  diffx273 = ddx273
+  diffz273 = ddz273
+  dxeff273 = ddx273
+  dzeff273 = ddz273
+  dxsrc273 = "fallback"
+  dzsrc273 = "fallback"
+ var sqx273: float = dxeff273 * dxeff273
+ var sqxchk273: Array = _rider_pose_finite_v222(sqx273)
+ if not bool(sqxchk273[0]):
+  return failed273.duplicate()
+ var sqz273: float = dzeff273 * dzeff273
+ var sqzchk273: Array = _rider_pose_finite_v222(sqz273)
+ if not bool(sqzchk273[0]):
+  return failed273.duplicate()
+ var sqsum273: float = sqx273 + sqz273
+ var sqsumchk273: Array = _rider_pose_finite_v222(sqsum273)
+ if not bool(sqsumchk273[0]):
+  return failed273.duplicate()
+ var lraw273: float = sqrt(sqsum273)
+ var lrawchk273: Array = _rider_pose_finite_v222(lraw273)
+ if not bool(lrawchk273[0]):
+  return failed273.duplicate()
+ var lfb273: bool = lraw273 == 0.0
+ var leff273: float = lraw273
+ if lfb273:
+  leff273 = 1.0
+ var leffchk273: Array = _rider_pose_finite_v222(leff273)
+ if not bool(leffchk273[0]):
+  return failed273.duplicate()
+ var nx273: float = dxeff273 / leff273
+ var nxchk273: Array = _rider_pose_finite_v222(nx273)
+ if not bool(nxchk273[0]):
+  return failed273.duplicate()
+ var nz273: float = dzeff273 / leff273
+ var nzchk273: Array = _rider_pose_finite_v222(nz273)
+ if not bool(nzchk273[0]):
+  return failed273.duplicate()
+ var out273: Dictionary = failed273.duplicate()
+ out273["branch"] = "dirof_recorded"
+ out273["result"] = true
+ out273["kx_kind"] = String(kx273[1])
+ out273["kx_coerced"] = kx273[2]
+ out273["kx_zero_fallback"] = kxf273
+ out273["dx_initial"] = dx0273
+ out273["kz_kind"] = String(kz273[1])
+ out273["kz_coerced"] = kz273[2]
+ out273["kz_zero_fallback"] = kzf273
+ out273["dz_initial"] = dz0273
+ out273["abs_dx"] = adx273
+ out273["abs_dz"] = adz273
+ out273["abs_sum"] = asum273
+ out273["fallback_taken"] = fb273
+ out273["dx_source"] = dxsrc273
+ out273["dz_source"] = dzsrc273
+ out273["tx_in"] = tx273
+ out273["plx_in"] = plx273
+ out273["tz_in"] = tz273
+ out273["plz_in"] = plz273
+ out273["diff_x"] = diffx273
+ out273["diff_z"] = diffz273
+ out273["dx_eff"] = dxeff273
+ out273["dz_eff"] = dzeff273
+ out273["sq_x"] = sqx273
+ out273["sq_z"] = sqz273
+ out273["sq_sum"] = sqsum273
+ out273["length_raw"] = lraw273
+ out273["length_eff"] = leff273
+ out273["length_fallback"] = lfb273
+ out273["nx"] = nx273
+ out273["nz"] = nz273
+ out273["pair"] = [nx273, nz273]
+ var actions273: Array = []
+ if fb273:
+  actions273.append("fallback_diff")
+ actions273.append("normalize")
+ out273["actions"] = actions273
+ return out273
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
