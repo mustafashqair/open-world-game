@@ -18455,6 +18455,53 @@ func _run() -> void:
 	expect(res290y2["branch"] == "no_record" and res290y2["ok"] == false, "290y2 array record")
 	var res290y3: Dictionary = game._f36_table_plan_v290("bad")
 	expect(res290y3["branch"] == "no_record" and res290y3["ok"] == false, "290y3 string record")
+	var rec291a: Dictionary = {"k_in": "deer-red", "marker": 1}
+	var res291a: Dictionary = game._kb_normalizer_plan_v291(rec291a)
+	expect(res291a["branch"] == "kb_recorded" and res291a["ok"] and res291a["result"] and res291a.size() == 11, "291a1 recorded size11")
+	expect(res291a["prefix_out"] == true and res291a["equal_out"] == null and res291a["matched_out"] == true and res291a["result_out"] == "deer" and res291a["k_in"] == "deer-red" and res291a["k_present"] == true, "291a2 deer-prefixed path data")
+	expect(res291a["actions"] == ["declaration_wording", "k_present", "k_in", "prefix_out", "matched_out", "result_out"] and res291a["actions"].size() == 6, "291a3 actions literal order no equal consultation size6")
+	expect(rec291a.size() == 2 and rec291a["marker"] == 1 and rec291a["k_in"] == "deer-red" and rec291a.has("branch") == false and rec291a.has("actions") == false, "291a4 caller untouched")
+	var rec291b: Dictionary = {"k_in": "hdeer"}
+	var res291b: Dictionary = game._kb_normalizer_plan_v291(rec291b)
+	expect(res291b["prefix_out"] == false and res291b["equal_out"] == true and res291b["matched_out"] == true and res291b["result_out"] == "deer", "291b1 exact hdeer path data")
+	expect(res291b["actions"] == ["declaration_wording", "k_present", "k_in", "prefix_out", "equal_out", "matched_out", "result_out"] and res291b["actions"].size() == 7, "291b2 actions literal order size7")
+	expect(rec291b["k_in"] == "hdeer" and rec291b.has("result_out") == false, "291b3 caller untouched exact path")
+	var rec291c: Dictionary = {"k_in": "cow"}
+	var res291c: Dictionary = game._kb_normalizer_plan_v291(rec291c)
+	expect(res291c["prefix_out"] == false and res291c["equal_out"] == false and res291c["matched_out"] == false and res291c["result_out"] == "cow", "291c1 unmatched path returns itself")
+	var rec291d: Dictionary = {"k_in": ""}
+	var res291d: Dictionary = game._kb_normalizer_plan_v291(rec291d)
+	expect(res291d["prefix_out"] == false and res291d["equal_out"] == false and res291d["matched_out"] == false and res291d["result_out"] == "" and res291d["actions"].size() == 7, "291d1 empty string returns itself")
+	var rec291e: Dictionary = {"k_in": "deer-olive", "window": true, "document": null, "THREE": {"x": 1}, "scene": INF, "canvas": [1], "LIB": "bad", "S": 5, "F": {"err": "bad"}, "PEND": [{"w": 9}], "FAUNA": "bad291", "F36": {"cow": "bad"}, "KB": "bad291kb", "err_in": {"bad": 1}}
+	var res291e: Dictionary = game._kb_normalizer_plan_v291(rec291e)
+	expect(res291e["branch"] == "kb_recorded" and res291e["result_out"] == "deer" and res291e["prefix_out"] == true and res291e["equal_out"] == null and res291e["actions"].size() == 6, "291e1 garbage names recorded same")
+	expect(rec291e["KB"] == "bad291kb" and rec291e["FAUNA"] == "bad291" and rec291e["err_in"] == {"bad": 1} and rec291e.has("branch") == false, "291e2 garbage caller untouched")
+	var rec291f: Dictionary = {"k_in": 5}
+	var res291f: Dictionary = game._kb_normalizer_plan_v291(rec291f)
+	expect(res291f["branch"] == "kb_failed" and res291f["ok"] == true and res291f["result"] == false and res291f["k_present"] == true and res291f["prefix_out"] == null and res291f["result_out"] == null and res291f["actions"].size() == 0, "291f1 present non-string fails closed")
+	expect(rec291f["k_in"] == 5 and rec291f.has("branch") == false, "291f2 caller untouched fail path")
+	var rec291g: Dictionary = {"window": true, "err_in": {"bad": 1}}
+	var res291g: Dictionary = game._kb_normalizer_plan_v291(rec291g)
+	expect(res291g["branch"] == "kb_recorded" and res291g["k_present"] == false and res291g["k_in"] == null and res291g["prefix_out"] == null and res291g["equal_out"] == null and res291g["matched_out"] == false and res291g["result_out"] == null, "291g1 absent argument recorded")
+	expect(res291g["actions"] == ["declaration_wording", "k_present"] and res291g["actions"].size() == 2, "291g2 absent actions size2")
+	var rec291h: Dictionary = {"k_in": "cow"}
+	var res291h: Dictionary = game._kb_normalizer_plan_v291(rec291h)
+	res291h["actions"].append("bad291h")
+	res291h["result"] = false
+	res291h["result_out"] = "bad291h"
+	var res291h2: Dictionary = game._kb_normalizer_plan_v291(rec291h)
+	expect(res291h2["actions"].size() == 7 and res291h2["result"] == true and res291h2["result_out"] == "cow", "291h1 fresh actions and result")
+	expect(rec291h["k_in"] == "cow" and rec291h.has("actions") == false, "291h2 caller untouched freshness case")
+	var rec291i: Dictionary = {}
+	var res291i: Dictionary = game._kb_normalizer_plan_v291(rec291i)
+	expect(res291i["branch"] == "kb_recorded" and res291i["k_present"] == false and res291i["result_out"] == null and res291i["actions"].size() == 2, "291i1 empty record absent argument")
+	expect(rec291i.size() == 0 and rec291i.has("actions") == false, "291i2 empty caller untouched")
+	var res291y1: Dictionary = game._kb_normalizer_plan_v291(null)
+	expect(res291y1["branch"] == "no_record" and res291y1["ok"] == false and res291y1["result"] == false, "291y1 null record")
+	var res291y2: Dictionary = game._kb_normalizer_plan_v291([1, 2])
+	expect(res291y2["branch"] == "no_record" and res291y2["ok"] == false, "291y2 array record")
+	var res291y3: Dictionary = game._kb_normalizer_plan_v291("bad")
+	expect(res291y3["branch"] == "no_record" and res291y3["ok"] == false, "291y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

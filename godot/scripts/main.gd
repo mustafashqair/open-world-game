@@ -30675,6 +30675,74 @@ func _f36_table_plan_v290(rec290) -> Dictionary:
  out290["actions"] = ["declaration_wording", "f36_out", "f36_keys"]
  return out290
 
+func _kb_normalizer_plan_v291(rec291) -> Dictionary:
+ # KB normalizer part-002:1293 as caller-record data plan, batch 291.
+ # Preceding bounds: the F36 model-name table :1290-1292 (batch 290) as the preceding executed bound, the v36 section comment :1289 as a preceding bound note, the FAUNA IIFE opening block :1282-1288 (batch 289) and every earlier bound. Following bounds: the crow table additions :1294, the fauna F initial record :1295, the H helper :1296, the hash helper :1297, the rngF helper :1298, the lazy-loading section comment and pump2 :1299-1300, fire :1306, need :1307 and every later function, never executed here.
+ # Executor decision: the KB declaration alone as one caller-record plan on the single-statement pattern, because it is one literal const arrow-function declaration holding a begins-with test, an equality test and a ternary result with no intervening statement; no grouping with the crow table additions :1294 or the fauna F initial record :1295 is taken because those are separate statements with their own wording and substitute decisions.
+ # Binding: no KB binding substitute is taken and the declaration step is recorded in words only in declaration_wording, following the wording-only assignment precedents; any KB name in the caller record is therefore unconsulted garbage, and the declaration body itself is never executed against production values.
+ # Argument: the single arrow argument is modelled by the k_in caller substitute, consulted only at the begins-with test in literal order; k_present records whether the key is present at all, and a present value is recorded as data deep-copied when it is a dictionary or an array. An absent argument is recorded with k_present false, k_in null, both test outcomes null, matched_out false and result_out null, with no test consulted on that path. A present non-string argument fails closed at that same consultation point only, returning the failed template with k_present true recorded and every other partial discarded, as a documented deviation because the literal begins-with test is only defined on a string receiver; a non-string shape under any unconsulted name stays unconsulted garbage.
+ # Gates: the begins-with outcome is recorded as data in prefix_out; the equality test is consulted only when the begins-with test is false, following the literal short-circuit order of the two tests joined by the OR operator, and its outcome is then recorded as data in equal_out, staying null when the begins-with test already matched. matched_out records the joined condition outcome as data.
+ # Result: the ternary outcome is recorded as data in result_out, the deer literal on the matched path and the consulted argument itself on the unmatched path.
+ # Catch handling: the declaration has no try block of its own, so no err substitute is taken and any err name in the caller record is unconsulted garbage; the failed template is reachable only on the present non-string consultation path. No KB declaration or body against production values is executed and no declaration is executed against production state; no production read or write on window, document, THREE, scene, canvas, LIB, S, F, PEND, FAUNA, F36, KB or any exported name beyond recorded caller data.
+ var failed291: Dictionary = {}
+ failed291["branch"] = "kb_failed"
+ failed291["ok"] = true
+ failed291["result"] = false
+ failed291["declaration_wording"] = null
+ failed291["k_present"] = null
+ failed291["k_in"] = null
+ failed291["prefix_out"] = null
+ failed291["equal_out"] = null
+ failed291["matched_out"] = null
+ failed291["result_out"] = null
+ failed291["actions"] = []
+ if typeof(rec291) != TYPE_DICTIONARY:
+  var nr291: Dictionary = failed291.duplicate()
+  nr291["ok"] = false
+  nr291["branch"] = "no_record"
+  return nr291
+ var acts291: Array = []
+ var out291: Dictionary = failed291.duplicate()
+ out291["branch"] = "kb_recorded"
+ out291["result"] = true
+ out291["declaration_wording"] = "KB declaration wording only; binding recorded in words only, never executed against production values and no binding substitute taken"
+ acts291.append("declaration_wording")
+ out291["k_present"] = rec291.has("k_in")
+ acts291.append("k_present")
+ if not rec291.has("k_in"):
+  out291["k_in"] = null
+  out291["prefix_out"] = null
+  out291["equal_out"] = null
+  out291["matched_out"] = false
+  out291["result_out"] = null
+  out291["actions"] = acts291
+  return out291
+ var kval291 = rec291["k_in"]
+ if typeof(kval291) != TYPE_STRING:
+  var fail291: Dictionary = failed291.duplicate()
+  fail291["k_present"] = true
+  return fail291
+ var krec291 = kval291
+ if typeof(kval291) == TYPE_DICTIONARY or typeof(kval291) == TYPE_ARRAY:
+  krec291 = kval291.duplicate(true)
+ out291["k_in"] = krec291
+ acts291.append("k_in")
+ var pre291: bool = kval291.begins_with("deer")
+ out291["prefix_out"] = pre291
+ acts291.append("prefix_out")
+ var matched291: bool = pre291
+ if not pre291:
+  var eq291: bool = kval291 == "hdeer"
+  out291["equal_out"] = eq291
+  acts291.append("equal_out")
+  matched291 = eq291
+ out291["matched_out"] = matched291
+ acts291.append("matched_out")
+ out291["result_out"] = "deer" if matched291 else krec291
+ acts291.append("result_out")
+ out291["actions"] = acts291
+ return out291
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
