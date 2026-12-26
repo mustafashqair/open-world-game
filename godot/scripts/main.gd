@@ -25730,6 +25730,139 @@ func _drops_creation_plan_v264(rec264) -> Dictionary:
  out264["actions"] = ["drops_creation", "scene_add"]
  return out264
 
+func _drop_plan_v265(rec265) -> Dictionary:
+ # BLOODFX drop function part-002:1120-1124 as caller-record data plan, batch 265.
+ # LIB.height(x, z) at :1122 is recorded through caller ground_in only; LIB is never executed.
+ # cv helper at :1113 is an excluded preceding bound, never executed here.
+ var failed265: Dictionary = {}
+ failed265["branch"] = "drop_failed"
+ failed265["ok"] = true
+ failed265["result"] = false
+ failed265["nd_in"] = null
+ failed265["nd"] = null
+ failed265["d_head_in"] = null
+ failed265["di"] = null
+ failed265["d_head_after"] = null
+ failed265["x_in"] = null
+ failed265["y_in"] = null
+ failed265["z_in"] = null
+ failed265["vx_in"] = null
+ failed265["vy_in"] = null
+ failed265["vz_in"] = null
+ failed265["s_in"] = null
+ failed265["l_in"] = null
+ failed265["ground_in"] = null
+ failed265["hex_in"] = null
+ failed265["record"] = null
+ failed265["color_step"] = null
+ failed265["needs_update"] = null
+ failed265["d_live_after"] = null
+ failed265["actions"] = []
+ if typeof(rec265) != TYPE_DICTIONARY:
+  var nr265: Dictionary = failed265.duplicate()
+  nr265["ok"] = false
+  nr265["branch"] = "no_record"
+  return nr265
+ var rd265: Dictionary = rec265 as Dictionary
+ if not rd265.has("nd_in"):
+  return failed265.duplicate()
+ if typeof(rd265["nd_in"]) != TYPE_INT:
+  return failed265.duplicate()
+ var nd265: int = int(rd265["nd_in"])
+ if nd265 != 120 and nd265 != 200:
+  return failed265.duplicate()
+ if not rd265.has("d_head_in"):
+  return failed265.duplicate()
+ if typeof(rd265["d_head_in"]) != TYPE_INT:
+  return failed265.duplicate()
+ var dheadin265: int = int(rd265["d_head_in"])
+ if 0 > dheadin265 or dheadin265 >= nd265:
+  return failed265.duplicate()
+ if not rd265.has("d_in"):
+  return failed265.duplicate()
+ if typeof(rd265["d_in"]) != TYPE_DICTIONARY:
+  return failed265.duplicate()
+ var xchk265: Array = _rider_pose_finite_v222(rd265.get("x"))
+ if not bool(xchk265[0]):
+  return failed265.duplicate()
+ var x265: float = float(xchk265[1])
+ var ychk265: Array = _rider_pose_finite_v222(rd265.get("y"))
+ if not bool(ychk265[0]):
+  return failed265.duplicate()
+ var y265: float = float(ychk265[1])
+ var zchk265: Array = _rider_pose_finite_v222(rd265.get("z"))
+ if not bool(zchk265[0]):
+  return failed265.duplicate()
+ var z265: float = float(zchk265[1])
+ var vxchk265: Array = _rider_pose_finite_v222(rd265.get("vx"))
+ if not bool(vxchk265[0]):
+  return failed265.duplicate()
+ var vx265: float = float(vxchk265[1])
+ var vychk265: Array = _rider_pose_finite_v222(rd265.get("vy"))
+ if not bool(vychk265[0]):
+  return failed265.duplicate()
+ var vy265: float = float(vychk265[1])
+ var vzchk265: Array = _rider_pose_finite_v222(rd265.get("vz"))
+ if not bool(vzchk265[0]):
+  return failed265.duplicate()
+ var vz265: float = float(vzchk265[1])
+ var schk265: Array = _rider_pose_finite_v222(rd265.get("s"))
+ if not bool(schk265[0]):
+  return failed265.duplicate()
+ var s265: float = float(schk265[1])
+ var lchk265: Array = _rider_pose_finite_v222(rd265.get("l"))
+ if not bool(lchk265[0]):
+  return failed265.duplicate()
+ var l265: float = float(lchk265[1])
+ var groundchk265: Array = _rider_pose_finite_v222(rd265.get("ground_in"))
+ if not bool(groundchk265[0]):
+  return failed265.duplicate()
+ var ground265: float = float(groundchk265[1])
+ if not rd265.has("hex_in"):
+  return failed265.duplicate()
+ if typeof(rd265["hex_in"]) != TYPE_INT:
+  return failed265.duplicate()
+ var hex265: int = int(rd265["hex_in"])
+ if 0 > hex265 or hex265 > 0xffffff:
+  return failed265.duplicate()
+ var di265: int = dheadin265
+ var record265: Dictionary = (rd265["d_in"] as Dictionary).duplicate(true)
+ record265["x"] = x265
+ record265["y"] = y265
+ record265["z"] = z265
+ record265["vx"] = vx265
+ record265["vy"] = vy265
+ record265["vz"] = vz265
+ record265["s"] = s265
+ record265["l"] = l265
+ record265["l0"] = l265
+ record265["gr"] = false
+ record265["g"] = ground265
+ var out265: Dictionary = failed265.duplicate()
+ out265["branch"] = "drop_recorded"
+ out265["result"] = true
+ out265["nd_in"] = nd265
+ out265["nd"] = nd265
+ out265["d_head_in"] = dheadin265
+ out265["di"] = di265
+ out265["d_head_after"] = (dheadin265 + 1) % nd265
+ out265["x_in"] = x265
+ out265["y_in"] = y265
+ out265["z_in"] = z265
+ out265["vx_in"] = vx265
+ out265["vy_in"] = vy265
+ out265["vz_in"] = vz265
+ out265["s_in"] = s265
+ out265["l_in"] = l265
+ out265["ground_in"] = ground265
+ out265["hex_in"] = hex265
+ out265["record"] = record265
+ out265["color_step"] = [di265, hex265]
+ out265["needs_update"] = true
+ out265["d_live_after"] = nd265
+ out265["actions"] = ["drop_write", "set_color_at", "needs_update"]
+ return out265
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
