@@ -17066,6 +17066,36 @@ func _run() -> void:
 	var res270a3: Dictionary = game._sparks_plan_v270(rec270a)
 	expect(res270a3["branch"] == "sparks_recorded" and res270a3["puff_recorded"]["x"] == 3.0 and res270a3["drop_steps"].size() == 9 and res270a3["drop_hexes"].size() == 9 and res270a3["actions"] == ["drop_loop_wording", "puff", "sparks_increment"], "270r1 fresh return")
 	expect(rec270a.size() == 5 and rec270a["x"] == 3 and rec270a.has("branch") == false and rec270a.has("puff_recorded") == false and rec270a.has("drop_steps") == false, "270r2 caller untouched")
+	var rec271a: Dictionary = {}
+	var res271a: Dictionary = game._kd_table_plan_v271(rec271a)
+	expect(res271a["branch"] == "kd_recorded" and res271a["ok"] and res271a["result"] and res271a.size() == 11, "271a1 first branch size")
+	expect(res271a["kd_keys"] == ["wolf", "animal", "npc", "bandit", "player"], "271a2 kd keys order")
+	expect(res271a["kd"]["wolf"] == [0.55, 1.9, 1.1] and res271a["kd"]["animal"] == [1.1, 2.9, 2.05], "271a3 wolf animal entries")
+	expect(res271a["kd"]["npc"] == [1.2, 2.6, 1.95] and res271a["kd"]["bandit"] == [1.15, 2.6, 1.95], "271a4 npc bandit entries")
+	expect(res271a["kd"]["player"] == [1.15, 1, 0], "271a5 player entry")
+	expect(res271a["wolf_entry"] == [0.55, 1.9, 1.1] and res271a["animal_entry"] == [1.1, 2.9, 2.05], "271a6 separate wolf animal")
+	expect(res271a["npc_entry"] == [1.2, 2.6, 1.95] and res271a["bandit_entry"] == [1.15, 2.6, 1.95] and res271a["player_entry"] == [1.15, 1, 0], "271a7 separate npc bandit player")
+	expect(res271a["actions"] == ["kd_table"], "271a8 actions")
+	var rec271b: Dictionary = {"blood_present": 7, "blood_value": "garbage", "sparks": "bad", "track": [1], "pool": null, "height": "bad", "LIB": {"height": "bad"}, "onHit": true, "kind": "unknown_kind", "kd": "garbage", "player_x_in": INF}
+	var res271b: Dictionary = game._kd_table_plan_v271(rec271b)
+	expect(res271b["branch"] == "kd_recorded" and res271b["kd"]["wolf"] == [0.55, 1.9, 1.1] and res271b["player_entry"] == [1.15, 1, 0], "271b1 garbage names unconsulted")
+	expect(res271b["actions"] == ["kd_table"] and res271b["kd_keys"].size() == 5, "271b2 garbage actions keys")
+	var res271y1: Dictionary = game._kd_table_plan_v271(null)
+	expect(res271y1["branch"] == "no_record" and res271y1["ok"] == false and res271y1["result"] == false, "271y1 null record")
+	var res271y2: Dictionary = game._kd_table_plan_v271([1, 2])
+	expect(res271y2["branch"] == "no_record" and res271y2["ok"] == false, "271y2 array record")
+	var res271y3: Dictionary = game._kd_table_plan_v271("bad")
+	expect(res271y3["branch"] == "no_record" and res271y3["ok"] == false and res271y3["result"] == false, "271y3 string record")
+	expect(res271a["kd"]["wolf"][0] == 0.55 and res271a["wolf_entry"][2] == 1.1, "271r0 baseline before mutation")
+	res271a["kd"]["wolf"][0] = 999
+	res271a["wolf_entry"][0] = 999
+	res271a["kd_keys"].append("bad271")
+	var acts271a: Array = res271a["actions"]
+	acts271a.append("bad271")
+	var res271a3: Dictionary = game._kd_table_plan_v271(rec271a)
+	expect(res271a3["branch"] == "kd_recorded" and res271a3["kd"]["wolf"] == [0.55, 1.9, 1.1] and res271a3["wolf_entry"] == [0.55, 1.9, 1.1] and res271a3["kd_keys"].size() == 5 and res271a3["actions"] == ["kd_table"], "271r1 fresh return")
+	expect(rec271a.size() == 0 and rec271a.has("kd") == false and rec271a.has("actions") == false, "271r2 caller untouched")
+	expect(rec271b["kind"] == "unknown_kind" and rec271b["kd"] == "garbage", "271r3 garbage caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

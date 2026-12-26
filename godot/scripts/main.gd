@@ -26936,6 +26936,45 @@ func _sparks_plan_v270(rec270) -> Dictionary:
  out270["actions"] = ["drop_loop_wording", "puff", "sparks_increment"]
  return out270
 
+func _kd_table_plan_v271(rec271) -> Dictionary:
+ # KD table part-002:1179 as caller-record data plan, batch 271.
+ # The sparks function :1174-1178 is the preceding bound, never executed here.
+ # The onHit function from :1180 onward is the following bound, never executed here.
+ # Executor decision: the table alone as one data plan, separate from onHit, because the table is one literal const line with no later execution inside it and onHit is a separate function needing its own branch, track, kill, PEND and pool decisions in a following slice.
+ # No caller table substitute and no kind selector are taken in this slice: the literal line holds nine fixed numbers, so no caller entry is consulted and no production KD lookup by kind is invented here.
+ # The five entries are recorded both as one caller-style dictionary of three-number arrays in literal key order and as separate per-kind entry fields, following the pure table recording pattern of batches 195 and 196 inside the caller-record branch shapes of batches 263-270.
+ # Entry order in each array is literal: first value height offset as used in onHit, second value used only inside the onHit kill branch, third value passed as the track maximum height in onHit. No numeric recomputation is done on the literal numbers.
+ var failed271: Dictionary = {}
+ failed271["branch"] = "kd_failed"
+ failed271["ok"] = true
+ failed271["result"] = false
+ failed271["kd"] = null
+ failed271["kd_keys"] = []
+ failed271["wolf_entry"] = null
+ failed271["animal_entry"] = null
+ failed271["npc_entry"] = null
+ failed271["bandit_entry"] = null
+ failed271["player_entry"] = null
+ failed271["actions"] = []
+ if typeof(rec271) != TYPE_DICTIONARY:
+  var nr271: Dictionary = failed271.duplicate()
+  nr271["ok"] = false
+  nr271["branch"] = "no_record"
+  return nr271
+ var kd271: Dictionary = {"wolf": [0.55, 1.9, 1.1], "animal": [1.1, 2.9, 2.05], "npc": [1.2, 2.6, 1.95], "bandit": [1.15, 2.6, 1.95], "player": [1.15, 1, 0]}
+ var out271: Dictionary = failed271.duplicate()
+ out271["branch"] = "kd_recorded"
+ out271["result"] = true
+ out271["kd"] = kd271
+ out271["kd_keys"] = ["wolf", "animal", "npc", "bandit", "player"]
+ out271["wolf_entry"] = (kd271["wolf"] as Array).duplicate()
+ out271["animal_entry"] = (kd271["animal"] as Array).duplicate()
+ out271["npc_entry"] = (kd271["npc"] as Array).duplicate()
+ out271["bandit_entry"] = (kd271["bandit"] as Array).duplicate()
+ out271["player_entry"] = (kd271["player"] as Array).duplicate()
+ out271["actions"] = ["kd_table"]
+ return out271
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
