@@ -17794,6 +17794,66 @@ func _run() -> void:
 	var res278r3: Dictionary = game._paint_plan_v278(rec278r)
 	expect(res278r3["dead_in"] == {"x": 1} and res278r3["dead_truthy"] == true and res278r3["actions"] == ["width_wording", "heal_wording", "dead_wording", "vig_wording"], "278r1 fresh return dict dead")
 	expect(rec278r.size() == 4 and rec278r["dead_in"] == {"x": 1} and hb278r.size() == 9 and rec278r.has("branch") == false, "278r2 caller untouched fresh case")
+	var rec279a: Dictionary = {"hp_present": true, "err_in": "", "err_msg_in": {"stack": "S"}, "err_stack_in": "trace"}
+	var res279a: Dictionary = game._hp_paint_wrapper_plan_v279(rec279a)
+	expect(res279a["branch"] == "hp_paint_wrapper_recorded" and res279a["ok"] and res279a["result"] and res279a.size() == 21 and res279a["hp_present"] == true, "279a1 recorded size21 present")
+	expect(res279a["err_in"] == "" and res279a["err_truthy"] == false and res279a["err_gate"] == true, "279a2 err falsy gate open")
+	expect(res279a["err_msg_in"] == {"stack": "S"} and res279a["err_msg_truthy"] == true and res279a["err_stack_in"] == "trace" and res279a["err_stack_truthy"] == true and res279a["err_source"] == "stack", "279a3 err source stack")
+	expect(res279a["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "paint_wording", "catch_assign_wording", "string_wording", "return_wording"], "279a4 actions literal order gate open")
+	expect(res279a["gate_wording"] != null and res279a["capture_wording"] != null and res279a["replacement_wording"] != null and res279a["apply_wording"] != null and res279a["paint_wording"] != null and res279a["catch_assign_wording"] != null and res279a["string_wording"] != null and res279a["return_wording"] != null, "279a5 all wordings present gate open")
+	var rec279b: Dictionary = {"hp_present": true, "err_in": {}, "err_msg_in": {"bad": 1}, "err_stack_in": "bad"}
+	var res279b: Dictionary = game._hp_paint_wrapper_plan_v279(rec279b)
+	expect(res279b["err_in"] == {} and res279b["err_truthy"] == true and res279b["err_gate"] == false, "279b1 empty dict err truthy gate closed")
+	expect(res279b["err_msg_in"] == null and res279b["err_msg_truthy"] == null and res279b["err_stack_in"] == null and res279b["err_stack_truthy"] == null and res279b["err_source"] == null, "279b2 caught value unconsulted gate closed")
+	expect(res279b["catch_assign_wording"] == null and res279b["string_wording"] == null and res279b["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "paint_wording", "return_wording"], "279b3 actions gate closed")
+	var rec279c: Dictionary = {"hp_present": true}
+	var res279c: Dictionary = game._hp_paint_wrapper_plan_v279(rec279c)
+	expect(res279c["err_in"] == null and res279c["err_truthy"] == false and res279c["err_gate"] == true and res279c["err_msg_in"] == null and res279c["err_msg_truthy"] == false and res279c["err_stack_in"] == null and res279c["err_stack_truthy"] == null and res279c["err_source"] == "itself", "279c1 absent err gate open source itself")
+	expect(res279c["catch_assign_wording"] != null and res279c["string_wording"] != null and res279c["actions"].size() == 7, "279c2 catch and string wordings absent err")
+	var rec279d: Dictionary = {"hp_present": true, "err_in": 0, "err_msg_in": "oops", "err_stack_in": ""}
+	var res279d: Dictionary = game._hp_paint_wrapper_plan_v279(rec279d)
+	expect(res279d["err_truthy"] == false and res279d["err_msg_truthy"] == true and res279d["err_stack_truthy"] == false and res279d["err_source"] == "itself", "279d1 falsy stack source itself")
+	var rec279e: Dictionary = {"err_in": INF, "err_msg_in": {"bad": 1}, "err_stack_in": INF}
+	var res279e: Dictionary = game._hp_paint_wrapper_plan_v279(rec279e)
+	expect(res279e["branch"] == "hp_paint_wrapper_recorded" and res279e["result"] and res279e["hp_present"] == false and res279e["actions"] == [] and res279e["err_in"] == null and res279e["err_truthy"] == null and res279e["err_gate"] == null, "279e1 skipped absent junk unconsulted")
+	expect(res279e["gate_wording"] == null and res279e["capture_wording"] == null and res279e["replacement_wording"] == null and res279e["apply_wording"] == null and res279e["paint_wording"] == null and res279e["catch_assign_wording"] == null and res279e["string_wording"] == null and res279e["return_wording"] == null and res279e["err_source"] == null, "279e2 skipped wordings null")
+	var rec279f: Dictionary = {"hp_present": false, "err_in": {"bad": 1}}
+	var res279f: Dictionary = game._hp_paint_wrapper_plan_v279(rec279f)
+	expect(res279f["hp_present"] == false and res279f["err_source"] == null and res279f["actions"] == [], "279f1 skipped false")
+	var rec279g: Dictionary = rec279a.duplicate(true)
+	rec279g["hpPaint"] = "bad"
+	rec279g["paint"] = 5
+	rec279g["F"] = [1]
+	rec279g["window"] = true
+	rec279g["document"] = null
+	rec279g["performance"] = "bad"
+	rec279g["THREE"] = {"x": 1}
+	rec279g["scene"] = INF
+	rec279g["canvas"] = [1]
+	rec279g["LIB"] = "bad"
+	var res279g: Dictionary = game._hp_paint_wrapper_plan_v279(rec279g)
+	expect(res279g["branch"] == "hp_paint_wrapper_recorded" and res279g["err_source"] == "stack" and res279g["actions"].size() == 7, "279g1 garbage names unconsulted present")
+	expect(rec279a.size() == 4 and rec279a["err_in"] == "" and rec279a.has("branch") == false and rec279a.has("actions") == false, "279g2 caller untouched")
+	var rec279h: Dictionary = {"hp_present": "yes", "err_in": ""}
+	var res279h: Dictionary = game._hp_paint_wrapper_plan_v279(rec279h)
+	expect(res279h["branch"] == "hp_paint_wrapper_failed" and res279h["ok"] and res279h["result"] == false and res279h.size() == 21 and res279h["hp_present"] == null and res279h["actions"] == [], "279h1 nonbool present failed template")
+	var rec279i: Dictionary = {"hp_present": true, "err_in": [], "err_msg_in": "bad"}
+	var res279i: Dictionary = game._hp_paint_wrapper_plan_v279(rec279i)
+	expect(res279i["err_in"] == [] and res279i["err_truthy"] == true and res279i["err_gate"] == false and res279i["err_msg_in"] == null, "279i1 empty array err truthy gate closed")
+	var res279y1: Dictionary = game._hp_paint_wrapper_plan_v279(null)
+	expect(res279y1["branch"] == "no_record" and res279y1["ok"] == false and res279y1["result"] == false, "279y1 null record")
+	var res279y2: Dictionary = game._hp_paint_wrapper_plan_v279([1, 2])
+	expect(res279y2["branch"] == "no_record" and res279y2["ok"] == false, "279y2 array record")
+	var res279y3: Dictionary = game._hp_paint_wrapper_plan_v279("bad")
+	expect(res279y3["branch"] == "no_record" and res279y3["ok"] == false, "279y3 string record")
+	var rec279k: Dictionary = {"hp_present": true, "err_in": {"x": 1}}
+	var res279k: Dictionary = game._hp_paint_wrapper_plan_v279(rec279k)
+	var err279k: Dictionary = res279k["err_in"]
+	err279k["x"] = 999
+	res279k["actions"].append("bad279")
+	var res279k3: Dictionary = game._hp_paint_wrapper_plan_v279(rec279k)
+	expect(res279k3["err_in"] == {"x": 1} and res279k3["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "paint_wording", "return_wording"], "279k1 fresh return dict err")
+	expect(rec279k.size() == 2 and rec279k["err_in"] == {"x": 1} and rec279k.has("branch") == false, "279k2 caller untouched fresh case")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

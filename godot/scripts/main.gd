@@ -28670,6 +28670,137 @@ func _paint_plan_v278(rec278) -> Dictionary:
  out278["actions"] = actions278
  return out278
 
+func _hp_paint_truthy_v279(v279) -> bool:
+ if typeof(v279) == TYPE_BOOL:
+  return bool(v279)
+ if typeof(v279) == TYPE_INT or typeof(v279) == TYPE_FLOAT:
+  var f279: float = float(v279)
+  return f279 != 0.0 and f279 == f279
+ if typeof(v279) == TYPE_STRING:
+  return String(v279).length() != 0
+ if typeof(v279) == TYPE_NIL:
+  return false
+ return true
+
+func _hp_paint_wrapper_plan_v279(rec279) -> Dictionary:
+ # hpPaint wrapper part-002:1226 as caller-record data plan, batch 279.
+ # The paint function :1210-1225 is the preceding bound (batch 278); the tick section from :1227 onward, tick :1228-1262, the updateArrows wrapper :1263 and clear :1264-1265 are following bounds, never executed here.
+ # Executor decision: the hpPaint wrapper as one caller-record plan, because the typeof gate, the _hp capture, the replacement, the apply call, the paint try, the catch assignment gate and the return of the stored result form one literal statement with no seam, so no split is taken.
+ # Gate: hp_present is an optional bool substitute for the typeof hpPaint function test; absent or false records the skipped branch with no capture, replacement, apply, paint, catch or return wording, and a non-bool value fails closed as a documented deviation.
+ # Present path: the capture, replacement, apply and paint call steps are recorded in words only in literal order and never executed; no result value substitute is recorded, because the apply is wording only and the return wording records the stored result return without any original hpPaint result value.
+ # Error gate: err_in models F.err, consulted only on the present path after the paint call wording, recorded as data deep-copied when dictionary or array, absent recording null; err_truthy records literal JS truthiness (absent, null, false, numeric zero including NaN and empty string falsy; every other value including empty dictionary or array truthy, following batch 274) and err_gate opens only when err is falsy, following the literal absence-is-falsy reading of F.err.
+ # Caught value: err_msg_in models the caught e and err_stack_in models e.stack; both are consulted only when the catch gate opens, err_msg first and err_stack only when err_msg is truthy by the literal short-circuit, each recorded as data deep-copied when dictionary or array with JS truthiness recorded; err_source records stack when the stack is truthy and itself otherwise, and the String conversion is recorded in words only with no formatted error string recorded. On the closed gate path all caught-value fields stay null and are proven unconsulted.
+ # No hpPaint call, apply call, paint call, String conversion or F.err assignment is executed; no production read or write on hpPaint, F, window, document, performance, THREE, scene, canvas or LIB beyond recorded caller data.
+ var failed279: Dictionary = {}
+ failed279["branch"] = "hp_paint_wrapper_failed"
+ failed279["ok"] = true
+ failed279["result"] = false
+ failed279["hp_present"] = null
+ failed279["gate_wording"] = null
+ failed279["capture_wording"] = null
+ failed279["replacement_wording"] = null
+ failed279["apply_wording"] = null
+ failed279["paint_wording"] = null
+ failed279["err_in"] = null
+ failed279["err_truthy"] = null
+ failed279["err_gate"] = null
+ failed279["catch_assign_wording"] = null
+ failed279["err_msg_in"] = null
+ failed279["err_msg_truthy"] = null
+ failed279["err_stack_in"] = null
+ failed279["err_stack_truthy"] = null
+ failed279["err_source"] = null
+ failed279["string_wording"] = null
+ failed279["return_wording"] = null
+ failed279["actions"] = []
+ if typeof(rec279) != TYPE_DICTIONARY:
+  var nr279: Dictionary = failed279.duplicate()
+  nr279["ok"] = false
+  nr279["branch"] = "no_record"
+  return nr279
+ var rd279: Dictionary = rec279 as Dictionary
+ var hppres279: bool = false
+ if rd279.has("hp_present"):
+  if typeof(rd279["hp_present"]) != TYPE_BOOL:
+   return failed279.duplicate()
+  hppres279 = bool(rd279["hp_present"])
+ var out279: Dictionary = failed279.duplicate()
+ out279["branch"] = "hp_paint_wrapper_recorded"
+ out279["result"] = true
+ out279["hp_present"] = hppres279
+ if not hppres279:
+  return out279
+ var errrec279 = null
+ var errtruthy279: bool = false
+ if rd279.has("err_in"):
+  var erraw279 = rd279["err_in"]
+  errtruthy279 = _hp_paint_truthy_v279(erraw279)
+  if typeof(erraw279) == TYPE_DICTIONARY:
+   errrec279 = (erraw279 as Dictionary).duplicate(true)
+  elif typeof(erraw279) == TYPE_ARRAY:
+   errrec279 = (erraw279 as Array).duplicate(true)
+  else:
+   errrec279 = erraw279
+ var errgate279: bool = not errtruthy279
+ var msgrec279 = null
+ var msgtruthy279 = null
+ var stackrec279 = null
+ var stacktruthy279 = null
+ var errsource279 = null
+ var catchword279 = null
+ var stringword279 = null
+ var actions279: Array = ["capture_wording", "replacement_wording", "apply_wording", "paint_wording"]
+ if errgate279:
+  msgtruthy279 = false
+  if rd279.has("err_msg_in"):
+   var msgraw279 = rd279["err_msg_in"]
+   msgtruthy279 = _hp_paint_truthy_v279(msgraw279)
+   if typeof(msgraw279) == TYPE_DICTIONARY:
+    msgrec279 = (msgraw279 as Dictionary).duplicate(true)
+   elif typeof(msgraw279) == TYPE_ARRAY:
+    msgrec279 = (msgraw279 as Array).duplicate(true)
+   else:
+    msgrec279 = msgraw279
+  if bool(msgtruthy279):
+   stacktruthy279 = false
+   if rd279.has("err_stack_in"):
+    var stackraw279 = rd279["err_stack_in"]
+    stacktruthy279 = _hp_paint_truthy_v279(stackraw279)
+    if typeof(stackraw279) == TYPE_DICTIONARY:
+     stackrec279 = (stackraw279 as Dictionary).duplicate(true)
+    elif typeof(stackraw279) == TYPE_ARRAY:
+     stackrec279 = (stackraw279 as Array).duplicate(true)
+    else:
+     stackrec279 = stackraw279
+   errsource279 = "itself"
+   if bool(stacktruthy279):
+    errsource279 = "stack"
+  else:
+   errsource279 = "itself"
+  catchword279 = "if (!F.err) F.err assignment wording only; F.err never written"
+  stringword279 = "String(e and e.stack or e) conversion wording only; String never executed and no formatted error string recorded"
+  actions279.append("catch_assign_wording")
+  actions279.append("string_wording")
+ actions279.append("return_wording")
+ out279["gate_wording"] = "typeof hpPaint function gate wording only; presence recorded as data"
+ out279["capture_wording"] = "_hp capture of hpPaint wording only; no capture executed"
+ out279["replacement_wording"] = "hpPaint replacement by wrapper wording only; no assignment executed"
+ out279["apply_wording"] = "captured original apply(this, arguments) wording only; apply never executed"
+ out279["paint_wording"] = "paint() call inside try wording only; paint never executed"
+ out279["err_in"] = errrec279
+ out279["err_truthy"] = errtruthy279
+ out279["err_gate"] = errgate279
+ out279["catch_assign_wording"] = catchword279
+ out279["err_msg_in"] = msgrec279
+ out279["err_msg_truthy"] = msgtruthy279
+ out279["err_stack_in"] = stackrec279
+ out279["err_stack_truthy"] = stacktruthy279
+ out279["err_source"] = errsource279
+ out279["string_wording"] = stringword279
+ out279["return_wording"] = "return stored apply result r wording only; no result value substitute recorded"
+ out279["actions"] = actions279
+ return out279
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
