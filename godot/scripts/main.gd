@@ -22449,6 +22449,191 @@ func _move_collide_plan_v251(rec251) -> Dictionary:
  out251["actions"] = actions251
  return out251
 
+func _solid_ground_plan_v252(rec252) -> Dictionary:
+ var failed252: Dictionary = {}
+ failed252["ok"] = true
+ failed252["branch"] = "solidground_failed"
+ failed252["result"] = false
+ failed252["x"] = null
+ failed252["z"] = null
+ failed252["feet"] = 0.0
+ failed252["step_up"] = 0.0
+ failed252["pl_r"] = 0.0
+ failed252["lim"] = null
+ failed252["r"] = null
+ failed252["best"] = null
+ failed252["best_present"] = false
+ failed252["sol"] = []
+ failed252["entries"] = []
+ failed252["considered_count"] = 0
+ failed252["updated_count"] = 0
+ failed252["actions"] = []
+ if typeof(rec252) != TYPE_DICTIONARY:
+  var nr252: Dictionary = failed252.duplicate()
+  nr252["ok"] = false
+  nr252["branch"] = "no_record"
+  return nr252
+ var rd252: Dictionary = rec252 as Dictionary
+ var feetchk252: Array = _rider_pose_finite_v222(rd252.get("feet"))
+ if not bool(feetchk252[0]):
+  return failed252.duplicate()
+ var feet252: float = float(feetchk252[1])
+ var stepchk252: Array = _rider_pose_finite_v222(rd252.get("step_up"))
+ if not bool(stepchk252[0]):
+  return failed252.duplicate()
+ var step252: float = float(stepchk252[1])
+ var plrchk252: Array = _rider_pose_finite_v222(rd252.get("pl_r"))
+ if not bool(plrchk252[0]):
+  return failed252.duplicate()
+ var plr252: float = float(plrchk252[1])
+ var lim252: float = feet252 + step252
+ if not is_finite(lim252):
+  return failed252.duplicate()
+ var r252: float = plr252 * 0.5
+ if not is_finite(r252):
+  return failed252.duplicate()
+ var sol252: Array = []
+ if rd252.has("sol"):
+  if typeof(rd252["sol"]) != TYPE_ARRAY:
+   return failed252.duplicate()
+  sol252 = (rd252["sol"] as Array).duplicate(true)
+ var out252: Dictionary = failed252.duplicate()
+ out252["branch"] = "solidground_recorded"
+ out252["result"] = true
+ out252["feet"] = feet252
+ out252["step_up"] = step252
+ out252["pl_r"] = plr252
+ out252["lim"] = lim252
+ out252["r"] = r252
+ out252["sol"] = sol252
+ var xseen252: bool = false
+ var zseen252: bool = false
+ var xv252: float = 0.0
+ var zv252: float = 0.0
+ var best252: float = 0.0
+ var bestpresent252: bool = false
+ var entries252: Array = []
+ var actions252: Array = []
+ var considered252: int = 0
+ var updated252: int = 0
+ for ent252 in sol252:
+  var i252: int = entries252.size()
+  if typeof(ent252) != TYPE_DICTIONARY:
+   return failed252.duplicate()
+  var entd252: Dictionary = ent252 as Dictionary
+  if not entd252.has("top"):
+   var enot252: Dictionary = {}
+   enot252["i"] = i252
+   enot252["outcome"] = "skipped_no_top"
+   enot252["top"] = null
+   enot252["e"] = null
+   enot252["sdist"] = null
+   entries252.append(enot252)
+   actions252.append("skipped_no_top")
+   continue
+  var topchk252: Array = _rider_pose_finite_v222(entd252.get("top"))
+  if not bool(topchk252[0]):
+   return failed252.duplicate()
+  var top252: float = float(topchk252[1])
+  if top252 > lim252:
+   var eabove252: Dictionary = {}
+   eabove252["i"] = i252
+   eabove252["outcome"] = "skipped_above_lim"
+   eabove252["top"] = top252
+   eabove252["e"] = null
+   eabove252["sdist"] = null
+   entries252.append(eabove252)
+   actions252.append("skipped_above_lim")
+   continue
+  if bestpresent252 and best252 >= top252:
+   var enotbest252: Dictionary = {}
+   enotbest252["i"] = i252
+   enotbest252["outcome"] = "skipped_not_above_best"
+   enotbest252["top"] = top252
+   enotbest252["e"] = null
+   enotbest252["sdist"] = null
+   entries252.append(enotbest252)
+   actions252.append("skipped_not_above_best")
+   continue
+  considered252 = considered252 + 1
+  var echk252: Array = _rider_pose_finite_v222(entd252.get("e"))
+  if not bool(echk252[0]):
+   return failed252.duplicate()
+  var eraw252: float = float(echk252[1])
+  var e252: float = eraw252 + r252
+  if not is_finite(e252):
+   return failed252.duplicate()
+  if not xseen252:
+   var xchk252: Array = _rider_pose_finite_v222(rd252.get("x"))
+   if not bool(xchk252[0]):
+    return failed252.duplicate()
+   xv252 = float(xchk252[1])
+   xseen252 = true
+   out252["x"] = xv252
+  var entxchk252: Array = _rider_pose_finite_v222(entd252.get("x"))
+  if not bool(entxchk252[0]):
+   return failed252.duplicate()
+  var entx252: float = float(entxchk252[1])
+  if absf(xv252 - entx252) > e252:
+   var eoutx252: Dictionary = {}
+   eoutx252["i"] = i252
+   eoutx252["outcome"] = "skipped_outside_box"
+   eoutx252["top"] = top252
+   eoutx252["e"] = e252
+   eoutx252["sdist"] = null
+   entries252.append(eoutx252)
+   actions252.append("skipped_outside_box")
+   continue
+  if not zseen252:
+   var zchk252: Array = _rider_pose_finite_v222(rd252.get("z"))
+   if not bool(zchk252[0]):
+    return failed252.duplicate()
+   zv252 = float(zchk252[1])
+   zseen252 = true
+   out252["z"] = zv252
+  var entzchk252: Array = _rider_pose_finite_v222(entd252.get("z"))
+  if not bool(entzchk252[0]):
+   return failed252.duplicate()
+  var entz252: float = float(entzchk252[1])
+  if absf(zv252 - entz252) > e252:
+   var eoutz252: Dictionary = {}
+   eoutz252["i"] = i252
+   eoutz252["outcome"] = "skipped_outside_box"
+   eoutz252["top"] = top252
+   eoutz252["e"] = e252
+   eoutz252["sdist"] = null
+   entries252.append(eoutz252)
+   actions252.append("skipped_outside_box")
+   continue
+  var sdchk252: Array = _rider_pose_finite_v222(entd252.get("sdist"))
+  if not bool(sdchk252[0]):
+   return failed252.duplicate()
+  var sd252: float = float(sdchk252[1])
+  var esd252: Dictionary = {}
+  esd252["i"] = i252
+  esd252["top"] = top252
+  esd252["e"] = e252
+  esd252["sdist"] = sd252
+  if r252 > sd252:
+   best252 = top252
+   bestpresent252 = true
+   updated252 = updated252 + 1
+   esd252["outcome"] = "best_updated"
+   entries252.append(esd252)
+   actions252.append("best_updated")
+  else:
+   esd252["outcome"] = "sdist_not_below_r"
+   entries252.append(esd252)
+   actions252.append("sdist_not_below_r")
+ if bestpresent252:
+  out252["best"] = best252
+ out252["best_present"] = bestpresent252
+ out252["entries"] = entries252
+ out252["considered_count"] = considered252
+ out252["updated_count"] = updated252
+ out252["actions"] = actions252
+ return out252
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
