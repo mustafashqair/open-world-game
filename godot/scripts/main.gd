@@ -20492,6 +20492,190 @@ func _horse_play_mixer_plan_v240(rec240) -> Dictionary:
  out240["entries"] = out_entries240
  out240["actions"] = out_actions240
  return out240
+func _horse_slope_transform_plan_v241(rec241) -> Dictionary:
+ var failed241: Dictionary = {}
+ failed241["ok"] = true
+ failed241["branch"] = "horseslope_failed"
+ failed241["result"] = false
+ failed241["count"] = 0
+ failed241["transform_count"] = 0
+ failed241["entries"] = []
+ failed241["actions"] = []
+ if typeof(rec241) != TYPE_DICTIONARY:
+  var nr241: Dictionary = failed241.duplicate()
+  nr241["ok"] = false
+  nr241["branch"] = "no_record"
+  return nr241
+ var raw241: Array = []
+ if rec241.has("entries"):
+  if typeof(rec241["entries"]) != TYPE_ARRAY:
+   return failed241.duplicate()
+  raw241 = rec241["entries"] as Array
+ var dt241: float = 0.0
+ var dt_ok241: bool = false
+ var orgx241: float = 0.0
+ var orgx_ok241: bool = false
+ var orgz241: float = 0.0
+ var orgz_ok241: bool = false
+ var out_entries241: Array = []
+ var out_actions241: Array = []
+ for idx241 in range(raw241.size()):
+  var ent241: Variant = raw241[idx241]
+  if typeof(ent241) != TYPE_DICTIONARY:
+   return failed241.duplicate()
+  var e241: Dictionary = {}
+  e241["index"] = idx241
+  e241["h_consulted"] = false
+  e241["h"] = 0.0
+  e241["x_consulted"] = false
+  e241["x"] = 0.0
+  e241["z_consulted"] = false
+  e241["z"] = 0.0
+  e241["forward_x"] = 0.0
+  e241["forward_z"] = 0.0
+  e241["front_point"] = []
+  e241["back_point"] = []
+  e241["front_height_consulted"] = false
+  e241["front_height"] = 0.0
+  e241["back_height_consulted"] = false
+  e241["back_height"] = 0.0
+  e241["target_pitch"] = 0.0
+  e241["pitch_consulted"] = false
+  e241["pitch"] = 0.0
+  e241["dt_consulted"] = false
+  e241["dt"] = 0.0
+  e241["pitch_factor"] = 0.0
+  e241["new_pitch"] = 0.0
+  e241["org_x_consulted"] = false
+  e241["org_x"] = 0.0
+  e241["y_consulted"] = false
+  e241["y"] = 0.0
+  e241["org_z_consulted"] = false
+  e241["org_z"] = 0.0
+  e241["group_position"] = []
+  e241["group_rotation"] = []
+  e241["actions"] = []
+  var eacts241: Array = []
+  var echk241: Array = []
+  e241["h_consulted"] = true
+  if not ent241.has("h"):
+   return failed241.duplicate()
+  echk241 = _rider_pose_finite_v222(ent241["h"])
+  if not bool(echk241[0]):
+   return failed241.duplicate()
+  var h241: float = float(echk241[1])
+  e241["h"] = h241
+  e241["x_consulted"] = true
+  if not ent241.has("x"):
+   return failed241.duplicate()
+  echk241 = _rider_pose_finite_v222(ent241["x"])
+  if not bool(echk241[0]):
+   return failed241.duplicate()
+  var x241: float = float(echk241[1])
+  e241["x"] = x241
+  e241["z_consulted"] = true
+  if not ent241.has("z"):
+   return failed241.duplicate()
+  echk241 = _rider_pose_finite_v222(ent241["z"])
+  if not bool(echk241[0]):
+   return failed241.duplicate()
+  var z241: float = float(echk241[1])
+  e241["z"] = z241
+  var fx241: float = sin(h241)
+  var fz241: float = cos(h241)
+  e241["forward_x"] = fx241
+  e241["forward_z"] = fz241
+  e241["front_point"] = [x241 + fx241 * 1.0, z241 + fz241 * 1.0]
+  e241["back_point"] = [x241 - fx241 * 1.0, z241 - fz241 * 1.0]
+  e241["front_height_consulted"] = true
+  if not ent241.has("front_height"):
+   return failed241.duplicate()
+  echk241 = _rider_pose_finite_v222(ent241["front_height"])
+  if not bool(echk241[0]):
+   return failed241.duplicate()
+  var hf241: float = float(echk241[1])
+  e241["front_height"] = hf241
+  e241["back_height_consulted"] = true
+  if not ent241.has("back_height"):
+   return failed241.duplicate()
+  echk241 = _rider_pose_finite_v222(ent241["back_height"])
+  if not bool(echk241[0]):
+   return failed241.duplicate()
+  var hb241: float = float(echk241[1])
+  e241["back_height"] = hb241
+  var pt241: float = atan2(hb241 - hf241, 2.0)
+  if pt241 > 0.3:
+   pt241 = 0.3
+  if -0.3 > pt241:
+   pt241 = -0.3
+  e241["target_pitch"] = pt241
+  e241["pitch_consulted"] = true
+  if not ent241.has("pitch"):
+   return failed241.duplicate()
+  echk241 = _rider_pose_finite_v222(ent241["pitch"])
+  if not bool(echk241[0]):
+   return failed241.duplicate()
+  var pitch241: float = float(echk241[1])
+  e241["pitch"] = pitch241
+  e241["dt_consulted"] = true
+  if not dt_ok241:
+   if not rec241.has("dt"):
+    return failed241.duplicate()
+   var gchk241: Array = _rider_pose_finite_v222(rec241["dt"])
+   if not bool(gchk241[0]):
+    return failed241.duplicate()
+   dt241 = float(gchk241[1])
+   dt_ok241 = true
+  e241["dt"] = dt241
+  var factor241: float = dt241 * 6.0
+  if factor241 > 1.0:
+   factor241 = 1.0
+  e241["pitch_factor"] = factor241
+  var newpitch241: float = pitch241 + (pt241 - pitch241) * factor241
+  e241["new_pitch"] = newpitch241
+  e241["org_x_consulted"] = true
+  if not orgx_ok241:
+   if not rec241.has("org_x"):
+    return failed241.duplicate()
+   var ochk241: Array = _rider_pose_finite_v222(rec241["org_x"])
+   if not bool(ochk241[0]):
+    return failed241.duplicate()
+   orgx241 = float(ochk241[1])
+   orgx_ok241 = true
+  e241["org_x"] = orgx241
+  e241["y_consulted"] = true
+  if not ent241.has("y"):
+   return failed241.duplicate()
+  echk241 = _rider_pose_finite_v222(ent241["y"])
+  if not bool(echk241[0]):
+   return failed241.duplicate()
+  var y241: float = float(echk241[1])
+  e241["y"] = y241
+  e241["org_z_consulted"] = true
+  if not orgz_ok241:
+   if not rec241.has("org_z"):
+    return failed241.duplicate()
+   var ochk241: Array = _rider_pose_finite_v222(rec241["org_z"])
+   if not bool(ochk241[0]):
+    return failed241.duplicate()
+   orgz241 = float(ochk241[1])
+   orgz_ok241 = true
+  e241["org_z"] = orgz241
+  e241["group_position"] = [x241 - orgx241, y241, z241 - orgz241]
+  e241["group_rotation"] = [newpitch241, h241, 0.0, "YXZ"]
+  eacts241.append("set_group_position")
+  eacts241.append("set_group_rotation")
+  e241["actions"] = eacts241
+  out_entries241.append(e241)
+  out_actions241.append_array(eacts241)
+ var out241: Dictionary = failed241.duplicate()
+ out241["branch"] = "horseslope_recorded"
+ out241["result"] = true
+ out241["count"] = out_entries241.size()
+ out241["transform_count"] = out_entries241.size()
+ out241["entries"] = out_entries241
+ out241["actions"] = out_actions241
+ return out241
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
