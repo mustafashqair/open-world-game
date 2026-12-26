@@ -18457,6 +18457,293 @@ func _hfx_plan_v228(rec228) -> Dictionary:
  out228["path"] = prev228
  out228["actions"] = ["record_plan", "return_path"]
  return out228
+func _hfx_want_plan_v229(rec229) -> Dictionary:
+ var failed229: Dictionary = {"ok": true, "branch": "hfx_want_failed", "result": false, "heading": null, "path": null, "pi": null, "t": null, "gx": null, "gz": null, "identity_changed": false, "replanned": false, "timer_reset": false, "stuck_capped": false, "direct_blocked": null, "next_blocked": null, "close_advances": null, "pull_advanced": false, "actions": []}
+ if typeof(rec229) != TYPE_DICTIONARY:
+  var outnr229: Dictionary = failed229.duplicate()
+  outnr229["ok"] = false
+  outnr229["branch"] = "no_record"
+  return outnr229
+ var rd229: Dictionary = rec229
+ var out229: Dictionary = failed229.duplicate()
+ var actions229: Array = []
+ if not rd229.has("d"):
+  return failed229
+ var dchk229: Array = _rider_pose_finite_v222(rd229.get("d"))
+ if not bool(dchk229[0]):
+  return failed229
+ var d229: float = float(dchk229[1])
+ if d229 > 70.0:
+  if not rd229.has("dx"):
+   return failed229
+  var dxchk229: Array = _rider_pose_finite_v222(rd229.get("dx"))
+  if not bool(dxchk229[0]):
+   return failed229
+  if not rd229.has("dz"):
+   return failed229
+  var dzchk229: Array = _rider_pose_finite_v222(rd229.get("dz"))
+  if not bool(dzchk229[0]):
+   return failed229
+  out229["branch"] = "far_direct"
+  out229["heading"] = atan2(float(dxchk229[1]), float(dzchk229[1]))
+  out229["actions"] = ["clear_path", "return_direct"]
+  if rd229.has("state_pi"):
+   var pichk229: Array = _rider_pose_finite_v222(rd229.get("state_pi"))
+   if bool(pichk229[0]) and float(pichk229[1]) == float(int(float(pichk229[1]))) and float(pichk229[1]) >= 0.0:
+    out229["pi"] = int(float(pichk229[1]))
+  if rd229.has("state_t"):
+   var tchk229: Array = _rider_pose_finite_v222(rd229.get("state_t"))
+   if bool(tchk229[0]):
+    out229["t"] = float(tchk229[1])
+  if rd229.has("goal_x"):
+   var gxchk229: Array = _rider_pose_finite_v222(rd229.get("goal_x"))
+   if bool(gxchk229[0]):
+    out229["gx"] = float(gxchk229[1])
+  if rd229.has("goal_z"):
+   var gzchk229: Array = _rider_pose_finite_v222(rd229.get("goal_z"))
+   if bool(gzchk229[0]):
+    out229["gz"] = float(gzchk229[1])
+  return out229
+ var same229: bool = false
+ if rd229.has("same_mount"):
+  if typeof(rd229.get("same_mount")) != TYPE_BOOL:
+   return failed229
+  same229 = bool(rd229.get("same_mount"))
+ var path_raw229 = null
+ var t229: float = 0.0
+ var pi229: int = 0
+ var have_pi229: bool = false
+ if not same229:
+  out229["identity_changed"] = true
+  actions229.append("reset_identity")
+  actions229.append("clear_path")
+  t229 = 0.0
+ else:
+  if not rd229.has("state_t"):
+   return failed229
+  var tchk2_229: Array = _rider_pose_finite_v222(rd229.get("state_t"))
+  if not bool(tchk2_229[0]):
+   return failed229
+  t229 = float(tchk2_229[1])
+  if rd229.has("state_path"):
+   path_raw229 = rd229.get("state_path")
+ if not rd229.has("dt"):
+  return failed229
+ var dtchk229: Array = _rider_pose_finite_v222(rd229.get("dt"))
+ if not bool(dtchk229[0]):
+  return failed229
+ t229 -= float(dtchk229[1])
+ if not rd229.has("stuck_t"):
+  return failed229
+ var stchk229: Array = _rider_pose_finite_v222(rd229.get("stuck_t"))
+ if not bool(stchk229[0]):
+  return failed229
+ var stuck229: float = float(stchk229[1])
+ if stuck229 > 0.7:
+  t229 = minf(t229, 0.0)
+  out229["stuck_capped"] = true
+  actions229.append("cap_timer")
+ var playerx229: float = 0.0
+ var playerz229: float = 0.0
+ var have_player229: bool = false
+ if 0.0 >= t229:
+  out229["timer_reset"] = true
+  t229 = 0.5
+  actions229.append("reset_timer")
+  if not rd229.has("direct_blocked"):
+   return failed229
+  if typeof(rd229.get("direct_blocked")) != TYPE_BOOL:
+   return failed229
+  var dblk229: bool = bool(rd229.get("direct_blocked"))
+  out229["direct_blocked"] = dblk229
+  if not dblk229:
+   path_raw229 = null
+   actions229.append("clear_path")
+  else:
+   var do_replan229: bool = false
+   if path_raw229 == null:
+    do_replan229 = true
+   else:
+    if typeof(path_raw229) != TYPE_ARRAY:
+     return failed229
+    if not rd229.has("player_x"):
+     return failed229
+    var pxchk229: Array = _rider_pose_finite_v222(rd229.get("player_x"))
+    if not bool(pxchk229[0]):
+     return failed229
+    if not rd229.has("player_z"):
+     return failed229
+    var pzchk229: Array = _rider_pose_finite_v222(rd229.get("player_z"))
+    if not bool(pzchk229[0]):
+     return failed229
+    playerx229 = float(pxchk229[1])
+    playerz229 = float(pzchk229[1])
+    have_player229 = true
+    if not rd229.has("goal_x"):
+     return failed229
+    var gxchk2_229: Array = _rider_pose_finite_v222(rd229.get("goal_x"))
+    if not bool(gxchk2_229[0]):
+     return failed229
+    if not rd229.has("goal_z"):
+     return failed229
+    var gzchk2_229: Array = _rider_pose_finite_v222(rd229.get("goal_z"))
+    if not bool(gzchk2_229[0]):
+     return failed229
+    var gdx229: float = playerx229 - float(gxchk2_229[1])
+    var gdz229: float = playerz229 - float(gzchk2_229[1])
+    var gdist229: float = sqrt(gdx229 * gdx229 + gdz229 * gdz229)
+    out229["gx"] = float(gxchk2_229[1])
+    out229["gz"] = float(gzchk2_229[1])
+    if gdist229 > 3.0:
+     do_replan229 = true
+    elif stuck229 > 0.7:
+     do_replan229 = true
+   if do_replan229:
+    if not have_player229:
+     if not rd229.has("player_x"):
+      return failed229
+     var pxchk2_229: Array = _rider_pose_finite_v222(rd229.get("player_x"))
+     if not bool(pxchk2_229[0]):
+      return failed229
+     if not rd229.has("player_z"):
+      return failed229
+     var pzchk2_229: Array = _rider_pose_finite_v222(rd229.get("player_z"))
+     if not bool(pzchk2_229[0]):
+      return failed229
+     playerx229 = float(pxchk2_229[1])
+     playerz229 = float(pzchk2_229[1])
+     have_player229 = true
+    if rd229.has("plan_result"):
+     var planraw229 = rd229.get("plan_result")
+     if planraw229 == null:
+      path_raw229 = null
+     elif typeof(planraw229) == TYPE_ARRAY:
+      path_raw229 = planraw229
+     else:
+      return failed229
+    else:
+     path_raw229 = null
+    pi229 = 0
+    have_pi229 = true
+    out229["gx"] = playerx229
+    out229["gz"] = playerz229
+    out229["replanned"] = true
+    actions229.append("replan")
+    actions229.append("record_goal")
+ if path_raw229 == null:
+  if not rd229.has("dx"):
+   return failed229
+  var dxchk2_229: Array = _rider_pose_finite_v222(rd229.get("dx"))
+  if not bool(dxchk2_229[0]):
+   return failed229
+  if not rd229.has("dz"):
+   return failed229
+  var dzchk2_229: Array = _rider_pose_finite_v222(rd229.get("dz"))
+  if not bool(dzchk2_229[0]):
+   return failed229
+  out229["branch"] = "direct_no_path"
+  out229["heading"] = atan2(float(dxchk2_229[1]), float(dzchk2_229[1]))
+  out229["t"] = t229
+  if have_pi229:
+   out229["pi"] = pi229
+  elif rd229.has("state_pi"):
+   var pichk2_229: Array = _rider_pose_finite_v222(rd229.get("state_pi"))
+   if bool(pichk2_229[0]) and float(pichk2_229[1]) == float(int(float(pichk2_229[1]))) and float(pichk2_229[1]) >= 0.0:
+    out229["pi"] = int(float(pichk2_229[1]))
+  if out229.get("gx") == null and rd229.has("goal_x"):
+   var gxchk3_229: Array = _rider_pose_finite_v222(rd229.get("goal_x"))
+   if bool(gxchk3_229[0]):
+    out229["gx"] = float(gxchk3_229[1])
+  if out229.get("gz") == null and rd229.has("goal_z"):
+   var gzchk3_229: Array = _rider_pose_finite_v222(rd229.get("goal_z"))
+   if bool(gzchk3_229[0]):
+    out229["gz"] = float(gzchk3_229[1])
+  actions229.append("return_direct")
+  out229["actions"] = actions229
+  return out229
+ if typeof(path_raw229) != TYPE_ARRAY:
+  return failed229
+ var parr229: Array = path_raw229
+ if parr229.is_empty():
+  return failed229
+ if not have_pi229:
+  if rd229.has("state_pi"):
+   var pichk3_229: Array = _rider_pose_finite_v222(rd229.get("state_pi"))
+   if not bool(pichk3_229[0]):
+    return failed229
+   if float(pichk3_229[1]) != float(int(float(pichk3_229[1]))):
+    return failed229
+   if 0.0 > float(pichk3_229[1]):
+    return failed229
+   pi229 = int(float(pichk3_229[1]))
+  else:
+   pi229 = 0
+ if not rd229.has("mount_x"):
+  return failed229
+ var mxchk229: Array = _rider_pose_finite_v222(rd229.get("mount_x"))
+ if not bool(mxchk229[0]):
+  return failed229
+ if not rd229.has("mount_z"):
+  return failed229
+ var mzchk229: Array = _rider_pose_finite_v222(rd229.get("mount_z"))
+ if not bool(mzchk229[0]):
+  return failed229
+ var mountx229: float = float(mxchk229[1])
+ var mountz229: float = float(mzchk229[1])
+ var pcopy229: Array = []
+ for ei229 in range(parr229.size()):
+  var eraw229 = parr229[ei229]
+  if typeof(eraw229) != TYPE_ARRAY:
+   return failed229
+  var entry229: Array = eraw229
+  if 2 > entry229.size():
+   return failed229
+  var ex229: Array = _rider_pose_finite_v222(entry229[0])
+  if not bool(ex229[0]):
+   return failed229
+  var ez229: Array = _rider_pose_finite_v222(entry229[1])
+  if not bool(ez229[0]):
+   return failed229
+  pcopy229.append([float(ex229[1]), float(ez229[1])])
+ var plen229: int = pcopy229.size()
+ if not (plen229 > pi229):
+  return failed229
+ var close_adv229: int = 0
+ while (plen229 - 1) > pi229 and 1.3 > sqrt((float(pcopy229[pi229][0]) - mountx229) * (float(pcopy229[pi229][0]) - mountx229) + (float(pcopy229[pi229][1]) - mountz229) * (float(pcopy229[pi229][1]) - mountz229)):
+  pi229 += 1
+  close_adv229 += 1
+ if close_adv229 > 0:
+  actions229.append("advance_close")
+ out229["close_advances"] = close_adv229
+ if (plen229 - 1) > pi229:
+  if not rd229.has("next_blocked"):
+   return failed229
+  if typeof(rd229.get("next_blocked")) != TYPE_BOOL:
+   return failed229
+  var nblk229: bool = bool(rd229.get("next_blocked"))
+  out229["next_blocked"] = nblk229
+  if not nblk229:
+   pi229 += 1
+   out229["pull_advanced"] = true
+   actions229.append("advance_pull")
+ var p229: Array = pcopy229[pi229]
+ out229["branch"] = "path_heading"
+ out229["result"] = true
+ out229["heading"] = atan2(float(p229[0]) - mountx229, float(p229[1]) - mountz229)
+ out229["path"] = pcopy229
+ out229["pi"] = pi229
+ out229["t"] = t229
+ if out229.get("gx") == null and rd229.has("goal_x"):
+  var gxchk4_229: Array = _rider_pose_finite_v222(rd229.get("goal_x"))
+  if bool(gxchk4_229[0]):
+   out229["gx"] = float(gxchk4_229[1])
+ if out229.get("gz") == null and rd229.has("goal_z"):
+  var gzchk4_229: Array = _rider_pose_finite_v222(rd229.get("goal_z"))
+  if bool(gzchk4_229[0]):
+   out229["gz"] = float(gzchk4_229[1])
+ actions229.append("return_path")
+ out229["actions"] = actions229
+ return out229
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
