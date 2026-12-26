@@ -15381,6 +15381,55 @@ func _play_plan_v205(rec205) -> Dictionary:
   cf205 = {"from": String(cur205), "to": name205, "fade": eff205, "warp": false}
   acts_out205.append("cross_fade")
  return {"ok": true, "branch": "play_applied", "result": true, "cur": cur_echo205, "name": name205, "new_cur": name205, "effective_fade": eff205, "loop": {"mode": "LoopRepeat", "count": "Infinity"}, "actions": acts_out205, "cross_fade": cf205}
+func _load_hi42_plan_v206(rec206) -> Dictionary:
+ if typeof(rec206) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd206: Dictionary = rec206
+ var coat206v = rd206.get("coat", null)
+ var coat_echo206: String = ""
+ if typeof(coat206v) == TYPE_STRING:
+  coat_echo206 = String(coat206v)
+ var failed206: Dictionary = {"ok": true, "branch": "load_failed", "result": false, "coat": coat_echo206, "template_created": false, "has_hi": false, "hi_loading": 0, "hi_assigned": false, "loader_path": null, "actions": [], "then_actions": [], "catch_actions": [], "warns": [], "merge_warn": null}
+ if typeof(coat206v) != TYPE_STRING or String(coat206v).length() == 0:
+  return failed206
+ var coat206: String = String(coat206v)
+ var has_tpl206: bool = false
+ if rd206.has("has_template"):
+  if typeof(rd206.get("has_template")) != TYPE_BOOL:
+   return failed206
+  has_tpl206 = bool(rd206.get("has_template"))
+ var has_hi206: bool = false
+ if rd206.has("has_hi"):
+  if typeof(rd206.get("has_hi")) != TYPE_BOOL:
+   return failed206
+  has_hi206 = bool(rd206.get("has_hi"))
+ var has_hl206: bool = false
+ if rd206.has("has_hi_loading"):
+  if typeof(rd206.get("has_hi_loading")) != TYPE_BOOL:
+   return failed206
+  has_hl206 = bool(rd206.get("has_hi_loading"))
+ var outcome206v = rd206.get("outcome", null)
+ var outcome206: String = ""
+ if outcome206v != null:
+  if typeof(outcome206v) != TYPE_STRING:
+   return failed206
+  outcome206 = String(outcome206v)
+  if outcome206 != "success" and outcome206 != "merge_failed" and outcome206 != "failure":
+   return failed206
+ var tpl_created206: bool = not has_tpl206
+ var loading_echo206: int = 1 if has_hl206 else 0
+ if has_hi206:
+  return {"ok": true, "branch": "skip_loaded", "result": false, "coat": coat206, "template_created": tpl_created206, "has_hi": true, "hi_loading": loading_echo206, "hi_assigned": false, "loader_path": null, "actions": [], "then_actions": [], "catch_actions": [], "warns": [], "merge_warn": null}
+ if has_hl206:
+  return {"ok": true, "branch": "skip_loading", "result": false, "coat": coat206, "template_created": tpl_created206, "has_hi": false, "hi_loading": 1, "hi_assigned": false, "loader_path": null, "actions": [], "then_actions": [], "catch_actions": [], "warns": [], "merge_warn": null}
+ var path206: String = "./horses/fauna-horse-" + coat206 + ".glb"
+ if outcome206 == "success":
+  return {"ok": true, "branch": "request_succeeded", "result": true, "coat": coat206, "template_created": tpl_created206, "has_hi": true, "hi_loading": 1, "hi_assigned": true, "loader_path": path206, "actions": ["create_loader", "load_async", "merge_tack", "gallop28", "assign_hi"], "then_actions": ["merge_tack", "gallop28", "assign_hi"], "catch_actions": [], "warns": [], "merge_warn": null}
+ if outcome206 == "merge_failed":
+  return {"ok": true, "branch": "request_succeeded_merge_warn", "result": true, "coat": coat206, "template_created": tpl_created206, "has_hi": true, "hi_loading": 1, "hi_assigned": true, "loader_path": path206, "actions": ["create_loader", "load_async", "merge_tack_failed", "gallop28", "assign_hi"], "then_actions": ["merge_tack_failed", "gallop28", "assign_hi"], "catch_actions": [], "warns": ["[v19] دمج السرج"], "merge_warn": "[v19] دمج السرج"}
+ if outcome206 == "failure":
+  return {"ok": true, "branch": "request_failed", "result": true, "coat": coat206, "template_created": tpl_created206, "has_hi": false, "hi_loading": 0, "hi_assigned": false, "loader_path": path206, "actions": ["create_loader", "load_async", "clear_hi_loading", "warn_v42"], "then_actions": [], "catch_actions": ["clear_hi_loading", "warn_v42"], "warns": ["[v42] horse hi"], "merge_warn": null}
+ return {"ok": true, "branch": "request_planned", "result": true, "coat": coat206, "template_created": tpl_created206, "has_hi": false, "hi_loading": 1, "hi_assigned": false, "loader_path": path206, "actions": ["create_loader", "load_async"], "then_actions": ["merge_tack", "gallop28", "assign_hi"], "catch_actions": ["clear_hi_loading", "warn_v42"], "warns": [], "merge_warn": null}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

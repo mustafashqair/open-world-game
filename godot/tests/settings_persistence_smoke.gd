@@ -10848,6 +10848,79 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin205.get("dmg", -1.0)), 42.0), "play plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 206: loadHi42 guard/request data plan at part-002:611-612
+	# over caller records below. No GLTFLoader, mergeTack or gallop28
+	# execution; template creation, skip guards, loader path, hi_loading
+	# flag and the then/catch outcomes are recorded as caller-owned data
+	# only, with :613 as the boundary.
+	var rec206: Dictionary = {"coat": "bay", "has_template": true, "has_hi": false, "has_hi_loading": false}
+	var res206: Dictionary = game._load_hi42_plan_v206(rec206)
+	expect(bool(res206.get("ok", false)) and String(res206.get("branch", "")) == "request_planned" and bool(res206.get("result", false)) and String(res206.get("coat", "")) == "bay" and bool(res206.get("template_created", true)) == false and bool(res206.get("has_hi", true)) == false and int(res206.get("hi_loading", -1)) == 1 and bool(res206.get("hi_assigned", true)) == false and String(res206.get("loader_path", "")) == "./horses/fauna-horse-bay.glb" and res206.get("actions", []) == ["create_loader", "load_async"] and res206.get("then_actions", []) == ["merge_tack", "gallop28", "assign_hi"] and res206.get("catch_actions", []) == ["clear_hi_loading", "warn_v42"] and res206.get("warns", [1]) == [] and res206.get("merge_warn", 1) == null, "loadHi42 plan at part-002:611-612 records a planned request with loader path and hi_loading 1 when neither hi nor loading is present")
+	var rec206ok: Dictionary = rec206.duplicate(true)
+	rec206ok["outcome"] = "success"
+	var res206ok: Dictionary = game._load_hi42_plan_v206(rec206ok)
+	expect(String(res206ok.get("branch", "")) == "request_succeeded" and bool(res206ok.get("result", false)) and bool(res206ok.get("has_hi", false)) and bool(res206ok.get("hi_assigned", false)) and int(res206ok.get("hi_loading", -1)) == 1 and res206ok.get("actions", []) == ["create_loader", "load_async", "merge_tack", "gallop28", "assign_hi"] and res206ok.get("warns", [1]) == [] and res206ok.get("merge_warn", 1) == null, "loadHi42 plan records merge gallop and hi assignment on the success outcome")
+	var rec206mf: Dictionary = rec206.duplicate(true)
+	rec206mf["outcome"] = "merge_failed"
+	var res206mf: Dictionary = game._load_hi42_plan_v206(rec206mf)
+	expect(String(res206mf.get("branch", "")) == "request_succeeded_merge_warn" and bool(res206mf.get("result", false)) and bool(res206mf.get("hi_assigned", false)) and res206mf.get("actions", []) == ["create_loader", "load_async", "merge_tack_failed", "gallop28", "assign_hi"] and res206mf.get("warns", []) == ["[v19] دمج السرج"] and String(res206mf.get("merge_warn", "")) == "[v19] دمج السرج", "loadHi42 plan records the merge warning as data with hi still assigned on the merge_failed outcome")
+	var rec206fl: Dictionary = rec206.duplicate(true)
+	rec206fl["outcome"] = "failure"
+	var res206fl: Dictionary = game._load_hi42_plan_v206(rec206fl)
+	expect(String(res206fl.get("branch", "")) == "request_failed" and bool(res206fl.get("result", false)) and bool(res206fl.get("has_hi", true)) == false and bool(res206fl.get("hi_assigned", true)) == false and int(res206fl.get("hi_loading", -1)) == 0 and res206fl.get("actions", []) == ["create_loader", "load_async", "clear_hi_loading", "warn_v42"] and res206fl.get("catch_actions", []) == ["clear_hi_loading", "warn_v42"] and res206fl.get("warns", []) == ["[v42] horse hi"], "loadHi42 plan records hi_loading back to 0 with the v42 warning on the failure outcome")
+	var rec206sl: Dictionary = rec206.duplicate(true)
+	rec206sl["has_hi"] = true
+	var res206sl: Dictionary = game._load_hi42_plan_v206(rec206sl)
+	expect(bool(res206sl.get("ok", false)) and String(res206sl.get("branch", "")) == "skip_loaded" and bool(res206sl.get("result", true)) == false and bool(res206sl.get("has_hi", false)) and res206sl.get("loader_path", 1) == null and res206sl.get("actions", [1]) == [], "loadHi42 plan skips with skip_loaded when hi is present")
+	var rec206sg: Dictionary = rec206.duplicate(true)
+	rec206sg["has_hi_loading"] = true
+	var res206sg: Dictionary = game._load_hi42_plan_v206(rec206sg)
+	expect(String(res206sg.get("branch", "")) == "skip_loading" and bool(res206sg.get("result", true)) == false and int(res206sg.get("hi_loading", -1)) == 1 and res206sg.get("loader_path", 1) == null and res206sg.get("actions", [1]) == [], "loadHi42 plan skips with skip_loading when hi_loading is present")
+	var rec206bt: Dictionary = rec206.duplicate(true)
+	rec206bt["has_hi"] = true
+	rec206bt["has_hi_loading"] = true
+	var res206bt: Dictionary = game._load_hi42_plan_v206(rec206bt)
+	expect(String(res206bt.get("branch", "")) == "skip_loaded" and int(res206bt.get("hi_loading", -1)) == 1 and bool(res206bt.get("result", true)) == false, "loadHi42 plan returns skip_loaded first when both hi and hi_loading are present")
+	var rec206nt: Dictionary = {"coat": "bay", "has_hi": false, "has_hi_loading": false}
+	var res206nt: Dictionary = game._load_hi42_plan_v206(rec206nt)
+	expect(String(res206nt.get("branch", "")) == "request_planned" and bool(res206nt.get("template_created", false)) and int(res206nt.get("hi_loading", -1)) == 1, "loadHi42 plan records template creation when no template entry is supplied")
+	var rec206ec: Dictionary = rec206.duplicate(true)
+	rec206ec["coat"] = ""
+	var res206ec: Dictionary = game._load_hi42_plan_v206(rec206ec)
+	expect(bool(res206ec.get("ok", false)) and String(res206ec.get("branch", "")) == "load_failed" and bool(res206ec.get("result", true)) == false and String(res206ec.get("coat", "x")) == "" and res206ec.get("actions", [1]) == [], "loadHi42 plan fails closed for an empty coat")
+	var rec206nc: Dictionary = rec206.duplicate(true)
+	rec206nc["coat"] = 3
+	var res206nc: Dictionary = game._load_hi42_plan_v206(rec206nc)
+	expect(String(res206nc.get("branch", "")) == "load_failed" and String(res206nc.get("coat", "x")) == "" and bool(res206nc.get("result", true)) == false, "loadHi42 plan fails closed for a non-string coat")
+	var rec206mc: Dictionary = rec206.duplicate(true)
+	rec206mc.erase("coat")
+	var res206mc: Dictionary = game._load_hi42_plan_v206(rec206mc)
+	expect(String(res206mc.get("branch", "")) == "load_failed" and bool(res206mc.get("result", true)) == false and res206mc.get("loader_path", 1) == null, "loadHi42 plan fails closed when coat is missing")
+	var rec206bh: Dictionary = rec206.duplicate(true)
+	rec206bh["has_hi"] = 1
+	var res206bh: Dictionary = game._load_hi42_plan_v206(rec206bh)
+	expect(String(res206bh.get("branch", "")) == "load_failed" and String(res206bh.get("coat", "")) == "bay" and bool(res206bh.get("result", true)) == false, "loadHi42 plan fails closed for a non-boolean has_hi flag")
+	var rec206btp: Dictionary = rec206.duplicate(true)
+	rec206btp["has_template"] = "x"
+	var res206btp: Dictionary = game._load_hi42_plan_v206(rec206btp)
+	expect(String(res206btp.get("branch", "")) == "load_failed" and bool(res206btp.get("template_created", true)) == false and bool(res206btp.get("result", true)) == false, "loadHi42 plan fails closed for a non-boolean has_template flag")
+	var rec206io: Dictionary = rec206.duplicate(true)
+	rec206io["outcome"] = "maybe"
+	var res206io: Dictionary = game._load_hi42_plan_v206(rec206io)
+	expect(String(res206io.get("branch", "")) == "load_failed" and bool(res206io.get("result", true)) == false and res206io.get("actions", [1]) == [], "loadHi42 plan fails closed for an unknown load outcome")
+	var resnr206: Dictionary = game._load_hi42_plan_v206(null)
+	expect(bool(resnr206.get("ok", true)) == false and String(resnr206.get("branch", "")) == "no_record", "loadHi42 plan returns no_record as data for a non dictionary caller record")
+	var acts_mut206: Array = res206.get("actions", [])
+	acts_mut206[0] = "Changed"
+	var resfresh206: Dictionary = game._load_hi42_plan_v206(rec206)
+	expect(String(rec206.get("coat", "")) == "bay" and bool(rec206.get("has_hi", true)) == false and not rec206.has("outcome") and resfresh206.get("actions", []) == ["create_loader", "load_async"] and String(resfresh206.get("branch", "")) == "request_planned", "loadHi42 plan leaves the caller record unmutated and returns fresh arrays each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst206: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin206: Dictionary = game._gear_equip_item_v182(finst206, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin206.get("dmg", -1.0)), 42.0), "loadHi42 plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)
