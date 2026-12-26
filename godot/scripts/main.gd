@@ -25371,6 +25371,202 @@ func _phys_steps_plan_v261(rec261) -> Dictionary:
   out261["final_peak"] = peakrun261
  return out261
 
+func _physics_advance_plan_v262(rec262) -> Dictionary:
+ # physicsAdvance part-002:1092-1099 as caller-record data plan, batch 262.
+ var failed262: Dictionary = {}
+ failed262["branch"] = "physicsadvance_failed"
+ failed262["ok"] = true
+ failed262["result"] = false
+ failed262["hold_in"] = null
+ failed262["sw_out"] = null
+ failed262["dt"] = null
+ failed262["acc"] = null
+ failed262["phys_dt"] = null
+ failed262["alpha"] = null
+ failed262["e_x"] = null
+ failed262["e_y"] = null
+ failed262["e_z"] = null
+ failed262["dist2"] = null
+ failed262["pl_x"] = null
+ failed262["pl_y"] = null
+ failed262["pl_z"] = null
+ failed262["p_x"] = null
+ failed262["p_y"] = null
+ failed262["p_z"] = null
+ failed262["l_x"] = null
+ failed262["l_y"] = null
+ failed262["l_z"] = null
+ failed262["render_x"] = null
+ failed262["render_y"] = null
+ failed262["render_z"] = null
+ failed262["r_x"] = null
+ failed262["r_y"] = null
+ failed262["r_z"] = null
+ failed262["final_pl_x"] = null
+ failed262["final_pl_y"] = null
+ failed262["final_pl_z"] = null
+ failed262["actions"] = []
+ if typeof(rec262) != TYPE_DICTIONARY:
+  var nr262: Dictionary = failed262.duplicate()
+  nr262["ok"] = false
+  nr262["branch"] = "no_record"
+  return nr262
+ var rd262: Dictionary = rec262 as Dictionary
+ var holdin262: bool = false
+ if rd262.has("hold"):
+  if typeof(rd262["hold"]) != TYPE_BOOL:
+   return failed262.duplicate()
+  holdin262 = bool(rd262["hold"])
+ if holdin262:
+  var holdout262: Dictionary = failed262.duplicate()
+  holdout262["branch"] = "hold_return"
+  holdout262["result"] = true
+  holdout262["hold_in"] = true
+  holdout262["sw_out"] = false
+  holdout262["actions"] = ["phys_restore_call"]
+  return holdout262
+ var dtchk262: Array = _rider_pose_finite_v222(rd262.get("dt"))
+ if not bool(dtchk262[0]):
+  return failed262.duplicate()
+ var dt262: float = float(dtchk262[1])
+ var accchk262: Array = _rider_pose_finite_v222(rd262.get("acc"))
+ if not bool(accchk262[0]):
+  return failed262.duplicate()
+ var acc262: float = float(accchk262[1])
+ var pdtchk262: Array = _rider_pose_finite_v222(rd262.get("phys_dt"))
+ if not bool(pdtchk262[0]):
+  return failed262.duplicate()
+ var physdt262: float = float(pdtchk262[1])
+ if not (physdt262 > 0.0):
+  return failed262.duplicate()
+ var alpha262: float = acc262 / physdt262
+ if not is_finite(alpha262):
+  return failed262.duplicate()
+ var plxchk262: Array = _rider_pose_finite_v222(rd262.get("pl_x"))
+ if not bool(plxchk262[0]):
+  return failed262.duplicate()
+ var plx262: float = float(plxchk262[1])
+ var pxchk262: Array = _rider_pose_finite_v222(rd262.get("p_x"))
+ if not bool(pxchk262[0]):
+  return failed262.duplicate()
+ var px262: float = float(pxchk262[1])
+ var ex262: float = plx262 - px262
+ if not is_finite(ex262):
+  return failed262.duplicate()
+ var plychk262: Array = _rider_pose_finite_v222(rd262.get("pl_y"))
+ if not bool(plychk262[0]):
+  return failed262.duplicate()
+ var ply262: float = float(plychk262[1])
+ var pychk262: Array = _rider_pose_finite_v222(rd262.get("p_y"))
+ if not bool(pychk262[0]):
+  return failed262.duplicate()
+ var py262: float = float(pychk262[1])
+ var ey262: float = ply262 - py262
+ if not is_finite(ey262):
+  return failed262.duplicate()
+ var plzchk262: Array = _rider_pose_finite_v222(rd262.get("pl_z"))
+ if not bool(plzchk262[0]):
+  return failed262.duplicate()
+ var plz262: float = float(plzchk262[1])
+ var pzchk262: Array = _rider_pose_finite_v222(rd262.get("p_z"))
+ if not bool(pzchk262[0]):
+  return failed262.duplicate()
+ var pz262: float = float(pzchk262[1])
+ var ez262: float = plz262 - pz262
+ if not is_finite(ez262):
+  return failed262.duplicate()
+ var sqx262: float = ex262 * ex262
+ if not is_finite(sqx262):
+  return failed262.duplicate()
+ var sqy262: float = ey262 * ey262
+ if not is_finite(sqy262):
+  return failed262.duplicate()
+ var sqz262: float = ez262 * ez262
+ if not is_finite(sqz262):
+  return failed262.duplicate()
+ var partial262: float = sqx262 + sqy262
+ if not is_finite(partial262):
+  return failed262.duplicate()
+ var dist2262: float = partial262 + sqz262
+ if not is_finite(dist2262):
+  return failed262.duplicate()
+ if dist2262 > 9.0:
+  var guardout262: Dictionary = failed262.duplicate()
+  guardout262["branch"] = "guard_return"
+  guardout262["result"] = true
+  guardout262["hold_in"] = false
+  guardout262["sw_out"] = false
+  guardout262["dt"] = dt262
+  guardout262["acc"] = acc262
+  guardout262["phys_dt"] = physdt262
+  guardout262["alpha"] = alpha262
+  guardout262["e_x"] = ex262
+  guardout262["e_y"] = ey262
+  guardout262["e_z"] = ez262
+  guardout262["dist2"] = dist2262
+  guardout262["pl_x"] = plx262
+  guardout262["pl_y"] = ply262
+  guardout262["pl_z"] = plz262
+  guardout262["p_x"] = px262
+  guardout262["p_y"] = py262
+  guardout262["p_z"] = pz262
+  guardout262["final_pl_x"] = plx262
+  guardout262["final_pl_y"] = ply262
+  guardout262["final_pl_z"] = plz262
+  guardout262["actions"] = ["phys_restore_call", "phys_steps_call"]
+  return guardout262
+ var prodx262: float = ex262 * alpha262
+ if not is_finite(prodx262):
+  return failed262.duplicate()
+ var renderx262: float = px262 + prodx262
+ if not is_finite(renderx262):
+  return failed262.duplicate()
+ var prody262: float = ey262 * alpha262
+ if not is_finite(prody262):
+  return failed262.duplicate()
+ var rendery262: float = py262 + prody262
+ if not is_finite(rendery262):
+  return failed262.duplicate()
+ var prodz262: float = ez262 * alpha262
+ if not is_finite(prodz262):
+  return failed262.duplicate()
+ var renderz262: float = pz262 + prodz262
+ if not is_finite(renderz262):
+  return failed262.duplicate()
+ var out262: Dictionary = failed262.duplicate()
+ out262["branch"] = "render_assignment"
+ out262["result"] = true
+ out262["hold_in"] = false
+ out262["sw_out"] = true
+ out262["dt"] = dt262
+ out262["acc"] = acc262
+ out262["phys_dt"] = physdt262
+ out262["alpha"] = alpha262
+ out262["e_x"] = ex262
+ out262["e_y"] = ey262
+ out262["e_z"] = ez262
+ out262["dist2"] = dist2262
+ out262["pl_x"] = plx262
+ out262["pl_y"] = ply262
+ out262["pl_z"] = plz262
+ out262["p_x"] = px262
+ out262["p_y"] = py262
+ out262["p_z"] = pz262
+ out262["l_x"] = plx262
+ out262["l_y"] = ply262
+ out262["l_z"] = plz262
+ out262["render_x"] = renderx262
+ out262["render_y"] = rendery262
+ out262["render_z"] = renderz262
+ out262["r_x"] = renderx262
+ out262["r_y"] = rendery262
+ out262["r_z"] = renderz262
+ out262["final_pl_x"] = renderx262
+ out262["final_pl_y"] = rendery262
+ out262["final_pl_z"] = renderz262
+ out262["actions"] = ["phys_restore_call", "phys_steps_call", "write_render"]
+ return out262
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

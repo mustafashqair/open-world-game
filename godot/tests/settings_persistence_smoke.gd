@@ -16026,6 +16026,123 @@ func _run() -> void:
 	var res261fr2: Dictionary = game._phys_steps_plan_v261(rec261fr)
 	expect(res261fr2["branch"] == "physsteps_recorded" and res261fr2["n"] == 1 and res261fr2["iterations"][0]["p_x"] == 1.0 and res261fr2["actions"].size() == 3, "261r1 fresh")
 	expect(rec261fr.size() == 7 and rec261fr["pl_before"][0]["x"] == 1.0 and rec261fr.has("branch") == false and rec261fr.has("iterations") == false and rec261fr.has("n") == false and rec261fr.has("clamped_acc") == false, "261r2 caller untouched")
+	var base262: Dictionary = {"dt": 0.25, "acc": 0.125, "phys_dt": 0.25, "pl_x": 1.5, "pl_y": 2.5, "pl_z": 1.0, "p_x": 1.0, "p_y": 2.0, "p_z": 3.0}
+	var res262a1: Dictionary = game._physics_advance_plan_v262(base262)
+	expect(res262a1["branch"] == "render_assignment" and res262a1["ok"] and res262a1["result"] and res262a1["hold_in"] == false and res262a1["sw_out"] == true, "262a1 assign flags hold absent")
+	expect(res262a1["dt"] == 0.25 and res262a1["acc"] == 0.125 and res262a1["phys_dt"] == 0.25 and res262a1["alpha"] == 0.5, "262a2 dt acc physdt alpha")
+	expect(res262a1["e_x"] == 0.5 and res262a1["e_y"] == 0.5 and res262a1["e_z"] == -2.0 and res262a1["dist2"] == 4.5, "262a3 e dist2 negative ez")
+	expect(res262a1["l_x"] == 1.5 and res262a1["l_y"] == 2.5 and res262a1["l_z"] == 1.0, "262a4 l from pl")
+	expect(res262a1["render_x"] == 1.25 and res262a1["render_y"] == 2.25 and res262a1["render_z"] == 2.0 and res262a1["r_x"] == 1.25 and res262a1["r_y"] == 2.25 and res262a1["final_pl_z"] == 2.0, "262a5 render r final")
+	expect(res262a1["actions"] == ["phys_restore_call", "phys_steps_call", "write_render"] and res262a1.size() == 32, "262a6 actions keys")
+	var rec262h: Dictionary = {"hold": true, "dt": "bad", "acc": INF, "phys_dt": 0.0, "pl_x": "bad"}
+	var res262h: Dictionary = game._physics_advance_plan_v262(rec262h)
+	expect(res262h["branch"] == "hold_return" and res262h["ok"] and res262h["result"] and res262h["hold_in"] == true and res262h["sw_out"] == false, "262h1 hold branches")
+	expect(res262h["actions"] == ["phys_restore_call"] and res262h["dt"] == null and res262h["acc"] == null and res262h["phys_dt"] == null and res262h["alpha"] == null, "262h2 hold unconsulted recorded")
+	expect(res262h["e_x"] == null and res262h["dist2"] == null and res262h["pl_x"] == null and res262h["p_x"] == null and res262h["final_pl_x"] == null and res262h.size() == 32, "262h3 hold nulls size")
+	var rec262g: Dictionary = {"dt": 0.25, "acc": 0.125, "phys_dt": 0.25, "pl_x": 3.0, "pl_y": 3.0, "pl_z": 3.0, "p_x": 1.0, "p_y": 1.0, "p_z": 1.0}
+	var res262g: Dictionary = game._physics_advance_plan_v262(rec262g)
+	expect(res262g["branch"] == "guard_return" and res262g["result"] and res262g["dist2"] == 12.0 and res262g["alpha"] == 0.5 and res262g["e_x"] == 2.0 and res262g["e_z"] == 2.0, "262g1 guard above nine")
+	expect(res262g["l_x"] == null and res262g["l_y"] == null and res262g["render_x"] == null and res262g["r_y"] == null and res262g["r_z"] == null, "262g2 guard targets null")
+	expect(res262g["final_pl_x"] == 3.0 and res262g["final_pl_y"] == 3.0 and res262g["final_pl_z"] == 3.0 and res262g["sw_out"] == false and res262g["actions"] == ["phys_restore_call", "phys_steps_call"], "262g3 guard final pl sw actions")
+	var rec262n: Dictionary = {"dt": 0.25, "acc": 0.125, "phys_dt": 0.25, "pl_x": 2.0, "pl_y": 3.0, "pl_z": 4.0, "p_x": 1.0, "p_y": 1.0, "p_z": 2.0}
+	var res262n: Dictionary = game._physics_advance_plan_v262(rec262n)
+	expect(res262n["branch"] == "render_assignment" and res262n["dist2"] == 9.0 and res262n["e_x"] == 1.0 and res262n["e_y"] == 2.0 and res262n["e_z"] == 2.0, "262n1 exactly nine proceeds")
+	expect(res262n["render_x"] == 1.5 and res262n["render_y"] == 2.0 and res262n["render_z"] == 3.0 and res262n["l_x"] == 2.0 and res262n["l_z"] == 4.0, "262n2 exactly nine render")
+	var rec262z: Dictionary = {"dt": 0.25, "acc": 0.0, "phys_dt": 0.25, "pl_x": 1.5, "pl_y": 2.5, "pl_z": 1.0, "p_x": 1.0, "p_y": 2.0, "p_z": 3.0}
+	var res262z: Dictionary = game._physics_advance_plan_v262(rec262z)
+	expect(res262z["alpha"] == 0.0 and res262z["branch"] == "render_assignment" and res262z["render_x"] == 1.0 and res262z["render_y"] == 2.0 and res262z["render_z"] == 3.0 and res262z["r_x"] == 1.0, "262z1 zero alpha renders p")
+	var rec262i: Dictionary = {"dt": 1, "acc": 0, "phys_dt": 1, "pl_x": 2, "pl_y": 1, "pl_z": 1, "p_x": 1, "p_y": 1, "p_z": 1}
+	var res262i: Dictionary = game._physics_advance_plan_v262(rec262i)
+	expect(res262i["branch"] == "render_assignment" and res262i["alpha"] == 0.0 and res262i["render_x"] == 1.0 and res262i["final_pl_y"] == 1.0, "262i1 ints accepted")
+	var rec262sw: Dictionary = base262.duplicate()
+	rec262sw["sw"] = "bad"
+	rec262sw["sw_in"] = "bad"
+	var res262sw: Dictionary = game._physics_advance_plan_v262(rec262sw)
+	expect(res262sw["branch"] == "render_assignment" and res262sw["sw_out"] == true and res262sw.has("sw_in") == false, "262s1 sw input unconsulted")
+	expect(res262sw["actions"] == ["phys_restore_call", "phys_steps_call", "write_render"], "262s2 sw bad still assign actions")
+	var rec262b1: Dictionary = base262.duplicate()
+	rec262b1.erase("dt")
+	expect(game._physics_advance_plan_v262(rec262b1)["branch"] == "physicsadvance_failed", "262b1 dt absent")
+	var rec262b2: Dictionary = base262.duplicate()
+	rec262b2["dt"] = "bad"
+	var res262b2: Dictionary = game._physics_advance_plan_v262(rec262b2)
+	expect(res262b2["branch"] == "physicsadvance_failed", "262b2 dt bad")
+	var rec262b3: Dictionary = base262.duplicate()
+	rec262b3["dt"] = INF
+	expect(game._physics_advance_plan_v262(rec262b3)["branch"] == "physicsadvance_failed", "262b3 dt inf")
+	var rec262b4: Dictionary = base262.duplicate()
+	rec262b4.erase("acc")
+	expect(game._physics_advance_plan_v262(rec262b4)["branch"] == "physicsadvance_failed", "262b4 acc absent")
+	var rec262b5: Dictionary = base262.duplicate()
+	rec262b5["acc"] = "bad"
+	expect(game._physics_advance_plan_v262(rec262b5)["branch"] == "physicsadvance_failed", "262b5 acc bad")
+	var rec262b6: Dictionary = base262.duplicate()
+	rec262b6["acc"] = INF
+	expect(game._physics_advance_plan_v262(rec262b6)["branch"] == "physicsadvance_failed", "262b6 acc inf")
+	var rec262b7: Dictionary = base262.duplicate()
+	rec262b7["phys_dt"] = "bad"
+	expect(game._physics_advance_plan_v262(rec262b7)["branch"] == "physicsadvance_failed", "262b7 physdt bad")
+	var rec262b8: Dictionary = base262.duplicate()
+	rec262b8.erase("phys_dt")
+	expect(game._physics_advance_plan_v262(rec262b8)["branch"] == "physicsadvance_failed", "262b8 physdt absent")
+	var rec262b9: Dictionary = base262.duplicate()
+	rec262b9["phys_dt"] = INF
+	expect(game._physics_advance_plan_v262(rec262b9)["branch"] == "physicsadvance_failed", "262b9 physdt inf")
+	var rec262b10: Dictionary = base262.duplicate()
+	rec262b10["phys_dt"] = 0.0
+	expect(game._physics_advance_plan_v262(rec262b10)["branch"] == "physicsadvance_failed", "262b10 physdt zero")
+	var rec262b11: Dictionary = base262.duplicate()
+	rec262b11["phys_dt"] = -0.25
+	expect(game._physics_advance_plan_v262(rec262b11)["branch"] == "physicsadvance_failed", "262b11 physdt negative")
+	var rec262b12: Dictionary = base262.duplicate()
+	rec262b12.erase("pl_x")
+	expect(game._physics_advance_plan_v262(rec262b12)["branch"] == "physicsadvance_failed", "262b12 plx absent")
+	var rec262b13: Dictionary = base262.duplicate()
+	rec262b13["pl_y"] = "bad"
+	expect(game._physics_advance_plan_v262(rec262b13)["branch"] == "physicsadvance_failed", "262b13 ply bad")
+	var rec262b14: Dictionary = base262.duplicate()
+	rec262b14["pl_z"] = INF
+	expect(game._physics_advance_plan_v262(rec262b14)["branch"] == "physicsadvance_failed", "262b14 plz inf")
+	var rec262b15: Dictionary = base262.duplicate()
+	rec262b15.erase("p_x")
+	expect(game._physics_advance_plan_v262(rec262b15)["branch"] == "physicsadvance_failed", "262b15 px absent")
+	var rec262b16: Dictionary = base262.duplicate()
+	rec262b16["p_y"] = "bad"
+	expect(game._physics_advance_plan_v262(rec262b16)["branch"] == "physicsadvance_failed", "262b16 py bad")
+	var rec262b17: Dictionary = base262.duplicate()
+	rec262b17["p_z"] = INF
+	expect(game._physics_advance_plan_v262(rec262b17)["branch"] == "physicsadvance_failed", "262b17 pz inf")
+	var rec262b18: Dictionary = base262.duplicate()
+	rec262b18["hold"] = "bad"
+	expect(game._physics_advance_plan_v262(rec262b18)["branch"] == "physicsadvance_failed", "262b18 hold nonbool")
+	var rec262b19: Dictionary = base262.duplicate()
+	rec262b19["hold"] = 1
+	expect(game._physics_advance_plan_v262(rec262b19)["branch"] == "physicsadvance_failed", "262b19 hold int")
+	var rec262b20: Dictionary = {"dt": 0.25, "acc": 1e308, "phys_dt": 1e-308, "pl_x": 1.5, "pl_y": 2.5, "pl_z": 1.0, "p_x": 1.0, "p_y": 2.0, "p_z": 3.0}
+	expect(game._physics_advance_plan_v262(rec262b20)["branch"] == "physicsadvance_failed", "262b20 alpha overflow")
+	var rec262b21: Dictionary = {"dt": 0.25, "acc": 0.0, "phys_dt": 0.25, "pl_x": 1e308, "pl_y": 2.5, "pl_z": 1.0, "p_x": -1e308, "p_y": 2.0, "p_z": 3.0}
+	expect(game._physics_advance_plan_v262(rec262b21)["branch"] == "physicsadvance_failed", "262b21 e overflow")
+	var rec262b22: Dictionary = {"dt": 0.25, "acc": 0.0, "phys_dt": 0.25, "pl_x": 1e200, "pl_y": 0.0, "pl_z": 0.0, "p_x": 0.0, "p_y": 0.0, "p_z": 0.0}
+	expect(game._physics_advance_plan_v262(rec262b22)["branch"] == "physicsadvance_failed", "262b22 square overflow")
+	var rec262b23: Dictionary = {"dt": 0.25, "acc": 0.125, "phys_dt": 0.25, "pl_x": 1.2e154, "pl_y": 1.2e154, "pl_z": 0.0, "p_x": 0.0, "p_y": 0.0, "p_z": 0.0}
+	expect(game._physics_advance_plan_v262(rec262b23)["branch"] == "physicsadvance_failed", "262b23 partial sum overflow")
+	var rec262b24: Dictionary = {"dt": 0.25, "acc": 1e308, "phys_dt": 1.0, "pl_x": 3.0, "pl_y": 2.0, "pl_z": 2.0, "p_x": 1.0, "p_y": 1.0, "p_z": 1.0}
+	expect(game._physics_advance_plan_v262(rec262b24)["branch"] == "physicsadvance_failed", "262b24 product overflow")
+	expect(res262b2["ok"] == true and res262b2["result"] == false and res262b2["dt"] == null and res262b2["acc"] == null and res262b2["phys_dt"] == null and res262b2["alpha"] == null and res262b2["dist2"] == null and res262b2["render_x"] == null and res262b2["hold_in"] == null and res262b2["sw_out"] == null and res262b2["actions"] == [] and res262b2.size() == 32, "262b25 failed shape")
+	var res262y1: Dictionary = game._physics_advance_plan_v262(null)
+	expect(res262y1["branch"] == "no_record" and res262y1["ok"] == false and res262y1["result"] == false, "262y1 null")
+	var res262y2: Dictionary = game._physics_advance_plan_v262([1, 2])
+	expect(res262y2["branch"] == "no_record" and res262y2["ok"] == false, "262y2 array")
+	var res262y3: Dictionary = game._physics_advance_plan_v262("bad")
+	expect(res262y3["branch"] == "no_record" and res262y3["ok"] == false and res262y3["result"] == false, "262y3 string")
+	var rec262fr: Dictionary = {"dt": 0.25, "acc": 0.125, "phys_dt": 0.25, "pl_x": 1.5, "pl_y": 2.5, "pl_z": 1.0, "p_x": 1.0, "p_y": 2.0, "p_z": 3.0}
+	var res262fr1: Dictionary = game._physics_advance_plan_v262(rec262fr)
+	res262fr1["render_x"] = 99.0
+	var acts262fr: Array = res262fr1["actions"]
+	acts262fr.append("bad262")
+	var res262fr2: Dictionary = game._physics_advance_plan_v262(rec262fr)
+	expect(res262fr2["branch"] == "render_assignment" and res262fr2["render_x"] == 1.25 and res262fr2["actions"].size() == 3, "262r1 fresh")
+	expect(rec262fr.size() == 9 and rec262fr["pl_x"] == 1.5 and rec262fr.has("branch") == false and rec262fr.has("render_x") == false and rec262fr.has("alpha") == false and rec262fr.has("actions") == false, "262r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
