@@ -19418,6 +19418,260 @@ func _ui_sync_plan_v235(rec235) -> Dictionary:
  out235["horse_aria_label_after"] = label235 if update235 else ""
  out235["actions"] = actions235
  return out235
+func _tick_prologue_plan_v236(rec236) -> Dictionary:
+ var failed236: Dictionary = {"ok": true, "branch": "tick_failed", "result": false, "loading": false, "elapsed_ms": 0.0, "saved_owned_count": 0, "load_elapsed_consulted": false, "load_saved_owned_consulted": false, "load_gate": false, "load_tpl_called": false, "city_live_present": false, "city_live_id": "", "previous_city_live_id": "", "city_live_changed": false, "rail_solids_consulted": false, "rail_solids_failed": false, "rail_solids_warn": "", "rail_recorded_present": false, "rail_make_consulted": false, "rail_make_failed": false, "rail_make_warn": "", "rail_source": "", "rail_is_mesh": false, "rail_position": [], "rail_distance": null, "rail_threshold": null, "rail_visible": false, "ready": false, "populated_consulted": false, "populated": false, "populate_called": false, "returned_not_ready": false, "actions": []}
+ if typeof(rec236) != TYPE_DICTIONARY:
+  var outnr236: Dictionary = failed236.duplicate()
+  outnr236["ok"] = false
+  outnr236["branch"] = "no_record"
+  return outnr236
+ var rd236: Dictionary = rec236
+ var loading236: bool = false
+ if rd236.has("loading"):
+  if typeof(rd236.get("loading")) != TYPE_BOOL:
+   return failed236
+  loading236 = bool(rd236.get("loading"))
+ var elapsed236: float = 0.0
+ var elapsed_consulted236: bool = false
+ var saved_count236: int = 0
+ var saved_consulted236: bool = false
+ var load_gate236: bool = false
+ if not loading236:
+  elapsed_consulted236 = true
+  if not rd236.has("elapsed_ms"):
+   return failed236
+  var el236 = rd236.get("elapsed_ms")
+  if typeof(el236) != TYPE_INT and typeof(el236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(el236)):
+   return failed236
+  elapsed236 = float(el236)
+  if elapsed236 > 6000.0:
+   load_gate236 = true
+  else:
+   saved_consulted236 = true
+   if not rd236.has("saved_owned_count"):
+    return failed236
+   var sc236 = rd236.get("saved_owned_count")
+   if typeof(sc236) != TYPE_INT and typeof(sc236) != TYPE_FLOAT:
+    return failed236
+   if not is_finite(float(sc236)):
+    return failed236
+   var scf236: float = float(sc236)
+   if scf236 != float(int(scf236)):
+    return failed236
+   if 0.0 > scf236:
+    return failed236
+   saved_count236 = int(scf236)
+   if saved_count236 > 0:
+    load_gate236 = true
+ var actions236: Array = []
+ if load_gate236:
+  actions236.append("call_load_tpl")
+ actions236.append("call_init_ui")
+ var live_present236: bool = false
+ if rd236.has("city_live_present"):
+  if typeof(rd236.get("city_live_present")) != TYPE_BOOL:
+   return failed236
+  live_present236 = bool(rd236.get("city_live_present"))
+ var live_id236: String = ""
+ var prev_id236: String = ""
+ var live_changed236: bool = false
+ var solids_consulted236: bool = false
+ var solids_failed236: bool = false
+ var solids_warn236: String = ""
+ if live_present236:
+  if not rd236.has("city_live_id"):
+   return failed236
+  if typeof(rd236.get("city_live_id")) != TYPE_STRING:
+   return failed236
+  live_id236 = String(rd236.get("city_live_id"))
+  if live_id236.length() == 0:
+   return failed236
+  if rd236.has("previous_city_live_id"):
+   var praw236 = rd236.get("previous_city_live_id")
+   if praw236 != null:
+    if typeof(praw236) != TYPE_STRING:
+     return failed236
+    prev_id236 = String(praw236)
+  live_changed236 = live_id236 != prev_id236
+  if live_changed236:
+   solids_consulted236 = true
+   actions236.append("record_city_live")
+   actions236.append("call_rail_solids")
+   if rd236.has("rail_solids_failed"):
+    if typeof(rd236.get("rail_solids_failed")) != TYPE_BOOL:
+     return failed236
+    solids_failed236 = bool(rd236.get("rail_solids_failed"))
+   if solids_failed236:
+    solids_warn236 = "[v19] مربط"
+    actions236.append("warn_rail_solids")
+ var rail_recorded236: bool = false
+ if rd236.has("rail_recorded_present"):
+  if typeof(rd236.get("rail_recorded_present")) != TYPE_BOOL:
+   return failed236
+  rail_recorded236 = bool(rd236.get("rail_recorded_present"))
+ var rail_make_consulted236: bool = false
+ var rail_make_failed236: bool = false
+ var rail_make_warn236: String = ""
+ var rail_source236: String = ""
+ var rail_is_mesh236: bool = false
+ if rail_recorded236:
+  rail_source236 = "recorded"
+  if rd236.has("recorded_rail_is_mesh"):
+   if typeof(rd236.get("recorded_rail_is_mesh")) != TYPE_BOOL:
+    return failed236
+   rail_is_mesh236 = bool(rd236.get("recorded_rail_is_mesh"))
+ else:
+  rail_make_consulted236 = true
+  rail_source236 = "made"
+  actions236.append("call_make_rail")
+  if rd236.has("rail_make_failed"):
+   if typeof(rd236.get("rail_make_failed")) != TYPE_BOOL:
+    return failed236
+   rail_make_failed236 = bool(rd236.get("rail_make_failed"))
+  if rail_make_failed236:
+   rail_source236 = "fallback_1"
+   rail_make_warn236 = "[v19] مربط"
+   actions236.append("warn_rail_make")
+  else:
+   if rd236.has("rail_make_is_mesh"):
+    if typeof(rd236.get("rail_make_is_mesh")) != TYPE_BOOL:
+     return failed236
+    rail_is_mesh236 = bool(rd236.get("rail_make_is_mesh"))
+ var rail_position236: Array = []
+ var rail_distance236 = null
+ var rail_threshold236 = null
+ var rail_visible236: bool = false
+ if rail_is_mesh236:
+  if not rd236.has("city_x"):
+   return failed236
+  var cx236 = rd236.get("city_x")
+  if typeof(cx236) != TYPE_INT and typeof(cx236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(cx236)):
+   return failed236
+  var city_x236: float = float(cx236)
+  if not rd236.has("org_x"):
+   return failed236
+  var ox236 = rd236.get("org_x")
+  if typeof(ox236) != TYPE_INT and typeof(ox236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(ox236)):
+   return failed236
+  var org_x236: float = float(ox236)
+  if not rd236.has("city_z"):
+   return failed236
+  var cz236 = rd236.get("city_z")
+  if typeof(cz236) != TYPE_INT and typeof(cz236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(cz236)):
+   return failed236
+  var city_z236: float = float(cz236)
+  if not rd236.has("ground_height"):
+   return failed236
+  var gh236 = rd236.get("ground_height")
+  if typeof(gh236) != TYPE_INT and typeof(gh236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(gh236)):
+   return failed236
+  var ground_h236: float = float(gh236)
+  if not rd236.has("org_z"):
+   return failed236
+  var oz236 = rd236.get("org_z")
+  if typeof(oz236) != TYPE_INT and typeof(oz236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(oz236)):
+   return failed236
+  var org_z236: float = float(oz236)
+  if not rd236.has("player_x"):
+   return failed236
+  var plx236 = rd236.get("player_x")
+  if typeof(plx236) != TYPE_INT and typeof(plx236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(plx236)):
+   return failed236
+  var player_x236: float = float(plx236)
+  if not rd236.has("player_z"):
+   return failed236
+  var plz236 = rd236.get("player_z")
+  if typeof(plz236) != TYPE_INT and typeof(plz236) != TYPE_FLOAT:
+   return failed236
+  if not is_finite(float(plz236)):
+   return failed236
+  var player_z236: float = float(plz236)
+  var hq236: bool = false
+  if rd236.has("hq"):
+   if typeof(rd236.get("hq")) != TYPE_BOOL:
+    return failed236
+   hq236 = bool(rd236.get("hq"))
+  var rail_x236: float = city_x236 - 33.3
+  rail_position236 = [rail_x236 - org_x236, ground_h236, city_z236 - org_z236]
+  var dx236: float = player_x236 - rail_x236
+  var dz236: float = player_z236 - city_z236 - 128.0
+  rail_distance236 = sqrt(dx236 * dx236 + dz236 * dz236)
+  rail_threshold236 = 160.0 if hq236 else 70.0
+  rail_visible236 = float(rail_threshold236) > float(rail_distance236)
+  actions236.append("set_rail_position")
+  actions236.append("set_rail_visible")
+ var ready236: bool = false
+ if rd236.has("ready"):
+  if typeof(rd236.get("ready")) != TYPE_BOOL:
+   return failed236
+  ready236 = bool(rd236.get("ready"))
+ var populated_consulted236: bool = false
+ var populated236: bool = false
+ var populate_called236: bool = false
+ var returned236: bool = false
+ var branch236: String = "tick_recorded"
+ var result236: bool = true
+ if not ready236:
+  returned236 = true
+  branch236 = "returned_not_ready"
+  result236 = false
+ else:
+  populated_consulted236 = true
+  if rd236.has("populated"):
+   if typeof(rd236.get("populated")) != TYPE_BOOL:
+    return failed236
+   populated236 = bool(rd236.get("populated"))
+  if not populated236:
+   populate_called236 = true
+   actions236.append("call_populate")
+ var out236: Dictionary = failed236.duplicate()
+ out236["branch"] = branch236
+ out236["result"] = result236
+ out236["loading"] = loading236
+ out236["elapsed_ms"] = elapsed236
+ out236["saved_owned_count"] = saved_count236
+ out236["load_elapsed_consulted"] = elapsed_consulted236
+ out236["load_saved_owned_consulted"] = saved_consulted236
+ out236["load_gate"] = load_gate236
+ out236["load_tpl_called"] = load_gate236
+ out236["city_live_present"] = live_present236
+ out236["city_live_id"] = live_id236
+ out236["previous_city_live_id"] = prev_id236
+ out236["city_live_changed"] = live_changed236
+ out236["rail_solids_consulted"] = solids_consulted236
+ out236["rail_solids_failed"] = solids_failed236
+ out236["rail_solids_warn"] = solids_warn236
+ out236["rail_recorded_present"] = rail_recorded236
+ out236["rail_make_consulted"] = rail_make_consulted236
+ out236["rail_make_failed"] = rail_make_failed236
+ out236["rail_make_warn"] = rail_make_warn236
+ out236["rail_source"] = rail_source236
+ out236["rail_is_mesh"] = rail_is_mesh236
+ out236["rail_position"] = rail_position236
+ out236["rail_distance"] = rail_distance236
+ out236["rail_threshold"] = rail_threshold236
+ out236["rail_visible"] = rail_visible236
+ out236["ready"] = ready236
+ out236["populated_consulted"] = populated_consulted236
+ out236["populated"] = populated236
+ out236["populate_called"] = populate_called236
+ out236["returned_not_ready"] = returned236
+ out236["actions"] = actions236
+ return out236
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
