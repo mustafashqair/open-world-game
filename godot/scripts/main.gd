@@ -20061,6 +20061,282 @@ func _horse_loop_head_plan_v238(rec238) -> Dictionary:
  out238["entries"] = out_entries238
  out238["actions"] = out_actions238
  return out238
+func _horse_gait_clip_plan_v239(rec239) -> Dictionary:
+ var failed239: Dictionary = {}
+ failed239["ok"] = true
+ failed239["branch"] = "gaitclip_failed"
+ failed239["result"] = false
+ failed239["count"] = 0
+ failed239["moving_count"] = 0
+ failed239["idle_count"] = 0
+ failed239["entries"] = []
+ failed239["actions"] = []
+ if typeof(rec239) != TYPE_DICTIONARY:
+  var nr239: Dictionary = failed239.duplicate()
+  nr239["ok"] = false
+  nr239["branch"] = "no_record"
+  return nr239
+ var raw239: Array = []
+ if rec239.has("entries"):
+  if typeof(rec239["entries"]) != TYPE_ARRAY:
+   return failed239.duplicate()
+  raw239 = rec239["entries"] as Array
+ var dt239: float = 0.0
+ var dt_ok239: bool = false
+ var out_entries239: Array = []
+ var out_actions239: Array = []
+ var moving239total: int = 0
+ var idle239total: int = 0
+ for idx239 in range(raw239.size()):
+  var ent239: Variant = raw239[idx239]
+  if typeof(ent239) != TYPE_DICTIONARY:
+   return failed239.duplicate()
+  var e239: Dictionary = {}
+  e239["index"] = idx239
+  e239["moving"] = false
+  e239["mounted"] = false
+  e239["called_consulted"] = false
+  e239["called"] = false
+  e239["speed_consulted"] = false
+  e239["speed"] = 0.0
+  e239["real_consulted"] = false
+  e239["real"] = 0.0
+  e239["s"] = 0.0
+  e239["threshold"] = 0.25
+  e239["turn_consulted"] = false
+  e239["turn"] = 0.0
+  e239["clip"] = ""
+  e239["act_consulted"] = false
+  e239["act_present"] = false
+  e239["clip_duration_consulted"] = false
+  e239["clip_duration"] = 0.0
+  e239["duration_gate"] = false
+  e239["timescale_recorded"] = false
+  e239["timescale"] = 0.0
+  e239["idle_consulted"] = false
+  e239["idle_before"] = 0.0
+  e239["dt"] = 0.0
+  e239["idle_after"] = 0.0
+  e239["idle_expired"] = false
+  e239["bare_consulted"] = false
+  e239["bare"] = false
+  e239["random_first_consulted"] = false
+  e239["random_first"] = 0.0
+  e239["idle_menu"] = false
+  e239["st_consulted"] = false
+  e239["st_before"] = ""
+  e239["st_after"] = ""
+  e239["random_second_consulted"] = false
+  e239["random_second"] = 0.0
+  e239["idle_final"] = 0.0
+  e239["actions"] = []
+  var eacts239: Array = []
+  var echk239: Array = []
+  var mounted239: bool = false
+  if ent239.has("mounted"):
+   if typeof(ent239["mounted"]) != TYPE_BOOL:
+    return failed239.duplicate()
+   mounted239 = bool(ent239["mounted"])
+  e239["mounted"] = mounted239
+  var called239: bool = false
+  if not mounted239:
+   e239["called_consulted"] = true
+   if ent239.has("called"):
+    if typeof(ent239["called"]) != TYPE_BOOL:
+     return failed239.duplicate()
+    called239 = bool(ent239["called"])
+   e239["called"] = called239
+  e239["speed_consulted"] = true
+  var speed239: float = 0.0
+  if ent239.has("speed"):
+   echk239 = _rider_pose_finite_v222(ent239["speed"])
+   if not bool(echk239[0]):
+    return failed239.duplicate()
+   speed239 = float(echk239[1])
+  e239["speed"] = speed239
+  var moving239: bool = false
+  if mounted239 or called239 or speed239 > 0.05:
+   moving239 = true
+  e239["moving"] = moving239
+  if moving239:
+   var s239: float = speed239
+   if mounted239:
+    e239["real_consulted"] = true
+    if not ent239.has("real"):
+     return failed239.duplicate()
+    echk239 = _rider_pose_finite_v222(ent239["real"])
+    if not bool(echk239[0]):
+     return failed239.duplicate()
+    var real239: float = float(echk239[1])
+    e239["real"] = real239
+    var cap239: float = real239 + 0.2
+    if s239 > cap239:
+     s239 = cap239
+   e239["s"] = s239
+   var thr239: float = 0.25
+   if mounted239:
+    thr239 = 0.45
+   e239["threshold"] = thr239
+   var clip239: String = ""
+   if thr239 > s239:
+    e239["turn_consulted"] = true
+    var turn239: float = 0.0
+    if ent239.has("turn"):
+     echk239 = _rider_pose_finite_v222(ent239["turn"])
+     if not bool(echk239[0]):
+      return failed239.duplicate()
+     turn239 = float(echk239[1])
+    e239["turn"] = turn239
+    var turn_clip239: String = "Idle"
+    if absf(turn239) > 0.3 and mounted239:
+     if turn239 > 0.0:
+      turn_clip239 = "TurnL"
+     else:
+      turn_clip239 = "TurnR"
+    clip239 = turn_clip239
+   elif 2.7 > s239:
+    clip239 = "Walk"
+   elif 6.2 > s239:
+    clip239 = "Trot"
+   else:
+    clip239 = "Gallop"
+   e239["clip"] = clip239
+   if clip239 != "Idle":
+    e239["act_consulted"] = true
+    var actp239: bool = false
+    if ent239.has("act_present"):
+     if typeof(ent239["act_present"]) != TYPE_BOOL:
+      return failed239.duplicate()
+     actp239 = bool(ent239["act_present"])
+    e239["act_present"] = actp239
+    if actp239:
+     e239["clip_duration_consulted"] = true
+     if not ent239.has("clip_duration"):
+      return failed239.duplicate()
+     echk239 = _rider_pose_finite_v222(ent239["clip_duration"])
+     if not bool(echk239[0]):
+      return failed239.duplicate()
+     var dur239: float = float(echk239[1])
+     e239["clip_duration"] = dur239
+     var gate239: bool = false
+     if dur239 != 0.0:
+      gate239 = true
+     e239["duration_gate"] = gate239
+     if gate239:
+      var ts239: float = s239 / dur239
+      if 0.55 > ts239:
+       ts239 = 0.55
+      if ts239 > 1.7:
+       ts239 = 1.7
+      e239["timescale_recorded"] = true
+      e239["timescale"] = ts239
+      eacts239.append("set_clip_time_scale")
+   eacts239.append("select_clip")
+   moving239total += 1
+  else:
+   e239["idle_consulted"] = true
+   if not ent239.has("idleT"):
+    return failed239.duplicate()
+   echk239 = _rider_pose_finite_v222(ent239["idleT"])
+   if not bool(echk239[0]):
+    return failed239.duplicate()
+   var idlebefore239: float = float(echk239[1])
+   e239["idle_before"] = idlebefore239
+   if not dt_ok239:
+    if not rec239.has("dt"):
+     return failed239.duplicate()
+    var gchk239: Array = _rider_pose_finite_v222(rec239["dt"])
+    if not bool(gchk239[0]):
+     return failed239.duplicate()
+    dt239 = float(gchk239[1])
+    dt_ok239 = true
+   e239["dt"] = dt239
+   var idleafter239: float = idlebefore239 - dt239
+   e239["idle_after"] = idleafter239
+   var expired239: bool = false
+   if not idleafter239 > 0.0:
+    expired239 = true
+   e239["idle_expired"] = expired239
+   var stafter239: String = ""
+   var idlefinal239: float = idleafter239
+   if expired239:
+    e239["bare_consulted"] = true
+    var bare239: bool = false
+    if ent239.has("bare"):
+     if typeof(ent239["bare"]) != TYPE_BOOL:
+      return failed239.duplicate()
+     bare239 = bool(ent239["bare"])
+    e239["bare"] = bare239
+    var menu239: bool = false
+    if bare239:
+     menu239 = true
+    else:
+     e239["random_first_consulted"] = true
+     if not ent239.has("random_first"):
+      return failed239.duplicate()
+     echk239 = _rider_pose_finite_v222(ent239["random_first"])
+     if not bool(echk239[0]):
+      return failed239.duplicate()
+     var rnd239: float = float(echk239[1])
+     e239["random_first"] = rnd239
+     if 0.45 > rnd239:
+      menu239 = true
+    e239["idle_menu"] = menu239
+    var newst239: String = "Idle"
+    if menu239:
+     e239["st_consulted"] = true
+     var stbefore239: String = ""
+     if ent239.has("st"):
+      if typeof(ent239["st"]) != TYPE_STRING:
+       return failed239.duplicate()
+      stbefore239 = String(ent239["st"])
+     e239["st_before"] = stbefore239
+     if stbefore239 == "Eat" and not bare239:
+      newst239 = "Idle"
+     else:
+      newst239 = "Eat"
+    else:
+     newst239 = "Idle"
+    e239["random_second_consulted"] = true
+    if not ent239.has("random_second"):
+     return failed239.duplicate()
+    echk239 = _rider_pose_finite_v222(ent239["random_second"])
+    if not bool(echk239[0]):
+     return failed239.duplicate()
+    var rnd2_239: float = float(echk239[1])
+    e239["random_second"] = rnd2_239
+    idlefinal239 = 5.0 + rnd2_239 * 8.0
+    stafter239 = newst239
+   else:
+    e239["st_consulted"] = true
+    var stkeep239: String = ""
+    if ent239.has("st"):
+     if typeof(ent239["st"]) != TYPE_STRING:
+      return failed239.duplicate()
+     stkeep239 = String(ent239["st"])
+    e239["st_before"] = stkeep239
+    stafter239 = stkeep239
+    idlefinal239 = idleafter239
+   e239["st_after"] = stafter239
+   e239["idle_final"] = idlefinal239
+   e239["clip"] = stafter239
+   if expired239:
+    eacts239.append("update_idle_state")
+    eacts239.append("reset_idle_timer")
+   eacts239.append("select_clip")
+   idle239total += 1
+  e239["actions"] = eacts239
+  out_entries239.append(e239)
+  out_actions239.append_array(eacts239)
+ var out239: Dictionary = failed239.duplicate()
+ out239["branch"] = "gaitclip_recorded"
+ out239["result"] = true
+ out239["count"] = out_entries239.size()
+ out239["moving_count"] = moving239total
+ out239["idle_count"] = idle239total
+ out239["entries"] = out_entries239
+ out239["actions"] = out_actions239
+ return out239
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
