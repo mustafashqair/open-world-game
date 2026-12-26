@@ -28801,6 +28801,1150 @@ func _hp_paint_wrapper_plan_v279(rec279) -> Dictionary:
  out279["actions"] = actions279
  return out279
 
+func _tick_copy_v280(v280):
+ if typeof(v280) == TYPE_DICTIONARY:
+  return (v280 as Dictionary).duplicate(true)
+ if typeof(v280) == TYPE_ARRAY:
+  return (v280 as Array).duplicate(true)
+ return v280
+
+func _tick_plan_v280(rec280) -> Dictionary:
+ # Tick function part-002:1228-1262 as caller-record data plan, batch 280.
+ # Preceding bounds: the hpPaint wrapper :1226 (batch 279) and the paint function :1210-1225 (batch 278). Following bounds: the updateArrows wrapper :1263 and clear :1264-1265, never executed here.
+ # Executor decision: the tick function as one caller-record plan, because the drops loop with its tail, the puff loop, the PEND reverse loop, the pool loop and the enemy bars loop run in one literal per-frame sequence over caller-owned records, so no split at the block boundaries :1238, :1241, :1242 or :1249 is taken.
+ # dt substitute: dt_in is a required finite number modelling the tick(dt) argument, consulted first; dt_truthy records its JS truthiness for a finite number (zero falsy, nonzero truthy), and the three literal fallbacks are recorded as data: dt_show_step is dt or 0.0 for the enemy show step at :1251, dt_disp_step is dt or 0.016 only for the disp step at :1256, and dt_tr_step is dt or 0 only for the tr step at :1257. A missing or non-finite dt_in fails closed as a documented staged deviation, because the raw dt is read unguarded by the drops, puff, PEND and pool blocks.
+ # Collections: drops_in, puff_in, pend_in, pool_in and eh_in are optional caller arrays modelling D, P, PEND, PL2 and EH; absent records an empty loop, a present non-array fails closed, and a non-dictionary entry fails closed when its loop reaches it. The drops loop bound recorded as drops_count is the drops_in size, standing in for ND. dlive_in models dLive as recorded data with JS truthiness for the tail gate at :1238.
+ # Drops: each drop record consults l first; a non-positive l records skipped_dead with nothing else consulted. Live drops record l_after_sub; a non-positive value records dead_after_sub with the zero-scale matrix wording only. Grounded drops consult l0 for f. Airborne drops consult vy, then the dr factor, vx, vz, x, y, z in literal order, then g for the landing gate; on landing, r_in is a required finite substitute for the R(0.35, 0.7) result at :1233, consulted only on that branch, and l0_after is the landed life floored at 0.01. Visual scale triples and compose positions are recorded as numbers; every matrix, quaternion identity, unit-vector and compose step is wording only.
+ # Puff: l first, then the subtraction and the u computation staged finite, then x, y, z for the position numbers, k for the scale scalar and the opacity formula; the hide step and every sprite step are wording only.
+ # PEND: entries are consulted in reverse order, recorded as pend_reverse_order, each w first; f_in is recorded as data deep-copied only when the entry fires, and the splice and the callback invocation are wording only, the callback never invoked.
+ # Pool: on truthiness first, then t, x and z, the player substitutes player_x_in and player_z_in for PL.x and PL.z, and the distance; POOL_END 28.0, POOL_FULL 2.2 and POOL_HOLD 20.0 are the literal constants from part-002:1147 recorded as data. Expired branches record the hide wording only; live branches record g, ease, scale scalar, opacity branch, dry, color triple and position as numbers, with every mesh, material and position step in words only.
+ # Enemy bars: t is a target dictionary substitute or absent or null, and any other present shape fails closed. With no target, show is never consulted by the literal short-circuit and the hidden branch records el_display_in as data. With a target, show is required finite; a non-positive show records the exhausted hidden branch. Otherwise the show step uses dt_show_step, the dead cap and the gone zeroing are recorded in literal order, the one-time camera wording is recorded on the first entry reaching that point, and the projection stage consults t.x, then t.y with its JS truthiness, where a falsy y consults the height_in substitute inside the target record modelling LIB.height(t.x, t.z) and records that wording path as data, then e.h, then t.z, with ORG substitutes org_x_in and org_z_in. The projected coordinates are the proj_in dictionary substitute inside the enemy record. Culling gates are recorded in literal order (show, z high, z low, abs x, abs y, dd, then the g visibility gate consulted only when every earlier gate is false, with g_visible recorded only when g is truthy). Live entries record fr from hp over max, the disp step with dt_disp_step, the hold branch with raw dt or the tr step with dt_tr_step, the tr floor step, the opacity number and the scale factor; display, opacity formatting, transform and width assignments are wording only.
+ # Every computed value is staged finite in literal order and a non-finite consulted value or a stage overflow fails closed instead of propagating NaN or Infinity as JS would; this staged rule is the documented deviation pattern of the earlier slices.
+ # No tick call, drops matrix write, puff or pool mesh write, PEND splice or callback, enemy bar DOM write, camera call, projection, LIB.height call, Math call or R call is executed; no production read or write on D, drops, P, PEND, PL2, EH, PL, camera, F, window, document, THREE, scene, canvas or LIB beyond recorded caller data. Caller garbage under those names is proven unconsulted by the tests.
+ var failed280: Dictionary = {}
+ failed280["branch"] = "tick_failed"
+ failed280["ok"] = true
+ failed280["result"] = false
+ failed280["dt_in"] = null
+ failed280["dt_truthy"] = null
+ failed280["dt_show_step"] = null
+ failed280["dt_disp_step"] = null
+ failed280["dt_tr_step"] = null
+ failed280["drops_count"] = null
+ failed280["drops_out"] = []
+ failed280["any_live"] = null
+ failed280["dlive_in"] = null
+ failed280["dlive_truthy"] = null
+ failed280["dlive_after"] = null
+ failed280["drops_matrix_wording"] = null
+ failed280["drops_tail_wording"] = null
+ failed280["puff_out"] = []
+ failed280["puff_wording"] = null
+ failed280["pend_out"] = []
+ failed280["pend_reverse_order"] = []
+ failed280["pend_wording"] = null
+ failed280["pool_out"] = []
+ failed280["pool_end"] = null
+ failed280["pool_full"] = null
+ failed280["pool_hold"] = null
+ failed280["pool_wording"] = null
+ failed280["org_x_in"] = null
+ failed280["org_z_in"] = null
+ failed280["player_x_in"] = null
+ failed280["player_z_in"] = null
+ failed280["eh_out"] = []
+ failed280["cam_wording"] = null
+ failed280["proj_wording"] = null
+ failed280["eh_wording"] = null
+ failed280["actions"] = []
+ if typeof(rec280) != TYPE_DICTIONARY:
+  var nr280: Dictionary = failed280.duplicate()
+  nr280["ok"] = false
+  nr280["branch"] = "no_record"
+  return nr280
+ var rd280: Dictionary = rec280 as Dictionary
+ var out280: Dictionary = failed280.duplicate()
+ var actions280: Array = []
+ var c280: Array = _rider_pose_finite_v222(rd280.get("dt_in"))
+ if not bool(c280[0]):
+  return failed280.duplicate()
+ var dt280: float = float(c280[1])
+ out280["branch"] = "tick_recorded"
+ out280["result"] = true
+ out280["dt_in"] = dt280
+ var dttruthy280: bool = dt280 != 0.0
+ out280["dt_truthy"] = dttruthy280
+ var dtshow280: float = dt280 if dttruthy280 else 0.0
+ var dtdisp280: float = dt280 if dttruthy280 else 0.016
+ var dttr280: float = dt280 if dttruthy280 else 0.0
+ out280["dt_show_step"] = dtshow280
+ out280["dt_disp_step"] = dtdisp280
+ out280["dt_tr_step"] = dttr280
+ out280["pool_end"] = 28.0
+ out280["pool_full"] = 2.2
+ out280["pool_hold"] = 20.0
+ var orgx280: float = 0.0
+ var orgz280: float = 0.0
+ var orgdone280: bool = false
+ var plx280: float = 0.0
+ var plz280: float = 0.0
+ var pldone280: bool = false
+ var dropsin280: Array = []
+ if rd280.has("drops_in"):
+  if typeof(rd280["drops_in"]) != TYPE_ARRAY:
+   return failed280.duplicate()
+  dropsin280 = rd280["drops_in"] as Array
+ out280["drops_count"] = dropsin280.size()
+ var any280: bool = false
+ var dropsout280: Array = []
+ for di280 in range(dropsin280.size()):
+  var de280: Dictionary = {}
+  de280["index"] = di280
+  de280["branch"] = null
+  de280["l_in"] = null
+  de280["gr_in"] = null
+  de280["gr_truthy"] = null
+  de280["l_after_sub"] = null
+  de280["vy_after"] = null
+  de280["dr"] = null
+  de280["vx_after"] = null
+  de280["vz_after"] = null
+  de280["x_after"] = null
+  de280["y_phys"] = null
+  de280["z_after"] = null
+  de280["y_final"] = null
+  de280["landing_gate"] = null
+  de280["r_in"] = null
+  de280["l0_in"] = null
+  de280["l0_after"] = null
+  de280["l_final"] = null
+  de280["f"] = null
+  de280["visual_branch"] = null
+  de280["speed"] = null
+  de280["unit_scaled_gate"] = null
+  de280["unit_factor"] = null
+  de280["scale"] = null
+  de280["position"] = null
+  var draw280 = dropsin280[di280]
+  if typeof(draw280) != TYPE_DICTIONARY:
+   return failed280.duplicate()
+  var d280: Dictionary = draw280 as Dictionary
+  c280 = _rider_pose_finite_v222(d280.get("l"))
+  if not bool(c280[0]):
+   return failed280.duplicate()
+  var dl280: float = float(c280[1])
+  de280["l_in"] = dl280
+  if dl280 > 0.0:
+   any280 = true
+   var lsub280: float = dl280 - dt280
+   c280 = _rider_pose_finite_v222(lsub280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   de280["l_after_sub"] = lsub280
+   if lsub280 > 0.0:
+    var grraw280 = d280.get("gr")
+    de280["gr_in"] = _tick_copy_v280(grraw280)
+    var grtruthy280: bool = _hp_paint_truthy_v279(grraw280)
+    de280["gr_truthy"] = grtruthy280
+    var gratter280: bool = grtruthy280
+    var vxafter280: float = 0.0
+    var vyafter280: float = 0.0
+    var vzafter280: float = 0.0
+    var xcur280: float = 0.0
+    var ycur280: float = 0.0
+    var zcur280: float = 0.0
+    if grtruthy280:
+     de280["branch"] = "live_grounded"
+     c280 = _rider_pose_finite_v222(d280.get("l0"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var l0v280: float = float(c280[1])
+     de280["l0_in"] = l0v280
+     de280["l0_after"] = l0v280
+     de280["l_final"] = lsub280
+     var gdiv280: float = lsub280 / l0v280
+     c280 = _rider_pose_finite_v222(gdiv280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["f"] = 1.0 if gdiv280 >= 1.0 else gdiv280
+     c280 = _rider_pose_finite_v222(d280.get("x"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     xcur280 = float(c280[1])
+     c280 = _rider_pose_finite_v222(d280.get("y"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     ycur280 = float(c280[1])
+     c280 = _rider_pose_finite_v222(d280.get("z"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     zcur280 = float(c280[1])
+     de280["x_after"] = xcur280
+     de280["z_after"] = zcur280
+     de280["y_final"] = ycur280
+    else:
+     c280 = _rider_pose_finite_v222(d280.get("vy"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var vyv280: float = float(c280[1])
+     vyafter280 = vyv280 - 13.0 * dt280
+     c280 = _rider_pose_finite_v222(vyafter280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["vy_after"] = vyafter280
+     var drraw280: float = 1.0 - 1.4 * dt280
+     c280 = _rider_pose_finite_v222(drraw280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var dr280: float = drraw280 if drraw280 >= 0.0 else 0.0
+     de280["dr"] = dr280
+     c280 = _rider_pose_finite_v222(d280.get("vx"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var vxv280: float = float(c280[1])
+     vxafter280 = vxv280 * dr280
+     c280 = _rider_pose_finite_v222(vxafter280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["vx_after"] = vxafter280
+     c280 = _rider_pose_finite_v222(d280.get("vz"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var vzv280: float = float(c280[1])
+     vzafter280 = vzv280 * dr280
+     c280 = _rider_pose_finite_v222(vzafter280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["vz_after"] = vzafter280
+     c280 = _rider_pose_finite_v222(d280.get("x"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var x0v280: float = float(c280[1])
+     xcur280 = x0v280 + vxafter280 * dt280
+     c280 = _rider_pose_finite_v222(xcur280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["x_after"] = xcur280
+     c280 = _rider_pose_finite_v222(d280.get("y"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var y0v280: float = float(c280[1])
+     var yphys280: float = y0v280 + vyafter280 * dt280
+     c280 = _rider_pose_finite_v222(yphys280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["y_phys"] = yphys280
+     c280 = _rider_pose_finite_v222(d280.get("z"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var z0v280: float = float(c280[1])
+     zcur280 = z0v280 + vzafter280 * dt280
+     c280 = _rider_pose_finite_v222(zcur280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["z_after"] = zcur280
+     c280 = _rider_pose_finite_v222(d280.get("g"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var gplus280: float = float(c280[1]) + 0.015
+     c280 = _rider_pose_finite_v222(gplus280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var landing280: bool = not (yphys280 > gplus280)
+     de280["landing_gate"] = landing280
+     if landing280:
+      de280["branch"] = "live_airborne_landed"
+      c280 = _rider_pose_finite_v222(d280.get("r_in"))
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      var rv280: float = float(c280[1])
+      de280["r_in"] = rv280
+      var lland280: float = rv280 if lsub280 >= rv280 else lsub280
+      de280["l_final"] = lland280
+      var l0after280: float = lland280 if lland280 >= 0.01 else 0.01
+      de280["l0_after"] = l0after280
+      de280["y_final"] = gplus280
+      ycur280 = gplus280
+      gratter280 = true
+      var ldiv280: float = lland280 / l0after280
+      c280 = _rider_pose_finite_v222(ldiv280)
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      de280["f"] = 1.0 if ldiv280 >= 1.0 else ldiv280
+     else:
+      de280["branch"] = "live_airborne"
+      de280["l_final"] = lsub280
+      de280["y_final"] = yphys280
+      ycur280 = yphys280
+      var adiv280: float = lsub280 / 0.2
+      c280 = _rider_pose_finite_v222(adiv280)
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      var asum280: float = adiv280 + 0.2
+      c280 = _rider_pose_finite_v222(asum280)
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      de280["f"] = 1.0 if asum280 >= 1.0 else asum280
+    var f280: float = float(de280["f"])
+    c280 = _rider_pose_finite_v222(d280.get("s"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var sval280: float = float(c280[1])
+    if gratter280:
+     de280["visual_branch"] = "grounded"
+     var gsx280: float = sval280 * 1.7 * f280
+     c280 = _rider_pose_finite_v222(gsx280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var gsy280: float = sval280 * 0.2
+     c280 = _rider_pose_finite_v222(gsy280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var gsz280: float = sval280 * 1.7 * f280
+     c280 = _rider_pose_finite_v222(gsz280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["scale"] = [gsx280, gsy280, gsz280]
+    else:
+     de280["visual_branch"] = "airborne"
+     var sq1v280: float = vxafter280 * vxafter280
+     c280 = _rider_pose_finite_v222(sq1v280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var sq2v280: float = vyafter280 * vyafter280
+     c280 = _rider_pose_finite_v222(sq2v280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var sq3v280: float = vzafter280 * vzafter280
+     c280 = _rider_pose_finite_v222(sq3v280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var sp2v280: float = sq1v280 + sq2v280 + sq3v280
+     c280 = _rider_pose_finite_v222(sp2v280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var speed280: float = sqrt(sp2v280)
+     c280 = _rider_pose_finite_v222(speed280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["speed"] = speed280
+     var scaled280: bool = speed280 > 0.001
+     de280["unit_scaled_gate"] = scaled280
+     if scaled280:
+      var ufac280: float = 1.0 / speed280
+      c280 = _rider_pose_finite_v222(ufac280)
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      de280["unit_factor"] = ufac280
+     var capv280: float = speed280 * 0.22
+     c280 = _rider_pose_finite_v222(capv280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var stv280: float = 1.0 + (2.2 if capv280 >= 2.2 else capv280)
+     c280 = _rider_pose_finite_v222(stv280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var asx280: float = sval280 * f280
+     c280 = _rider_pose_finite_v222(asx280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var asy280: float = sval280 * stv280 * f280
+     c280 = _rider_pose_finite_v222(asy280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var asz280: float = sval280 * f280
+     c280 = _rider_pose_finite_v222(asz280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     de280["scale"] = [asx280, asy280, asz280]
+    if not orgdone280:
+     c280 = _rider_pose_finite_v222(rd280.get("org_x_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgx280 = float(c280[1])
+     c280 = _rider_pose_finite_v222(rd280.get("org_z_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgz280 = float(c280[1])
+     orgdone280 = true
+     out280["org_x_in"] = orgx280
+     out280["org_z_in"] = orgz280
+    var dpx280: float = xcur280 - orgx280
+    c280 = _rider_pose_finite_v222(dpx280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var dpz280: float = zcur280 - orgz280
+    c280 = _rider_pose_finite_v222(dpz280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    de280["position"] = [dpx280, ycur280, dpz280]
+    if out280["drops_matrix_wording"] == null:
+     out280["drops_matrix_wording"] = "M4 makeScale zero and drops setMatrixAt wording only; matrix never written"
+     actions280.append("drops_matrix_wording")
+   else:
+    de280["branch"] = "dead_after_sub"
+    if out280["drops_matrix_wording"] == null:
+     out280["drops_matrix_wording"] = "M4 makeScale zero and drops setMatrixAt wording only; matrix never written"
+     actions280.append("drops_matrix_wording")
+  else:
+   de280["branch"] = "skipped_dead"
+  dropsout280.append(de280)
+ out280["drops_out"] = dropsout280
+ out280["any_live"] = any280
+ var dliveraw280 = rd280.get("dlive_in")
+ out280["dlive_in"] = _tick_copy_v280(dliveraw280)
+ var dlivetruthy280: bool = _hp_paint_truthy_v279(dliveraw280)
+ out280["dlive_truthy"] = dlivetruthy280
+ if any280 or dlivetruthy280:
+  if out280["drops_tail_wording"] == null:
+   out280["drops_tail_wording"] = "drops instanceMatrix needsUpdate wording only; no matrix flag written"
+   actions280.append("drops_tail_wording")
+  out280["dlive_after"] = dropsin280.size() if any280 else 0
+ var puffin280: Array = []
+ if rd280.has("puff_in"):
+  if typeof(rd280["puff_in"]) != TYPE_ARRAY:
+   return failed280.duplicate()
+  puffin280 = rd280["puff_in"] as Array
+ var puffout280: Array = []
+ for pfi280 in range(puffin280.size()):
+  var pe280: Dictionary = {}
+  pe280["index"] = pfi280
+  pe280["branch"] = null
+  pe280["l_in"] = null
+  pe280["l_after_sub"] = null
+  pe280["u"] = null
+  pe280["position"] = null
+  pe280["scale_scalar"] = null
+  pe280["opacity"] = null
+  var praw280 = puffin280[pfi280]
+  if typeof(praw280) != TYPE_DICTIONARY:
+   return failed280.duplicate()
+  var p280: Dictionary = praw280 as Dictionary
+  c280 = _rider_pose_finite_v222(p280.get("l"))
+  if not bool(c280[0]):
+   return failed280.duplicate()
+  var pl280: float = float(c280[1])
+  pe280["l_in"] = pl280
+  if pl280 > 0.0:
+   var pl1v280: float = pl280 - dt280
+   c280 = _rider_pose_finite_v222(pl1v280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   pe280["l_after_sub"] = pl1v280
+   if pl1v280 > 0.0:
+    pe280["branch"] = "live"
+    var pudiv280: float = pl1v280 / 0.38
+    c280 = _rider_pose_finite_v222(pudiv280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var pu280: float = 1.0 - pudiv280
+    c280 = _rider_pose_finite_v222(pu280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    pe280["u"] = pu280
+    c280 = _rider_pose_finite_v222(p280.get("x"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var px0v280: float = float(c280[1])
+    if not orgdone280:
+     c280 = _rider_pose_finite_v222(rd280.get("org_x_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgx280 = float(c280[1])
+     c280 = _rider_pose_finite_v222(rd280.get("org_z_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgz280 = float(c280[1])
+     orgdone280 = true
+     out280["org_x_in"] = orgx280
+     out280["org_z_in"] = orgz280
+    c280 = _rider_pose_finite_v222(p280.get("y"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var py0v280: float = float(c280[1])
+    c280 = _rider_pose_finite_v222(p280.get("z"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var pz0v280: float = float(c280[1])
+    var ppx280: float = px0v280 - orgx280
+    c280 = _rider_pose_finite_v222(ppx280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var pu01v280: float = pu280 * 0.1
+    c280 = _rider_pose_finite_v222(pu01v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var ppy280: float = py0v280 + pu01v280
+    c280 = _rider_pose_finite_v222(ppy280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var ppz280: float = pz0v280 - orgz280
+    c280 = _rider_pose_finite_v222(ppz280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    pe280["position"] = [ppx280, ppy280, ppz280]
+    c280 = _rider_pose_finite_v222(p280.get("k"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var pkv280: float = float(c280[1])
+    var p75v280: float = 0.75 * pu280
+    c280 = _rider_pose_finite_v222(p75v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var pinn280: float = 0.35 + p75v280
+    c280 = _rider_pose_finite_v222(pinn280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var pscale280: float = pkv280 * pinn280
+    c280 = _rider_pose_finite_v222(pscale280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    pe280["scale_scalar"] = pscale280
+    var pomu280: float = 1.0 - pu280
+    c280 = _rider_pose_finite_v222(pomu280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var pomu2v280: float = pomu280 * pomu280
+    c280 = _rider_pose_finite_v222(pomu2v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var popac280: float = 0.9 * pomu2v280
+    c280 = _rider_pose_finite_v222(popac280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    pe280["opacity"] = popac280
+    if out280["puff_wording"] == null:
+     out280["puff_wording"] = "puff sprite visible false wording only; no sprite written"
+     actions280.append("puff_wording")
+   else:
+    pe280["branch"] = "dead_after_sub"
+    if out280["puff_wording"] == null:
+     out280["puff_wording"] = "puff sprite visible false wording only; no sprite written"
+     actions280.append("puff_wording")
+  else:
+   pe280["branch"] = "skipped_dead"
+  puffout280.append(pe280)
+ out280["puff_out"] = puffout280
+ var pendin280: Array = []
+ if rd280.has("pend_in"):
+  if typeof(rd280["pend_in"]) != TYPE_ARRAY:
+   return failed280.duplicate()
+  pendin280 = rd280["pend_in"] as Array
+ var rev280: Array = []
+ var revidx280: int = pendin280.size() - 1
+ while revidx280 >= 0:
+  rev280.append(revidx280)
+  revidx280 -= 1
+ out280["pend_reverse_order"] = rev280
+ var pendout280: Array = []
+ for pv280 in rev280:
+  var pe_i280: int = int(pv280)
+  var pde280: Dictionary = {}
+  pde280["index"] = pe_i280
+  pde280["w_in"] = null
+  pde280["w_after"] = null
+  pde280["fired"] = null
+  pde280["f_in"] = null
+  var penraw280 = pendin280[pe_i280]
+  if typeof(penraw280) != TYPE_DICTIONARY:
+   return failed280.duplicate()
+  var pen280: Dictionary = penraw280 as Dictionary
+  c280 = _rider_pose_finite_v222(pen280.get("w"))
+  if not bool(c280[0]):
+   return failed280.duplicate()
+  var pwin280: float = float(c280[1])
+  pde280["w_in"] = pwin280
+  var pwafter280: float = pwin280 - dt280
+  c280 = _rider_pose_finite_v222(pwafter280)
+  if not bool(c280[0]):
+   return failed280.duplicate()
+  pde280["w_after"] = pwafter280
+  var pfired280: bool = not (pwafter280 > 0.0)
+  pde280["fired"] = pfired280
+  if pfired280:
+   pde280["f_in"] = _tick_copy_v280(pen280.get("f"))
+   if out280["pend_wording"] == null:
+    out280["pend_wording"] = "PEND splice and callback invocation wording only; callback never invoked"
+    actions280.append("pend_wording")
+  pendout280.append(pde280)
+ out280["pend_out"] = pendout280
+ var poolin280: Array = []
+ if rd280.has("pool_in"):
+  if typeof(rd280["pool_in"]) != TYPE_ARRAY:
+   return failed280.duplicate()
+  poolin280 = rd280["pool_in"] as Array
+ var poolout280: Array = []
+ for qoi280 in range(poolin280.size()):
+  var qe280: Dictionary = {}
+  qe280["index"] = qoi280
+  qe280["branch"] = null
+  qe280["on_in"] = null
+  qe280["on_truthy"] = null
+  qe280["t_in"] = null
+  qe280["t_after"] = null
+  qe280["dist"] = null
+  qe280["end_gate"] = null
+  qe280["dist_gate"] = null
+  qe280["on_after"] = null
+  qe280["g"] = null
+  qe280["ease"] = null
+  qe280["scale_scalar"] = null
+  qe280["opacity"] = null
+  qe280["r_in"] = null
+  qe280["dry"] = null
+  qe280["color"] = null
+  qe280["position"] = null
+  var qraw280 = poolin280[qoi280]
+  if typeof(qraw280) != TYPE_DICTIONARY:
+   return failed280.duplicate()
+  var q280: Dictionary = qraw280 as Dictionary
+  var qonraw280 = q280.get("on")
+  qe280["on_in"] = _tick_copy_v280(qonraw280)
+  var qon280: bool = _hp_paint_truthy_v279(qonraw280)
+  qe280["on_truthy"] = qon280
+  if qon280:
+   c280 = _rider_pose_finite_v222(q280.get("t"))
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qtv280: float = float(c280[1])
+   qe280["t_in"] = qtv280
+   var qtafter280: float = qtv280 + dt280
+   c280 = _rider_pose_finite_v222(qtafter280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   qe280["t_after"] = qtafter280
+   c280 = _rider_pose_finite_v222(q280.get("x"))
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qx0v280: float = float(c280[1])
+   c280 = _rider_pose_finite_v222(q280.get("z"))
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qz0v280: float = float(c280[1])
+   if not pldone280:
+    c280 = _rider_pose_finite_v222(rd280.get("player_x_in"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    plx280 = float(c280[1])
+    c280 = _rider_pose_finite_v222(rd280.get("player_z_in"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    plz280 = float(c280[1])
+    pldone280 = true
+    out280["player_x_in"] = plx280
+    out280["player_z_in"] = plz280
+   var qdx280: float = qx0v280 - plx280
+   c280 = _rider_pose_finite_v222(qdx280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qdz280: float = qz0v280 - plz280
+   c280 = _rider_pose_finite_v222(qdz280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qsq1v280: float = qdx280 * qdx280
+   c280 = _rider_pose_finite_v222(qsq1v280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qsq2v280: float = qdz280 * qdz280
+   c280 = _rider_pose_finite_v222(qsq2v280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qsum280: float = qsq1v280 + qsq2v280
+   c280 = _rider_pose_finite_v222(qsum280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var qdist280: float = sqrt(qsum280)
+   c280 = _rider_pose_finite_v222(qdist280)
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   qe280["dist"] = qdist280
+   var qend280: bool = qtafter280 > 28.0
+   var qdgate280: bool = qdist280 > 220.0
+   qe280["end_gate"] = qend280
+   qe280["dist_gate"] = qdgate280
+   if qend280 or qdgate280:
+    qe280["branch"] = "expired"
+    qe280["on_after"] = false
+    if out280["pool_wording"] == null:
+     out280["pool_wording"] = "pool mesh scale, material and position wording only; no mesh written"
+     actions280.append("pool_wording")
+   else:
+    qe280["branch"] = "live"
+    qe280["on_after"] = true
+    var qdiv280: float = qtafter280 / 2.2
+    c280 = _rider_pose_finite_v222(qdiv280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qgv280: float = 1.0 if qdiv280 >= 1.0 else qdiv280
+    qe280["g"] = qgv280
+    var qomg280: float = 1.0 - qgv280
+    c280 = _rider_pose_finite_v222(qomg280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qomg2v280: float = qomg280 * qomg280
+    c280 = _rider_pose_finite_v222(qomg2v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qomg3v280: float = qomg2v280 * qomg280
+    c280 = _rider_pose_finite_v222(qomg3v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qease280: float = 1.0 - qomg3v280
+    c280 = _rider_pose_finite_v222(qease280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    qe280["ease"] = qease280
+    c280 = _rider_pose_finite_v222(q280.get("r"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qrv280: float = float(c280[1])
+    qe280["r_in"] = qrv280
+    var q85v280: float = 0.85 * qease280
+    c280 = _rider_pose_finite_v222(q85v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qinn280: float = 0.15 + q85v280
+    c280 = _rider_pose_finite_v222(qinn280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qscale280: float = qrv280 * qinn280
+    c280 = _rider_pose_finite_v222(qscale280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    qe280["scale_scalar"] = qscale280
+    if qtafter280 >= 20.0:
+     var qnum280: float = qtafter280 - 20.0
+     c280 = _rider_pose_finite_v222(qnum280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var qden280: float = 28.0 - 20.0
+     var qratio280: float = qnum280 / qden280
+     c280 = _rider_pose_finite_v222(qratio280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var qomr280: float = 1.0 - qratio280
+     c280 = _rider_pose_finite_v222(qomr280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var qopac280: float = 0.92 * qomr280
+     c280 = _rider_pose_finite_v222(qopac280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     qe280["opacity"] = qopac280
+    else:
+     qe280["opacity"] = 0.92
+    var qdrydiv280: float = qtafter280 / 28.0
+    c280 = _rider_pose_finite_v222(qdrydiv280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qdry280: float = 1.0 if qdrydiv280 >= 1.0 else qdrydiv280
+    qe280["dry"] = qdry280
+    var q35v280: float = 0.35 * qdry280
+    c280 = _rider_pose_finite_v222(q35v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qcol1v280: float = 1.0 - q35v280
+    c280 = _rider_pose_finite_v222(qcol1v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var q40v280: float = 0.4 * qdry280
+    c280 = _rider_pose_finite_v222(q40v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qcol2v280: float = 1.0 - q40v280
+    c280 = _rider_pose_finite_v222(qcol2v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    qe280["color"] = [qcol1v280, qcol2v280, qcol2v280]
+    c280 = _rider_pose_finite_v222(q280.get("y"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qyv280: float = float(c280[1])
+    if not orgdone280:
+     c280 = _rider_pose_finite_v222(rd280.get("org_x_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgx280 = float(c280[1])
+     c280 = _rider_pose_finite_v222(rd280.get("org_z_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgz280 = float(c280[1])
+     orgdone280 = true
+     out280["org_x_in"] = orgx280
+     out280["org_z_in"] = orgz280
+    var qpx280: float = qx0v280 - orgx280
+    c280 = _rider_pose_finite_v222(qpx280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var qpz280: float = qz0v280 - orgz280
+    c280 = _rider_pose_finite_v222(qpz280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    qe280["position"] = [qpx280, qyv280, qpz280]
+    if out280["pool_wording"] == null:
+     out280["pool_wording"] = "pool mesh scale, material and position wording only; no mesh written"
+     actions280.append("pool_wording")
+  else:
+   qe280["branch"] = "skipped_off"
+  poolout280.append(qe280)
+ out280["pool_out"] = poolout280
+ var ehin280: Array = []
+ if rd280.has("eh_in"):
+  if typeof(rd280["eh_in"]) != TYPE_ARRAY:
+   return failed280.duplicate()
+  ehin280 = rd280["eh_in"] as Array
+ var ehout280: Array = []
+ var cam280done: bool = false
+ for eoi280 in range(ehin280.size()):
+  var ee280: Dictionary = {}
+  ee280["index"] = eoi280
+  ee280["branch"] = null
+  ee280["t_present"] = null
+  ee280["show_in"] = null
+  ee280["el_display_in"] = null
+  ee280["show_after_step"] = null
+  ee280["dead_in"] = null
+  ee280["dead_truthy"] = null
+  ee280["dead_cap_gate"] = null
+  ee280["gone_in"] = null
+  ee280["gone_truthy"] = null
+  ee280["show_after_caps"] = null
+  ee280["cam_first"] = null
+  ee280["y_in"] = null
+  ee280["y_truthy"] = null
+  ee280["height_in"] = null
+  ee280["h_in"] = null
+  ee280["stage_pos"] = null
+  ee280["proj_x"] = null
+  ee280["proj_y"] = null
+  ee280["proj_z"] = null
+  ee280["dist"] = null
+  ee280["gate_show"] = null
+  ee280["gate_z_high"] = null
+  ee280["gate_z_low"] = null
+  ee280["gate_absx"] = null
+  ee280["gate_absy"] = null
+  ee280["gate_dd"] = null
+  ee280["g_in"] = null
+  ee280["g_truthy"] = null
+  ee280["g_visible_in"] = null
+  ee280["g_hidden_gate"] = null
+  ee280["hp_in"] = null
+  ee280["max_in"] = null
+  ee280["fr"] = null
+  ee280["disp_in"] = null
+  ee280["disp_factor"] = null
+  ee280["disp_after"] = null
+  ee280["hold_in"] = null
+  ee280["hold_gate"] = null
+  ee280["hold_after"] = null
+  ee280["tr_in"] = null
+  ee280["tr_before_floor"] = null
+  ee280["tr_floor_gate"] = null
+  ee280["tr_after"] = null
+  ee280["opacity"] = null
+  ee280["scale_factor"] = null
+  var eraw280 = ehin280[eoi280]
+  if typeof(eraw280) != TYPE_DICTIONARY:
+   return failed280.duplicate()
+  var en280: Dictionary = eraw280 as Dictionary
+  var traw280 = en280.get("t")
+  var tpres280: bool = false
+  if typeof(traw280) == TYPE_DICTIONARY:
+   tpres280 = true
+  elif traw280 != null:
+   return failed280.duplicate()
+  ee280["t_present"] = tpres280
+  if tpres280:
+   var t280: Dictionary = traw280 as Dictionary
+   c280 = _rider_pose_finite_v222(en280.get("show"))
+   if not bool(c280[0]):
+    return failed280.duplicate()
+   var showin280: float = float(c280[1])
+   ee280["show_in"] = showin280
+   if showin280 > 0.0:
+    var show1v280: float = showin280 - dtshow280
+    c280 = _rider_pose_finite_v222(show1v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    ee280["show_after_step"] = show1v280
+    var deadraw280 = t280.get("dead")
+    ee280["dead_in"] = _tick_copy_v280(deadraw280)
+    var deadtruthy280: bool = _hp_paint_truthy_v279(deadraw280)
+    ee280["dead_truthy"] = deadtruthy280
+    var capgate280: bool = deadtruthy280 and (show1v280 > 1.2)
+    ee280["dead_cap_gate"] = capgate280
+    var showcur280: float = 1.2 if capgate280 else show1v280
+    var goneraw280 = t280.get("gone")
+    ee280["gone_in"] = _tick_copy_v280(goneraw280)
+    var gonetruthy280: bool = _hp_paint_truthy_v279(goneraw280)
+    ee280["gone_truthy"] = gonetruthy280
+    if gonetruthy280:
+     showcur280 = 0.0
+    ee280["show_after_caps"] = showcur280
+    if not cam280done:
+     cam280done = true
+     ee280["cam_first"] = true
+     if out280["cam_wording"] == null:
+      out280["cam_wording"] = "camera updateMatrixWorld one-time wording only; camera never called"
+      actions280.append("cam_wording")
+    else:
+     ee280["cam_first"] = false
+    if out280["proj_wording"] == null:
+     out280["proj_wording"] = "V1 set and project(camera) wording only; no projection executed"
+     actions280.append("proj_wording")
+    c280 = _rider_pose_finite_v222(t280.get("x"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var txv280: float = float(c280[1])
+    if not orgdone280:
+     c280 = _rider_pose_finite_v222(rd280.get("org_x_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgx280 = float(c280[1])
+     c280 = _rider_pose_finite_v222(rd280.get("org_z_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     orgz280 = float(c280[1])
+     orgdone280 = true
+     out280["org_x_in"] = orgx280
+     out280["org_z_in"] = orgz280
+    var evx280: float = txv280 - orgx280
+    c280 = _rider_pose_finite_v222(evx280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var yraw280 = t280.get("y")
+    ee280["y_in"] = _tick_copy_v280(yraw280)
+    var ytruthy280: bool = _hp_paint_truthy_v279(yraw280)
+    ee280["y_truthy"] = ytruthy280
+    var yused280: float = 0.0
+    if ytruthy280:
+     c280 = _rider_pose_finite_v222(t280.get("y"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     yused280 = float(c280[1])
+    else:
+     c280 = _rider_pose_finite_v222(t280.get("height_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     yused280 = float(c280[1])
+     ee280["height_in"] = yused280
+    c280 = _rider_pose_finite_v222(en280.get("h"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var ehv280: float = float(c280[1])
+    ee280["h_in"] = ehv280
+    var evy280: float = yused280 + ehv280
+    c280 = _rider_pose_finite_v222(evy280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    c280 = _rider_pose_finite_v222(t280.get("z"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var tzv280: float = float(c280[1])
+    var evz280: float = tzv280 - orgz280
+    c280 = _rider_pose_finite_v222(evz280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    ee280["stage_pos"] = [evx280, evy280, evz280]
+    var projraw280 = en280.get("proj_in")
+    if typeof(projraw280) != TYPE_DICTIONARY:
+     return failed280.duplicate()
+    var proj280: Dictionary = projraw280 as Dictionary
+    c280 = _rider_pose_finite_v222(proj280.get("x"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var projx280: float = float(c280[1])
+    c280 = _rider_pose_finite_v222(proj280.get("y"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var projy280: float = float(c280[1])
+    c280 = _rider_pose_finite_v222(proj280.get("z"))
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var projz280: float = float(c280[1])
+    ee280["proj_x"] = projx280
+    ee280["proj_y"] = projy280
+    ee280["proj_z"] = projz280
+    if not pldone280:
+     c280 = _rider_pose_finite_v222(rd280.get("player_x_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     plx280 = float(c280[1])
+     c280 = _rider_pose_finite_v222(rd280.get("player_z_in"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     plz280 = float(c280[1])
+     pldone280 = true
+     out280["player_x_in"] = plx280
+     out280["player_z_in"] = plz280
+    var edx280: float = txv280 - plx280
+    c280 = _rider_pose_finite_v222(edx280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var edz280: float = tzv280 - plz280
+    c280 = _rider_pose_finite_v222(edz280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var esq1v280: float = edx280 * edx280
+    c280 = _rider_pose_finite_v222(esq1v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var esq2v280: float = edz280 * edz280
+    c280 = _rider_pose_finite_v222(esq2v280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var esum280: float = esq1v280 + esq2v280
+    c280 = _rider_pose_finite_v222(esum280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    var edd280: float = sqrt(esum280)
+    c280 = _rider_pose_finite_v222(edd280)
+    if not bool(c280[0]):
+     return failed280.duplicate()
+    ee280["dist"] = edd280
+    var gate280show: bool = not (showcur280 > 0.0)
+    var gate280zh: bool = projz280 > 1.0
+    var gate280zl: bool = not (projz280 >= -1.0)
+    var gate280ax: bool = absf(projx280) > 1.05
+    var gate280ay: bool = absf(projy280) > 1.05
+    var gate280dd: bool = edd280 > 45.0
+    ee280["gate_show"] = gate280show
+    ee280["gate_z_high"] = gate280zh
+    ee280["gate_z_low"] = gate280zl
+    ee280["gate_absx"] = gate280ax
+    ee280["gate_absy"] = gate280ay
+    ee280["gate_dd"] = gate280dd
+    var prior280: bool = gate280show or gate280zh or gate280zl or gate280ax or gate280ay or gate280dd
+    var ghidden280: bool = false
+    if not prior280:
+     var ee_graw280 = t280.get("g")
+     ee280["g_in"] = _tick_copy_v280(ee_graw280)
+     var eetruthy280: bool = _hp_paint_truthy_v279(ee_graw280)
+     ee280["g_truthy"] = eetruthy280
+     if eetruthy280:
+      if typeof(ee_graw280) == TYPE_DICTIONARY:
+       var visraw280 = _tick_copy_v280((ee_graw280 as Dictionary).get("visible"))
+       ee280["g_visible_in"] = visraw280
+       ghidden280 = typeof(visraw280) == TYPE_BOOL and not bool(visraw280)
+      else:
+       ee280["g_visible_in"] = null
+     ee280["g_hidden_gate"] = ghidden280
+    if prior280 or ghidden280:
+     ee280["branch"] = "culled_hidden"
+     ee280["el_display_in"] = _tick_copy_v280(en280.get("el_display_in"))
+     if out280["eh_wording"] == null:
+      out280["eh_wording"] = "enemy bar display, opacity, transform and width wording only; no DOM written"
+      actions280.append("eh_wording")
+    else:
+     ee280["branch"] = "live"
+     c280 = _rider_pose_finite_v222(t280.get("hp"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var hpv280: float = float(c280[1])
+     ee280["hp_in"] = hpv280
+     c280 = _rider_pose_finite_v222(en280.get("max"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var maxv280: float = float(c280[1])
+     ee280["max_in"] = maxv280
+     var frraw280: float = hpv280 / maxv280
+     c280 = _rider_pose_finite_v222(frraw280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var frstep280: float = 1.0 if frraw280 >= 1.0 else frraw280
+     var fr280: float = frstep280 if frstep280 >= 0.0 else 0.0
+     ee280["fr"] = fr280
+     c280 = _rider_pose_finite_v222(en280.get("disp"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var dispinv280: float = float(c280[1])
+     ee280["disp_in"] = dispinv280
+     var facraw280: float = dtdisp280 * 12.0
+     c280 = _rider_pose_finite_v222(facraw280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var factor280: float = 1.0 if facraw280 >= 1.0 else facraw280
+     ee280["disp_factor"] = factor280
+     var ddif280: float = fr280 - dispinv280
+     c280 = _rider_pose_finite_v222(ddif280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var dprod280: float = ddif280 * factor280
+     c280 = _rider_pose_finite_v222(dprod280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var dispafter280: float = dispinv280 + dprod280
+     c280 = _rider_pose_finite_v222(dispafter280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     ee280["disp_after"] = dispafter280
+     c280 = _rider_pose_finite_v222(en280.get("hold"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var holdinv280: float = float(c280[1])
+     ee280["hold_in"] = holdinv280
+     var holdgate280: bool = holdinv280 > 0.0
+     ee280["hold_gate"] = holdgate280
+     c280 = _rider_pose_finite_v222(en280.get("tr"))
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var trinv280: float = float(c280[1])
+     ee280["tr_in"] = trinv280
+     var trbefore280: float = trinv280
+     if holdgate280:
+      var holdafter280: float = holdinv280 - dt280
+      c280 = _rider_pose_finite_v222(holdafter280)
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      ee280["hold_after"] = holdafter280
+     else:
+      ee280["hold_after"] = holdinv280
+      var trhalf280: float = dttr280 * 0.5
+      c280 = _rider_pose_finite_v222(trhalf280)
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      var trsub280: float = trinv280 - trhalf280
+      c280 = _rider_pose_finite_v222(trsub280)
+      if not bool(c280[0]):
+       return failed280.duplicate()
+      trbefore280 = dispafter280 if dispafter280 >= trsub280 else trsub280
+     ee280["tr_before_floor"] = trbefore280
+     var floorgate280: bool = not (trbefore280 >= dispafter280)
+     ee280["tr_floor_gate"] = floorgate280
+     ee280["tr_after"] = dispafter280 if floorgate280 else trbefore280
+     if out280["eh_wording"] == null:
+      out280["eh_wording"] = "enemy bar display, opacity, transform and width wording only; no DOM written"
+      actions280.append("eh_wording")
+     var opdiv280: float = showcur280 / 0.4
+     c280 = _rider_pose_finite_v222(opdiv280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     ee280["opacity"] = 1.0 if opdiv280 >= 1.0 else opdiv280
+     var scden280: float = edd280 if edd280 >= 4.0 else 4.0
+     var scinn280: float = 9.0 / scden280
+     c280 = _rider_pose_finite_v222(scinn280)
+     if not bool(c280[0]):
+      return failed280.duplicate()
+     var scstep280: float = 1.15 if scinn280 >= 1.15 else scinn280
+     ee280["scale_factor"] = scstep280 if scstep280 >= 0.7 else 0.7
+   else:
+    ee280["branch"] = "show_exhausted_hidden"
+    ee280["el_display_in"] = _tick_copy_v280(en280.get("el_display_in"))
+    if out280["eh_wording"] == null:
+     out280["eh_wording"] = "enemy bar display, opacity, transform and width wording only; no DOM written"
+     actions280.append("eh_wording")
+  else:
+   ee280["branch"] = "no_target_hidden"
+   ee280["el_display_in"] = _tick_copy_v280(en280.get("el_display_in"))
+   if out280["eh_wording"] == null:
+    out280["eh_wording"] = "enemy bar display, opacity, transform and width wording only; no DOM written"
+    actions280.append("eh_wording")
+  ehout280.append(ee280)
+ out280["eh_out"] = ehout280
+ out280["actions"] = actions280
+ return out280
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

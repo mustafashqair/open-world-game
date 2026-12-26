@@ -17854,6 +17854,102 @@ func _run() -> void:
 	var res279k3: Dictionary = game._hp_paint_wrapper_plan_v279(rec279k)
 	expect(res279k3["err_in"] == {"x": 1} and res279k3["actions"] == ["capture_wording", "replacement_wording", "apply_wording", "paint_wording", "return_wording"], "279k1 fresh return dict err")
 	expect(rec279k.size() == 2 and rec279k["err_in"] == {"x": 1} and rec279k.has("branch") == false, "279k2 caller untouched fresh case")
+	var rec280a: Dictionary = {"dt_in": 0.5, "org_x_in": 100, "org_z_in": 200, "player_x_in": 0, "player_z_in": 0, "dlive_in": 0, "drops_in": [{"l": 0, "vy": "bad"}, {"l": 0.25}, {"l": 2, "gr": false, "vy": -13, "vx": 5, "vz": 7, "x": 101, "y": 0, "z": 203, "g": 0, "r_in": 0.5, "s": 2}, {"l": 1, "gr": true, "l0": 4, "x": 90, "y": 5, "z": 80, "s": 1}, {"l": 1, "gr": false, "vy": 20, "vx": 0, "vz": 0, "x": 100, "y": 10, "z": 200, "g": 0, "s": 3}], "puff_in": [{"l": 0, "k": "bad"}, {"l": 0.25}, {"l": 0.69, "x": 101, "y": 2, "z": 203, "k": 4}], "pend_in": [{"w": 1, "f": "keep"}, {"w": 0.25, "f": {"cb": 1}}, {"w": 2}], "pool_in": [{"on": false, "t": "bad"}, {"on": true, "t": 28, "x": 0, "z": 0}, {"on": true, "t": 1, "x": 300, "z": 0, "r": "bad"}, {"on": true, "t": 1, "x": 3, "z": 4, "y": 7, "r": 2}], "eh_in": [{"show": "bad", "el_display_in": "block"}, {"t": {"x": 1}, "show": 0, "el_display_in": "block"}, {"t": {"x": 100, "y": 0, "z": 0, "hp": 50, "height_in": 3}, "show": 5, "h": 10, "proj_in": {"x": 0, "y": 0, "z": 0}, "max": 100, "disp": 0.5, "hold": 0, "tr": 0.5, "el_display_in": "block"}, {"t": {"x": 3, "y": 2, "z": 4, "hp": 25, "height_in": "bad", "g": {"visible": true}}, "show": 2, "h": 1, "proj_in": {"x": 0.5, "y": -0.5, "z": 0}, "max": 100, "disp": 0, "hold": 0, "tr": 0.8, "el_display_in": "none"}, {"t": {"x": 3, "y": 9, "z": 4, "hp": 100, "dead": true, "g": null}, "show": 2, "h": 0, "proj_in": {"x": 0, "y": 0, "z": 0}, "max": 100, "disp": 0.9, "hold": 1, "tr": 0.1}]}
+	var res280a: Dictionary = game._tick_plan_v280(rec280a)
+	expect(res280a["branch"] == "tick_recorded" and res280a["ok"] and res280a["result"] and res280a.size() == 35 and res280a["dt_truthy"] == true, "280a1 recorded size35 dt truthy")
+	expect(res280a["pool_end"] == 28.0 and res280a["pool_full"] == 2.2 and res280a["pool_hold"] == 20.0 and not (absf(float(res280a["dt_show_step"]) - 0.5) > 0.000000001), "280a2 pool constants show step")
+	var drops280a: Array = res280a["drops_out"]
+	var d280a0: Dictionary = drops280a[0]
+	var d280a1: Dictionary = drops280a[1]
+	expect(d280a0["branch"] == "skipped_dead" and d280a0["gr_in"] == null and d280a1["branch"] == "dead_after_sub" and float(d280a1["l_after_sub"]) == -0.25, "280a3 drop skipped and dead after sub")
+	var d280a2: Dictionary = drops280a[2]
+	expect(d280a2["branch"] == "live_airborne_landed" and d280a2["landing_gate"] == true and float(d280a2["vy_after"]) == -19.5 and float(d280a2["l_final"]) == 0.5 and float(d280a2["l0_after"]) == 0.5, "280a4 drop landed life")
+	expect(not (absf(float(d280a2["dr"]) - 0.3) > 0.000001) and not (absf(float(d280a2["vx_after"]) - 1.5) > 0.000001) and float(d280a2["y_final"]) == 0.015 and float(d280a2["f"]) == 1.0, "280a5 drop landed physics")
+	var sc280a2: Array = d280a2["scale"]
+	var pos280a2: Array = d280a2["position"]
+	expect(not (absf(float(sc280a2[0]) - 3.4) > 0.000001) and not (absf(float(sc280a2[1]) - 0.4) > 0.000001) and not (absf(float(pos280a2[0]) - 1.75) > 0.000001) and not (absf(float(pos280a2[2]) - 4.05) > 0.000001), "280a6 drop landed scale position")
+	var d280a3: Dictionary = drops280a[3]
+	var sc280a3: Array = d280a3["scale"]
+	expect(d280a3["branch"] == "live_grounded" and d280a3["vy_after"] == null and d280a3["r_in"] == null and float(d280a3["f"]) == 0.125 and not (absf(float(sc280a3[0]) - 0.2125) > 0.000001) and d280a3["position"] == [-10.0, 5.0, -120.0], "280a7 drop grounded original")
+	var d280a4: Dictionary = drops280a[4]
+	var sc280a4: Array = d280a4["scale"]
+	expect(d280a4["branch"] == "live_airborne" and d280a4["landing_gate"] == false and float(d280a4["speed"]) == 13.5 and d280a4["unit_scaled_gate"] == true and not (absf(float(d280a4["unit_factor"]) - 0.07407407407407407) > 0.000001) and not (absf(float(sc280a4[1]) - 9.6) > 0.000001) and d280a4["position"] == [0.0, 16.75, 0.0], "280a8 drop airborne no landing")
+	expect(res280a["any_live"] == true and res280a["dlive_after"] == 5 and res280a["dlive_truthy"] == false and res280a["dlive_in"] == 0, "280a9 any and dlive tail")
+	var puff280a: Array = res280a["puff_out"]
+	var pf280a2: Dictionary = puff280a[2]
+	var pf280a2pos: Array = pf280a2["position"]
+	expect(puff280a[0]["branch"] == "skipped_dead" and puff280a[1]["branch"] == "dead_after_sub" and not (absf(float(pf280a2["u"]) - 0.5) > 0.000001) and not (absf(float(pf280a2["scale_scalar"]) - 2.9) > 0.000001) and not (absf(float(pf280a2["opacity"]) - 0.225) > 0.000001) and not (absf(float(pf280a2pos[1]) - 2.05) > 0.000001), "280a10 puff paths")
+	expect(res280a["pend_reverse_order"] == [2, 1, 0], "280a11 pend reverse order")
+	var pend280a: Array = res280a["pend_out"]
+	expect(pend280a[0]["index"] == 2 and pend280a[0]["fired"] == false and pend280a[0]["f_in"] == null and pend280a[1]["fired"] == true and pend280a[1]["f_in"] == {"cb": 1}, "280a12 pend fired recorded")
+	var pool280a: Array = res280a["pool_out"]
+	var q280a1: Dictionary = pool280a[1]
+	var q280a2: Dictionary = pool280a[2]
+	var q280a3: Dictionary = pool280a[3]
+	expect(pool280a[0]["branch"] == "skipped_off" and pool280a[0]["t_in"] == null and q280a1["branch"] == "expired" and q280a1["end_gate"] == true and q280a1["on_after"] == false, "280a13 pool skipped and time expired")
+	expect(q280a2["branch"] == "expired" and q280a2["dist_gate"] == true and q280a2["r_in"] == null and q280a3["branch"] == "live" and float(q280a3["dist"]) == 5.0 and float(q280a3["opacity"]) == 0.92 and q280a3["position"] == [-97.0, 7.0, -196.0], "280a14 pool dist expired and live")
+	var eh280a: Array = res280a["eh_out"]
+	var e280a0: Dictionary = eh280a[0]
+	var e280a2: Dictionary = eh280a[2]
+	var spos280a2: Array = e280a2["stage_pos"]
+	expect(e280a0["branch"] == "no_target_hidden" and e280a0["show_in"] == null and e280a0["el_display_in"] == "block" and eh280a[1]["branch"] == "show_exhausted_hidden", "280a15 eh hidden first gates")
+	expect(e280a2["branch"] == "culled_hidden" and e280a2["cam_first"] == true and e280a2["gate_dd"] == true and float(e280a2["height_in"]) == 3.0 and float(spos280a2[1]) == 13.0 and e280a2["g_in"] == null, "280a16 eh culled dd height consulted")
+	var e280a3: Dictionary = eh280a[3]
+	expect(e280a3["branch"] == "live" and e280a3["cam_first"] == false and e280a3["height_in"] == null and float(e280a3["fr"]) == 0.25 and float(e280a3["disp_after"]) == 0.25 and not (absf(float(e280a3["tr_after"]) - 0.55) > 0.000001) and float(e280a3["opacity"]) == 1.0 and float(e280a3["scale_factor"]) == 1.15, "280a17 eh live disp hold tr")
+	expect(e280a3["g_visible_in"] == true and e280a3["g_hidden_gate"] == false and e280a3["gate_show"] == false and e280a3["gate_absx"] == false, "280a18 eh live gates false")
+	var e280a4: Dictionary = eh280a[4]
+	expect(e280a4["branch"] == "live" and e280a4["dead_cap_gate"] == true and float(e280a4["show_after_caps"]) == 1.2 and float(e280a4["hold_after"]) == 0.5 and e280a4["tr_floor_gate"] == true and float(e280a4["tr_after"]) == 1.0, "280a19 eh dead cap and tr floor")
+	expect(res280a["actions"] == ["drops_matrix_wording", "drops_tail_wording", "puff_wording", "pend_wording", "pool_wording", "eh_wording", "cam_wording", "proj_wording"], "280a20 actions literal order")
+	var rec280b: Dictionary = {"dt_in": 0, "org_x_in": 0, "org_z_in": 0, "player_x_in": 0, "player_z_in": 0, "eh_in": [{"t": {"x": 0, "y": 1, "z": 0, "hp": 100}, "show": 1, "h": 0, "proj_in": {"x": 0, "y": 0, "z": 0}, "max": 100, "disp": 0, "hold": 0, "tr": 0}]}
+	var res280b: Dictionary = game._tick_plan_v280(rec280b)
+	expect(res280b["dt_truthy"] == false and float(res280b["dt_show_step"]) == 0.0 and not (absf(float(res280b["dt_disp_step"]) - 0.016) > 0.000001) and float(res280b["dt_tr_step"]) == 0.0, "280b1 dt zero fallbacks")
+	expect(res280b["dlive_after"] == null and res280b["drops_tail_wording"] == null and res280b["dlive_truthy"] == false, "280b2 tail untaken absent dlive")
+	var eh280b: Array = res280b["eh_out"]
+	var e280b0: Dictionary = eh280b[0]
+	expect(not (absf(float(e280b0["disp_after"]) - 0.192) > 0.000001) and not (absf(float(e280b0["tr_after"]) - 0.192) > 0.000001) and float(e280b0["show_after_step"]) == 1.0, "280b3 dt zero disp fallback step")
+	var rec280g: Dictionary = rec280a.duplicate(true)
+	rec280g["D"] = "bad"
+	rec280g["drops"] = INF
+	rec280g["P"] = 5
+	rec280g["PEND"] = [1]
+	rec280g["PL2"] = null
+	rec280g["EH"] = {"x": 1}
+	rec280g["PL"] = "bad"
+	rec280g["camera"] = [1]
+	rec280g["LIB"] = "bad"
+	rec280g["Math"] = 5
+	rec280g["R"] = "bad"
+	rec280g["tick"] = "bad"
+	var res280g: Dictionary = game._tick_plan_v280(rec280g)
+	expect(res280g["branch"] == "tick_recorded" and res280g["actions"] == res280a["actions"], "280g1 garbage names unconsulted")
+	var res280d1: Dictionary = game._tick_plan_v280({})
+	expect(res280d1["branch"] == "tick_failed" and res280d1["ok"] and res280d1["result"] == false and res280d1.size() == 35, "280d1 missing dt failed template")
+	var res280d2: Dictionary = game._tick_plan_v280({"dt_in": INF})
+	expect(res280d2["branch"] == "tick_failed" and res280d2["result"] == false, "280d2 infinite dt failed")
+	var res280d3: Dictionary = game._tick_plan_v280({"dt_in": 0.5, "drops_in": [1]})
+	expect(res280d3["branch"] == "tick_failed", "280d3 non-dict drop entry failed")
+	var res280d4: Dictionary = game._tick_plan_v280({"dt_in": 0.5, "org_x_in": 0, "org_z_in": 0, "drops_in": [{"l": 2, "gr": false, "vy": -13, "vx": 5, "vz": 7, "x": 101, "y": 0, "z": 203, "g": 0, "s": 2}]})
+	expect(res280d4["branch"] == "tick_failed", "280d4 landing missing r substitute failed")
+	var res280d5: Dictionary = game._tick_plan_v280({"dt_in": 0.5, "pool_in": [{"on": true, "t": 1, "x": 0, "z": 0}]})
+	expect(res280d5["branch"] == "tick_failed", "280d5 pool missing player failed")
+	var res280d6: Dictionary = game._tick_plan_v280({"dt_in": 0.5, "org_x_in": 0, "org_z_in": 0, "player_x_in": 0, "player_z_in": 0, "eh_in": [{"t": {"x": 0, "y": 1, "z": 0, "hp": 100}, "show": 1, "h": 0, "max": 100, "disp": 0, "hold": 0, "tr": 0}]})
+	expect(res280d6["branch"] == "tick_failed", "280d6 eh missing proj failed")
+	var res280y1: Dictionary = game._tick_plan_v280(null)
+	expect(res280y1["branch"] == "no_record" and res280y1["ok"] == false and res280y1["result"] == false, "280y1 null record")
+	var res280y2: Dictionary = game._tick_plan_v280([1, 2])
+	expect(res280y2["branch"] == "no_record" and res280y2["ok"] == false, "280y2 array record")
+	var res280y3: Dictionary = game._tick_plan_v280("bad")
+	expect(res280y3["branch"] == "no_record" and res280y3["ok"] == false, "280y3 string record")
+	var res280f: Dictionary = game._tick_plan_v280(rec280a)
+	var fdrop280: Dictionary = res280f["drops_out"][2]
+	fdrop280["l_final"] = 999
+	res280f["actions"].append("bad280")
+	var res280f3: Dictionary = game._tick_plan_v280(rec280a)
+	var fdrop280r: Dictionary = res280f3["drops_out"][2]
+	expect(float(fdrop280r["l_final"]) == 0.5 and res280f3["actions"].size() == 8, "280f1 fresh return nested")
+	expect(rec280a.size() == 11 and rec280a["drops_in"][2]["l"] == 2 and rec280a.has("branch") == false, "280f2 caller untouched")
+	var res280s: Dictionary = game._tick_plan_v280({"dt_in": 0.5, "drops_in": [{"l": 0, "vy": "bad"}]})
+	expect(res280s["result"] == true and res280s["org_x_in"] == null and res280s["actions"] == [], "280s1 org unconsulted skipped only")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
