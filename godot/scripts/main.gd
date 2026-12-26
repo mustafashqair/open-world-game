@@ -20863,6 +20863,100 @@ func _tick_tail_plan_v242(rec242) -> Dictionary:
  out242["save_called"] = save_called242
  out242["actions"] = actions242
  return out242
+func _update_mounts_dispatch_plan_v243(rec243) -> Dictionary:
+ var failed243: Dictionary = {"ok": true, "branch": "updatemounts_failed", "result": false, "export_names": [], "dt_consulted": false, "dt": 0.0, "update_mounts0_called": false, "nat_tick_called": false, "nat_tick_error_consulted": false, "nat_tick_error_present": false, "warn_nat_tick_recorded": false, "nat_tick_warn_text": "", "tick_present_consulted": false, "tick_present": false, "tick_called": false, "tick_error_consulted": false, "tick_error_present": false, "terr_consulted": false, "terr_present": false, "terr_after": false, "set_terr_recorded": false, "warn_horses_recorded": false, "horses_warn_text": "", "actions": []}
+ if typeof(rec243) != TYPE_DICTIONARY:
+  var outnr243: Dictionary = failed243.duplicate()
+  outnr243["ok"] = false
+  outnr243["branch"] = "no_record"
+  return outnr243
+ var rd243: Dictionary = rec243
+ var actions243: Array = []
+ var dt243: float = 0.0
+ var dt_consulted243: bool = true
+ if not rd243.has("dt"):
+  return failed243
+ var dchk243: Array = _rider_pose_finite_v222(rd243.get("dt"))
+ if not bool(dchk243[0]):
+  return failed243
+ dt243 = float(dchk243[1])
+ var um0_called243: bool = true
+ actions243.append("call_update_mounts0")
+ var nat_called243: bool = true
+ actions243.append("call_nat_tick")
+ var nat_err_consulted243: bool = true
+ var nat_err243: bool = false
+ if rd243.has("nat_tick_error_present"):
+  if typeof(rd243.get("nat_tick_error_present")) != TYPE_BOOL:
+   return failed243
+  nat_err243 = bool(rd243.get("nat_tick_error_present"))
+ var warn_nat243: bool = false
+ var nat_warn_text243: String = ""
+ if nat_err243:
+  warn_nat243 = true
+  nat_warn_text243 = "[v19] tick"
+  actions243.append("warn_nat_tick")
+ var tick_present_consulted243: bool = true
+ var tick_present243: bool = false
+ if rd243.has("tick_present"):
+  if typeof(rd243.get("tick_present")) != TYPE_BOOL:
+   return failed243
+  tick_present243 = bool(rd243.get("tick_present"))
+ var tick_called243: bool = false
+ var tick_err_consulted243: bool = false
+ var tick_err243: bool = false
+ var terr_consulted243: bool = false
+ var terr243: bool = false
+ var terr_after243: bool = false
+ var set_terr243: bool = false
+ var warn_horses243: bool = false
+ var horses_warn_text243: String = ""
+ if tick_present243:
+  tick_called243 = true
+  actions243.append("call_tick")
+  tick_err_consulted243 = true
+  if rd243.has("tick_error_present"):
+   if typeof(rd243.get("tick_error_present")) != TYPE_BOOL:
+    return failed243
+   tick_err243 = bool(rd243.get("tick_error_present"))
+  if tick_err243:
+   terr_consulted243 = true
+   if rd243.has("terr_present"):
+    if typeof(rd243.get("terr_present")) != TYPE_BOOL:
+     return failed243
+    terr243 = bool(rd243.get("terr_present"))
+   terr_after243 = true
+   if not terr243:
+    set_terr243 = true
+    actions243.append("set_terr")
+    warn_horses243 = true
+    horses_warn_text243 = "[v19] خيول"
+    actions243.append("warn_horses")
+ var out243: Dictionary = failed243.duplicate()
+ out243["branch"] = "updatemounts_recorded"
+ out243["result"] = true
+ out243["export_names"] = ["tick", "toggle", "dismount", "buy", "rideVel", "headProbe", "whistle", "horseSolids", "save", "riderPose"]
+ out243["dt_consulted"] = dt_consulted243
+ out243["dt"] = dt243
+ out243["update_mounts0_called"] = um0_called243
+ out243["nat_tick_called"] = nat_called243
+ out243["nat_tick_error_consulted"] = nat_err_consulted243
+ out243["nat_tick_error_present"] = nat_err243
+ out243["warn_nat_tick_recorded"] = warn_nat243
+ out243["nat_tick_warn_text"] = nat_warn_text243
+ out243["tick_present_consulted"] = tick_present_consulted243
+ out243["tick_present"] = tick_present243
+ out243["tick_called"] = tick_called243
+ out243["tick_error_consulted"] = tick_err_consulted243
+ out243["tick_error_present"] = tick_err243
+ out243["terr_consulted"] = terr_consulted243
+ out243["terr_present"] = terr243
+ out243["terr_after"] = terr_after243
+ out243["set_terr_recorded"] = set_terr243
+ out243["warn_horses_recorded"] = warn_horses243
+ out243["horses_warn_text"] = horses_warn_text243
+ out243["actions"] = actions243
+ return out243
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
