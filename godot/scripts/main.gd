@@ -18135,6 +18135,328 @@ func _hfx_blocked_plan_v227(rec227) -> Dictionary:
  outc227["prefilter_skips"] = skips227
  outc227["actions"] = ["return_clear"]
  return outc227
+func _hfx_plan_v228(rec228) -> Dictionary:
+ var failed228: Dictionary = {"ok": true, "branch": "hfx_plan_failed", "result": false, "path": null, "mount_x": null, "mount_z": null, "player_x": null, "player_z": null, "mid_x": null, "mid_z": null, "hw": null, "x0": null, "z0": null, "x1": null, "z1": null, "nx": null, "nz": null, "blocked_count": null, "start_cell": null, "goal_cell": null, "start_key": null, "goal_key": null, "iterations": null, "pushes": null, "goal_done": false, "elapsed_ms": null, "timing_written": false, "counters_written": false, "cs": 1.0, "radius": 0.85, "max_cells": 96, "actions": []}
+ if typeof(rec228) != TYPE_DICTIONARY:
+  var outnr228: Dictionary = failed228.duplicate()
+  outnr228["ok"] = false
+  outnr228["branch"] = "no_record"
+  return outnr228
+ var rd228: Dictionary = rec228
+ var cs228: float = 1.0
+ var rad228: float = 0.85
+ var maxn228: int = 96
+ if not rd228.has("mount_x"):
+  return failed228
+ var mxchk228: Array = _rider_pose_finite_v222(rd228.get("mount_x"))
+ if not bool(mxchk228[0]):
+  return failed228
+ var mountx228: float = float(mxchk228[1])
+ if not rd228.has("player_x"):
+  return failed228
+ var pxchk228: Array = _rider_pose_finite_v222(rd228.get("player_x"))
+ if not bool(pxchk228[0]):
+  return failed228
+ var playerx228: float = float(pxchk228[1])
+ if not rd228.has("mount_z"):
+  return failed228
+ var mzchk228: Array = _rider_pose_finite_v222(rd228.get("mount_z"))
+ if not bool(mzchk228[0]):
+  return failed228
+ var mountz228: float = float(mzchk228[1])
+ if not rd228.has("player_z"):
+  return failed228
+ var pzchk228: Array = _rider_pose_finite_v222(rd228.get("player_z"))
+ if not bool(pzchk228[0]):
+  return failed228
+ var playerz228: float = float(pzchk228[1])
+ var midx228: float = (mountx228 + playerx228) / 2.0
+ var midz228: float = (mountz228 + playerz228) / 2.0
+ var hw228: float = minf(float(maxn228) * cs228 / 2.0, maxf(absf(playerx228 - mountx228), absf(playerz228 - mountz228)) / 2.0 + 18.0)
+ var gx0228: float = midx228 - hw228
+ var gz0228: float = midz228 - hw228
+ var gx1228: float = midx228 + hw228
+ var gz1228: float = midz228 + hw228
+ var nx228: int = int(ceil((gx1228 - gx0228) / cs228))
+ var nz228: int = int(ceil((gz1228 - gz0228) / cs228))
+ var out228: Dictionary = failed228.duplicate()
+ out228["mount_x"] = mountx228
+ out228["mount_z"] = mountz228
+ out228["player_x"] = playerx228
+ out228["player_z"] = playerz228
+ out228["mid_x"] = midx228
+ out228["mid_z"] = midz228
+ out228["hw"] = hw228
+ out228["x0"] = gx0228
+ out228["z0"] = gz0228
+ out228["x1"] = gx1228
+ out228["z1"] = gz1228
+ out228["nx"] = nx228
+ out228["nz"] = nz228
+ if absf(mountx228 - midx228) > hw228 - 1.0 or absf(mountz228 - midz228) > hw228 - 1.0 or absf(playerx228 - midx228) > hw228 - 1.0 or absf(playerz228 - midz228) > hw228 - 1.0:
+  out228["branch"] = "outside_envelope"
+  out228["actions"] = ["return_null"]
+  return out228
+ if not rd228.has("solids"):
+  return failed228
+ var sraw228 = rd228.get("solids")
+ if typeof(sraw228) != TYPE_ARRAY:
+  return failed228
+ var sarr228: Array = sraw228
+ var blk228: Array = []
+ blk228.resize(nx228 * nz228)
+ blk228.fill(0)
+ var blocked228: int = 0
+ for ei228 in range(sarr228.size()):
+  var eraw228 = sarr228[ei228]
+  if typeof(eraw228) != TYPE_ARRAY:
+   return failed228
+  var entry228: Array = eraw228
+  if 3 > entry228.size():
+   return failed228
+  var radc228: Array = _rider_pose_finite_v222(entry228[2])
+  if not bool(radc228[0]):
+   return failed228
+  var erad228: float = float(radc228[1])
+  var oxc228: Array = _rider_pose_finite_v222(entry228[0])
+  if not bool(oxc228[0]):
+   return failed228
+  var ox228: float = float(oxc228[1])
+  var ozc228: Array = _rider_pose_finite_v222(entry228[1])
+  if not bool(ozc228[0]):
+   return failed228
+  var oz228: float = float(ozc228[1])
+  var e228: float = erad228 + rad228
+  var ia228: int = maxi(0, int(floor((ox228 - e228 - gx0228) / cs228)))
+  var ib228: int = mini(nx228 - 1, int(ceil((ox228 + e228 - gx0228) / cs228)))
+  var ja228: int = maxi(0, int(floor((oz228 - e228 - gz0228) / cs228)))
+  var jb228: int = mini(nz228 - 1, int(ceil((oz228 + e228 - gz0228) / cs228)))
+  var j228: int = ja228
+  while jb228 >= j228:
+   var i228: int = ia228
+   while ib228 >= i228:
+    var kk228: int = j228 * nx228 + i228
+    if int(blk228[kk228]) == 0:
+     var cx228: float = gx0228 + (float(i228) + 0.5) * cs228
+     var cz228: float = gz0228 + (float(j228) + 0.5) * cs228
+     var dxo228: float = cx228 - ox228
+     var dzo228: float = cz228 - oz228
+     var sd228: float = 0.0
+     if 6 > entry228.size():
+      sd228 = sqrt(dxo228 * dxo228 + dzo228 * dzo228) - erad228
+     else:
+      if 8 > entry228.size():
+       return failed228
+      var cc228: Array = _rider_pose_finite_v222(entry228[6])
+      if not bool(cc228[0]):
+       return failed228
+      var c228: float = float(cc228[1])
+      var sc228: Array = _rider_pose_finite_v222(entry228[7])
+      if not bool(sc228[0]):
+       return failed228
+      var s228: float = float(sc228[1])
+      var hwc228: Array = _rider_pose_finite_v222(entry228[3])
+      if not bool(hwc228[0]):
+       return failed228
+      var hw228e: float = float(hwc228[1])
+      var hdc228: Array = _rider_pose_finite_v222(entry228[4])
+      if not bool(hdc228[0]):
+       return failed228
+      var hd228: float = float(hdc228[1])
+      var lx228: float = dxo228 * c228 - dzo228 * s228
+      var lz228: float = dxo228 * s228 + dzo228 * c228
+      var qx228: float = absf(lx228) - hw228e
+      var qz228: float = absf(lz228) - hd228
+      if qx228 > 0.0 or qz228 > 0.0:
+       var ex228: float = maxf(qx228, 0.0)
+       var ez228: float = maxf(qz228, 0.0)
+       sd228 = sqrt(ex228 * ex228 + ez228 * ez228)
+      elif qx228 > qz228:
+       sd228 = qx228
+      else:
+       sd228 = qz228
+     if rad228 > sd228:
+      blk228[kk228] = 1
+      blocked228 += 1
+    i228 += 1
+   j228 += 1
+ out228["blocked_count"] = blocked228
+ var sci228: int = maxi(0, mini(nx228 - 1, int(floor((mountx228 - gx0228) / cs228))))
+ var scj228: int = maxi(0, mini(nz228 - 1, int(floor((mountz228 - gz0228) / cs228))))
+ var startcell228: Array = []
+ var shas228: bool = false
+ if int(blk228[scj228 * nx228 + sci228]) == 0:
+  startcell228 = [sci228, scj228]
+  shas228 = true
+ else:
+  for r228 in range(1, 4):
+   if not shas228:
+    for dj228 in range(-r228, r228 + 1):
+     if not shas228:
+      for di228 in range(-r228, r228 + 1):
+       if not shas228:
+        var ii228: int = sci228 + di228
+        var jj228: int = scj228 + dj228
+        if not (0 > ii228) and not (0 > jj228) and nx228 > ii228 and nz228 > jj228 and int(blk228[jj228 * nx228 + ii228]) == 0:
+         startcell228 = [ii228, jj228]
+         shas228 = true
+ var gci228: int = maxi(0, mini(nx228 - 1, int(floor((playerx228 - gx0228) / cs228))))
+ var gcj228: int = maxi(0, mini(nz228 - 1, int(floor((playerz228 - gz0228) / cs228))))
+ var goalcell228: Array = []
+ var ghas228: bool = false
+ if int(blk228[gcj228 * nx228 + gci228]) == 0:
+  goalcell228 = [gci228, gcj228]
+  ghas228 = true
+ else:
+  for r228 in range(1, 4):
+   if not ghas228:
+    for dj228 in range(-r228, r228 + 1):
+     if not ghas228:
+      for di228 in range(-r228, r228 + 1):
+       if not ghas228:
+        var ii228: int = gci228 + di228
+        var jj228: int = gcj228 + dj228
+        if not (0 > ii228) and not (0 > jj228) and nx228 > ii228 and nz228 > jj228 and int(blk228[jj228 * nx228 + ii228]) == 0:
+         goalcell228 = [ii228, jj228]
+         ghas228 = true
+ out228["start_cell"] = startcell228.duplicate() if shas228 else null
+ out228["goal_cell"] = goalcell228.duplicate() if ghas228 else null
+ if not shas228 or not ghas228:
+  out228["branch"] = "no_free_cell"
+  out228["actions"] = ["return_null"]
+  return out228
+ var sk228: int = int(startcell228[1]) * nx228 + int(startcell228[0])
+ var gk228: int = int(goalcell228[1]) * nx228 + int(goalcell228[0])
+ out228["start_key"] = sk228
+ out228["goal_key"] = gk228
+ var ntot228: int = nx228 * nz228
+ var gs228: Array = []
+ gs228.resize(ntot228)
+ gs228.fill(1e9)
+ var from228: Array = []
+ from228.resize(ntot228)
+ from228.fill(-1)
+ var done228: Array = []
+ done228.resize(ntot228)
+ done228.fill(0)
+ var hk228: Array = []
+ var hv228: Array = []
+ gs228[sk228] = 0.0
+ var shi228: int = sk228 % nx228
+ var shj228: int = sk228 / nx228
+ var sha228: int = absi(shi228 - int(goalcell228[0]))
+ var shb228: int = absi(shj228 - int(goalcell228[1]))
+ var sf228: float = float(maxi(sha228, shb228)) + 0.4142 * float(mini(sha228, shb228))
+ var hp228: int = hk228.size()
+ hk228.append(sk228)
+ hv228.append(sf228)
+ while hp228 > 0:
+  var pp228: int = (hp228 - 1) >> 1
+  if float(hv228[hp228]) >= float(hv228[pp228]):
+   break
+  var thk228: int = int(hk228[pp228])
+  hk228[pp228] = hk228[hp228]
+  hk228[hp228] = thk228
+  var thv228: float = float(hv228[pp228])
+  hv228[pp228] = hv228[hp228]
+  hv228[hp228] = thv228
+  hp228 = pp228
+ var pushes228: int = 1
+ var it228: int = 0
+ while hk228.size() > 0:
+  var cont228: bool = 20000 > it228
+  it228 += 1
+  if not cont228:
+   break
+  var k228: int = int(hk228[0])
+  var lk228: int = int(hk228[hk228.size() - 1])
+  var lv228: float = float(hv228[hv228.size() - 1])
+  hk228.pop_back()
+  hv228.pop_back()
+  if hk228.size() > 0:
+   hk228[0] = lk228
+   hv228[0] = lv228
+   var si228: int = 0
+   while true:
+    var a228: int = 2 * si228 + 1
+    var b228: int = a228 + 1
+    var s228: int = si228
+    if hk228.size() > a228 and float(hv228[s228]) > float(hv228[a228]):
+     s228 = a228
+    if hk228.size() > b228 and float(hv228[s228]) > float(hv228[b228]):
+     s228 = b228
+    if s228 == si228:
+     break
+    var shk228: int = int(hk228[s228])
+    hk228[s228] = hk228[si228]
+    hk228[si228] = shk228
+    var shv228: float = float(hv228[s228])
+    hv228[s228] = hv228[si228]
+    hv228[si228] = shv228
+    si228 = s228
+  if int(done228[k228]) == 1:
+   continue
+  done228[k228] = 1
+  if k228 == gk228:
+   break
+  var ci228: int = k228 % nx228
+  var cj228: int = k228 / nx228
+  for dj228 in range(-1, 2):
+   for di228 in range(-1, 2):
+    if di228 == 0 and dj228 == 0:
+     continue
+    var a228: int = ci228 + di228
+    var b228: int = cj228 + dj228
+    if 0 > a228 or 0 > b228 or a228 >= nx228 or b228 >= nz228:
+     continue
+    var n228: int = b228 * nx228 + a228
+    if int(blk228[n228]) == 1 or int(done228[n228]) == 1:
+     continue
+    if di228 != 0 and dj228 != 0 and (int(blk228[cj228 * nx228 + a228]) == 1 or int(blk228[b228 * nx228 + ci228]) == 1):
+     continue
+    var c228: float = float(gs228[k228]) + (1.4142 if di228 != 0 and dj228 != 0 else 1.0)
+    if float(gs228[n228]) > c228:
+     gs228[n228] = c228
+     from228[n228] = k228
+     var ni228: int = n228 % nx228
+     var nj228: int = n228 / nx228
+     var na228: int = absi(ni228 - int(goalcell228[0]))
+     var nb228: int = absi(nj228 - int(goalcell228[1]))
+     var nf228: float = c228 + float(maxi(na228, nb228)) + 0.4142 * float(mini(na228, nb228))
+     hp228 = hk228.size()
+     hk228.append(n228)
+     hv228.append(nf228)
+     while hp228 > 0:
+      var pp228: int = (hp228 - 1) >> 1
+      if float(hv228[hp228]) >= float(hv228[pp228]):
+       break
+      var thk228: int = int(hk228[pp228])
+      hk228[pp228] = hk228[hp228]
+      hk228[hp228] = thk228
+      var thv228: float = float(hv228[pp228])
+      hv228[pp228] = hv228[hp228]
+      hv228[hp228] = thv228
+      hp228 = pp228
+     pushes228 += 1
+ out228["iterations"] = it228
+ out228["pushes"] = pushes228
+ out228["goal_done"] = int(done228[gk228]) == 1
+ if int(done228[gk228]) == 0:
+  out228["branch"] = "no_path"
+  out228["actions"] = ["record_fail", "return_null"]
+  return out228
+ var prev228: Array = []
+ var rk228: int = gk228
+ while rk228 != -1 and rk228 != sk228:
+  prev228.append([gx0228 + (float(rk228 % nx228) + 0.5) * cs228, gz0228 + (float(rk228 / nx228) + 0.5) * cs228])
+  rk228 = int(from228[rk228])
+ prev228.reverse()
+ prev228.append([playerx228, playerz228])
+ out228["branch"] = "plan_found"
+ out228["result"] = true
+ out228["path"] = prev228
+ out228["actions"] = ["record_plan", "return_path"]
+ return out228
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
