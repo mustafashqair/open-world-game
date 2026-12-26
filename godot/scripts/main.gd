@@ -30464,6 +30464,50 @@ func _build_panel_wrapper_plan_v285(rec285) -> Dictionary:
  out285["actions"] = ["gate_wording", "capture_wording", "replacement_wording", "apply_wording", "swpaint_wording", "return_wording"]
  return out285
 
+func _object_assign_plan_v286(rec286) -> Dictionary:
+ # Object.assign export part-002:1274-1275 as caller-record data plan, batch 286.
+ # Preceding bounds: the buildPanel wrapper :1273 (batch 285), the settings-row try block :1268-1272 (batch 284), swPaint :1267 (batch 283), the blood-settings section comment :1266 as a bound note, clear :1264-1265 (batch 282), the updateArrows wrapper :1263 (batch 281) and every earlier bound. Following bounds: window.__fx :1276, the return of F :1277, the IIFE close :1278, the FAUNA section comment :1279-1281, the FAUNA IIFE opening :1282 onward and every later function, never executed here.
+ # Executor decision: the Object.assign statement as one caller-record plan, because the target and the source literal holding the two spread forwarders, the eleven shorthand fields and the kill forwarder body form one literal statement with no seam, so no split is taken.
+ # Target: no F substitute is taken and the assign step is recorded in words only, following the wording-only assignment precedents; any F name in the caller record is therefore unconsulted garbage.
+ # Fields: the exported field names are recorded as data in fields_out in literal order, fourteen names holding the two forwarder fields, the eleven shorthand fields and kill; the forwarder steps and the shorthand step are recorded in words only and never executed.
+ # Kill body: no kill-argument substitute is taken for x, y, z, size, dx or dz; the blood call, the PEND push step and the f body pool call are recorded in words only in literal order, with the dx truthy-or-zero fallback, the dz truthy-or-one fallback, the literal two, and the size truthy-or-1.2 fallback described in words only; the pushed record w field value is recorded as data in w_out.
+ # Literal pool note: the literal f body calls pool with x, z and size-or-1.2 only, three arguments as written, with no y argument; the literal source governs over any wider summary wording.
+ # Gate and catch handling: this statement has no typeof test and no truthiness gate of its own and no try block of its own, so no gate substitute and no err substitute are taken, the failed template stays unreachable on the recorded path, and any err name in the caller record is unconsulted garbage.
+ # No Object.assign call, forwarder call, shorthand field read, kill call, blood call, PEND push or pool call against production values is executed; no production read or write on window, document, THREE, scene, canvas, LIB, S, F, PEND or any exported name beyond recorded caller data.
+ var failed286: Dictionary = {}
+ failed286["branch"] = "object_assign_failed"
+ failed286["ok"] = true
+ failed286["result"] = false
+ failed286["fields_out"] = null
+ failed286["assign_wording"] = null
+ failed286["hitwolf_wording"] = null
+ failed286["hitanimal_wording"] = null
+ failed286["shorthand_wording"] = null
+ failed286["blood_wording"] = null
+ failed286["pend_push_wording"] = null
+ failed286["w_out"] = null
+ failed286["pool_wording"] = null
+ failed286["actions"] = []
+ if typeof(rec286) != TYPE_DICTIONARY:
+  var nr286: Dictionary = failed286.duplicate()
+  nr286["ok"] = false
+  nr286["branch"] = "no_record"
+  return nr286
+ var out286: Dictionary = failed286.duplicate()
+ out286["branch"] = "object_assign_recorded"
+ out286["result"] = true
+ out286["fields_out"] = ["hitWolf", "hitAnimal", "blood", "sparks", "pool", "clear", "tick", "paint", "D", "PL2", "EH", "HB", "MOB", "kill"]
+ out286["assign_wording"] = "Object.assign wording only; no assignment to production F executed and no target substitute taken"
+ out286["hitwolf_wording"] = "hitWolf forwarder spreading its arguments into hitWolf wording only; forwarder never executed"
+ out286["hitanimal_wording"] = "hitAnimal forwarder spreading its arguments into hitAnimal wording only; forwarder never executed"
+ out286["shorthand_wording"] = "eleven shorthand fields blood, sparks, pool, clear, tick, paint, D, PL2, EH, HB and MOB wording only; no shorthand field read against production values"
+ out286["blood_wording"] = "blood call in kill wording only with x, y, z, dx when truthy otherwise zero, dz when truthy otherwise one and literal two; blood never executed and no kill argument substitute taken"
+ out286["pend_push_wording"] = "PEND push wording only of a record with the w field value recorded as data and the f body recorded in the pool wording; no push executed against production PEND"
+ out286["w_out"] = 0.5
+ out286["pool_wording"] = "pool call in the pushed f body wording only with x, z and size when truthy otherwise literal 1.2, three arguments as written; pool never executed and no kill argument substitute taken"
+ out286["actions"] = ["assign_wording", "hitwolf_wording", "hitanimal_wording", "shorthand_wording", "blood_wording", "pend_push_wording", "pool_wording"]
+ return out286
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
