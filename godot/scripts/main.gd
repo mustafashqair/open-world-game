@@ -17899,6 +17899,94 @@ func _spot_behind_plan_v225(rec225) -> Dictionary:
  outa225["strict"] = false
  outa225["actions"] = ["return_alt"]
  return outa225
+func _hfx_initial_plan_v226(rec226) -> Dictionary:
+ var failed226: Dictionary = {"ok": true, "branch": "hfx_failed", "result": false, "on": false, "path": null, "pi": 0, "t": 0.0, "m": null, "gx": 0.0, "gz": 0.0, "plans": 0, "fails": 0, "ms": 0.0, "namespace_assigned": false, "actions": []}
+ if typeof(rec226) != TYPE_DICTIONARY:
+  var outnr226: Dictionary = failed226.duplicate()
+  outnr226["ok"] = false
+  outnr226["branch"] = "no_record"
+  return outnr226
+ var rd226: Dictionary = rec226
+ var on226: bool = true
+ if rd226.has("horsefix_on"):
+  if typeof(rd226.get("horsefix_on")) != TYPE_BOOL:
+   return failed226
+  on226 = bool(rd226.get("horsefix_on"))
+ var out226: Dictionary = failed226.duplicate()
+ out226["branch"] = "initial_recorded"
+ out226["result"] = true
+ out226["on"] = on226
+ out226["actions"] = ["record_initial_state"]
+ return out226
+func _hfx_solids_plan_v226(rec226) -> Dictionary:
+ var failed226s: Dictionary = {"ok": true, "branch": "hfx_solids_failed", "result": false, "x0": null, "z0": null, "x1": null, "z1": null, "pad": null, "mid_x": null, "mid_z": null, "extent": null, "solids": [], "actions": []}
+ if typeof(rec226) != TYPE_DICTIONARY:
+  var outnrs226: Dictionary = failed226s.duplicate()
+  outnrs226["ok"] = false
+  outnrs226["branch"] = "no_record"
+  return outnrs226
+ var rd226s: Dictionary = rec226
+ if not rd226s.has("x0"):
+  return failed226s
+ var x0chk226: Array = _rider_pose_finite_v222(rd226s.get("x0"))
+ if not bool(x0chk226[0]):
+  return failed226s
+ var x0226: float = float(x0chk226[1])
+ if not rd226s.has("z0"):
+  return failed226s
+ var z0chk226: Array = _rider_pose_finite_v222(rd226s.get("z0"))
+ if not bool(z0chk226[0]):
+  return failed226s
+ var z0226: float = float(z0chk226[1])
+ if not rd226s.has("x1"):
+  return failed226s
+ var x1chk226: Array = _rider_pose_finite_v222(rd226s.get("x1"))
+ if not bool(x1chk226[0]):
+  return failed226s
+ var x1226: float = float(x1chk226[1])
+ if not rd226s.has("z1"):
+  return failed226s
+ var z1chk226: Array = _rider_pose_finite_v222(rd226s.get("z1"))
+ if not bool(z1chk226[0]):
+  return failed226s
+ var z1226: float = float(z1chk226[1])
+ if not rd226s.has("pad"):
+  return failed226s
+ var padchk226: Array = _rider_pose_finite_v222(rd226s.get("pad"))
+ if not bool(padchk226[0]):
+  return failed226s
+ var pad226: float = float(padchk226[1])
+ if not rd226s.has("solids"):
+  return failed226s
+ var sraw226 = rd226s.get("solids")
+ if typeof(sraw226) != TYPE_ARRAY:
+  return failed226s
+ var sarr226: Array = sraw226
+ var solids226: Array = []
+ for entry226 in sarr226:
+  if typeof(entry226) == TYPE_ARRAY:
+   solids226.append((entry226 as Array).duplicate())
+  elif typeof(entry226) == TYPE_DICTIONARY:
+   solids226.append((entry226 as Dictionary).duplicate())
+  else:
+   solids226.append(entry226)
+ var midx226: float = (x0226 + x1226) / 2.0
+ var midz226: float = (z0226 + z1226) / 2.0
+ var ext226: float = maxf(absf(x1226 - x0226), absf(z1226 - z0226)) / 2.0 + pad226
+ var out226s: Dictionary = failed226s.duplicate()
+ out226s["branch"] = "solids_recorded"
+ out226s["result"] = true
+ out226s["x0"] = x0226
+ out226s["z0"] = z0226
+ out226s["x1"] = x1226
+ out226s["z1"] = z1226
+ out226s["pad"] = pad226
+ out226s["mid_x"] = midx226
+ out226s["mid_z"] = midz226
+ out226s["extent"] = ext226
+ out226s["solids"] = solids226
+ out226s["actions"] = ["record_solids"]
+ return out226s
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
