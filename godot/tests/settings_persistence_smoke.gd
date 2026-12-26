@@ -11015,6 +11015,96 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin207.get("dmg", -1.0)), 42.0), "swapToHi plans exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 208: makeThumbs setup and per-kind render data plan at
+	# part-002:617-625 over caller records below. No canvas,
+	# renderer, scene, clone, mixer, render or data-url execution;
+	# the setup constants, the hi-before-lite source choice, the
+	# Idle mixer update, the rotation, the render and capture
+	# actions, the disposal actions and the thumbs flag are
+	# recorded as caller-owned data only, with :627 as the boundary.
+	var rec208: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": true, "has_hi": true, "has_lite": true, "has_idle": true}, {"kind": "blackHorse", "coat": "black", "has_template": true, "has_hi": false, "has_lite": true, "has_idle": false}]}
+	var res208: Dictionary = game._make_thumbs_plan_v208(rec208)
+	var setup208t: Dictionary = res208.get("setup", {})
+	var ropts208: Dictionary = setup208t.get("renderer_options", {})
+	var hemi208: Dictionary = setup208t.get("hemisphere_light", {})
+	var dirl208: Dictionary = setup208t.get("directional_light", {})
+	var cam208: Dictionary = setup208t.get("camera", {})
+	var kinds208t: Array = res208.get("kinds", [])
+	var first208: Dictionary = kinds208t[0] if kinds208t.size() == 2 else {}
+	expect(bool(res208.get("ok", false)) and String(res208.get("branch", "")) == "thumbs_planned" and bool(res208.get("result", false)) and bool(res208.get("thumbs", false)) and res208.get("final_actions", []) == ["dispose_renderer", "force_context_loss"] and int(setup208t.get("canvas_width", -1)) == 240 and int(setup208t.get("canvas_height", -1)) == 180 and bool(ropts208.get("antialias", false)) and bool(ropts208.get("alpha", false)) and bool(ropts208.get("preserve_drawing_buffer", false)) and String(setup208t.get("color_space", "")) == "SRGB" and int(setup208t.get("clear_color", -1)) == 0 and is_equal_approx(float(setup208t.get("clear_alpha", -1.0)), 0.0) and int(hemi208.get("sky_color", -1)) == 0xfff1dc and int(hemi208.get("ground_color", -1)) == 0x4a3a2a and is_equal_approx(float(hemi208.get("intensity", -1.0)), 2.2) and int(dirl208.get("color", -1)) == 0xffffff and is_equal_approx(float(dirl208.get("intensity", -1.0)), 2.4) and dirl208.get("position", []) == [3.0, 5.0, 4.0] and is_equal_approx(float(cam208.get("fov", -1.0)), 30.0) and is_equal_approx(float(cam208.get("aspect", -1.0)), 4.0 / 3.0) and is_equal_approx(float(cam208.get("near", -1.0)), 0.1) and is_equal_approx(float(cam208.get("far", -1.0)), 50.0) and cam208.get("position", []) == [3.9, 1.75, 2.6] and cam208.get("look_at", []) == [0.0, 1.0, 0.1] and String(first208.get("branch", "")) == "planned" and String(first208.get("source", "")) == "hi" and bool(first208.get("idle_play", false)) and is_equal_approx(float(first208.get("mixer_update", -1.0)), 0.4) and is_equal_approx(float(first208.get("rotation_y", 0.0)), -0.25) and first208.get("actions", []) == ["clone_source", "create_mixer", "play_idle", "mixer_update_0_4", "set_rotation_y", "add_to_scene", "render", "capture_png_data_url", "remove_from_scene"], "makeThumbs plan at part-002:617-625 records setup constants and a hi Idle planned kind with render capture remove actions in source order")
+	var second208: Dictionary = kinds208t[1] if kinds208t.size() == 2 else {}
+	expect(kinds208t.size() == 2 and String(second208.get("kind", "")) == "blackHorse" and String(second208.get("branch", "")) == "planned" and String(second208.get("source", "")) == "lite" and bool(second208.get("has_idle", true)) == false and bool(second208.get("idle_play", true)) == false and second208.get("mixer_update", 1) == null and second208.get("actions", []) == ["clone_source", "create_mixer", "set_rotation_y", "add_to_scene", "render", "capture_png_data_url", "remove_from_scene"], "makeThumbs plan chooses lite when hi is absent and records no Idle play or mixer update when Idle is absent")
+	var rec208tm: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": false, "has_hi": true, "has_lite": true, "has_idle": true}]}
+	var res208tm: Dictionary = game._make_thumbs_plan_v208(rec208tm)
+	var kinds208tm: Array = res208tm.get("kinds", [])
+	var first208tm: Dictionary = kinds208tm[0] if kinds208tm.size() == 1 else {}
+	expect(String(res208tm.get("branch", "")) == "thumbs_planned" and bool(res208tm.get("result", false)) and bool(res208tm.get("thumbs", true)) == false and res208tm.get("final_actions", [1]) == [] and String(first208tm.get("branch", "")) == "template_missing" and first208tm.get("source", 1) == null and bool(first208tm.get("has_template", true)) == false and bool(first208tm.get("has_hi", true)) == false and bool(first208tm.get("has_idle", true)) == false and first208tm.get("actions", [1]) == [], "makeThumbs plan records a per-kind template_missing outcome with no source actions instead of dereferencing the template")
+	var rec208ta: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_hi": true}]}
+	var res208ta: Dictionary = game._make_thumbs_plan_v208(rec208ta)
+	var kinds208ta: Array = res208ta.get("kinds", [])
+	var first208ta: Dictionary = kinds208ta[0] if kinds208ta.size() == 1 else {}
+	expect(String(first208ta.get("branch", "")) == "template_missing" and bool(res208ta.get("thumbs", true)) == false, "makeThumbs plan reads an absent template flag as template_missing")
+	var rec208ns: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": true, "has_hi": false, "has_lite": false, "has_idle": true}]}
+	var res208ns: Dictionary = game._make_thumbs_plan_v208(rec208ns)
+	var kinds208ns: Array = res208ns.get("kinds", [])
+	var first208ns: Dictionary = kinds208ns[0] if kinds208ns.size() == 1 else {}
+	expect(String(first208ns.get("branch", "")) == "no_source" and first208ns.get("source", 1) == null and bool(first208ns.get("has_template", false)) and bool(first208ns.get("has_idle", false)) and bool(first208ns.get("idle_play", true)) == false and first208ns.get("mixer_update", 1) == null and first208ns.get("rotation_y", 1) == null and first208ns.get("actions", [1]) == [] and bool(res208ns.get("thumbs", true)) == false and res208ns.get("final_actions", [1]) == [], "makeThumbs plan records a per-kind no_source outcome when neither hi nor lite is present")
+	var rec208mx: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": true, "has_hi": true, "has_idle": false}, {"kind": "blackHorse", "coat": "black", "has_template": false}]}
+	var res208mx: Dictionary = game._make_thumbs_plan_v208(rec208mx)
+	var kinds208mx: Array = res208mx.get("kinds", [])
+	var first208mx: Dictionary = kinds208mx[0] if kinds208mx.size() == 2 else {}
+	var second208mx: Dictionary = kinds208mx[1] if kinds208mx.size() == 2 else {}
+	expect(kinds208mx.size() == 2 and String(first208mx.get("branch", "")) == "planned" and String(second208mx.get("branch", "")) == "template_missing" and String(second208mx.get("kind", "")) == "blackHorse" and bool(res208mx.get("thumbs", true)) == false and res208mx.get("final_actions", [1]) == [], "makeThumbs plan keeps caller order in a mixed planned and template_missing record and withholds the final actions and thumbs flag")
+	var rec208empty: Dictionary = {"kinds": []}
+	var res208empty: Dictionary = game._make_thumbs_plan_v208(rec208empty)
+	expect(String(res208empty.get("branch", "")) == "thumbs_planned" and bool(res208empty.get("thumbs", false)) and res208empty.get("final_actions", []) == ["dispose_renderer", "force_context_loss"] and res208empty.get("kinds", [1]) == [] and res208empty.get("setup", null) != null, "makeThumbs plan records setup disposal and thumbs true for an empty kinds array")
+	var res208mk: Dictionary = game._make_thumbs_plan_v208({})
+	expect(bool(res208mk.get("ok", false)) and String(res208mk.get("branch", "")) == "thumbs_failed" and bool(res208mk.get("result", true)) == false and res208mk.get("setup", 1) == null and res208mk.get("kinds", [1]) == [] and bool(res208mk.get("thumbs", true)) == false, "makeThumbs plan fails closed when kinds is missing")
+	var rec208na: Dictionary = {"kinds": "bayHorse"}
+	var res208na: Dictionary = game._make_thumbs_plan_v208(rec208na)
+	expect(String(res208na.get("branch", "")) == "thumbs_failed" and bool(res208na.get("result", true)) == false and res208na.get("final_actions", [1]) == [], "makeThumbs plan fails closed when kinds is not an array")
+	var rec208ne: Dictionary = {"kinds": ["bayHorse"]}
+	var res208ne: Dictionary = game._make_thumbs_plan_v208(rec208ne)
+	expect(String(res208ne.get("branch", "")) == "thumbs_failed" and bool(res208ne.get("result", true)) == false, "makeThumbs plan fails closed when a kind entry is not a dictionary")
+	var rec208ek: Dictionary = {"kinds": [{"kind": "", "coat": "bay", "has_template": true, "has_hi": true}]}
+	var res208ek: Dictionary = game._make_thumbs_plan_v208(rec208ek)
+	expect(String(res208ek.get("branch", "")) == "thumbs_failed" and bool(res208ek.get("result", true)) == false and res208ek.get("kinds", [1]) == [], "makeThumbs plan fails closed for an empty kind")
+	var rec208nc: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": 3, "has_template": true, "has_hi": true}]}
+	var res208nc: Dictionary = game._make_thumbs_plan_v208(rec208nc)
+	expect(String(res208nc.get("branch", "")) == "thumbs_failed" and bool(res208nc.get("result", true)) == false, "makeThumbs plan fails closed for a non-string coat")
+	var rec208bt: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": "x", "has_hi": true}]}
+	var res208bt: Dictionary = game._make_thumbs_plan_v208(rec208bt)
+	expect(String(res208bt.get("branch", "")) == "thumbs_failed" and bool(res208bt.get("result", true)) == false, "makeThumbs plan fails closed for a non-boolean has_template flag")
+	var rec208bh: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": true, "has_hi": 1}]}
+	var res208bh: Dictionary = game._make_thumbs_plan_v208(rec208bh)
+	expect(String(res208bh.get("branch", "")) == "thumbs_failed" and bool(res208bh.get("result", true)) == false, "makeThumbs plan fails closed for a non-boolean has_hi flag")
+	var rec208bl: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": true, "has_lite": "x"}]}
+	var res208bl: Dictionary = game._make_thumbs_plan_v208(rec208bl)
+	expect(String(res208bl.get("branch", "")) == "thumbs_failed" and bool(res208bl.get("result", true)) == false, "makeThumbs plan fails closed for a non-boolean has_lite flag")
+	var rec208bi: Dictionary = {"kinds": [{"kind": "bayHorse", "coat": "bay", "has_template": true, "has_hi": true, "has_idle": 1}]}
+	var res208bi: Dictionary = game._make_thumbs_plan_v208(rec208bi)
+	expect(String(res208bi.get("branch", "")) == "thumbs_failed" and bool(res208bi.get("result", true)) == false, "makeThumbs plan fails closed for a non-boolean has_idle flag")
+	var resnr208: Dictionary = game._make_thumbs_plan_v208(null)
+	expect(bool(resnr208.get("ok", true)) == false and String(resnr208.get("branch", "")) == "no_record", "makeThumbs plan returns no_record as data for a non dictionary caller record")
+	var setup_mut208: Dictionary = res208.get("setup", {})
+	setup_mut208["canvas_width"] = -1
+	var kinds_mut208: Array = res208.get("kinds", [])
+	var first_mut208: Dictionary = kinds_mut208[0]
+	first_mut208["kind"] = "Changed"
+	var acts_mut208: Array = first208.get("actions", [])
+	acts_mut208[0] = "Changed"
+	var resfresh208: Dictionary = game._make_thumbs_plan_v208(rec208)
+	var setupfresh208: Dictionary = resfresh208.get("setup", {})
+	var kindsfresh208: Array = resfresh208.get("kinds", [])
+	var firstfresh208: Dictionary = kindsfresh208[0] if kindsfresh208.size() == 2 else {}
+	expect(rec208.size() == 1 and (rec208.get("kinds", []) as Array).size() == 2 and String(firstfresh208.get("kind", "")) == "bayHorse" and int(setupfresh208.get("canvas_width", -1)) == 240 and firstfresh208.get("actions", []) == ["clone_source", "create_mixer", "play_idle", "mixer_update_0_4", "set_rotation_y", "add_to_scene", "render", "capture_png_data_url", "remove_from_scene"] and String(resfresh208.get("branch", "")) == "thumbs_planned", "makeThumbs plan leaves the caller record unmutated and returns fresh setup kinds and actions each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst208: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin208: Dictionary = game._gear_equip_item_v182(finst208, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin208.get("dmg", -1.0)), 42.0), "makeThumbs plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	# Restore any real save untouched.
 	if had:
 		var f := FileAccess.open(real, FileAccess.WRITE)

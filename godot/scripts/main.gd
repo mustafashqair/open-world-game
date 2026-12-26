@@ -15506,6 +15506,76 @@ func _swap_to_hi_plan_v207(rec207) -> Dictionary:
   h207 = float(hv207)
  var keep207: Dictionary = {"kind": kind207, "owned": owned207, "sale": sale207, "bare": bare207, "x": float(xv207), "z": float(zv207), "h": h207}
  return {"ok": true, "branch": "rebuild_planned", "result": true, "lite": true, "coat": coat207, "has_template": true, "has_hi": true, "template_missing": false, "kind": kind207, "keep": keep207, "rebuilt_kind": kind207, "load_coat": null, "actions": ["remove_from_scene", "splice_from_list", "make_horse"]}
+func _make_thumbs_plan_v208(rec208) -> Dictionary:
+ if typeof(rec208) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd208: Dictionary = rec208
+ var failed208: Dictionary = {"ok": true, "branch": "thumbs_failed", "result": false, "setup": null, "kinds": [], "final_actions": [], "thumbs": false}
+ if not rd208.has("kinds"):
+  return failed208
+ var kinds208v = rd208.get("kinds", null)
+ if typeof(kinds208v) != TYPE_ARRAY:
+  return failed208
+ var kinds208: Array = kinds208v
+ var setup208: Dictionary = {"canvas_width": 240, "canvas_height": 180, "renderer_options": {"antialias": true, "alpha": true, "preserve_drawing_buffer": true}, "color_space": "SRGB", "clear_color": 0, "clear_alpha": 0.0, "hemisphere_light": {"sky_color": 0xfff1dc, "ground_color": 0x4a3a2a, "intensity": 2.2}, "directional_light": {"color": 0xffffff, "intensity": 2.4, "position": [3.0, 5.0, 4.0]}, "camera": {"fov": 30.0, "aspect": 4.0 / 3.0, "near": 0.1, "far": 50.0, "position": [3.9, 1.75, 2.6], "look_at": [0.0, 1.0, 0.1]}}
+ var entries208: Array = []
+ var all_planned208: bool = true
+ for entry208v in kinds208:
+  if typeof(entry208v) != TYPE_DICTIONARY:
+   return failed208
+  var e208: Dictionary = entry208v
+  var kind208v = e208.get("kind", null)
+  if typeof(kind208v) != TYPE_STRING or String(kind208v).length() == 0:
+   return failed208
+  var kind208: String = String(kind208v)
+  var coat208v = e208.get("coat", null)
+  if typeof(coat208v) != TYPE_STRING or String(coat208v).length() == 0:
+   return failed208
+  var coat208: String = String(coat208v)
+  var has_tpl208: bool = false
+  if e208.has("has_template"):
+   if typeof(e208.get("has_template")) != TYPE_BOOL:
+    return failed208
+   has_tpl208 = bool(e208.get("has_template"))
+  var has_hi208: bool = false
+  if e208.has("has_hi"):
+   if typeof(e208.get("has_hi")) != TYPE_BOOL:
+    return failed208
+   has_hi208 = bool(e208.get("has_hi"))
+  var has_lite208: bool = false
+  if e208.has("has_lite"):
+   if typeof(e208.get("has_lite")) != TYPE_BOOL:
+    return failed208
+   has_lite208 = bool(e208.get("has_lite"))
+  var has_idle208: bool = false
+  if e208.has("has_idle"):
+   if typeof(e208.get("has_idle")) != TYPE_BOOL:
+    return failed208
+   has_idle208 = bool(e208.get("has_idle"))
+  if not has_tpl208:
+   all_planned208 = false
+   entries208.append({"kind": kind208, "coat": coat208, "branch": "template_missing", "source": null, "has_template": false, "has_hi": false, "has_lite": false, "has_idle": false, "idle_play": false, "mixer_update": null, "rotation_y": null, "actions": []})
+   continue
+  if not has_hi208 and not has_lite208:
+   all_planned208 = false
+   entries208.append({"kind": kind208, "coat": coat208, "branch": "no_source", "source": null, "has_template": true, "has_hi": false, "has_lite": false, "has_idle": has_idle208, "idle_play": false, "mixer_update": null, "rotation_y": null, "actions": []})
+   continue
+  var source208: String = "hi" if has_hi208 else "lite"
+  var actions208: Array = ["clone_source", "create_mixer"]
+  if has_idle208:
+   actions208.append("play_idle")
+   actions208.append("mixer_update_0_4")
+  actions208.append("set_rotation_y")
+  actions208.append("add_to_scene")
+  actions208.append("render")
+  actions208.append("capture_png_data_url")
+  actions208.append("remove_from_scene")
+  var mixer_update208 = 0.4 if has_idle208 else null
+  entries208.append({"kind": kind208, "coat": coat208, "branch": "planned", "source": source208, "has_template": true, "has_hi": has_hi208, "has_lite": has_lite208, "has_idle": has_idle208, "idle_play": has_idle208, "mixer_update": mixer_update208, "rotation_y": -0.25, "actions": actions208})
+ var final_actions208: Array = []
+ if all_planned208:
+  final_actions208 = ["dispose_renderer", "force_context_loss"]
+ return {"ok": true, "branch": "thumbs_planned", "result": true, "setup": setup208, "kinds": entries208, "final_actions": final_actions208, "thumbs": all_planned208}
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
