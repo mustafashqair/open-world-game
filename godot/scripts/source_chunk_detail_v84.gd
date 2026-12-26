@@ -13,6 +13,18 @@ var chunk_rock_material: StandardMaterial3D
 var chunk_cliff_material: StandardMaterial3D
 var road_material := ShaderMaterial.new()
 var road_count := 0
+## Source S.veg scatter density for chunk rocks (pump part-001.txt:268,270
+## -> LIB.chunk -> scatter part-000.txt:657-661, N=floor(260*veg)). The
+## production default 1.0 preserves the previous hardcoded
+## rocks_for(..., 1.0) call in append_decor byte-for-byte; only the gated
+## preset path in main.gd may change it. Already-built chunks keep their
+## rocks until rebuilt (source rebuilds all chunks on veg change,
+## part-001.txt:4394-4395; this slice does not force a live rebuild).
+var vegetation_density := 1.0
+
+func set_vegetation_density(value: float) -> float:
+	vegetation_density = maxf(value, 0.0)
+	return vegetation_density
 
 func configure(city: Vector2) -> bool:
 	if not FileAccess.file_exists(ROADS) or FileAccess.get_sha256(NATURE_ROCKS_BIN) != ROCK_SHA256:
@@ -62,7 +74,7 @@ func append_decor(body: StaticBody3D, cell: Vector2i, tile: Vector2, lo: Vector2
 		node.mesh = road
 		node.material_override = road_material
 		body.add_child(node)
-	var rk: PackedFloat32Array = fields.rocks_for(cell.x, cell.y, size, 1.0)
+	var rk: PackedFloat32Array = fields.rocks_for(cell.x, cell.y, size, vegetation_density)
 	rk = place_decor(rk, 5, offset, hi-lo, grid, n, tile)
 	var rocks := _make_chunk_rock_multimesh(rk)
 	if rocks != null:

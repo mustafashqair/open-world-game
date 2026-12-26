@@ -30,6 +30,10 @@ var _hoof_idx: int = 0
 var _snort_timer: float = 9.0
 var _rng := RandomNumberGenerator.new()
 
+# v50g3 ow_v40_steps equivalent (part-002.txt:3920): footstep sounds on by
+# default; when false, tick_movement_audio still plays mounted hoofbeats.
+var footsteps_enabled := true
+
 
 func _ready() -> void:
 	_rng.randomize()
@@ -186,7 +190,7 @@ func tick_movement_audio(delta: float, player_pos: Vector3, is_mounted: bool, is
 			play_sfx("horse_snort", 0.9)
 		return
 
-	if sp > 0.6 and not is_airborne:
+	if footsteps_enabled and sp > 0.6 and not is_airborne:
 		_step_acc += delta
 		var interval := clampf(0.95 / sqrt(sp), 0.26, 0.60)
 		if _step_acc >= interval:

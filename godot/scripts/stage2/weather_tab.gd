@@ -30,6 +30,10 @@ var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _base_sun_energy := 1.25
 var _fog_was_enabled := false
+var _weather_fog_active := false
+var _weather_fog_base: Dictionary = {}
+var _fx_scale := 1.0
+var _fx_set := false
 
 func _ready() -> void:
 	_build_rain()
@@ -45,6 +49,18 @@ func attach(env: WorldEnvironment, sun: DirectionalLight3D) -> void:
 func set_weather(t: String) -> void:
 	if WTYPES.has(t):
 		w_type = t
+
+## Batch 19 (#11 slice 2): preset fx rain density. Source applySettings
+## (part-001.txt:4393) sets rainGeo.setDrawRange(0, floor(RN*min(1,S.fx))*2)
+## with RN=2400 (part-000.txt:1926); the Godot counterpart is this rain
+## MultiMesh (RAIN_COUNT instances), so the visible count is
+## floor(RAIN_COUNT * clamp(fx,0,1)). Stored so a call before _ready()
+## takes effect in _build_rain(); untouched until first called (-1 = all).
+func set_fx_scale(fx: float) -> void:
+	_fx_scale = clampf(fx, 0.0, 1.0)
+	_fx_set = true
+	if _rain_mesh != null and _rain_mesh.multimesh != null:
+		_rain_mesh.multimesh.visible_instance_count = int(floor(float(RAIN_COUNT) * _fx_scale))
 
 func tick(dt: float) -> void:
 	if auto:
@@ -65,20 +81,40 @@ func tick(dt: float) -> void:
 	wind = 0.4 + storm * 1.2 + rain * 0.3
 
 ## Call AFTER world_atmosphere_tab.apply_hour so base_energy is this frame's value.
-func apply_frame(base_energy: float, cam_pos: Vector3) -> void:
+func apply_frame(base_energy: float, cam_pos: Vector3, preserve_external_fog: bool = false) -> void:
 	if _sun != null:
 		_sun.light_energy = base_energy * (1.0 - cloud * 0.65) + flash * 1.5
 	if _env != null and _env.environment != null:
 		var e := _env.environment
 		if fog_k < 0.98:
-			if not e.fog_enabled:
-				e.fog_enabled = true
+			if not _weather_fog_active:
+				_weather_fog_base = {
+					"enabled": e.fog_enabled,
+					"begin": e.fog_depth_begin,
+					"end": e.fog_depth_end,
+					"color": e.fog_light_color,
+					"energy": e.fog_light_energy,
+				}
+				_weather_fog_active = true
+			e.fog_enabled = true
 			e.fog_depth_begin = BASE_FOG_FAR * 0.35 * fog_k
 			e.fog_depth_end = BASE_FOG_FAR * fog_k
 			e.fog_light_color = Color(0.62, 0.66, 0.72).lerp(Color(0.42, 0.45, 0.5), cloud * 0.6)
 			e.fog_light_energy = 0.6 + flash
-		elif e.fog_enabled and not _fog_was_enabled:
-			e.fog_enabled = false
+		elif _weather_fog_active:
+			e.fog_depth_begin = float(_weather_fog_base["begin"])
+			e.fog_depth_end = float(_weather_fog_base["end"])
+			e.fog_light_energy = float(_weather_fog_base["energy"])
+			if not preserve_external_fog:
+				e.fog_light_color = _weather_fog_base["color"]
+				e.fog_enabled = bool(_weather_fog_base["enabled"])
+			_weather_fog_active = false
+			_weather_fog_base.clear()
+		# Batch 69: weather never disables fog it did not snapshot itself.
+		# External owners acting before apply_frame (day-cycle atmosphere,
+		# batch-59 renderer applicator on entered tier/lowauto transitions)
+		# keep fog_enabled; only the _weather_fog_active branch above
+		# restores the snapshot taken when weather fog began.
 	if _rain_mat != null:
 		_rain_mat.set_shader_parameter("u_op", rain * 0.5)
 		_rain_mat.set_shader_parameter("u_wind", wind)
@@ -90,7 +126,15 @@ func restore() -> void:
 	if _sun != null:
 		_sun.light_energy = _base_sun_energy
 	if _env != null and _env.environment != null:
-		_env.environment.fog_enabled = _fog_was_enabled
+		var e := _env.environment
+		if _weather_fog_active:
+			e.fog_depth_begin = float(_weather_fog_base["begin"])
+			e.fog_depth_end = float(_weather_fog_base["end"])
+			e.fog_light_color = _weather_fog_base["color"]
+			e.fog_light_energy = float(_weather_fog_base["energy"])
+			_weather_fog_active = false
+			_weather_fog_base.clear()
+		e.fog_enabled = _fog_was_enabled
 	if _rain_mesh != null:
 		_rain_mesh.visible = false
 
@@ -103,6 +147,8 @@ func _build_rain() -> void:
 	mm.instance_count = RAIN_COUNT
 	for i in range(RAIN_COUNT):
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
+	if _fx_set:
+		mm.visible_instance_count = int(floor(float(RAIN_COUNT) * _fx_scale))
 	_rain_mat = ShaderMaterial.new()
 	_rain_mat.shader = _rain_shader()
 	_rain_mat.set_shader_parameter("u_op", 0.0)

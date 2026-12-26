@@ -3,8 +3,8 @@ extends RefCounted
 ## Stage 2 port of v50g3 WOLVES pack AI (updateWolves/wolfPrey/hitWolf),
 ## part-001:432-559. Opt-in: main.enable_wolf_ai. Converts the static v28 wolf
 ## props into CharacterBody3D hunters. Source A* pushOut is approximated with
-## Godot move_and_slide + NPCK keep-out; civilian/animal HP is not migrated, so
-## wolf bites on non-player prey only scare them (documented deviation).
+## Godot move_and_slide + NPCK keep-out; Godot has no animal prey records yet
+## (_prey never picks "a") and civilian records carry no hp, so npcHurt is blocked.
 
 const MAX_HP := 60.0
 const PREY_PLAYER_R := 30.0
@@ -46,8 +46,35 @@ func _anim(w: Dictionary, clip: String, fade: float = 0.2) -> void:
 	if visual == null:
 		return
 	var ap: AnimationPlayer = game._find_animation(visual)
-	if ap and ap.has_animation(clip) and ap.current_animation != clip:
-		ap.play(clip, fade)
+	if ap == null:
+		return
+	# Batch 64: resolve the logical clip names updateWolves plays (source
+	# part-001.txt:507-554 skPlay names) to native GLB clips exactly like
+	# the Three.js wolf template (part-002.txt:1325 F36 list): Gallop from
+	# Run, Eating from Eat or Idle, Idle_2 from Howl or Idle, Attack from
+	# AttackBite, Attack or Run. Without this the has_animation guard
+	# silently skipped Gallop/Eating/Idle_2 on every v28 rig, whose native
+	# names are Run/Eat/Howl (verified by the batch-64 probe). The first
+	# existing candidate wins; an already-current clip is not restarted.
+	var cands: Array = [clip]
+	match clip:
+		"Attack":
+			cands = ["AttackBite", "Attack", "Run"]
+		"Gallop":
+			cands = ["Gallop", "Run", "Walk"]
+		"Eating":
+			cands = ["Eating", "Eat", "Idle"]
+		"Idle_2":
+			cands = ["Idle_2", "Howl", "Idle"]
+		"Walk":
+			cands = ["Walk", "Run"]
+		"Death":
+			cands = ["Death", "Idle"]
+	for cand in cands:
+		if ap.has_animation(cand):
+			if ap.current_animation != cand:
+				ap.play(cand, fade)
+			return
 
 func _prey(d: Dictionary) -> Variant:
 	var b: CharacterBody3D = d["body"]
@@ -62,7 +89,8 @@ func _prey(d: Dictionary) -> Variant:
 			best = {"k": "p", "x": pp.x, "z": pp.y}
 	for c in game.civilians:
 		var cb: CharacterBody3D = c.get("body")
-		if cb == null or bool(c.get("sleeping", false)):
+		# D9 (source part-001.txt:489): skip dead civilians too.
+		if cb == null or bool(c.get("dead", false)) or bool(c.get("sleeping", false)):
 			continue
 		var q := wp.distance_to(Vector2(cb.global_position.x, cb.global_position.z))
 		if q < PREY_NPC_R and q < bs:
@@ -151,7 +179,12 @@ func tick(dt: float) -> void:
 			d["eat_t"] = float(d["eat_t"]) - dt
 			_anim(d["w"], "Eating", 0.3)
 		else:
-			if d["tgt"] == null or randf() < dt * 0.5:
+			# D9 (source part-001.txt:526): a dead civilian target is re-picked.
+			var stale9 := false
+			var cur9 = d["tgt"]
+			if typeof(cur9) == TYPE_DICTIONARY and String(cur9.get("k", "")) == "n" and typeof(cur9.get("c", null)) == TYPE_DICTIONARY:
+				stale9 = bool(cur9["c"].get("dead", false))
+			if d["tgt"] == null or stale9 or randf() < dt * 0.5:
 				d["tgt"] = _prey(d)
 				if d["tgt"] != null:
 					d["state"] = "stalk" if night else "chase"
@@ -160,6 +193,19 @@ func tick(dt: float) -> void:
 				if t["k"] == "p":
 					t["x"] = pp.x
 					t["z"] = pp.y
+				elif t["k"] == "n":
+					# D9 (source part-001.txt:529): track the live civilian body.
+					var cc9 = t.get("c", null)
+					if typeof(cc9) == TYPE_DICTIONARY and cc9.get("body") != null and is_instance_valid(cc9["body"]):
+						var cb9: CharacterBody3D = cc9["body"]
+						t["x"] = cb9.global_position.x
+						t["z"] = cb9.global_position.z
+					elif t["k"] == "a":
+						# D6 (source part-001.txt:529): track the animal record x/z.
+						var aa6 = t.get("o", null)
+						if typeof(aa6) == TYPE_DICTIONARY and aa6.has("x") and aa6.has("z"):
+							t["x"] = aa6["x"]
+							t["z"] = aa6["z"]
 				var tx := float(t["x"]) - wp.x
 				var tz := float(t["z"]) - wp.y
 				var td := Vector2(tx, tz).length()
@@ -170,7 +216,14 @@ func tick(dt: float) -> void:
 						if o != d and not bool(o["dead"]):
 							var ob: CharacterBody3D = o["body"]
 							if Vector2(ob.global_position.x, ob.global_position.z).distance_to(wp) < 130.0:
-								o["tgt"] = {"k": t["k"], "x": t["x"], "z": t["z"]}
+								# D9 + batch 64 (source part-001.txt:533): herd copy keeps
+								# the civilian ref c and the animal record ref o alike.
+								var herd_tgt: Dictionary = {"k": t["k"], "x": t["x"], "z": t["z"]}
+								if t.has("c"):
+									herd_tgt["c"] = t["c"]
+								if t.has("o"):
+									herd_tgt["o"] = t["o"]
+								o["tgt"] = herd_tgt
 								o["state"] = "chase"
 				if String(d["state"]) == "stalk":
 					if td > 0.001:
@@ -199,13 +252,24 @@ func tick(dt: float) -> void:
 						game.player_hp = maxf(0.0, game.player_hp - dmg)
 						if game.combat_log:
 							game.combat_log.text = "Wolf bite: -" + str(snappedf(dmg, 0.1)) + " HP"
-					# Stage-2 fix: a landed bite now feeds the wolf. eat_t was
-					# never set above zero in the delivered code, so the eat
-					# branch was unreachable; set it here and drop the prey.
-					if td < 2.6:
-						d["eat_t"] = 2.5
-						d["tgt"] = null
-						d["state"] = "wander"
+					# D6 (source part-001.txt:548): a landed strike hurts by prey
+					# kind; eating starts only on an animal kill (eat branch
+					# :523-524). Player/civilian bites never feed the wolf.
+					elif td < 2.6 and t["k"] == "a":
+						# Animal prey (source hitAnimal :569-571): 15 damage, and
+						# only a kill feeds: eat_t 5.0 (was 2.5 on any bite),
+						# hp +15 capped at MAX_HP, target dropped. No Godot
+						# animal records exist yet, so _prey never picks "a" here;
+						# npcHurt (source :3708-3709) stays blocked because the
+						# production civilian record carries no hp (main.gd:8946).
+						var prey_a = t.get("o", null)
+						if typeof(prey_a) == TYPE_DICTIONARY and not bool(prey_a.get("dead", false)):
+							prey_a["hp"] = float(prey_a.get("hp", 0.0)) - 15.0
+							if float(prey_a["hp"]) <= 0.0:
+								prey_a["dead"] = true
+								d["eat_t"] = 5.0
+								d["hp"] = minf(MAX_HP, float(d["hp"]) + 15.0)
+								d["tgt"] = null
 			else:
 				d["wa"] = float(d["wa"]) + dt * 0.35
 				var nx := sin(float(d["wa"])) * 1.1 * 3.0
@@ -224,6 +288,9 @@ func melee_hit() -> bool:
 		if bool(d["dead"]):
 			continue
 		var b: CharacterBody3D = d["body"]
+		# Batch 64: skip invalid bodies like tick; a Nil body errored here.
+		if b == null or not is_instance_valid(b):
+			continue
 		var dv := Vector2(b.global_position.x - game.player.global_position.x, b.global_position.z - game.player.global_position.z)
 		var dist := dv.length()
 		if dist < 2.7 and (facing.dot(dv.normalized()) if dist > 0.001 else 1.0) > 0.25:

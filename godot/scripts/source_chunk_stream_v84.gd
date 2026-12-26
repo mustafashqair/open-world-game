@@ -10,8 +10,17 @@ var details: RefCounted
 var live: Dictionary = {}
 var queue: Array[Dictionary] = []
 var center := Vector2i.ZERO
+# Batch 21 (#11 slice 4): adjustable tile radius; default RADIUS (3)
+# preserves existing callers exactly until set_radius_tiles is called
+# via the gated preset application in main.gd (source R=S.view,
+# part-001.txt:273-274). Takes effect at the next reschedule.
+var radius_tiles := RADIUS
 var timer := 0.0
 var material := StandardMaterial3D.new()
+
+func set_radius_tiles(tiles: int) -> int:
+	radius_tiles = maxi(0, tiles)
+	return radius_tiles
 
 func begin(local_player: Vector3, origin: Vector2, sampler: Callable, source_details: RefCounted = null) -> void:
 	source_origin = origin
@@ -36,13 +45,13 @@ func tick(delta: float, local_pos: Vector3) -> void:
 func reschedule(next: Vector2i) -> void:
 	center = next
 	for key: Vector2i in live.keys():
-		if absi(key.x - next.x) > RADIUS + 1 or absi(key.y - next.y) > RADIUS + 1:
+		if absi(key.x - next.x) > radius_tiles + 1 or absi(key.y - next.y) > radius_tiles + 1:
 			remove_chunk(key)
 	queue.clear()
-	for dz in range(-RADIUS, RADIUS + 1):
-		for dx in range(-RADIUS, RADIUS + 1):
+	for dz in range(-radius_tiles, radius_tiles + 1):
+		for dx in range(-radius_tiles, radius_tiles + 1):
 			var d2 := dx * dx + dz * dz
-			if d2 > RADIUS * RADIUS + RADIUS: continue
+			if d2 > radius_tiles * radius_tiles + radius_tiles: continue
 			var cell := next + Vector2i(dx, dz)
 			# Include clipped edge tiles to cover all source coordinates [-5000,5000].
 			if cell.x < -40 or cell.x > 39 or cell.y < -40 or cell.y > 39: continue
