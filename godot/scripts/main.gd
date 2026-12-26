@@ -30101,6 +30101,118 @@ func _update_arrows_wrapper_plan_v281(rec281) -> Dictionary:
  out281["actions"] = actions281
  return out281
 
+func _clear_plan_v282(rec282) -> Dictionary:
+ # Clear function part-002:1264-1265 as caller-record data plan, batch 282.
+ # Preceding bound: the updateArrows wrapper :1263 (batch 281). Following bounds: the blood-settings section comment :1266, swPaint :1267, the settings-row block :1268-1272, the buildPanel wrapper :1273 and Object.assign :1274-1277, never executed here.
+ # Executor decision: clear as one caller-record plan, because the indexed drops loop and its tail flag on :1264 and the pool loop, the puff loop and the pending-list length assignment on :1265 run in one literal per-call sequence over caller-owned records, so no split between the two lines is taken.
+ # Collections: drops_in, pool_in, puff_in and pend_in are optional caller arrays modelling D, PL2, P and PEND following the batch 280 pattern; drops_count recorded as the drops_in size stands in for ND because the literal builds D to exactly ND entries, and pend_count recorded as the pend_in size stands in for the PEND length before the assignment. Absent records an empty loop with count zero, a present non-array fails closed, and a non-dictionary entry in drops, pool or puff fails closed when its loop reaches it.
+ # Drops: the literal assigns life unconditionally per index and consults no entry field beyond the entry itself, so no l value is recorded before the assignment; each entry records only its index and l_after zero as data, with the zero-scale matrix step and the matrix write recorded in the drops wording only. The needs-update assignment after the loop runs unconditionally in the literal, so its wording is recorded on every recorded path including empty drops.
+ # Pool: the literal assigns on and mesh visibility per entry with no entry field consulted first; each entry records only its index and on_after false as data, and the mesh visibility assignment is recorded in the pool wording only.
+ # Puff: the literal assigns life and sprite visibility per entry with no entry field consulted first; each entry records only its index and l_after zero as data, and the sprite visibility assignment is recorded in the puff wording only.
+ # Pending list: the literal reads only the PEND length, so pend entries are never consulted at all and any entry shape passes; pend_count records the length before the assignment as data, the length-to-zero assignment is recorded in the pend wording only, and the caller array itself is never mutated.
+ # Loop wordings are recorded only when their loop body runs at least once, in literal order, following the batch 280 first-reach recording pattern; the needs-update and pending wording steps run outside loops and are recorded unconditionally.
+ # No clear call, life assignment, zero-scale matrix step, drops matrix write, instance-matrix flag assignment, pool on or mesh visibility assignment, puff life or sprite visibility assignment or pending-list length assignment is executed; no production read or write on D, drops, M4, PL2, P, PEND, ND, window, document, THREE, scene, canvas or LIB beyond recorded caller data.
+ var failed282: Dictionary = {}
+ failed282["branch"] = "clear_failed"
+ failed282["ok"] = true
+ failed282["result"] = false
+ failed282["drops_count"] = null
+ failed282["drops_out"] = []
+ failed282["drops_wording"] = null
+ failed282["needs_update_wording"] = null
+ failed282["pool_count"] = null
+ failed282["pool_out"] = []
+ failed282["pool_wording"] = null
+ failed282["puff_count"] = null
+ failed282["puff_out"] = []
+ failed282["puff_wording"] = null
+ failed282["pend_count"] = null
+ failed282["pend_wording"] = null
+ failed282["actions"] = []
+ if typeof(rec282) != TYPE_DICTIONARY:
+  var nr282: Dictionary = failed282.duplicate()
+  nr282["ok"] = false
+  nr282["branch"] = "no_record"
+  return nr282
+ var rd282: Dictionary = rec282 as Dictionary
+ var out282: Dictionary = failed282.duplicate()
+ out282["branch"] = "clear_recorded"
+ out282["result"] = true
+ out282["drops_out"] = []
+ out282["pool_out"] = []
+ out282["puff_out"] = []
+ out282["actions"] = []
+ var actions282: Array = []
+ var dropsin282: Array = []
+ if rd282.has("drops_in"):
+  if typeof(rd282["drops_in"]) != TYPE_ARRAY:
+   return failed282.duplicate()
+  dropsin282 = rd282["drops_in"] as Array
+ out282["drops_count"] = dropsin282.size()
+ var dropsout282: Array = []
+ for di282 in range(dropsin282.size()):
+  var draw282 = dropsin282[di282]
+  if typeof(draw282) != TYPE_DICTIONARY:
+   return failed282.duplicate()
+  var de282: Dictionary = {}
+  de282["index"] = di282
+  de282["l_after"] = 0
+  dropsout282.append(de282)
+  if out282["drops_wording"] == null:
+   out282["drops_wording"] = "D[i].l=0 life assignment, M4.makeScale(0,0,0) zero-scale step and drops.setMatrixAt(i,M4) matrix write wording only per index; never executed"
+   actions282.append("drops_wording")
+ out282["drops_out"] = dropsout282
+ out282["needs_update_wording"] = "drops.instanceMatrix.needsUpdate=true assignment wording only after the drops loop; flag never written"
+ actions282.append("needs_update_wording")
+ var poolin282: Array = []
+ if rd282.has("pool_in"):
+  if typeof(rd282["pool_in"]) != TYPE_ARRAY:
+   return failed282.duplicate()
+  poolin282 = rd282["pool_in"] as Array
+ out282["pool_count"] = poolin282.size()
+ var poolout282: Array = []
+ for pi282 in range(poolin282.size()):
+  var praw282 = poolin282[pi282]
+  if typeof(praw282) != TYPE_DICTIONARY:
+   return failed282.duplicate()
+  var pe282: Dictionary = {}
+  pe282["index"] = pi282
+  pe282["on_after"] = false
+  poolout282.append(pe282)
+  if out282["pool_wording"] == null:
+   out282["pool_wording"] = "p.on=false assignment recorded as data and p.m.visible=false mesh visibility wording only per entry; never executed"
+   actions282.append("pool_wording")
+ out282["pool_out"] = poolout282
+ var puffin282: Array = []
+ if rd282.has("puff_in"):
+  if typeof(rd282["puff_in"]) != TYPE_ARRAY:
+   return failed282.duplicate()
+  puffin282 = rd282["puff_in"] as Array
+ out282["puff_count"] = puffin282.size()
+ var puffout282: Array = []
+ for fi282 in range(puffin282.size()):
+  var fraw282 = puffin282[fi282]
+  if typeof(fraw282) != TYPE_DICTIONARY:
+   return failed282.duplicate()
+  var fe282: Dictionary = {}
+  fe282["index"] = fi282
+  fe282["l_after"] = 0
+  puffout282.append(fe282)
+  if out282["puff_wording"] == null:
+   out282["puff_wording"] = "p.l=0 assignment recorded as data and p.s.visible=false sprite visibility wording only per entry; never executed"
+   actions282.append("puff_wording")
+ out282["puff_out"] = puffout282
+ var pendin282: Array = []
+ if rd282.has("pend_in"):
+  if typeof(rd282["pend_in"]) != TYPE_ARRAY:
+   return failed282.duplicate()
+  pendin282 = rd282["pend_in"] as Array
+ out282["pend_count"] = pendin282.size()
+ out282["pend_wording"] = "PEND.length=0 assignment wording only; caller pend_in never mutated and pend entries never consulted"
+ actions282.append("pend_wording")
+ out282["actions"] = actions282
+ return out282
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

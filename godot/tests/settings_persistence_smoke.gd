@@ -18028,6 +18028,66 @@ func _run() -> void:
 	expect(res281y2["branch"] == "no_record" and res281y2["ok"] == false, "281y2 array record")
 	var res281y3: Dictionary = game._update_arrows_wrapper_plan_v281("bad")
 	expect(res281y3["branch"] == "no_record" and res281y3["ok"] == false, "281y3 string record")
+	var rec282a: Dictionary = {"drops_in": [{"l": 3}, {}], "pool_in": [{"on": true}, {"on": false}], "puff_in": [{"l": 0.2}], "pend_in": [{"w": 1}, {"w": 2}, {"w": 3}]}
+	var res282a: Dictionary = game._clear_plan_v282(rec282a)
+	expect(res282a["branch"] == "clear_recorded" and res282a["ok"] and res282a["result"] and res282a.size() == 16, "282a1 recorded size16")
+	expect(res282a["drops_count"] == 2 and res282a["drops_out"] == [{"index": 0, "l_after": 0}, {"index": 1, "l_after": 0}], "282a2 drops recorded index and l_after")
+	expect(res282a["pool_count"] == 2 and res282a["pool_out"] == [{"index": 0, "on_after": false}, {"index": 1, "on_after": false}], "282a3 pool recorded on_after false")
+	expect(res282a["puff_count"] == 1 and res282a["puff_out"] == [{"index": 0, "l_after": 0}], "282a4 puff recorded l_after")
+	expect(res282a["pend_count"] == 3 and res282a["pend_wording"] != null, "282a5 pend count before assignment")
+	expect(res282a["actions"] == ["drops_wording", "needs_update_wording", "pool_wording", "puff_wording", "pend_wording"], "282a6 actions literal order full")
+	expect(rec282a["drops_in"][0]["l"] == 3 and rec282a["pool_in"][0]["on"] == true and rec282a["pend_in"].size() == 3 and rec282a.has("branch") == false, "282a7 caller collections unmutated")
+	var res282b: Dictionary = game._clear_plan_v282({})
+	expect(res282b["result"] and res282b["drops_count"] == 0 and res282b["pool_count"] == 0 and res282b["puff_count"] == 0 and res282b["pend_count"] == 0, "282b1 absent counts zero")
+	expect(res282b["drops_wording"] == null and res282b["pool_wording"] == null and res282b["puff_wording"] == null, "282b2 loop wordings null absent")
+	expect(res282b["needs_update_wording"] != null and res282b["pend_wording"] != null and res282b["actions"] == ["needs_update_wording", "pend_wording"], "282b3 unconditional wordings absent actions")
+	var res282c: Dictionary = game._clear_plan_v282({"pend_in": [1, "x", null], "drops_in": [], "pool_in": [], "puff_in": []})
+	expect(res282c["result"] and res282c["pend_count"] == 3 and res282c["actions"] == ["needs_update_wording", "pend_wording"], "282c1 pend entries unconsulted any shape")
+	var res282d: Dictionary = game._clear_plan_v282({"drops_in": [{"l": 9}]})
+	expect(res282d["drops_count"] == 1 and res282d["pool_wording"] == null and res282d["puff_wording"] == null and res282d["actions"] == ["drops_wording", "needs_update_wording", "pend_wording"], "282d1 drops only conditional wordings")
+	var res282e: Dictionary = game._clear_plan_v282({"drops_in": {}})
+	expect(res282e["branch"] == "clear_failed" and res282e["ok"] and res282e["result"] == false and res282e.size() == 16 and res282e["actions"] == [], "282e1 drops non-array failed")
+	var res282f: Dictionary = game._clear_plan_v282({"drops_in": [1]})
+	expect(res282f["branch"] == "clear_failed" and res282f["result"] == false and res282f["drops_count"] == null, "282f1 drops non-dict entry failed")
+	var res282g: Dictionary = game._clear_plan_v282({"pool_in": "x"})
+	expect(res282g["branch"] == "clear_failed" and res282g["result"] == false, "282g1 pool non-array failed")
+	var res282h: Dictionary = game._clear_plan_v282({"pool_in": [null]})
+	expect(res282h["branch"] == "clear_failed" and res282h["result"] == false and res282h["pool_count"] == null, "282h1 pool non-dict entry failed")
+	var res282i: Dictionary = game._clear_plan_v282({"puff_in": 5})
+	expect(res282i["branch"] == "clear_failed" and res282i["result"] == false, "282i1 puff non-array failed")
+	var res282j: Dictionary = game._clear_plan_v282({"puff_in": ["s"]})
+	expect(res282j["branch"] == "clear_failed" and res282j["result"] == false and res282j["puff_count"] == null, "282j1 puff non-dict entry failed")
+	var res282k: Dictionary = game._clear_plan_v282({"pend_in": {}})
+	expect(res282k["branch"] == "clear_failed" and res282k["result"] == false and res282k["pend_count"] == null, "282k1 pend non-array failed")
+	var rec282l: Dictionary = rec282a.duplicate(true)
+	rec282l["D"] = "bad"
+	rec282l["drops"] = 1
+	rec282l["M4"] = null
+	rec282l["PL2"] = []
+	rec282l["P"] = {}
+	rec282l["PEND"] = 9
+	rec282l["ND"] = "x"
+	rec282l["window"] = true
+	rec282l["THREE"] = {"x": 1}
+	rec282l["scene"] = INF
+	rec282l["document"] = null
+	rec282l["canvas"] = [1]
+	rec282l["LIB"] = "bad"
+	var res282l: Dictionary = game._clear_plan_v282(rec282l)
+	expect(res282l["result"] and res282l["drops_count"] == 2 and res282l["pend_count"] == 3 and res282l["actions"].size() == 5, "282l1 garbage names unconsulted")
+	var rec282m: Dictionary = {"drops_in": [{"l": 7}], "pend_in": [1, 2]}
+	var res282m: Dictionary = game._clear_plan_v282(rec282m)
+	res282m["drops_out"][0]["l_after"] = 999
+	res282m["actions"].append("bad282")
+	var res282m3: Dictionary = game._clear_plan_v282(rec282m)
+	expect(res282m3["drops_out"][0]["l_after"] == 0 and res282m3["actions"] == ["drops_wording", "needs_update_wording", "pend_wording"], "282m1 fresh return nested")
+	expect(rec282m["drops_in"][0]["l"] == 7 and rec282m["pend_in"].size() == 2 and rec282m.has("branch") == false, "282m2 caller untouched freshness case")
+	var res282y1: Dictionary = game._clear_plan_v282(null)
+	expect(res282y1["branch"] == "no_record" and res282y1["ok"] == false and res282y1["result"] == false, "282y1 null record")
+	var res282y2: Dictionary = game._clear_plan_v282([1, 2])
+	expect(res282y2["branch"] == "no_record" and res282y2["ok"] == false, "282y2 array record")
+	var res282y3: Dictionary = game._clear_plan_v282("bad")
+	expect(res282y3["branch"] == "no_record" and res282y3["ok"] == false, "282y3 string record")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
