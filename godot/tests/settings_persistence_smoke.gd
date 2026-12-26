@@ -17449,6 +17449,80 @@ func _run() -> void:
 	expect(res274r3["fn_result_in"]["v"] == 1 and res274r3["actions"] == ["fn_call_wording", "dir_of_wording", "onhit_wording"], "274r1 fresh return")
 	expect(rec274r.size() == 10 and rec274r["fn_result_in"]["v"] == 1 and rec274r.has("branch") == false and rec274r.has("actions") == false, "274r2 caller untouched")
 	expect(rec274i["fn"] == "bad" and rec274i["dirOf"] == INF, "274r3 garbage caller untouched")
+	var rec275a: Dictionary = {"wolf_present": true, "animal_present": true, "npc_present": true, "npc_hurt_present": true, "ban_hit_present": true}
+	var res275a: Dictionary = game._wrap_registrations_plan_v275(rec275a)
+	expect(res275a["branch"] == "wrap_registrations_recorded" and res275a["ok"] and res275a["result"] and res275a.size() == 39 and res275a["wolf_present"] == true and res275a["ban_hit_present"] == true, "275a1 recorded size39 presents")
+	expect(res275a["wolf_kind"] == "wolf" and res275a["animal_kind"] == "animal" and res275a["npc_kind"] == "npc" and res275a["npc_hurt_kind"] == "npc" and res275a["ban_hit_kind"] == "bandit", "275a2 literal kinds duplicate npc")
+	expect(res275a["wolf_mx_fallbacks"] == [60] and res275a["animal_mx_fallbacks"] == [55, 80] and res275a["npc_mx_fallbacks"] == [100] and res275a["npc_hurt_mx_fallbacks"] == [100] and res275a["ban_hit_mx_fallbacks"] == [70], "275a3 mx fallbacks")
+	expect(res275a["wolf_mx_base"] == "floor_60" and res275a["animal_mx_base"] == "maxhp_falsy_donkey_55_else_80" and res275a["npc_mx_base"] == "maxhp_falsy_100" and res275a["ban_hit_mx_base"] == "maxhp_falsy_70", "275a4 mx bases")
+	expect(res275a["wolf_wrap_wording"] != null and res275a["animal_wrap_wording"] != null and res275a["ban_hit_wrap_wording"] != null, "275a5 wrap wordings present")
+	expect(res275a["npc_mx_wording"] != null and res275a["npc_hurt_mx_wording"] != null and res275a["wolf_mx_wording"] != null, "275a6 mx wordings present")
+	expect(res275a["wolf_gate_wording"] != null and res275a["animal_gate_wording"] != null and res275a["npc_hurt_gate_wording"] != null, "275a7 gate wordings")
+	expect(res275a["actions"] == ["wolf_wrap_wording", "animal_wrap_wording", "npc_wrap_wording", "npc_hurt_wrap_wording", "ban_hit_wrap_wording"], "275a8 actions literal order")
+	var rec275b: Dictionary = rec275a.duplicate(true)
+	rec275b["npc_present"] = false
+	rec275b["npc_hurt_present"] = false
+	var res275b: Dictionary = game._wrap_registrations_plan_v275(rec275b)
+	expect(res275b["branch"] == "wrap_registrations_recorded" and res275b["result"] and res275b["wolf_present"] == true and res275b["animal_present"] == true and res275b["ban_hit_present"] == true, "275b1 mixed presents")
+	expect(res275b["npc_present"] == false and res275b["npc_hurt_present"] == false, "275b2 skipped presents false")
+	expect(res275b["npc_wrap_wording"] == null and res275b["npc_mx_wording"] == null and res275b["npc_hurt_wrap_wording"] == null and res275b["npc_hurt_mx_wording"] == null, "275b3 skipped wordings null")
+	expect(res275b["npc_kind"] == "npc" and res275b["npc_mx_fallbacks"] == [100] and res275b["npc_gate_wording"] != null, "275b4 skipped literal data still recorded")
+	expect(res275b["actions"] == ["wolf_wrap_wording", "animal_wrap_wording", "ban_hit_wrap_wording"], "275b5 actions present lines only")
+	var rec275c: Dictionary = {}
+	var res275c: Dictionary = game._wrap_registrations_plan_v275(rec275c)
+	expect(res275c["branch"] == "wrap_registrations_recorded" and res275c["result"] and res275c["wolf_present"] == false and res275c["ban_hit_present"] == false, "275c1 empty all skipped recorded")
+	expect(res275c["wolf_wrap_wording"] == null and res275c["animal_mx_wording"] == null and res275c["actions"] == [], "275c2 empty wordings null actions empty")
+	var rec275d: Dictionary = rec275a.duplicate(true)
+	rec275d["wolf_present"] = "yes"
+	var res275d: Dictionary = game._wrap_registrations_plan_v275(rec275d)
+	expect(res275d["branch"] == "wrap_registrations_failed" and res275d["ok"] and res275d["result"] == false and res275d.size() == 39, "275d1 nonbool wolf failed template")
+	expect(res275d["wolf_present"] == null and res275d["wolf_kind"] == null and res275d["actions"] == [], "275d2 failed partials discarded")
+	var rec275d2: Dictionary = rec275a.duplicate(true)
+	rec275d2["ban_hit_present"] = 1
+	expect(game._wrap_registrations_plan_v275(rec275d2)["branch"] == "wrap_registrations_failed", "275d3 nonbool last line failed")
+	var rec275d3: Dictionary = rec275a.duplicate(true)
+	rec275d3["npc_present"] = 0
+	expect(game._wrap_registrations_plan_v275(rec275d3)["branch"] == "wrap_registrations_failed", "275d4 nonbool middle line failed")
+	var rec275e: Dictionary = rec275a.duplicate(true)
+	rec275e["wrap"] = INF
+	rec275e["Math"] = [1]
+	rec275e["hitWolf"] = "bad"
+	rec275e["hitAnimal"] = false
+	rec275e["hitNPC"] = [1]
+	rec275e["npcHurt"] = null
+	rec275e["banHit"] = true
+	rec275e["hurt"] = "bad"
+	rec275e["ST"] = {"hp": 1}
+	rec275e["PL"] = INF
+	rec275e["F"] = {"err": 1}
+	rec275e["maxHp_in"] = INF
+	rec275e["h0_in"] = "bad"
+	rec275e["mx_in"] = NAN
+	rec275e["t"] = {"maxHp": INF, "kind": "donkey"}
+	rec275e["S"] = "bad"
+	rec275e["window"] = true
+	rec275e["THREE"] = [1]
+	rec275e["scene"] = null
+	rec275e["document"] = "bad"
+	rec275e["canvas"] = INF
+	rec275e["LIB"] = true
+	rec275e["R"] = 5
+	var res275e: Dictionary = game._wrap_registrations_plan_v275(rec275e)
+	expect(res275e["branch"] == "wrap_registrations_recorded" and res275e["result"] and res275e["animal_mx_fallbacks"] == [55, 80], "275e1 garbage names unconsulted")
+	expect(rec275e["hitWolf"] == "bad" and rec275e["F"]["err"] == 1 and rec275e["R"] == 5 and rec275e["maxHp_in"] == INF, "275e2 garbage caller untouched")
+	var res275y1: Dictionary = game._wrap_registrations_plan_v275(null)
+	expect(res275y1["branch"] == "no_record" and res275y1["ok"] == false and res275y1["result"] == false, "275y1 null record")
+	var res275y2: Dictionary = game._wrap_registrations_plan_v275([1, 2])
+	expect(res275y2["branch"] == "no_record" and res275y2["ok"] == false, "275y2 array record")
+	var res275y3: Dictionary = game._wrap_registrations_plan_v275("bad")
+	expect(res275y3["branch"] == "no_record" and res275y3["ok"] == false and res275y3["result"] == false, "275y3 string record")
+	var res275r: Dictionary = game._wrap_registrations_plan_v275(rec275a)
+	var fb275r: Array = res275r["wolf_mx_fallbacks"]
+	fb275r.append(999)
+	res275r["actions"].append("bad275")
+	var res275r3: Dictionary = game._wrap_registrations_plan_v275(rec275a)
+	expect(res275r3["wolf_mx_fallbacks"] == [60] and res275r3["actions"] == ["wolf_wrap_wording", "animal_wrap_wording", "npc_wrap_wording", "npc_hurt_wrap_wording", "ban_hit_wrap_wording"], "275r1 fresh return")
+	expect(rec275a.size() == 5 and rec275a["wolf_present"] == true and rec275a.has("branch") == false and rec275a.has("actions") == false, "275r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

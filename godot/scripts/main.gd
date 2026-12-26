@@ -27838,6 +27838,137 @@ func _wrap_plan_v274(rec274) -> Dictionary:
  out274["actions"] = actions274
  return out274
 
+func _wrap_registrations_plan_v275(rec275) -> Dictionary:
+ # Five wrap registrations part-002:1197-1201 as caller-record data plan, batch 275.
+ # The wrap helper :1190-1196 is the preceding bound (batch 274); the hurt wrapper :1202-1203 and the player bar block from :1204 onward are following bounds, never executed here.
+ # Executor decision: the five registrations as one caller-record plan, because each line repeats the same typeof gate plus wrap application shape with only the target name, the kind string and the mx fallback differing, so no split is taken.
+ # Gates: wolf_present, animal_present, npc_present, npc_hurt_present and ban_hit_present are optional bool substitutes for the typeof function test of hitWolf, hitAnimal, hitNPC, npcHurt and banHit; absent or false records that line skipped with wrap and mx wordings null, a non-bool value fails closed, and later lines still record after a skipped line.
+ # Kinds: the literal kind per line (wolf, animal, npc, npc, bandit) is recorded as literal data even for a skipped line; the duplicate npc kind for hitNPC and npcHurt is recorded as written and is never a caller choice.
+ # mx lambdas: recorded in words only and never executed; no maxHp, h0, mx result or Math.max value is consulted at registration, because a lambda runs only later inside a wrap application, so garbage under those names is unconsulted and no finite check arises in this slice. Fallback shapes recorded as data: wolf floor 60 against h0; animal maxHp falsy fallback to the donkey branch 55 else 80 against h0; npc and npcHurt maxHp falsy fallback 100 against h0; banHit maxHp falsy fallback 70 against h0.
+ # No wrap application, mx lambda evaluation or Math.max call is executed; no production read or write on hitWolf, hitAnimal, hitNPC, npcHurt, banHit, hurt, S, PL, ST, F, window, THREE, scene, document, canvas, LIB, R or Math beyond recorded caller data.
+ var failed275: Dictionary = {}
+ failed275["branch"] = "wrap_registrations_failed"
+ failed275["ok"] = true
+ failed275["result"] = false
+ failed275["wolf_present"] = null
+ failed275["wolf_kind"] = null
+ failed275["wolf_gate_wording"] = null
+ failed275["wolf_wrap_wording"] = null
+ failed275["wolf_mx_wording"] = null
+ failed275["wolf_mx_base"] = null
+ failed275["wolf_mx_fallbacks"] = null
+ failed275["animal_present"] = null
+ failed275["animal_kind"] = null
+ failed275["animal_gate_wording"] = null
+ failed275["animal_wrap_wording"] = null
+ failed275["animal_mx_wording"] = null
+ failed275["animal_mx_base"] = null
+ failed275["animal_mx_fallbacks"] = null
+ failed275["npc_present"] = null
+ failed275["npc_kind"] = null
+ failed275["npc_gate_wording"] = null
+ failed275["npc_wrap_wording"] = null
+ failed275["npc_mx_wording"] = null
+ failed275["npc_mx_base"] = null
+ failed275["npc_mx_fallbacks"] = null
+ failed275["npc_hurt_present"] = null
+ failed275["npc_hurt_kind"] = null
+ failed275["npc_hurt_gate_wording"] = null
+ failed275["npc_hurt_wrap_wording"] = null
+ failed275["npc_hurt_mx_wording"] = null
+ failed275["npc_hurt_mx_base"] = null
+ failed275["npc_hurt_mx_fallbacks"] = null
+ failed275["ban_hit_present"] = null
+ failed275["ban_hit_kind"] = null
+ failed275["ban_hit_gate_wording"] = null
+ failed275["ban_hit_wrap_wording"] = null
+ failed275["ban_hit_mx_wording"] = null
+ failed275["ban_hit_mx_base"] = null
+ failed275["ban_hit_mx_fallbacks"] = null
+ failed275["actions"] = []
+ if typeof(rec275) != TYPE_DICTIONARY:
+  var nr275: Dictionary = failed275.duplicate()
+  nr275["ok"] = false
+  nr275["branch"] = "no_record"
+  return nr275
+ var rd275: Dictionary = rec275 as Dictionary
+ var wolfpres275: bool = false
+ if rd275.has("wolf_present"):
+  if typeof(rd275["wolf_present"]) != TYPE_BOOL:
+   return failed275.duplicate()
+  wolfpres275 = bool(rd275["wolf_present"])
+ var animalpres275: bool = false
+ if rd275.has("animal_present"):
+  if typeof(rd275["animal_present"]) != TYPE_BOOL:
+   return failed275.duplicate()
+  animalpres275 = bool(rd275["animal_present"])
+ var npcpres275: bool = false
+ if rd275.has("npc_present"):
+  if typeof(rd275["npc_present"]) != TYPE_BOOL:
+   return failed275.duplicate()
+  npcpres275 = bool(rd275["npc_present"])
+ var npchurtpres275: bool = false
+ if rd275.has("npc_hurt_present"):
+  if typeof(rd275["npc_hurt_present"]) != TYPE_BOOL:
+   return failed275.duplicate()
+  npchurtpres275 = bool(rd275["npc_hurt_present"])
+ var banhitpres275: bool = false
+ if rd275.has("ban_hit_present"):
+  if typeof(rd275["ban_hit_present"]) != TYPE_BOOL:
+   return failed275.duplicate()
+  banhitpres275 = bool(rd275["ban_hit_present"])
+ var out275: Dictionary = failed275.duplicate()
+ out275["branch"] = "wrap_registrations_recorded"
+ out275["result"] = true
+ out275["wolf_present"] = wolfpres275
+ out275["wolf_kind"] = "wolf"
+ out275["wolf_gate_wording"] = "typeof hitWolf function gate wording only; gate recorded as data"
+ out275["wolf_mx_base"] = "floor_60"
+ out275["wolf_mx_fallbacks"] = [60]
+ out275["animal_present"] = animalpres275
+ out275["animal_kind"] = "animal"
+ out275["animal_gate_wording"] = "typeof hitAnimal function gate wording only; gate recorded as data"
+ out275["animal_mx_base"] = "maxhp_falsy_donkey_55_else_80"
+ out275["animal_mx_fallbacks"] = [55, 80]
+ out275["npc_present"] = npcpres275
+ out275["npc_kind"] = "npc"
+ out275["npc_gate_wording"] = "typeof hitNPC function gate wording only; gate recorded as data"
+ out275["npc_mx_base"] = "maxhp_falsy_100"
+ out275["npc_mx_fallbacks"] = [100]
+ out275["npc_hurt_present"] = npchurtpres275
+ out275["npc_hurt_kind"] = "npc"
+ out275["npc_hurt_gate_wording"] = "typeof npcHurt function gate wording only; gate recorded as data"
+ out275["npc_hurt_mx_base"] = "maxhp_falsy_100"
+ out275["npc_hurt_mx_fallbacks"] = [100]
+ out275["ban_hit_present"] = banhitpres275
+ out275["ban_hit_kind"] = "bandit"
+ out275["ban_hit_gate_wording"] = "typeof banHit function gate wording only; gate recorded as data"
+ out275["ban_hit_mx_base"] = "maxhp_falsy_70"
+ out275["ban_hit_mx_fallbacks"] = [70]
+ var actions275: Array = []
+ if wolfpres275:
+  out275["wolf_wrap_wording"] = "wrap(hitWolf, wolf kind, mx) wording only; wrap never executed"
+  out275["wolf_mx_wording"] = "(t, h0) Math.max(60, h0) wording only; mx never executed and Math.max never called"
+  actions275.append("wolf_wrap_wording")
+ if animalpres275:
+  out275["animal_wrap_wording"] = "wrap(hitAnimal, animal kind, mx) wording only; wrap never executed"
+  out275["animal_mx_wording"] = "(t, h0) Math.max(t.maxHp falsy donkey 55 else 80, h0) wording only; mx never executed and Math.max never called"
+  actions275.append("animal_wrap_wording")
+ if npcpres275:
+  out275["npc_wrap_wording"] = "wrap(hitNPC, npc kind, mx) wording only; wrap never executed"
+  out275["npc_mx_wording"] = "(t, h0) Math.max(t.maxHp falsy 100, h0) wording only; mx never executed and Math.max never called"
+  actions275.append("npc_wrap_wording")
+ if npchurtpres275:
+  out275["npc_hurt_wrap_wording"] = "wrap(npcHurt, npc kind, mx) wording only; wrap never executed"
+  out275["npc_hurt_mx_wording"] = "(t, h0) Math.max(t.maxHp falsy 100, h0) wording only; mx never executed and Math.max never called"
+  actions275.append("npc_hurt_wrap_wording")
+ if banhitpres275:
+  out275["ban_hit_wrap_wording"] = "wrap(banHit, bandit kind, mx) wording only; wrap never executed"
+  out275["ban_hit_mx_wording"] = "(t, h0) Math.max(t.maxHp falsy 70, h0) wording only; mx never executed and Math.max never called"
+  actions275.append("ban_hit_wrap_wording")
+ out275["actions"] = actions275
+ return out275
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
