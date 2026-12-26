@@ -12257,6 +12257,147 @@ func _run() -> void:
 	game.renderer_preset_apply_enabled = false
 	game._apply_preset_values("medium")
 	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin222.get("dmg", -1.0)), 42.0), "riderPose plan exercised with preset_pop on and off restores renderer off and preset 0.7")
+	# Batch 223: riderPose0 data plan at
+	# part-002:766-783 over caller records below.
+	# No MODELS, avatar, bone, scene, THREE or DEF
+	# production read, write or execution and no
+	# production caller; bones_ok, seat and hips
+	# world positions, avatar position, heading,
+	# speed, gallop, spine quaternions, limb world
+	# positions and rein presence are caller
+	# supplied data only, with whistle at
+	# part-002:785 as the boundary.
+	var res223t1: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "has_seat": true, "seat_position": [0.0, 1.5, 0.5], "hips_position": [0.0, 1.0, 0.0], "avatar_position": [10.0, 10.0, 10.0], "h": 0.0, "speed": 5.0, "gallop": 10.0, "spine_world_quaternion": [0.0, 0.0, 0.0, 1.0], "spine_parent_world_quaternion": [0.0, 0.0, 0.0, 1.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": [-0.3, 0.7, 0.1], "left_hd": [-0.3, 0.7, 0.5], "left_rein": [-0.3, 0.9, 0.6], "right_up": [-0.3, 1.0, 0.0], "right_lo": [-0.3, 0.2, 0.0], "right_ft": [-0.3, 0.2, 0.4], "right_ar": [0.3, 1.2, 0.1], "right_fa": [0.3, 0.7, 0.1], "right_hd": [0.3, 0.7, 0.5]})
+	var act223t1: Array = res223t1.get("actions", []) if typeof(res223t1.get("actions", null)) == TYPE_ARRAY else []
+	var avd223t1: Array = res223t1.get("avatar_delta", []) if typeof(res223t1.get("avatar_delta", null)) == TYPE_ARRAY else []
+	var avp223t1: Array = res223t1.get("avatar_position", []) if typeof(res223t1.get("avatar_position", null)) == TYPE_ARRAY else []
+	var fw223t1: Array = res223t1.get("fw", []) if typeof(res223t1.get("fw", null)) == TYPE_ARRAY else []
+	var rt223t1: Array = res223t1.get("rt", []) if typeof(res223t1.get("rt", null)) == TYPE_ARRAY else []
+	var tilt223t1: Array = res223t1.get("spine_tilt_quaternion", []) if typeof(res223t1.get("spine_tilt_quaternion", null)) == TYPE_ARRAY else []
+	var spn223t1: Array = res223t1.get("spine_new_quaternion", []) if typeof(res223t1.get("spine_new_quaternion", null)) == TYPE_ARRAY else []
+	var sides223t1: Array = res223t1.get("sides", []) if typeof(res223t1.get("sides", null)) == TYPE_ARRAY else []
+	var left223t1: Dictionary = sides223t1[0] if sides223t1.size() > 0 and typeof(sides223t1[0]) == TYPE_DICTIONARY else {}
+	var right223t1: Dictionary = sides223t1[1] if sides223t1.size() > 1 and typeof(sides223t1[1]) == TYPE_DICTIONARY else {}
+	var aimsL223t1: Array = left223t1.get("aims", []) if typeof(left223t1.get("aims", null)) == TYPE_ARRAY else []
+	var aimsR223t1: Array = right223t1.get("aims", []) if typeof(right223t1.get("aims", null)) == TYPE_ARRAY else []
+	var aimL0t1: Dictionary = aimsL223t1[0] if aimsL223t1.size() > 0 and typeof(aimsL223t1[0]) == TYPE_DICTIONARY else {}
+	var aimL1t1: Dictionary = aimsL223t1[1] if aimsL223t1.size() > 1 and typeof(aimsL223t1[1]) == TYPE_DICTIONARY else {}
+	var aimL2t1: Dictionary = aimsL223t1[2] if aimsL223t1.size() > 2 and typeof(aimsL223t1[2]) == TYPE_DICTIONARY else {}
+	var aimL3t1: Dictionary = aimsL223t1[3] if aimsL223t1.size() > 3 and typeof(aimsL223t1[3]) == TYPE_DICTIONARY else {}
+	var aimR3t1: Dictionary = aimsR223t1[3] if aimsR223t1.size() > 3 and typeof(aimsR223t1[3]) == TYPE_DICTIONARY else {}
+	var tgtL0: Array = aimL0t1.get("target", []) if typeof(aimL0t1.get("target", null)) == TYPE_ARRAY else []
+	var tgtL1: Array = aimL1t1.get("target", []) if typeof(aimL1t1.get("target", null)) == TYPE_ARRAY else []
+	var tgtL2: Array = aimL2t1.get("target", []) if typeof(aimL2t1.get("target", null)) == TYPE_ARRAY else []
+	var tgtL3: Array = aimL3t1.get("target", []) if typeof(aimL3t1.get("target", null)) == TYPE_ARRAY else []
+	var tgtR3: Array = aimR3t1.get("target", []) if typeof(aimR3t1.get("target", null)) == TYPE_ARRAY else []
+	var outL223t1: Array = left223t1.get("out", []) if typeof(left223t1.get("out", null)) == TYPE_ARRAY else []
+	var outR223t1: Array = right223t1.get("out", []) if typeof(right223t1.get("out", null)) == TYPE_ARRAY else []
+	expect(String(res223t1.get("branch", "")) == "posed0_planned" and bool(res223t1.get("result", false)) and bool(res223t1.get("bones_ok", false)) and bool(res223t1.get("seat_applied", false)), "riderPose0 plan applies the seat branch and plans both sides from the part-002:766-783 source order")
+	expect(avd223t1.size() == 3 and avp223t1.size() == 3 and is_equal_approx(float(avd223t1[0]), 0.0) and is_equal_approx(float(avd223t1[1]), 0.57) and is_equal_approx(float(avd223t1[2]), 0.5) and is_equal_approx(float(avp223t1[0]), 10.0) and is_equal_approx(float(avp223t1[1]), 10.57) and is_equal_approx(float(avp223t1[2]), 10.5), "riderPose0 plan records the seat minus hips avatar delta with the 0.07 y offset")
+	expect(fw223t1.size() == 3 and rt223t1.size() == 3 and is_equal_approx(float(fw223t1[2]), 1.0) and is_equal_approx(float(rt223t1[0]), -1.0) and is_equal_approx(float(res223t1.get("k", -1.0)), 0.5), "riderPose0 plan builds forward from sin and cos of heading and right as forward cross up with k capped at one")
+	expect(tilt223t1.size() == 4 and spn223t1.size() == 4 and is_equal_approx(float(tilt223t1[0]), 0.06994284733753277) and is_equal_approx(float(tilt223t1[3]), 0.9975510002532796) and is_equal_approx(float(spn223t1[0]), 0.06994284733753277) and is_equal_approx(float(spn223t1[3]), 0.9975510002532796), "riderPose0 plan tilts the spine by minus 0.28 times k around the right vector when k is above 0.05")
+	expect(act223t1.size() == 14 and String(act223t1[0]) == "update_matrix_world_m" and String(act223t1[2]) == "shift_avatar_position" and String(act223t1[4]) == "tilt_spine" and String(act223t1[6]) == "aim_up_lo" and String(act223t1[13]) == "aim_fa_hd", "riderPose0 plan records matrix updates seat shift spine tilt and eight limb aims as data in source order")
+	expect(sides223t1.size() == 2 and String(left223t1.get("side", "")) == "Left" and outL223t1.size() == 3 and is_equal_approx(float(outL223t1[0]), 1.0) and bool(left223t1.get("out_fallback_rt", true)) == false and is_equal_approx(float(left223t1.get("l1", -1.0)), 0.8) and is_equal_approx(float(left223t1.get("l2", -1.0)), 0.4) and is_equal_approx(float(left223t1.get("u1", -1.0)), 0.5) and bool(left223t1.get("rein_used", false)), "riderPose0 plan builds the left out vector and leg and arm lengths and records the left rein use")
+	expect(tgtL0.size() == 3 and tgtL1.size() == 3 and is_equal_approx(float(tgtL0[0]), 0.66) and is_equal_approx(float(tgtL0[1]), 0.504) and is_equal_approx(float(tgtL0[2]), 0.48) and is_equal_approx(float(tgtL1[0]), 0.364) and is_equal_approx(float(tgtL1[1]), -0.188) and is_equal_approx(float(tgtL1[2]), -0.056), "riderPose0 plan records the left upper and lower leg targets from the source offsets")
+	expect(tgtL2.size() == 3 and tgtL3.size() == 3 and is_equal_approx(float(tgtL2[0]), -0.24) and is_equal_approx(float(tgtL2[1]), 0.77) and is_equal_approx(float(tgtL2[2]), 0.31) and is_equal_approx(float(tgtL3[0]), -0.3) and is_equal_approx(float(tgtL3[1]), 1.0) and is_equal_approx(float(tgtL3[2]), 0.48), "riderPose0 plan records the left upper arm target and the rein raised hand target")
+	expect(String(right223t1.get("side", "")) == "Right" and outR223t1.size() == 3 and is_equal_approx(float(outR223t1[0]), -1.0) and bool(right223t1.get("rein_used", true)) == false and tgtR3.size() == 3 and is_equal_approx(float(tgtR3[0]), 0.3) and is_equal_approx(float(tgtR3[1]), 0.7) and is_equal_approx(float(tgtR3[2]), 0.4), "riderPose0 plan mirrors the right out vector and falls back to the forearm plus forward hand target without a rein")
+	var res223t2: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "avatar_position": "bad", "hips_position": [0.0, 1.0, 0.0], "h": 0.0, "speed": 0.0, "gallop": 10.0, "spine_world_quaternion": "bad", "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": [-0.3, 0.7, 0.1], "left_hd": [-0.3, 0.7, 0.5], "right_up": [-0.3, 1.0, 0.0], "right_lo": [-0.3, 0.2, 0.0], "right_ft": [-0.3, 0.2, 0.4], "right_ar": [0.3, 1.2, 0.1], "right_fa": [0.3, 0.7, 0.1], "right_hd": [0.3, 0.7, 0.5], "right_rein": [0.3, 0.9, 0.6]})
+	var act223t2: Array = res223t2.get("actions", []) if typeof(res223t2.get("actions", null)) == TYPE_ARRAY else []
+	var sides223t2: Array = res223t2.get("sides", []) if typeof(res223t2.get("sides", null)) == TYPE_ARRAY else []
+	var right223t2: Dictionary = sides223t2[1] if sides223t2.size() > 1 and typeof(sides223t2[1]) == TYPE_DICTIONARY else {}
+	var aimsR223t2: Array = right223t2.get("aims", []) if typeof(right223t2.get("aims", null)) == TYPE_ARRAY else []
+	var aimR3t2: Dictionary = aimsR223t2[3] if aimsR223t2.size() > 3 and typeof(aimsR223t2[3]) == TYPE_DICTIONARY else {}
+	var tgtR3t2: Array = aimR3t2.get("target", []) if typeof(aimR3t2.get("target", null)) == TYPE_ARRAY else []
+	expect(String(res223t2.get("branch", "")) == "posed0_planned" and bool(res223t2.get("seat_applied", true)) == false and res223t2.get("avatar_position", "sentinel") == null and res223t2.get("spine_new_quaternion", "sentinel") == null and act223t2.size() == 10, "riderPose0 plan skips seat avatar consultation and spine consultation when seat is absent and k is zero")
+	expect(bool(right223t2.get("rein_used", false)) and tgtR3t2.size() == 3 and is_equal_approx(float(tgtR3t2[0]), 0.3) and is_equal_approx(float(tgtR3t2[1]), 1.0) and is_equal_approx(float(tgtR3t2[2]), 0.48), "riderPose0 plan uses the right rein position with the source raised offset on the right side")
+	var res223t3: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "hips_position": [0.0, 1.0, 0.0], "h": 0.0, "speed": 0.0, "gallop": 10.0, "left_up": [0.0, 1.0, 0.0], "left_lo": [0.0, 0.2, 0.0], "left_ft": [0.0, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": [-0.3, 0.7, 0.1], "left_hd": [-0.3, 0.7, 0.5], "right_up": [0.0, 1.0, 0.0], "right_lo": [0.0, 0.2, 0.0], "right_ft": [0.0, 0.2, 0.4], "right_ar": [0.3, 1.2, 0.1], "right_fa": [0.3, 0.7, 0.1], "right_hd": [0.3, 0.7, 0.5]})
+	var sides223t3: Array = res223t3.get("sides", []) if typeof(res223t3.get("sides", null)) == TYPE_ARRAY else []
+	var left223t3: Dictionary = sides223t3[0] if sides223t3.size() > 0 and typeof(sides223t3[0]) == TYPE_DICTIONARY else {}
+	var outL223t3: Array = left223t3.get("out", []) if typeof(left223t3.get("out", null)) == TYPE_ARRAY else []
+	expect(String(res223t3.get("branch", "")) == "posed0_planned" and bool(left223t3.get("out_fallback_rt", false)) and outL223t3.size() == 3 and is_equal_approx(float(outL223t3[0]), -1.0) and is_equal_approx(float(outL223t3[2]), 0.0), "riderPose0 plan copies the right vector when the forward-removed out vector is under the source threshold")
+	var res223nb1: Dictionary = game._rider_pose0_plan_v223({"h": "bad", "speed": "bad"})
+	var act223nb1: Array = res223nb1.get("actions", []) if typeof(res223nb1.get("actions", null)) == TYPE_ARRAY else []
+	expect(String(res223nb1.get("branch", "")) == "no_bones_noop" and bool(res223nb1.get("result", true)) == false and act223nb1.size() == 0, "riderPose0 plan returns before any other consultation when bones are absent")
+	var res223nb2: Dictionary = game._rider_pose0_plan_v223({"bones_ok": false, "h": "bad"})
+	expect(String(res223nb2.get("branch", "")) == "no_bones_noop" and bool(res223nb2.get("result", true)) == false, "riderPose0 plan returns as a no-op when bones_ok is false")
+	var rec223fresh: Dictionary = {"bones_ok": true, "has_seat": true, "seat_position": [0.0, 1.5, 0.5], "hips_position": [0.0, 1.0, 0.0], "avatar_position": [10.0, 10.0, 10.0], "h": 0.0, "speed": 5.0, "gallop": 10.0, "spine_world_quaternion": [0.0, 0.0, 0.0, 1.0], "spine_parent_world_quaternion": [0.0, 0.0, 0.0, 1.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": [-0.3, 0.7, 0.1], "left_hd": [-0.3, 0.7, 0.5], "left_rein": [-0.3, 0.9, 0.6], "right_up": [-0.3, 1.0, 0.0], "right_lo": [-0.3, 0.2, 0.0], "right_ft": [-0.3, 0.2, 0.4], "right_ar": [0.3, 1.2, 0.1], "right_fa": [0.3, 0.7, 0.1], "right_hd": [0.3, 0.7, 0.5]}
+	var first223: Dictionary = game._rider_pose0_plan_v223(rec223fresh)
+	var firstsides223: Array = first223.get("sides", []) if typeof(first223.get("sides", null)) == TYPE_ARRAY else []
+	var firstL223: Dictionary = firstsides223[0] if firstsides223.size() > 0 and typeof(firstsides223[0]) == TYPE_DICTIONARY else {}
+	var firstaims223: Array = firstL223.get("aims", []) if typeof(firstL223.get("aims", null)) == TYPE_ARRAY else []
+	var firstaim0: Dictionary = firstaims223[0] if firstaims223.size() > 0 and typeof(firstaims223[0]) == TYPE_DICTIONARY else {}
+	var firsttgt223: Array = firstaim0.get("target", []) if typeof(firstaim0.get("target", null)) == TYPE_ARRAY else []
+	var firstout223: Array = firstL223.get("out", []) if typeof(firstL223.get("out", null)) == TYPE_ARRAY else []
+	if firsttgt223.size() == 3:
+		firsttgt223[0] = 999.0
+	if firstout223.size() == 3:
+		firstout223[0] = 999.0
+	var fresh223: Dictionary = game._rider_pose0_plan_v223(rec223fresh)
+	var freshsides223: Array = fresh223.get("sides", []) if typeof(fresh223.get("sides", null)) == TYPE_ARRAY else []
+	var freshL223: Dictionary = freshsides223[0] if freshsides223.size() > 0 and typeof(freshsides223[0]) == TYPE_DICTIONARY else {}
+	var freshout223: Array = freshL223.get("out", []) if typeof(freshL223.get("out", null)) == TYPE_ARRAY else []
+	var recseat223: Array = rec223fresh.get("seat_position", []) if typeof(rec223fresh.get("seat_position", null)) == TYPE_ARRAY else []
+	var recip223: Array = rec223fresh.get("hips_position", []) if typeof(rec223fresh.get("hips_position", null)) == TYPE_ARRAY else []
+	expect(recseat223.size() == 3 and is_equal_approx(float(recseat223[1]), 1.5) and recip223.size() == 3 and is_equal_approx(float(recip223[1]), 1.0) and String(fresh223.get("branch", "")) == "posed0_planned" and freshout223.size() == 3 and is_equal_approx(float(freshout223[0]), 1.0), "riderPose0 plan leaves the caller record unmutated and returns fresh plans each call")
+	var res223f1: Dictionary = game._rider_pose0_plan_v223({"bones_ok": "yes"})
+	expect(bool(res223f1.get("ok", false)) and String(res223f1.get("branch", "")) == "rider_pose0_failed" and bool(res223f1.get("result", true)) == false, "riderPose0 plan fails closed for a non boolean bones_ok")
+	var res223f2: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "has_seat": "yes"})
+	expect(String(res223f2.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non boolean has_seat")
+	var res223f3: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "has_seat": true})
+	expect(String(res223f3.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing seat position on the seat branch")
+	var res223f4: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "has_seat": true, "seat_position": [0.0, 1.0]})
+	expect(String(res223f4.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a seat position without three components")
+	var res223f5: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "has_seat": true, "seat_position": [0.0, 1.5, 0.5], "hips_position": [INF, 1.0, 0.0]})
+	expect(String(res223f5.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non finite hips component on the seat branch")
+	var res223f6: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "has_seat": true, "seat_position": [0.0, 1.5, 0.5], "hips_position": [0.0, 1.0, 0.0]})
+	expect(String(res223f6.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing avatar position on the seat branch")
+	var res223f7: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true})
+	expect(String(res223f7.get("branch", "")) == "rider_pose0_failed", "rider_pose0 plan fails closed for a missing heading")
+	var res223f8: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": INF})
+	expect(String(res223f8.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non finite heading")
+	var res223f9: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0})
+	expect(String(res223f9.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing speed")
+	var res223f10: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 1.0})
+	expect(String(res223f10.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing gallop")
+	var res223f11: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 1.0, "gallop": 0.0})
+	expect(String(res223f11.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a zero gallop divisor")
+	var res223f12: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 1.0, "gallop": -5.0})
+	expect(String(res223f12.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a negative gallop divisor")
+	var res223f13: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 1.0, "gallop": INF})
+	expect(String(res223f13.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non finite gallop")
+	var res223f14: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 5.0, "gallop": 10.0})
+	expect(String(res223f14.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing spine world quaternion above the tilt threshold")
+	var res223f15: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 5.0, "gallop": 10.0, "spine_world_quaternion": [0.0, 0.0, 0.0, 1.0], "spine_parent_world_quaternion": [0.0, 0.0, 0.0]})
+	expect(String(res223f15.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a spine parent quaternion without four components")
+	var res223f16: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0]})
+	expect(String(res223f16.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing left upper leg position")
+	var res223f17: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [INF, 1.0, 0.0]})
+	expect(String(res223f17.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non finite left upper leg component")
+	var res223f18: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "left_up": [0.3, 1.0, 0.0]})
+	expect(String(res223f18.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing hips position on the first side without a seat")
+	var res223f19: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [0.3, 1.0, 0.0]})
+	expect(String(res223f19.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing left lower leg position")
+	var res223f20: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2]})
+	expect(String(res223f20.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a foot position without three components")
+	var res223f21: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4]})
+	expect(String(res223f21.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing left arm position")
+	var res223f22: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": "bad"})
+	expect(String(res223f22.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non array forearm position")
+	var res223f23: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": [-0.3, 0.7, 0.1], "left_hd": [-0.3, 0.7, 0.5], "right_up": [-0.3, 1.0, 0.0], "right_lo": [-0.3, 0.2, 0.0], "right_ft": [-0.3, 0.2, 0.4], "right_ar": [0.3, 1.2, 0.1], "right_fa": [0.3, 0.7, 0.1]})
+	expect(String(res223f23.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a missing right hand position")
+	var res223f24: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": [-0.3, 0.7, 0.1], "left_hd": [-0.3, 0.7, 0.5], "left_rein": [-0.3, 0.9]})
+	expect(String(res223f24.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a present rein position without three components")
+	var res223f25: Dictionary = game._rider_pose0_plan_v223({"bones_ok": true, "h": 0.0, "speed": 0.0, "gallop": 10.0, "hips_position": [0.0, 1.0, 0.0], "left_up": [0.3, 1.0, 0.0], "left_lo": [0.3, 0.2, 0.0], "left_ft": [0.3, 0.2, 0.4], "left_ar": [-0.3, 1.2, 0.1], "left_fa": [-0.3, 0.7, 0.1], "left_hd": [-0.3, 0.7, 0.5], "right_up": [-0.3, 1.0, 0.0], "right_lo": [-0.3, 0.2, 0.0], "right_ft": [-0.3, 0.2, 0.4], "right_ar": [0.3, 1.2, 0.1], "right_fa": [0.3, 0.7, 0.1], "right_hd": [0.3, 0.7, 0.5], "right_rein": [INF, 0.9, 0.6]})
+	expect(String(res223f25.get("branch", "")) == "rider_pose0_failed", "riderPose0 plan fails closed for a non finite present rein component")
+	var res223fnr: Dictionary = game._rider_pose0_plan_v223(null)
+	expect(bool(res223fnr.get("ok", true)) == false and String(res223fnr.get("branch", "")) == "no_record", "riderPose0 plan returns no_record as data for a non dictionary caller record")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst223: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin223: Dictionary = game._gear_equip_item_v182(finst223, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin223.get("dmg", -1.0)), 42.0), "riderPose0 plan exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst219: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}

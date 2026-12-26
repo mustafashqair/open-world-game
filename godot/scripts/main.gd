@@ -17410,6 +17410,211 @@ func _rider_pose_plan_v222(rec222) -> Dictionary:
  out222["sides"] = sides222
  out222["actions"] = actions222
  return out222
+func _rider_pose0_plan_v223(rec223) -> Dictionary:
+ var failed223: Dictionary = {"ok": true, "branch": "rider_pose0_failed", "result": false, "bones_ok": false, "seat_applied": false, "avatar_position": null, "avatar_delta": null, "h": null, "speed": null, "gallop": null, "k": null, "fw": null, "rt": null, "spine_tilt_quaternion": null, "spine_new_quaternion": null, "sides": [], "actions": []}
+ if typeof(rec223) != TYPE_DICTIONARY:
+  var outnr223: Dictionary = failed223.duplicate()
+  outnr223["ok"] = false
+  outnr223["branch"] = "no_record"
+  return outnr223
+ var rd223: Dictionary = rec223
+ var bones_ok223: bool = false
+ if rd223.has("bones_ok"):
+  if typeof(rd223.get("bones_ok")) != TYPE_BOOL:
+   return failed223
+  bones_ok223 = bool(rd223.get("bones_ok"))
+ if not bones_ok223:
+  var outnb223: Dictionary = failed223.duplicate()
+  outnb223["branch"] = "no_bones_noop"
+  return outnb223
+ var actions223: Array = ["update_matrix_world_m", "update_matrix_world_avatar"]
+ var has_seat223: bool = false
+ if rd223.has("has_seat"):
+  if typeof(rd223.get("has_seat")) != TYPE_BOOL:
+   return failed223
+  has_seat223 = bool(rd223.get("has_seat"))
+ var hips223: Array = []
+ var hips_seen223: bool = false
+ var seat_applied223: bool = false
+ var avatar_delta223 = null
+ var avatar_new223 = null
+ if has_seat223:
+  if not rd223.has("seat_position"):
+   return failed223
+  var seat223: Array = _rider_vec3_array_v221(rd223.get("seat_position"))
+  if seat223.size() != 3:
+   return failed223
+  if not rd223.has("hips_position"):
+   return failed223
+  hips223 = _rider_vec3_array_v221(rd223.get("hips_position"))
+  if hips223.size() != 3:
+   return failed223
+  hips_seen223 = true
+  if not rd223.has("avatar_position"):
+   return failed223
+  var avin223: Array = _rider_vec3_array_v221(rd223.get("avatar_position"))
+  if avin223.size() != 3:
+   return failed223
+  avatar_delta223 = [float(seat223[0]) - float(hips223[0]), float(seat223[1]) + 0.07 - float(hips223[1]), float(seat223[2]) - float(hips223[2])]
+  avatar_new223 = [float(avin223[0]) + float(avatar_delta223[0]), float(avin223[1]) + float(avatar_delta223[1]), float(avin223[2]) + float(avatar_delta223[2])]
+  seat_applied223 = true
+  actions223.append("shift_avatar_position")
+  actions223.append("update_matrix_world_avatar")
+ if not rd223.has("h"):
+  return failed223
+ var hchk223: Array = _rider_pose_finite_v222(rd223.get("h"))
+ if not bool(hchk223[0]):
+  return failed223
+ var h223: float = float(hchk223[1])
+ var fw223: Array = [sin(h223), 0.0, cos(h223)]
+ if not rd223.has("speed"):
+  return failed223
+ var speedchk223: Array = _rider_pose_finite_v222(rd223.get("speed"))
+ if not bool(speedchk223[0]):
+  return failed223
+ var speed223: float = float(speedchk223[1])
+ if not rd223.has("gallop"):
+  return failed223
+ var gallchk223: Array = _rider_pose_finite_v222(rd223.get("gallop"))
+ if not bool(gallchk223[0]):
+  return failed223
+ var gallop223: float = float(gallchk223[1])
+ if 0.0 >= gallop223:
+  return failed223
+ var k223: float = minf(1.0, speed223 / gallop223)
+ var rtraw223: Array = [-float(fw223[2]), 0.0, float(fw223[0])]
+ var rtlen223: float = sqrt(float(rtraw223[0]) * float(rtraw223[0]) + float(rtraw223[1]) * float(rtraw223[1]) + float(rtraw223[2]) * float(rtraw223[2]))
+ var rtden223: float = rtlen223
+ if rtden223 == 0.0:
+  rtden223 = 1.0
+ var rt223: Array = [float(rtraw223[0]) / rtden223, float(rtraw223[1]) / rtden223, float(rtraw223[2]) / rtden223]
+ var tilt223 = null
+ var spine_new223 = null
+ if k223 > 0.05:
+  if not rd223.has("spine_world_quaternion"):
+   return failed223
+  var spinew223: Array = _rider_quat_array_v221(rd223.get("spine_world_quaternion"))
+  if spinew223.size() != 4:
+   return failed223
+  if not rd223.has("spine_parent_world_quaternion"):
+   return failed223
+  var spinep223: Array = _rider_quat_array_v221(rd223.get("spine_parent_world_quaternion"))
+  if spinep223.size() != 4:
+   return failed223
+  var half223: float = -0.28 * k223 * 0.5
+  var sinhalf223: float = sin(half223)
+  tilt223 = [float(rt223[0]) * sinhalf223, float(rt223[1]) * sinhalf223, float(rt223[2]) * sinhalf223, cos(half223)]
+  var qw223: Array = _rider_quat_multiply_v221(tilt223, spinew223)
+  var qp223: Array = [-float(spinep223[0]), -float(spinep223[1]), -float(spinep223[2]), float(spinep223[3])]
+  spine_new223 = _rider_quat_multiply_v221(qp223, qw223)
+  actions223.append("tilt_spine")
+  actions223.append("update_matrix_world_spine")
+ var sides223: Array = []
+ var side_defs223: Array = [["Left", "left"], ["Right", "right"]]
+ for sdef223 in side_defs223:
+  var sarr223: Array = sdef223
+  var side_name223: String = String(sarr223[0])
+  var pre223: String = String(sarr223[1])
+  if not hips_seen223:
+   if not rd223.has("hips_position"):
+    return failed223
+   hips223 = _rider_vec3_array_v221(rd223.get("hips_position"))
+   if hips223.size() != 3:
+    return failed223
+   hips_seen223 = true
+  if not rd223.has(pre223 + "_up"):
+   return failed223
+  var up223: Array = _rider_vec3_array_v221(rd223.get(pre223 + "_up"))
+  if up223.size() != 3:
+   return failed223
+  var outraw223: Array = [float(up223[0]) - float(hips223[0]), 0.0, float(up223[2]) - float(hips223[2])]
+  var dot223: float = float(outraw223[0]) * float(fw223[0]) + float(outraw223[1]) * float(fw223[1]) + float(outraw223[2]) * float(fw223[2])
+  var outv223: Array = [float(outraw223[0]) - float(fw223[0]) * dot223, float(outraw223[1]) - float(fw223[1]) * dot223, float(outraw223[2]) - float(fw223[2]) * dot223]
+  var lsq223: float = float(outv223[0]) * float(outv223[0]) + float(outv223[1]) * float(outv223[1]) + float(outv223[2]) * float(outv223[2])
+  var fallback223: bool = false
+  if 1e-6 > lsq223:
+   outv223 = rt223.duplicate()
+   fallback223 = true
+  var olen223: float = sqrt(float(outv223[0]) * float(outv223[0]) + float(outv223[1]) * float(outv223[1]) + float(outv223[2]) * float(outv223[2]))
+  var oden223: float = olen223
+  if oden223 == 0.0:
+   oden223 = 1.0
+  var outn223: Array = [float(outv223[0]) / oden223, float(outv223[1]) / oden223, float(outv223[2]) / oden223]
+  if not rd223.has(pre223 + "_lo"):
+   return failed223
+  var lo223: Array = _rider_vec3_array_v221(rd223.get(pre223 + "_lo"))
+  if lo223.size() != 3:
+   return failed223
+  if not rd223.has(pre223 + "_ft"):
+   return failed223
+  var ft223: Array = _rider_vec3_array_v221(rd223.get(pre223 + "_ft"))
+  if ft223.size() != 3:
+   return failed223
+  var dx1223: float = float(up223[0]) - float(lo223[0])
+  var dy1223: float = float(up223[1]) - float(lo223[1])
+  var dz1223: float = float(up223[2]) - float(lo223[2])
+  var l1223: float = sqrt(dx1223 * dx1223 + dy1223 * dy1223 + dz1223 * dz1223)
+  var dx2223: float = float(lo223[0]) - float(ft223[0])
+  var dy2223: float = float(lo223[1]) - float(ft223[1])
+  var dz2223: float = float(lo223[2]) - float(ft223[2])
+  var l2223: float = sqrt(dx2223 * dx2223 + dy2223 * dy2223 + dz2223 * dz2223)
+  var upt223: Array = [float(up223[0]) + float(fw223[0]) * (0.60 * l1223) + float(outn223[0]) * (0.45 * l1223), float(up223[1]) + float(fw223[1]) * (0.60 * l1223) + float(outn223[1]) * (0.45 * l1223) + -0.62 * l1223, float(up223[2]) + float(fw223[2]) * (0.60 * l1223) + float(outn223[2]) * (0.45 * l1223)]
+  var lot223: Array = [float(lo223[0]) + float(fw223[0]) * (-0.14 * l2223) + float(outn223[0]) * (0.16 * l2223), float(lo223[1]) + float(fw223[1]) * (-0.14 * l2223) + float(outn223[1]) * (0.16 * l2223) + -0.97 * l2223, float(lo223[2]) + float(fw223[2]) * (-0.14 * l2223) + float(outn223[2]) * (0.16 * l2223)]
+  if not rd223.has(pre223 + "_ar"):
+   return failed223
+  var ar223: Array = _rider_vec3_array_v221(rd223.get(pre223 + "_ar"))
+  if ar223.size() != 3:
+   return failed223
+  if not rd223.has(pre223 + "_fa"):
+   return failed223
+  var fa223: Array = _rider_vec3_array_v221(rd223.get(pre223 + "_fa"))
+  if fa223.size() != 3:
+   return failed223
+  if not rd223.has(pre223 + "_hd"):
+   return failed223
+  var hd223: Array = _rider_vec3_array_v221(rd223.get(pre223 + "_hd"))
+  if hd223.size() != 3:
+   return failed223
+  var dxu223: float = float(ar223[0]) - float(fa223[0])
+  var dyu223: float = float(ar223[1]) - float(fa223[1])
+  var dzu223: float = float(ar223[2]) - float(fa223[2])
+  var u1223: float = sqrt(dxu223 * dxu223 + dyu223 * dyu223 + dzu223 * dzu223)
+  var art223: Array = [float(ar223[0]) + float(fw223[0]) * (0.42 * u1223) + float(outn223[0]) * (0.12 * u1223), float(ar223[1]) + float(fw223[1]) * (0.42 * u1223) + float(outn223[1]) * (0.12 * u1223) + -0.86 * u1223, float(ar223[2]) + float(fw223[2]) * (0.42 * u1223) + float(outn223[2]) * (0.12 * u1223)]
+  var rein_used223: bool = false
+  var handt223: Array = []
+  var rein_key223: String = pre223 + "_rein"
+  if rd223.has(rein_key223) and rd223.get(rein_key223) != null:
+   var rein223: Array = _rider_vec3_array_v221(rd223.get(rein_key223))
+   if rein223.size() != 3:
+    return failed223
+   rein_used223 = true
+   handt223 = [float(rein223[0]) + float(fw223[0]) * -0.12, float(rein223[1]) + 0.10 + float(fw223[1]) * -0.12, float(rein223[2]) + float(fw223[2]) * -0.12]
+  else:
+   handt223 = [float(fa223[0]) + float(fw223[0]) * 0.3, float(fa223[1]) + float(fw223[1]) * 0.3, float(fa223[2]) + float(fw223[2]) * 0.3]
+  var aims223: Array = [{"bone": "up", "child": "lo", "target": upt223}, {"bone": "lo", "child": "ft", "target": lot223}, {"bone": "ar", "child": "fa", "target": art223}, {"bone": "fa", "child": "hd", "target": handt223}]
+  sides223.append({"side": side_name223, "out": outn223, "out_fallback_rt": fallback223, "l1": l1223, "l2": l2223, "u1": u1223, "aims": aims223, "rein_used": rein_used223})
+  actions223.append("aim_up_lo")
+  actions223.append("aim_lo_ft")
+  actions223.append("aim_ar_fa")
+  actions223.append("aim_fa_hd")
+ var out223: Dictionary = failed223.duplicate()
+ out223["branch"] = "posed0_planned"
+ out223["result"] = true
+ out223["bones_ok"] = true
+ out223["seat_applied"] = seat_applied223
+ out223["avatar_position"] = avatar_new223
+ out223["avatar_delta"] = avatar_delta223
+ out223["h"] = h223
+ out223["speed"] = speed223
+ out223["gallop"] = gallop223
+ out223["k"] = k223
+ out223["fw"] = fw223
+ out223["rt"] = rt223
+ out223["spine_tilt_quaternion"] = tilt223
+ out223["spine_new_quaternion"] = spine_new223
+ out223["sides"] = sides223
+ out223["actions"] = actions223
+ return out223
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
