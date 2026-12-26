@@ -17317,6 +17317,138 @@ func _run() -> void:
 	expect(res273a3["branch"] == "dirof_recorded" and is_equal_approx(float(res273a3["pair"][0]), 0.6) and res273a3["actions"] == ["normalize"], "273r1 fresh return")
 	expect(rec273a.size() == 2 and rec273a["kx_in"] == 3 and rec273a.has("branch") == false and rec273a.has("pair") == false and rec273a.has("actions") == false, "273r2 caller untouched")
 	expect(rec273j["t"] == "bad" and rec273j["tx_in"] == "bad", "273r3 garbage caller untouched")
+	var rec274a: Dictionary = {"fn_result_in": "r-ok", "t_present": true, "dead_in": false, "hp0_in": 100, "hp_in": 80, "dmg_in": 10, "kx_in": 3, "kz_in": 4, "kind_in": "npc", "mx_in": 100}
+	var res274a: Dictionary = game._wrap_plan_v274(rec274a)
+	expect(res274a["branch"] == "wrap_recorded" and res274a["ok"] and res274a["result"] and res274a.size() == 35 and res274a["gate_taken"] == true, "274a1 recorded size35 gate")
+	expect(res274a["hp0_in"] == 100.0 and res274a["hp_in"] == 80.0 and res274a["real_diff"] == 20.0 and res274a["dmg_in"] == 10.0, "274a2 hp real dmg")
+	expect(res274a["kx_branch"] == "scalar" and res274a["kx_is_object"] == false and res274a["kx_scalar_in"] == 3 and res274a["kz_scalar_in"] == 4 and res274a["tx_in"] == null, "274a3 scalar branch")
+	expect(res274a["kind_in"] == "npc" and res274a["mx_in"] == 100.0 and res274a["catch_taken"] == false and res274a["err_in"] == null, "274a4 kind mx catch")
+	expect(res274a["actions"] == ["fn_call_wording", "dir_of_wording", "onhit_wording"], "274a5 actions")
+	expect(res274a["fn_result_in"] == "r-ok" and res274a["t_present"] == true and res274a["d0_truthy"] == false and res274a["dead_in"] == false, "274a6 fn snapshot")
+	expect(res274a["fn_call_wording"] != null and res274a["mx_wording"] != null and res274a["dir_of_wording"] != null and res274a["onhit_wording"] != null, "274a7 wordings")
+	var rec274b: Dictionary = rec274a.duplicate(true)
+	rec274b["kx_is_object"] = true
+	rec274b["tx_in"] = 10
+	rec274b["tz_in"] = 20
+	rec274b["kx_x_in"] = 7
+	rec274b["kx_z_in"] = 16
+	var res274b: Dictionary = game._wrap_plan_v274(rec274b)
+	expect(res274b["kx_branch"] == "object" and res274b["kx_diff_x"] == 3.0 and res274b["kx_diff_z"] == 4.0, "274b1 object diffs")
+	expect(res274b["kx_scalar_in"] == null and res274b["tx_in"] == 10.0 and res274b["kx_x_in"] == 7.0 and res274b["tz_in"] == 20.0 and res274b["kx_z_in"] == 16.0, "274b2 object fields")
+	var rec274c: Dictionary = rec274a.duplicate(true)
+	rec274c.erase("dead_in")
+	var res274c: Dictionary = game._wrap_plan_v274(rec274c)
+	expect(res274c["gate_taken"] == true and res274c["d0_truthy"] == false, "274c1 dead absent falsy gate")
+	expect(res274c["dead_in"] == null, "274c2 dead absent null")
+	var rec274d: Dictionary = {"fn_result_in": 7, "hp0_in": INF, "hp_in": "bad", "dmg_in": "bad", "mx_in": "bad", "kx_is_object": "bad", "err_in": "boom", "kind_in": 5}
+	var res274d: Dictionary = game._wrap_plan_v274(rec274d)
+	expect(res274d["branch"] == "wrap_recorded" and res274d["gate_taken"] == false and res274d["actions"] == ["fn_call_wording"], "274d1 absent target gate closed")
+	expect(res274d["hp0_in"] == null and res274d["dmg_in"] == null and res274d["err_in"] == null and res274d["catch_taken"] == false, "274d2 absent garbage unconsulted")
+	expect(res274d["fn_result_in"] == 7 and res274d["t_present"] == false and res274d["d0_truthy"] == null and res274d["gate_wording"] != null, "274d3 absent fields fn")
+	var rec274e: Dictionary = rec274a.duplicate(true)
+	rec274e["dead_in"] = true
+	rec274e["hp0_in"] = INF
+	rec274e["hp_in"] = "bad"
+	rec274e["dmg_in"] = "bad"
+	var res274e: Dictionary = game._wrap_plan_v274(rec274e)
+	expect(res274e["gate_taken"] == false and res274e["d0_truthy"] == true and res274e["hp0_in"] == null, "274e1 dead truthy gate closed")
+	var rec274e2: Dictionary = rec274a.duplicate(true)
+	rec274e2["dead_in"] = []
+	expect(game._wrap_plan_v274(rec274e2)["gate_taken"] == false, "274e2 dead empty array truthy")
+	var rec274f: Dictionary = rec274a.duplicate(true)
+	rec274f["hp_in"] = 100
+	var res274f: Dictionary = game._wrap_plan_v274(rec274f)
+	expect(res274f["gate_taken"] == false and res274f["real_diff"] == null and res274f["actions"] == ["fn_call_wording"], "274f1 hp equal gate closed")
+	var rec274g: Dictionary = rec274a.duplicate(true)
+	rec274g["hp_in"] = 120
+	expect(game._wrap_plan_v274(rec274g)["gate_taken"] == false, "274g1 hp above gate closed")
+	var rec274h: Dictionary = rec274a.duplicate(true)
+	rec274h["err_in"] = "boom"
+	var res274h: Dictionary = game._wrap_plan_v274(rec274h)
+	expect(res274h["catch_taken"] == true and res274h["err_in"] == "boom" and res274h["fn_result_in"] == "r-ok", "274h1 catch fn carried")
+	expect(res274h["catch_wording"] != null and res274h["onhit_wording"] != null and res274h["actions"] == ["fn_call_wording", "dir_of_wording", "onhit_wording", "catch_wording"], "274h2 catch wording actions")
+	var rec274i: Dictionary = rec274a.duplicate(true)
+	rec274i["fn"] = "bad"
+	rec274i["dirOf"] = INF
+	rec274i["onHit"] = [1]
+	rec274i["mx"] = true
+	rec274i["F"] = {"err": 1}
+	rec274i["PL"] = INF
+	rec274i["Math"] = [1]
+	rec274i["ST"] = null
+	rec274i["S"] = "bad"
+	rec274i["window"] = true
+	rec274i["THREE"] = [1]
+	rec274i["scene"] = null
+	rec274i["document"] = "bad"
+	rec274i["canvas"] = INF
+	rec274i["LIB"] = true
+	rec274i["R"] = 5
+	var res274i: Dictionary = game._wrap_plan_v274(rec274i)
+	expect(res274i["branch"] == "wrap_recorded" and res274i["gate_taken"] == true and res274i["real_diff"] == 20.0, "274i1 garbage names unconsulted")
+	expect(rec274i["fn"] == "bad" and rec274i["F"]["err"] == 1 and rec274i["mx"] == true, "274i2 garbage caller untouched")
+	var rec274s: Dictionary = rec274a.duplicate(true)
+	rec274s["tx_in"] = INF
+	rec274s["kx_x_in"] = "bad"
+	rec274s["tz_in"] = [1]
+	rec274s["kx_z_in"] = true
+	rec274s["err_in"] = 0
+	var res274s: Dictionary = game._wrap_plan_v274(rec274s)
+	expect(res274s["kx_branch"] == "scalar" and res274s["tx_in"] == null and res274s["catch_taken"] == false and res274s["err_in"] == null, "274s1 scalar garbage unconsulted err falsy")
+	var fb274: Dictionary = rec274a.duplicate(true)
+	fb274["t_present"] = "yes"
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x01 t_present string failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["hp0_in"] = INF
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x02 hp0 inf failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["hp_in"] = "bad"
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x03 hp string failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["hp0_in"] = 1e308
+	fb274["hp_in"] = -1e308
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x04 realdiff overflow failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["dmg_in"] = INF
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x05 dmg inf failed")
+	fb274 = rec274b.duplicate(true)
+	fb274["tx_in"] = INF
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x06 object tx inf failed")
+	fb274 = rec274b.duplicate(true)
+	fb274["tx_in"] = 1e308
+	fb274["kx_x_in"] = -1e308
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x07 object diff overflow failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["kind_in"] = "dragon"
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x08 kind unknown failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["kind_in"] = 5
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x09 kind numeric failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["mx_in"] = NAN
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x10 mx nan failed")
+	fb274 = rec274a.duplicate(true)
+	fb274["kx_is_object"] = "object"
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x11 kx_is_object string failed")
+	fb274 = rec274a.duplicate(true)
+	fb274.erase("kind_in")
+	expect(game._wrap_plan_v274(fb274)["branch"] == "wrap_failed", "274x12 kind absent failed")
+	var res274y1: Dictionary = game._wrap_plan_v274(null)
+	expect(res274y1["branch"] == "no_record" and res274y1["ok"] == false and res274y1["result"] == false, "274y1 null record")
+	var res274y2: Dictionary = game._wrap_plan_v274([1, 2])
+	expect(res274y2["branch"] == "no_record" and res274y2["ok"] == false, "274y2 array record")
+	var res274y3: Dictionary = game._wrap_plan_v274("bad")
+	expect(res274y3["branch"] == "no_record" and res274y3["ok"] == false and res274y3["result"] == false, "274y3 string record")
+	var rec274r: Dictionary = rec274a.duplicate(true)
+	rec274r["fn_result_in"] = {"v": 1}
+	var res274r: Dictionary = game._wrap_plan_v274(rec274r)
+	var fn274r: Dictionary = res274r["fn_result_in"]
+	fn274r["v"] = 999
+	res274r["actions"].append("bad274")
+	var res274r3: Dictionary = game._wrap_plan_v274(rec274r)
+	expect(res274r3["fn_result_in"]["v"] == 1 and res274r3["actions"] == ["fn_call_wording", "dir_of_wording", "onhit_wording"], "274r1 fresh return")
+	expect(rec274r.size() == 10 and rec274r["fn_result_in"]["v"] == 1 and rec274r.has("branch") == false and rec274r.has("actions") == false, "274r2 caller untouched")
+	expect(rec274i["fn"] == "bad" and rec274i["dirOf"] == INF, "274r3 garbage caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)

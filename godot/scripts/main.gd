@@ -27561,6 +27561,283 @@ func _dirof_plan_v273(rec273) -> Dictionary:
  out273["actions"] = actions273
  return out273
 
+func _wrap_plan_v274(rec274) -> Dictionary:
+ # wrap helper part-002:1190-1196 as caller-record data plan, batch 274.
+ # The dirOf helper :1189 is the preceding bound (batch 273) and the onHit function :1180-1188 is the bound before it (batch 272), never executed here beyond caller-recorded inputs.
+ # Every wrap registration :1197-1203 and the player bar block from :1204 onward are following bounds, never executed here.
+ # Executor decision: the whole helper as one caller-record plan, because the d0 and h0 snapshots, the fn call, the try gate, the dirOf branch, the onHit call with the mx result and the catch wording flow in one literal sequence, so no split is taken.
+ # fn result: fn is never executed; fn_result_in is recorded as data on every dictionary-record path (absent records null) and always returned as fn_result_in on a recorded branch, with the fn call recorded in words only.
+ # Target snapshots: t_present is an optional bool (absent or false means no target); dead_in models t.dead and is consulted only when a target is present, with literal JS truthiness for d0 (absent, null, false, zero numeric including NaN, and empty string are falsy; true, nonzero finite or infinite numeric, nonempty string, array and dictionary forms are truthy); hp0_in models h0 and hp_in models the current t.hp, consulted only when a target is present and d0 is falsy, each required finite.
+ # Gate: gate_taken is true only when a target is present, d0 is falsy and hp_in is below hp0_in, recorded by greater-or-equal negation; exactly equal hp values do not open the gate.
+ # Knockback: kx_is_object is an optional bool consulted only on the taken gate path (absent or false takes the scalar branch); the object branch consults tx_in and kx_x_in then tz_in and kx_z_in in literal order with staged finite differences, and the scalar branch records raw kx_in and kz_in as data for the recorded dirOf wording with no coercion or validation here, because coercion belongs to the batch 273 dirOf plan data and is never executed here.
+ # onHit inputs: real_diff is the staged h0 minus hp_in difference, dmg_in and mx_in are required finite on the taken gate path in literal argument order after the dirOf branch, and kind_in must name one of the five literal KD kinds (wolf, animal, npc, bandit, player) because onHit reads its KD entry by kind, failing closed otherwise as a documented deviation.
+ # Catch: err_in is consulted only on the taken gate path with the same truthiness table; when truthy the catch branch is recorded in words with catch_taken true and the fn result still carried, when absent or falsy the normal recorded template stands, and no F write, console call or stack string is produced.
+ # No fn, dirOf, onHit, mx, LIB.height, F.err or console.warn behavior is executed in this slice; those names are recorded in words and data only.
+ var failed274: Dictionary = {}
+ failed274["branch"] = "wrap_failed"
+ failed274["ok"] = true
+ failed274["result"] = false
+ failed274["fn_result_in"] = null
+ failed274["fn_call_wording"] = null
+ failed274["t_present"] = null
+ failed274["dead_in"] = null
+ failed274["d0_truthy"] = null
+ failed274["hp0_in"] = null
+ failed274["hp_in"] = null
+ failed274["gate_taken"] = null
+ failed274["gate_wording"] = null
+ failed274["snapshot_wording"] = null
+ failed274["real_diff"] = null
+ failed274["dmg_in"] = null
+ failed274["kx_branch"] = null
+ failed274["kx_is_object"] = null
+ failed274["kx_scalar_in"] = null
+ failed274["kz_scalar_in"] = null
+ failed274["tx_in"] = null
+ failed274["tz_in"] = null
+ failed274["kx_x_in"] = null
+ failed274["kx_z_in"] = null
+ failed274["kx_diff_x"] = null
+ failed274["kx_diff_z"] = null
+ failed274["dir_of_wording"] = null
+ failed274["kind_in"] = null
+ failed274["mx_in"] = null
+ failed274["mx_wording"] = null
+ failed274["onhit_wording"] = null
+ failed274["err_in"] = null
+ failed274["catch_taken"] = null
+ failed274["catch_wording"] = null
+ failed274["return_wording"] = null
+ failed274["actions"] = []
+ if typeof(rec274) != TYPE_DICTIONARY:
+  var nr274: Dictionary = failed274.duplicate()
+  nr274["ok"] = false
+  nr274["branch"] = "no_record"
+  return nr274
+ var rd274: Dictionary = rec274 as Dictionary
+ var fnres274 = null
+ if rd274.has("fn_result_in"):
+  var fraw274 = rd274["fn_result_in"]
+  if typeof(fraw274) == TYPE_DICTIONARY:
+   fnres274 = (fraw274 as Dictionary).duplicate(true)
+  elif typeof(fraw274) == TYPE_ARRAY:
+   fnres274 = (fraw274 as Array).duplicate(true)
+  else:
+   fnres274 = fraw274
+ var tpres274: bool = false
+ if rd274.has("t_present"):
+  if typeof(rd274["t_present"]) != TYPE_BOOL:
+   return failed274.duplicate()
+  tpres274 = bool(rd274["t_present"])
+ var deadrec274 = null
+ var d0truthy274 = null
+ if tpres274:
+  d0truthy274 = false
+  if rd274.has("dead_in"):
+   var draw274 = rd274["dead_in"]
+   if typeof(draw274) == TYPE_DICTIONARY:
+    deadrec274 = (draw274 as Dictionary).duplicate(true)
+   elif typeof(draw274) == TYPE_ARRAY:
+    deadrec274 = (draw274 as Array).duplicate(true)
+   else:
+    deadrec274 = draw274
+   if typeof(draw274) == TYPE_BOOL:
+    d0truthy274 = bool(draw274)
+   elif typeof(draw274) == TYPE_INT or typeof(draw274) == TYPE_FLOAT:
+    var dfv274: float = float(draw274)
+    if dfv274 != 0.0 and dfv274 == dfv274:
+     d0truthy274 = true
+   elif typeof(draw274) == TYPE_STRING:
+    if String(draw274).length() != 0:
+     d0truthy274 = true
+   elif typeof(draw274) == TYPE_NIL:
+    d0truthy274 = false
+   else:
+    d0truthy274 = true
+ var hp0out274 = null
+ var hpout274 = null
+ var hp0val274: float = 0.0
+ var hpval274: float = 0.0
+ var gate274: bool = false
+ if tpres274 and not bool(d0truthy274):
+  var hp0chk274: Array = _rider_pose_finite_v222(rd274.get("hp0_in"))
+  if not bool(hp0chk274[0]):
+   return failed274.duplicate()
+  var hpchk274: Array = _rider_pose_finite_v222(rd274.get("hp_in"))
+  if not bool(hpchk274[0]):
+   return failed274.duplicate()
+  hp0val274 = float(hp0chk274[1])
+  hpval274 = float(hpchk274[1])
+  hp0out274 = hp0val274
+  hpout274 = hpval274
+  gate274 = not (hpval274 >= hp0val274)
+ var realdiff274 = null
+ var dmgout274 = null
+ var kxbranch274 = null
+ var kxisobjout274 = null
+ var kxscal274 = null
+ var kzscal274 = null
+ var txout274 = null
+ var tzout274 = null
+ var kxxout274 = null
+ var kxzout274 = null
+ var kdiffx274 = null
+ var kdiffz274 = null
+ var dirword274 = null
+ var kindout274 = null
+ var mxout274 = null
+ var mxword274 = null
+ var onhitword274 = null
+ var errout274 = null
+ var catchtaken274: bool = false
+ var catchword274 = null
+ if gate274:
+  var isobj274: bool = false
+  if rd274.has("kx_is_object"):
+   if typeof(rd274["kx_is_object"]) != TYPE_BOOL:
+    return failed274.duplicate()
+   isobj274 = bool(rd274["kx_is_object"])
+  kxisobjout274 = isobj274
+  if isobj274:
+   kxbranch274 = "object"
+   var txchk274: Array = _rider_pose_finite_v222(rd274.get("tx_in"))
+   if not bool(txchk274[0]):
+    return failed274.duplicate()
+   var kxxchk274: Array = _rider_pose_finite_v222(rd274.get("kx_x_in"))
+   if not bool(kxxchk274[0]):
+    return failed274.duplicate()
+   var kdx274: float = float(txchk274[1]) - float(kxxchk274[1])
+   var kdxchk274: Array = _rider_pose_finite_v222(kdx274)
+   if not bool(kdxchk274[0]):
+    return failed274.duplicate()
+   var tzchk274: Array = _rider_pose_finite_v222(rd274.get("tz_in"))
+   if not bool(tzchk274[0]):
+    return failed274.duplicate()
+   var kxzchk274: Array = _rider_pose_finite_v222(rd274.get("kx_z_in"))
+   if not bool(kxzchk274[0]):
+    return failed274.duplicate()
+   var kdz274: float = float(tzchk274[1]) - float(kxzchk274[1])
+   var kdzchk274: Array = _rider_pose_finite_v222(kdz274)
+   if not bool(kdzchk274[0]):
+    return failed274.duplicate()
+   txout274 = float(txchk274[1])
+   kxxout274 = float(kxxchk274[1])
+   tzout274 = float(tzchk274[1])
+   kxzout274 = float(kxzchk274[1])
+   kdiffx274 = kdx274
+   kdiffz274 = kdz274
+   dirword274 = "dirOf(t, t.x - kx.x, t.z - kx.z) wording only; dirOf never executed"
+  else:
+   kxbranch274 = "scalar"
+   if rd274.has("kx_in"):
+    var kxraw274 = rd274["kx_in"]
+    if typeof(kxraw274) == TYPE_DICTIONARY:
+     kxscal274 = (kxraw274 as Dictionary).duplicate(true)
+    elif typeof(kxraw274) == TYPE_ARRAY:
+     kxscal274 = (kxraw274 as Array).duplicate(true)
+    else:
+     kxscal274 = kxraw274
+   if rd274.has("kz_in"):
+    var kzraw274 = rd274["kz_in"]
+    if typeof(kzraw274) == TYPE_DICTIONARY:
+     kzscal274 = (kzraw274 as Dictionary).duplicate(true)
+    elif typeof(kzraw274) == TYPE_ARRAY:
+     kzscal274 = (kzraw274 as Array).duplicate(true)
+    else:
+     kzscal274 = kzraw274
+   dirword274 = "dirOf(t, kx, kz) wording only; dirOf never executed"
+  var rdchk274: float = hp0val274 - hpval274
+  var rdchkf274: Array = _rider_pose_finite_v222(rdchk274)
+  if not bool(rdchkf274[0]):
+   return failed274.duplicate()
+  realdiff274 = rdchk274
+  var dmgchk274: Array = _rider_pose_finite_v222(rd274.get("dmg_in"))
+  if not bool(dmgchk274[0]):
+   return failed274.duplicate()
+  dmgout274 = float(dmgchk274[1])
+  if not rd274.has("kind_in"):
+   return failed274.duplicate()
+  if typeof(rd274["kind_in"]) != TYPE_STRING:
+   return failed274.duplicate()
+  var kindstr274: String = String(rd274["kind_in"])
+  var kinds274: Array = ["wolf", "animal", "npc", "bandit", "player"]
+  if not kinds274.has(kindstr274):
+   return failed274.duplicate()
+  kindout274 = kindstr274
+  var mxchk274: Array = _rider_pose_finite_v222(rd274.get("mx_in"))
+  if not bool(mxchk274[0]):
+   return failed274.duplicate()
+  mxout274 = float(mxchk274[1])
+  mxword274 = "mx(t, h0) wording only; mx never executed"
+  onhitword274 = "onHit(t, h0 - t.hp, dmg, dx, dz, kind, mx(t, h0)) wording only; onHit never executed"
+  if rd274.has("err_in"):
+   var eraw274 = rd274["err_in"]
+   var errtruthy274: bool = false
+   if typeof(eraw274) == TYPE_BOOL:
+    errtruthy274 = bool(eraw274)
+   elif typeof(eraw274) == TYPE_INT or typeof(eraw274) == TYPE_FLOAT:
+    var efv274: float = float(eraw274)
+    if efv274 != 0.0 and efv274 == efv274:
+     errtruthy274 = true
+   elif typeof(eraw274) == TYPE_STRING:
+    if String(eraw274).length() != 0:
+     errtruthy274 = true
+   elif typeof(eraw274) == TYPE_NIL:
+    errtruthy274 = false
+   else:
+    errtruthy274 = true
+   if errtruthy274:
+    if typeof(eraw274) == TYPE_DICTIONARY:
+     errout274 = (eraw274 as Dictionary).duplicate(true)
+    elif typeof(eraw274) == TYPE_ARRAY:
+     errout274 = (eraw274 as Array).duplicate(true)
+    else:
+     errout274 = eraw274
+    catchtaken274 = true
+    catchword274 = "catch wording only; F.err never written and console.warn never called"
+ var out274: Dictionary = failed274.duplicate()
+ out274["branch"] = "wrap_recorded"
+ out274["result"] = true
+ out274["fn_result_in"] = fnres274
+ out274["fn_call_wording"] = "fn.apply(this, arguments) wording only; fn never executed"
+ out274["t_present"] = tpres274
+ out274["dead_in"] = deadrec274
+ out274["d0_truthy"] = d0truthy274
+ out274["hp0_in"] = hp0out274
+ out274["hp_in"] = hpout274
+ out274["gate_taken"] = gate274
+ out274["gate_wording"] = "t and not d0 and t.hp below h0 wording only; gate recorded by greater-or-equal negation"
+ out274["snapshot_wording"] = "d0 = t and t.dead, h0 = t and t.hp wording only; snapshots recorded as data"
+ out274["real_diff"] = realdiff274
+ out274["dmg_in"] = dmgout274
+ out274["kx_branch"] = kxbranch274
+ out274["kx_is_object"] = kxisobjout274
+ out274["kx_scalar_in"] = kxscal274
+ out274["kz_scalar_in"] = kzscal274
+ out274["tx_in"] = txout274
+ out274["tz_in"] = tzout274
+ out274["kx_x_in"] = kxxout274
+ out274["kx_z_in"] = kxzout274
+ out274["kx_diff_x"] = kdiffx274
+ out274["kx_diff_z"] = kdiffz274
+ out274["dir_of_wording"] = dirword274
+ out274["kind_in"] = kindout274
+ out274["mx_in"] = mxout274
+ out274["mx_wording"] = mxword274
+ out274["onhit_wording"] = onhitword274
+ out274["err_in"] = errout274
+ out274["catch_taken"] = catchtaken274
+ out274["catch_wording"] = catchword274
+ out274["return_wording"] = "return r wording only; fn result recorded as data"
+ var actions274: Array = ["fn_call_wording"]
+ if gate274:
+  actions274.append("dir_of_wording")
+  actions274.append("onhit_wording")
+ if catchtaken274:
+  actions274.append("catch_wording")
+ out274["actions"] = actions274
+ return out274
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
