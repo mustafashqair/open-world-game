@@ -26277,6 +26277,191 @@ func _splat_pool_creation_plan_v267(rec267) -> Dictionary:
  out267["actions"] = ["splat_textures", "pool_constants", "pl2_initial_records", "pool_write"]
  return out267
 
+func _track_creation_plan_v268(rec268) -> Dictionary:
+ # Enemy health-bar PEND, containers, EH initial records and track function part-002:1154-1163 as caller-record data plan, batch 268.
+ # cv helper at :1113 is an excluded preceding bound, never executed here.
+ # DOM creation, appends and class toggles are recorded as data only; document is never executed.
+ # target_id is the caller identity token substitute for strict JS object identity of the track target argument.
+ var failed268: Dictionary = {}
+ failed268["branch"] = "trackcreation_failed"
+ failed268["ok"] = true
+ failed268["result"] = false
+ failed268["neh_in"] = null
+ failed268["neh"] = null
+ failed268["pend_wording"] = null
+ failed268["pend_initial"] = []
+ failed268["ew_id"] = null
+ failed268["vig_id"] = null
+ failed268["eh_element_wording"] = null
+ failed268["initial_records"] = []
+ failed268["selection_index"] = null
+ failed268["selection_kind"] = null
+ failed268["record"] = null
+ failed268["target_id_in"] = null
+ failed268["max_in"] = null
+ failed268["h_in"] = null
+ failed268["kind_in"] = null
+ failed268["wolf_toggle"] = null
+ failed268["hp_consulted"] = null
+ failed268["hp_in"] = null
+ failed268["ratio"] = null
+ failed268["disp_computed"] = null
+ failed268["max_out"] = null
+ failed268["h_out"] = null
+ failed268["show_out"] = null
+ failed268["hold_out"] = null
+ failed268["disp_after"] = null
+ failed268["tr_after"] = null
+ failed268["actions"] = []
+ if typeof(rec268) != TYPE_DICTIONARY:
+  var nr268: Dictionary = failed268.duplicate()
+  nr268["ok"] = false
+  nr268["branch"] = "no_record"
+  return nr268
+ var rd268: Dictionary = rec268 as Dictionary
+ if not rd268.has("neh_in"):
+  return failed268.duplicate()
+ if typeof(rd268["neh_in"]) != TYPE_INT:
+  return failed268.duplicate()
+ var neh268: int = int(rd268["neh_in"])
+ if neh268 != 4:
+  return failed268.duplicate()
+ if not rd268.has("eh_in"):
+  return failed268.duplicate()
+ if typeof(rd268["eh_in"]) != TYPE_ARRAY:
+  return failed268.duplicate()
+ var eharr268: Array = rd268["eh_in"]
+ if eharr268.size() != neh268:
+  return failed268.duplicate()
+ var shows268: Array = []
+ for m268 in range(neh268):
+  var entry268 = eharr268[m268]
+  if typeof(entry268) != TYPE_DICTIONARY:
+   return failed268.duplicate()
+  var entryd268: Dictionary = entry268 as Dictionary
+  if not entryd268.has("t"):
+   return failed268.duplicate()
+  var tval268 = entryd268["t"]
+  if tval268 != null:
+   if typeof(tval268) != TYPE_DICTIONARY:
+    return failed268.duplicate()
+   var tdict268: Dictionary = tval268 as Dictionary
+   if not tdict268.has("target_id"):
+    return failed268.duplicate()
+   if typeof(tdict268["target_id"]) != TYPE_STRING:
+    return failed268.duplicate()
+   if String(tdict268["target_id"]).length() == 0:
+    return failed268.duplicate()
+  if not entryd268.has("show"):
+   return failed268.duplicate()
+  var showchk268: Array = _rider_pose_finite_v222(entryd268["show"])
+  if not bool(showchk268[0]):
+   return failed268.duplicate()
+  shows268.append(float(showchk268[1]))
+ if not rd268.has("target_in"):
+  return failed268.duplicate()
+ if typeof(rd268["target_in"]) != TYPE_DICTIONARY:
+  return failed268.duplicate()
+ var tgtd268: Dictionary = rd268["target_in"] as Dictionary
+ if not tgtd268.has("target_id"):
+  return failed268.duplicate()
+ if typeof(tgtd268["target_id"]) != TYPE_STRING:
+  return failed268.duplicate()
+ if String(tgtd268["target_id"]).length() == 0:
+  return failed268.duplicate()
+ var tid268: String = String(tgtd268["target_id"])
+ if not rd268.has("kind_in"):
+  return failed268.duplicate()
+ if typeof(rd268["kind_in"]) != TYPE_STRING:
+  return failed268.duplicate()
+ var kind268: String = String(rd268["kind_in"])
+ var maxchk268: Array = _rider_pose_finite_v222(rd268.get("max_in"))
+ if not bool(maxchk268[0]):
+  return failed268.duplicate()
+ var max268: float = float(maxchk268[1])
+ var hchk268: Array = _rider_pose_finite_v222(rd268.get("h_in"))
+ if not bool(hchk268[0]):
+  return failed268.duplicate()
+ var h268: float = float(hchk268[1])
+ var initials268: Array = []
+ for k268 in range(neh268):
+  initials268.append({"el": "ehp", "element_class": "ehp", "container_id": "ehpW", "t": null, "max": 1, "h": 2, "show": 0, "disp": 1, "tr": 1, "hold": 0, "tF": ".f", "tT": ".t"})
+ var out268: Dictionary = failed268.duplicate()
+ out268["branch"] = "track_recorded"
+ out268["result"] = true
+ out268["neh_in"] = neh268
+ out268["neh"] = neh268
+ out268["pend_wording"] = "const PEND = []"
+ out268["pend_initial"] = []
+ out268["ew_id"] = "ehpW"
+ out268["vig_id"] = "hpVig"
+ out268["eh_element_wording"] = "div class ehp with span holding italic class t then italic class f appended to ehpW"
+ out268["initial_records"] = initials268
+ out268["target_id_in"] = tid268
+ out268["max_in"] = max268
+ out268["h_in"] = h268
+ out268["kind_in"] = kind268
+ out268["wolf_toggle"] = kind268 == "wolf"
+ out268["max_out"] = max268
+ out268["h_out"] = h268
+ out268["show_out"] = 3.5
+ out268["hold_out"] = 0.45
+ out268["actions"] = ["pend_initial_list", "eh_containers", "eh_initial_records", "track_write"]
+ var sel268: int = -1
+ for n268 in range(neh268):
+  var e268: Dictionary = eharr268[n268] as Dictionary
+  var et268 = e268["t"]
+  if et268 != null:
+   var etd268: Dictionary = et268 as Dictionary
+   if String(etd268["target_id"]) == tid268:
+    sel268 = n268
+    break
+ var record268: Dictionary = {}
+ if sel268 >= 0:
+  record268 = (eharr268[sel268] as Dictionary).duplicate(true)
+  out268["selection_kind"] = "found_existing"
+  out268["hp_consulted"] = false
+ else:
+  sel268 = 0
+  for p268 in range(1, neh268):
+   if float(shows268[sel268]) > float(shows268[p268]):
+    sel268 = p268
+  var hpchk268: Array = _rider_pose_finite_v222(tgtd268.get("hp"))
+  if not bool(hpchk268[0]):
+   return failed268.duplicate()
+  var hp268: float = float(hpchk268[1])
+  var hp1chk268: Array = _rider_pose_finite_v222(hp268 + 1.0)
+  if not bool(hp1chk268[0]):
+   return failed268.duplicate()
+  var hp1_268: float = float(hp1chk268[1])
+  if max268 == 0.0:
+   return failed268.duplicate()
+  var ratio268: float = hp1_268 / max268
+  var ratiochk268: Array = _rider_pose_finite_v222(ratio268)
+  if not bool(ratiochk268[0]):
+   return failed268.duplicate()
+  var capped268: float = ratio268
+  if ratio268 > 1.0:
+   capped268 = 1.0
+  record268 = (eharr268[sel268] as Dictionary).duplicate(true)
+  record268["t"] = tgtd268.duplicate(true)
+  record268["disp"] = capped268
+  record268["tr"] = capped268
+  out268["selection_kind"] = "new_assignment"
+  out268["hp_consulted"] = true
+  out268["hp_in"] = hp268
+  out268["ratio"] = ratio268
+  out268["disp_computed"] = capped268
+ record268["max"] = max268
+ record268["h"] = h268
+ record268["show"] = 3.5
+ record268["hold"] = 0.45
+ out268["selection_index"] = sel268
+ out268["record"] = record268
+ out268["disp_after"] = record268.get("disp")
+ out268["tr_after"] = record268.get("tr")
+ return out268
+
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

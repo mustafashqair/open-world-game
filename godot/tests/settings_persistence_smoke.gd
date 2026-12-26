@@ -16597,6 +16597,200 @@ func _run() -> void:
 	var res267a3: Dictionary = game._splat_pool_creation_plan_v267(rec267a)
 	expect(res267a3["branch"] == "splat_pool_recorded" and res267a3["record"]["extra"] == "keep267" and res267a3["initial_records"][0]["t"] == 0 and res267a3["actions"] == ["splat_textures", "pool_constants", "pl2_initial_records", "pool_write"], "267r1 fresh return")
 	expect(rec267a.size() == 14 and rec267a["npool_in"] == 6 and rec267a.has("branch") == false and rec267a.has("record") == false and rec267a.has("selection_index") == false and pl2267a[0]["on"] == false and pl2267a[0]["x"] == 0 and pl2267a[0]["extra"] == "keep267" and pl2267a[0]["t"] == 9, "267r2 caller untouched")
+	var eh268a: Array = [{"el": "ehp", "t": {"target_id": "npc1", "hp": 50}, "max": 50, "h": 1.7, "show": 2.0, "disp": 0.9, "tr": 0.8, "hold": 0.0, "tF": ".f", "tT": ".t", "extra": "keep268a"}, {"el": "ehp", "t": null, "max": 1, "h": 2, "show": 0.5, "disp": 1, "tr": 1, "hold": 0, "tF": ".f", "tT": ".t", "extra": "keep268b"}, {"el": "ehp", "t": {"target_id": "npc3", "hp": 30}, "max": 30, "h": 1.8, "show": 0.5, "disp": 0.4, "tr": 0.3, "hold": 0.1, "tF": ".f", "tT": ".t"}, {"el": "ehp", "t": null, "max": 1, "h": 2, "show": 3.0, "disp": 1, "tr": 1, "hold": 0, "tF": ".f", "tT": ".t"}]
+	var rec268a: Dictionary = {"neh_in": 4, "eh_in": eh268a, "target_in": {"target_id": "npc7", "hp": 4, "extra_target": "keep268t"}, "max_in": 10, "h_in": 2.1, "kind_in": "animal"}
+	var res268a: Dictionary = game._track_creation_plan_v268(rec268a)
+	expect(res268a["branch"] == "track_recorded" and res268a["ok"] and res268a["result"] and res268a["neh_in"] == 4 and res268a["neh"] == 4 and res268a.size() == 30, "268a1 first branch size")
+	expect(res268a["pend_wording"] == "const PEND = []" and res268a["pend_initial"] == [] and res268a["ew_id"] == "ehpW" and res268a["vig_id"] == "hpVig" and res268a["eh_element_wording"] == "div class ehp with span holding italic class t then italic class f appended to ehpW", "268a2 pend containers wording")
+	expect(res268a["initial_records"].size() == 4 and res268a["initial_records"][0]["t"] == null and res268a["initial_records"][0]["max"] == 1 and res268a["initial_records"][0]["h"] == 2 and res268a["initial_records"][0]["show"] == 0 and res268a["initial_records"][0]["disp"] == 1 and res268a["initial_records"][0]["tr"] == 1 and res268a["initial_records"][0]["hold"] == 0, "268a3 initials first")
+	expect(res268a["initial_records"][3]["el"] == "ehp" and res268a["initial_records"][3]["element_class"] == "ehp" and res268a["initial_records"][3]["container_id"] == "ehpW" and res268a["initial_records"][3]["tF"] == ".f" and res268a["initial_records"][3]["tT"] == ".t", "268a4 initials last")
+	expect(res268a["selection_index"] == 1 and res268a["selection_kind"] == "new_assignment", "268a5 smallest show earliest tie")
+	expect(res268a["ratio"] == 0.5 and res268a["disp_computed"] == 0.5 and res268a["record"]["disp"] == 0.5 and res268a["record"]["tr"] == 0.5, "268a6 ratio disp tr")
+	expect(res268a["record"]["t"]["target_id"] == "npc7" and res268a["record"]["t"]["extra_target"] == "keep268t" and res268a["record"]["extra"] == "keep268b", "268a7 target extra survivors")
+	expect(res268a["record"]["max"] == 10.0 and res268a["record"]["h"] == 2.1 and res268a["record"]["show"] == 3.5 and res268a["record"]["hold"] == 0.45 and res268a["max_out"] == 10.0 and res268a["h_out"] == 2.1 and res268a["show_out"] == 3.5 and res268a["hold_out"] == 0.45, "268a8 unconditional writes")
+	expect(res268a["wolf_toggle"] == false and res268a["kind_in"] == "animal" and res268a["hp_consulted"] == true and res268a["hp_in"] == 4.0 and res268a["actions"] == ["pend_initial_list", "eh_containers", "eh_initial_records", "track_write"], "268a9 kind hp consulted actions")
+	expect(res268a["disp_after"] == 0.5 and res268a["tr_after"] == 0.5 and res268a["target_id_in"] == "npc7" and res268a["max_in"] == 10.0 and res268a["h_in"] == 2.1, "268a10 after echoes")
+	var rec268b: Dictionary = rec268a.duplicate(true)
+	rec268b["target_in"] = {"target_id": "npc3", "hp": "bad"}
+	rec268b["kind_in"] = "wolf"
+	rec268b["max_in"] = 33
+	rec268b["h_in"] = 1.9
+	var res268b: Dictionary = game._track_creation_plan_v268(rec268b)
+	expect(res268b["selection_index"] == 2 and res268b["selection_kind"] == "found_existing" and res268b["hp_consulted"] == false and res268b["hp_in"] == null and res268b["ratio"] == null and res268b["disp_computed"] == null, "268b1 found garbage hp unconsulted")
+	expect(res268b["record"]["disp"] == 0.4 and res268b["record"]["tr"] == 0.3 and res268b["disp_after"] == 0.4 and res268b["tr_after"] == 0.3, "268b2 found disp tr preserved")
+	expect(res268b["wolf_toggle"] == true and res268b["record"]["max"] == 33.0 and res268b["record"]["h"] == 1.9 and res268b["record"]["show"] == 3.5 and res268b["record"]["hold"] == 0.45, "268b3 wolf toggle writes")
+	expect(res268b["record"]["t"]["target_id"] == "npc3" and res268b["record"]["t"]["hp"] == 30, "268b4 found entry target preserved")
+	var rec268c: Dictionary = rec268b.duplicate(true)
+	rec268c["max_in"] = 0
+	var res268c: Dictionary = game._track_creation_plan_v268(rec268c)
+	expect(res268c["branch"] == "track_recorded" and res268c["max_out"] == 0.0 and res268c["record"]["max"] == 0.0 and res268c["record"]["disp"] == 0.4, "268c1 found zero max recorded")
+	var rec268d: Dictionary = rec268a.duplicate(true)
+	rec268d["target_in"] = {"target_id": "npc9", "hp": 99}
+	rec268d["kind_in"] = "Wolf"
+	var res268d: Dictionary = game._track_creation_plan_v268(rec268d)
+	expect(res268d["ratio"] == 10.0 and res268d["disp_computed"] == 1.0 and res268d["record"]["disp"] == 1.0 and res268d["wolf_toggle"] == false and res268d["selection_kind"] == "new_assignment", "268d1 capped at one exact wolf only")
+	var rec268e: Dictionary = rec268a.duplicate(true)
+	rec268e["target_in"] = {"target_id": "npc8", "hp": -3}
+	var res268e: Dictionary = game._track_creation_plan_v268(rec268e)
+	expect(is_equal_approx(float(res268e["ratio"]), -0.2) and is_equal_approx(float(res268e["disp_computed"]), -0.2) and is_equal_approx(float(res268e["record"]["disp"]), -0.2), "268e1 negative ratio data")
+	var fb268: Dictionary = rec268a.duplicate(true)
+	fb268.erase("neh_in")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g1 absent neh")
+	fb268 = rec268a.duplicate(true)
+	fb268["neh_in"] = true
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g2 bool neh")
+	fb268 = rec268a.duplicate(true)
+	fb268["neh_in"] = 4.0
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g3 float neh")
+	fb268 = rec268a.duplicate(true)
+	fb268["neh_in"] = "4"
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g4 string neh")
+	fb268 = rec268a.duplicate(true)
+	fb268["neh_in"] = 3
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g5 neh three")
+	fb268 = rec268a.duplicate(true)
+	fb268.erase("eh_in")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g6 absent eh")
+	fb268 = rec268a.duplicate(true)
+	fb268["eh_in"] = {}
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g7 eh dictionary")
+	fb268 = rec268a.duplicate(true)
+	var arr268: Array = fb268["eh_in"]
+	arr268.resize(3)
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g8 eh wrong length")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	arr268.append({"el": "ehp", "t": null, "show": 1.0})
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g9 eh too long")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	arr268[0] = [1]
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g10 eh entry array")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	var ent268: Dictionary = arr268[0]
+	ent268.erase("t")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g11 eh t absent")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[0]
+	ent268["t"] = 7
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g12 eh t int")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[0]
+	ent268["t"] = {"hp": 1}
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g13 eh t no id")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[0]
+	ent268["t"] = {"target_id": 7}
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g14 eh t id int")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[0]
+	ent268["t"] = {"target_id": ""}
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g15 eh t id empty")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[1]
+	ent268.erase("show")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g16 eh show absent")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[1]
+	ent268["show"] = INF
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g17 eh show inf")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[1]
+	ent268["show"] = "1"
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g18 eh show string")
+	fb268 = rec268a.duplicate(true)
+	arr268 = fb268["eh_in"]
+	ent268 = arr268[3]
+	ent268["show"] = true
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g19 eh show bool last entry")
+	fb268 = rec268a.duplicate(true)
+	fb268.erase("target_in")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g20 absent target")
+	fb268 = rec268a.duplicate(true)
+	fb268["target_in"] = [1]
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g21 target array")
+	fb268 = rec268a.duplicate(true)
+	fb268["target_in"] = {"hp": 4}
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g22 target no id")
+	fb268 = rec268a.duplicate(true)
+	fb268["target_in"] = {"target_id": 7, "hp": 4}
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g23 target id int")
+	fb268 = rec268a.duplicate(true)
+	fb268["target_in"] = {"target_id": "", "hp": 4}
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g24 target id empty")
+	fb268 = rec268a.duplicate(true)
+	fb268.erase("kind_in")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g25 absent kind")
+	fb268 = rec268a.duplicate(true)
+	fb268["kind_in"] = 7
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g26 int kind")
+	fb268 = rec268a.duplicate(true)
+	fb268["kind_in"] = null
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g27 null kind")
+	fb268 = rec268a.duplicate(true)
+	fb268.erase("max_in")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g28 absent max")
+	fb268 = rec268a.duplicate(true)
+	fb268["max_in"] = "10"
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g29 string max")
+	fb268 = rec268a.duplicate(true)
+	fb268["max_in"] = INF
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g30 inf max")
+	fb268 = rec268a.duplicate(true)
+	fb268.erase("h_in")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g31 absent h")
+	fb268 = rec268a.duplicate(true)
+	fb268["h_in"] = null
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g32 null h")
+	fb268 = rec268a.duplicate(true)
+	fb268["h_in"] = NAN
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g33 nan h")
+	fb268 = rec268a.duplicate(true)
+	var tgt268: Dictionary = fb268["target_in"]
+	tgt268.erase("hp")
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g34 new hp absent")
+	fb268 = rec268a.duplicate(true)
+	tgt268 = fb268["target_in"]
+	tgt268["hp"] = "4"
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g35 new hp string")
+	fb268 = rec268a.duplicate(true)
+	tgt268 = fb268["target_in"]
+	tgt268["hp"] = INF
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g36 new hp inf")
+	fb268 = rec268a.duplicate(true)
+	fb268["max_in"] = 0
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g37 new max zero divisor")
+	fb268 = rec268a.duplicate(true)
+	tgt268 = fb268["target_in"]
+	tgt268["hp"] = 1e308
+	fb268["max_in"] = 1e-308
+	expect(game._track_creation_plan_v268(fb268)["branch"] == "trackcreation_failed", "268g38 new ratio overflow")
+	fb268 = rec268a.duplicate(true)
+	fb268["max_in"] = INF
+	var res268f: Dictionary = game._track_creation_plan_v268(fb268)
+	expect(res268f["branch"] == "trackcreation_failed" and res268f["ok"] == true and res268f["result"] == false and res268f["record"] == null and res268f["initial_records"] == [] and res268f["actions"] == [] and res268f["selection_index"] == null and res268f.size() == 30, "268h1 failed shape")
+	var res268y1: Dictionary = game._track_creation_plan_v268(null)
+	expect(res268y1["branch"] == "no_record" and res268y1["ok"] == false and res268y1["result"] == false, "268y1 null record")
+	var res268y2: Dictionary = game._track_creation_plan_v268([1, 2])
+	expect(res268y2["branch"] == "no_record" and res268y2["ok"] == false, "268y2 array record")
+	var res268y3: Dictionary = game._track_creation_plan_v268("bad")
+	expect(res268y3["branch"] == "no_record" and res268y3["ok"] == false and res268y3["result"] == false, "268y3 string record")
+	expect(res268a["record"]["extra"] == "keep268b", "268r0 baseline record before mutation")
+	res268a["record"]["extra"] = "mut268"
+	res268a["initial_records"][0]["show"] = 99
+	var acts268a: Array = res268a["actions"]
+	acts268a.append("bad268")
+	var res268a3: Dictionary = game._track_creation_plan_v268(rec268a)
+	expect(res268a3["branch"] == "track_recorded" and res268a3["record"]["extra"] == "keep268b" and res268a3["initial_records"][0]["show"] == 0 and res268a3["actions"] == ["pend_initial_list", "eh_containers", "eh_initial_records", "track_write"], "268r1 fresh return")
+	expect(rec268a.size() == 6 and rec268a["neh_in"] == 4 and rec268a.has("branch") == false and rec268a.has("record") == false and rec268a.has("selection_index") == false and eh268a[1]["t"] == null and eh268a[1]["disp"] == 1 and eh268a[1].has("extra") and eh268a[0]["extra"] == "keep268a", "268r2 caller untouched")
 	game.queue_free()
 	for p in [TMP, TMP_BAD, TMP_FIELDS, TMP_FIELDS_BAD, TMP_MARKERS, TMP_MARKERS_BAD, TMP_LOW, TMP_TIER]:
 		var abs_p := ProjectSettings.globalize_path(p)
