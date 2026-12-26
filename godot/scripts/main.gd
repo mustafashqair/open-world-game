@@ -15882,6 +15882,70 @@ func _buy_plan_v212(rec212) -> Dictionary:
   base212["pottery_text"] = "مبارك عليك " + mount_name212 + "! صار حصانك وحدك، أخرجته لك خارج الحبل. اقترب منه واضغط «اركب»، وإن ابتعدتَ عنه فاضغط «صفّر» يأتِك أينما كنت."
  base212["actions"] = ["save", "ui_sync", "render_inv"]
  return base212
+func _nearest_owned_plan_v213(rec213) -> Dictionary:
+ if typeof(rec213) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd213: Dictionary = rec213
+ var failed213: Dictionary = {"ok": true, "branch": "nearest_failed", "result": false, "selected": null, "best_distance": 0.0, "skipped_count": 0}
+ if not rd213.has("r") or not rd213.has("player_x") or not rd213.has("player_z"):
+  return failed213
+ if not (typeof(rd213.get("r")) == TYPE_INT or typeof(rd213.get("r")) == TYPE_FLOAT) or not is_finite(float(rd213.get("r"))):
+  return failed213
+ if not (typeof(rd213.get("player_x")) == TYPE_INT or typeof(rd213.get("player_x")) == TYPE_FLOAT) or not is_finite(float(rd213.get("player_x"))):
+  return failed213
+ if not (typeof(rd213.get("player_z")) == TYPE_INT or typeof(rd213.get("player_z")) == TYPE_FLOAT) or not is_finite(float(rd213.get("player_z"))):
+  return failed213
+ var r213: float = float(rd213.get("r"))
+ var px213: float = float(rd213.get("player_x"))
+ var pz213: float = float(rd213.get("player_z"))
+ if not rd213.has("horses") or typeof(rd213.get("horses")) != TYPE_ARRAY:
+  return failed213
+ var horses213: Array = rd213.get("horses")
+ var base213: Dictionary = {"ok": true, "branch": "nearest_none", "result": false, "selected": null, "best_distance": r213, "skipped_count": 0}
+ var bd213: float = r213
+ var found213: bool = false
+ var best213: Dictionary = {}
+ var skipped213: int = 0
+ for i213 in range(horses213.size()):
+  var he213 = horses213[i213]
+  if typeof(he213) != TYPE_DICTIONARY:
+   return failed213
+  var hed213: Dictionary = he213
+  if not hed213.has("x") or not hed213.has("z"):
+   return failed213
+  if not (typeof(hed213.get("x")) == TYPE_INT or typeof(hed213.get("x")) == TYPE_FLOAT) or not is_finite(float(hed213.get("x"))):
+   return failed213
+  if not (typeof(hed213.get("z")) == TYPE_INT or typeof(hed213.get("z")) == TYPE_FLOAT) or not is_finite(float(hed213.get("z"))):
+   return failed213
+  var hx213: float = float(hed213.get("x"))
+  var hz213: float = float(hed213.get("z"))
+  var howned213: bool = false
+  if hed213.has("owned"):
+   if typeof(hed213.get("owned")) != TYPE_BOOL:
+    return failed213
+   howned213 = bool(hed213.get("owned"))
+  var hmounted213: bool = false
+  if hed213.has("mounted"):
+   if typeof(hed213.get("mounted")) != TYPE_BOOL:
+    return failed213
+   hmounted213 = bool(hed213.get("mounted"))
+  if not howned213 or hmounted213:
+   skipped213 += 1
+   continue
+  var dx213: float = hx213 - px213
+  var dz213: float = hz213 - pz213
+  var d213: float = sqrt(dx213 * dx213 + dz213 * dz213)
+  if bd213 > d213:
+   bd213 = d213
+   found213 = true
+   best213 = {"index": hed213.get("index", i213), "x": hx213, "z": hz213}
+ base213["best_distance"] = bd213
+ base213["skipped_count"] = skipped213
+ if found213:
+  base213["branch"] = "nearest_found"
+  base213["result"] = true
+  base213["selected"] = best213
+ return base213
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

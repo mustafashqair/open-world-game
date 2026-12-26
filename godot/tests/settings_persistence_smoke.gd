@@ -11366,6 +11366,65 @@ func _run() -> void:
 	var horses212c: Array = rec212.get("horses", [])
 	var h0c212: Dictionary = horses212c[0] if horses212c.size() == 2 else {}
 	expect(bool(h0c212.get("sale", false)) and not h0c212.has("owned") and is_equal_approx(float(rec212.get("gold", -1.0)), 400.0) and String(mutfresh212.get("kind", "")) == "bay" and String(resfresh212.get("branch", "")) == "buy_planned", "buy plan leaves the caller record unmutated and returns fresh plans each call")
+	# Batch 213: nearestOwned selection data plan at
+	# part-002:668 over a caller record below. No
+	# H.list or PL lookup, no production hypot on
+	# game data and no production caller; the owned
+	# and unmounted filter, the planar distance, the
+	# strictly-below-best update with first-tie
+	# retention, the exact-radius exclusion and the
+	# skipped count are recorded as data only, with
+	# bonesOf at :669-671 as the boundary.
+	var rec213: Dictionary = {"r": 10.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 101, "x": 100.0, "z": 0.0, "owned": true}, {"index": 102, "x": 1.0, "z": 0.0, "owned": true, "mounted": true}, {"index": 103, "x": 0.5, "z": 0.0}, {"index": 104, "x": 3.0, "z": 4.0, "owned": true}, {"index": 105, "x": 0.0, "z": 2.0, "owned": true}]}
+	var res213: Dictionary = game._nearest_owned_plan_v213(rec213)
+	var sel213: Dictionary = res213.get("selected", {}) if typeof(res213.get("selected", null)) == TYPE_DICTIONARY else {}
+	expect(bool(res213.get("ok", false)) and String(res213.get("branch", "")) == "nearest_found" and bool(res213.get("result", false)) and int(sel213.get("index", -1)) == 105 and is_equal_approx(float(sel213.get("x", -999.0)), 0.0) and is_equal_approx(float(sel213.get("z", -999.0)), 2.0) and is_equal_approx(float(res213.get("best_distance", -999.0)), 2.0) and int(res213.get("skipped_count", -1)) == 2, "nearest selection picks the closest owned unmounted horse within radius and counts the mounted and not-owned skips")
+	var res213t: Dictionary = game._nearest_owned_plan_v213({"r": 10.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 201, "x": 3.0, "z": 0.0, "owned": true}, {"index": 202, "x": 0.0, "z": 3.0, "owned": true}]})
+	var sel213t: Dictionary = res213t.get("selected", {}) if typeof(res213t.get("selected", null)) == TYPE_DICTIONARY else {}
+	expect(String(res213t.get("branch", "")) == "nearest_found" and int(sel213t.get("index", -1)) == 201 and is_equal_approx(float(res213t.get("best_distance", -999.0)), 3.0) and int(res213t.get("skipped_count", -1)) == 0, "nearest selection keeps the first horse on an exact distance tie")
+	var res213r: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 301, "x": 3.0, "z": 4.0, "owned": true}]})
+	expect(bool(res213r.get("ok", false)) and String(res213r.get("branch", "")) == "nearest_none" and bool(res213r.get("result", true)) == false and res213r.get("selected", "x") == null and is_equal_approx(float(res213r.get("best_distance", -999.0)), 5.0) and int(res213r.get("skipped_count", -1)) == 0, "nearest selection never picks a horse exactly at the radius and leaves the radius unchanged")
+	var res213e: Dictionary = game._nearest_owned_plan_v213({"r": 7.5, "player_x": 0.0, "player_z": 0.0, "horses": []})
+	expect(String(res213e.get("branch", "")) == "nearest_none" and bool(res213e.get("result", true)) == false and res213e.get("selected", "x") == null and is_equal_approx(float(res213e.get("best_distance", -999.0)), 7.5) and int(res213e.get("skipped_count", -1)) == 0, "nearest selection returns null with the radius unchanged for an empty horse list")
+	var res213s: Dictionary = game._nearest_owned_plan_v213({"r": 10.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 401, "x": 1.0, "z": 0.0, "owned": true, "mounted": true}]})
+	expect(String(res213s.get("branch", "")) == "nearest_none" and res213s.get("selected", "x") == null and is_equal_approx(float(res213s.get("best_distance", -999.0)), 10.0) and int(res213s.get("skipped_count", -1)) == 1, "nearest selection returns null when every horse is skipped as mounted")
+	var res213mr: Dictionary = game._nearest_owned_plan_v213({"player_x": 0.0, "player_z": 0.0, "horses": []})
+	expect(bool(res213mr.get("ok", false)) and String(res213mr.get("branch", "")) == "nearest_failed" and bool(res213mr.get("result", true)) == false and res213mr.get("selected", "x") == null, "nearest selection fails closed when r is missing")
+	var res213ir: Dictionary = game._nearest_owned_plan_v213({"r": INF, "player_x": 0.0, "player_z": 0.0, "horses": []})
+	expect(String(res213ir.get("branch", "")) == "nearest_failed" and bool(res213ir.get("result", true)) == false and res213ir.get("selected", "x") == null, "nearest selection fails closed for a non-finite r field")
+	var res213mz: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "horses": []})
+	expect(String(res213mz.get("branch", "")) == "nearest_failed" and bool(res213mz.get("result", true)) == false and res213mz.get("selected", "x") == null, "nearest selection fails closed when player_z is missing")
+	var res213mh: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0})
+	expect(String(res213mh.get("branch", "")) == "nearest_failed" and bool(res213mh.get("result", true)) == false and res213mh.get("selected", "x") == null, "nearest selection fails closed when horses is missing")
+	var res213nh: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0, "horses": "x"})
+	expect(String(res213nh.get("branch", "")) == "nearest_failed" and bool(res213nh.get("result", true)) == false and res213nh.get("selected", "x") == null, "nearest selection fails closed when horses is not an array")
+	var res213nd: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0, "horses": ["x"]})
+	expect(String(res213nd.get("branch", "")) == "nearest_failed" and bool(res213nd.get("result", true)) == false and res213nd.get("selected", "x") == null, "nearest selection fails closed for a non-dictionary horse entry")
+	var res213mx: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 501, "z": 0.0, "owned": true}]})
+	expect(String(res213mx.get("branch", "")) == "nearest_failed" and bool(res213mx.get("result", true)) == false and res213mx.get("selected", "x") == null, "nearest selection fails closed when a horse entry x is missing")
+	var res213iz: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 502, "x": 0.0, "z": INF, "owned": true}]})
+	expect(String(res213iz.get("branch", "")) == "nearest_failed" and bool(res213iz.get("result", true)) == false and res213iz.get("selected", "x") == null, "nearest selection fails closed for a non-finite horse entry z")
+	var res213ow: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 503, "x": 0.0, "z": 0.0, "owned": 1}]})
+	expect(String(res213ow.get("branch", "")) == "nearest_failed" and bool(res213ow.get("result", true)) == false and res213ow.get("selected", "x") == null, "nearest selection fails closed for a present non-boolean owned field")
+	var res213mt: Dictionary = game._nearest_owned_plan_v213({"r": 5.0, "player_x": 0.0, "player_z": 0.0, "horses": [{"index": 504, "x": 0.0, "z": 0.0, "owned": true, "mounted": "x"}]})
+	expect(String(res213mt.get("branch", "")) == "nearest_failed" and bool(res213mt.get("result", true)) == false and res213mt.get("selected", "x") == null, "nearest selection fails closed for a present non-boolean mounted field")
+	var resnr213: Dictionary = game._nearest_owned_plan_v213(null)
+	expect(bool(resnr213.get("ok", true)) == false and String(resnr213.get("branch", "")) == "no_record", "nearest selection returns no_record as data for a non dictionary caller record")
+	var sel213x: Dictionary = sel213
+	sel213x["index"] = 999
+	sel213x["x"] = 999.0
+	var resfresh213: Dictionary = game._nearest_owned_plan_v213(rec213)
+	var selfresh213: Dictionary = resfresh213.get("selected", {}) if typeof(resfresh213.get("selected", null)) == TYPE_DICTIONARY else {}
+	var horses213c: Array = rec213.get("horses", [])
+	var h4c213: Dictionary = horses213c[4] if horses213c.size() == 5 else {}
+	expect(int(h4c213.get("index", -1)) == 105 and is_equal_approx(float(h4c213.get("x", -999.0)), 0.0) and int(selfresh213.get("index", -1)) == 105 and is_equal_approx(float(selfresh213.get("x", -999.0)), 0.0) and String(resfresh213.get("branch", "")) == "nearest_found", "nearest selection leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst213: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin213: Dictionary = game._gear_equip_item_v182(finst213, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin213.get("dmg", -1.0)), 42.0), "nearest plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst212: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
