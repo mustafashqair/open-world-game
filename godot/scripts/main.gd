@@ -15996,6 +15996,224 @@ func _bones_of_plan_v214(rec214) -> Dictionary:
    missing214.append(need214[qi214])
  var ok_all214: bool = missing214.is_empty()
  return {"ok": true, "branch": "bones_scanned", "result": ok_all214, "names": collected214, "missing": missing214, "cache_bones": {"names": collected214.duplicate(), "ok": ok_all214}}
+func _toggle_plan_v215(rec215) -> Dictionary:
+ if typeof(rec215) != TYPE_DICTIONARY:
+  return {"ok": false, "branch": "no_record"}
+ var rd215: Dictionary = rec215
+ var failed215: Dictionary = {"ok": true, "branch": "toggle_failed", "result": false, "toast": null, "actions": [], "act_cleared": false, "final_is_swap": false, "horse": null, "seat_y": 0.0, "hip_h": 0.0, "mnt_seat": 0.0, "player": null, "cam_d0": 0.0, "cam_dist": 0.0, "sale": null}
+ var mounted215: bool = false
+ if rd215.has("mounted_on"):
+  if typeof(rd215.get("mounted_on")) != TYPE_BOOL:
+   return failed215
+  mounted215 = bool(rd215.get("mounted_on"))
+ if mounted215:
+  var outd215: Dictionary = failed215.duplicate()
+  outd215["branch"] = "dismount_dispatch"
+  outd215["result"] = true
+  outd215["actions"] = ["dismount"]
+  return outd215
+ var has_nearest215: bool = false
+ var nearest215: Dictionary = {}
+ if rd215.has("nearest") and rd215.get("nearest") != null:
+  if typeof(rd215.get("nearest")) != TYPE_DICTIONARY:
+   return failed215
+  has_nearest215 = true
+  nearest215 = rd215.get("nearest")
+ if not has_nearest215:
+  if not rd215.has("player_x") or not rd215.has("player_z"):
+   return failed215
+  if not (typeof(rd215.get("player_x")) == TYPE_INT or typeof(rd215.get("player_x")) == TYPE_FLOAT) or not is_finite(float(rd215.get("player_x"))):
+   return failed215
+  if not (typeof(rd215.get("player_z")) == TYPE_INT or typeof(rd215.get("player_z")) == TYPE_FLOAT) or not is_finite(float(rd215.get("player_z"))):
+   return failed215
+  if not rd215.has("sale_horses") or typeof(rd215.get("sale_horses")) != TYPE_ARRAY:
+   return failed215
+  var px215: float = float(rd215.get("player_x"))
+  var pz215: float = float(rd215.get("player_z"))
+  var sales215: Array = rd215.get("sale_horses")
+  for si215 in range(sales215.size()):
+   var se215 = sales215[si215]
+   if typeof(se215) != TYPE_DICTIONARY:
+    return failed215
+   var sed215: Dictionary = se215
+   var ssale215: bool = false
+   if sed215.has("sale"):
+    if typeof(sed215.get("sale")) != TYPE_BOOL:
+     return failed215
+    ssale215 = bool(sed215.get("sale"))
+   if not ssale215:
+    continue
+   if not sed215.has("x") or not sed215.has("z"):
+    return failed215
+   if not (typeof(sed215.get("x")) == TYPE_INT or typeof(sed215.get("x")) == TYPE_FLOAT) or not is_finite(float(sed215.get("x"))):
+    return failed215
+   if not (typeof(sed215.get("z")) == TYPE_INT or typeof(sed215.get("z")) == TYPE_FLOAT) or not is_finite(float(sed215.get("z"))):
+    return failed215
+   var sx215: float = float(sed215.get("x"))
+   var sz215: float = float(sed215.get("z"))
+   var sdx215: float = sx215 - px215
+   var sdz215: float = sz215 - pz215
+   var sdist215: float = sqrt(sdx215 * sdx215 + sdz215 * sdz215)
+   if 3.2 > sdist215:
+    if not sed215.has("kind") or not sed215.has("kind_name"):
+     return failed215
+    if typeof(sed215.get("kind")) != TYPE_STRING or typeof(sed215.get("kind_name")) != TYPE_STRING:
+     return failed215
+    var skind215: String = String(sed215.get("kind"))
+    var sname215: String = String(sed215.get("kind_name"))
+    if skind215.is_empty() or sname215.is_empty():
+     return failed215
+    var outs215: Dictionary = failed215.duplicate()
+    outs215["branch"] = "sale_toast"
+    outs215["result"] = true
+    outs215["toast"] = "هذا " + sname215 + " للبيع — كلّم تاجر الخيل"
+    outs215["sale"] = {"index": sed215.get("index", si215), "kind": skind215, "kind_name": sname215, "x": sx215, "z": sz215}
+    return outs215
+  var outn215: Dictionary = failed215.duplicate()
+  outn215["branch"] = "no_mount_no_sale"
+  return outn215
+ var dead215: bool = false
+ if rd215.has("dead"):
+  if typeof(rd215.get("dead")) != TYPE_BOOL:
+   return failed215
+  dead215 = bool(rd215.get("dead"))
+ var swim215: bool = false
+ if rd215.has("swim"):
+  if typeof(rd215.get("swim")) != TYPE_BOOL:
+   return failed215
+  swim215 = bool(rd215.get("swim"))
+ if dead215 or swim215:
+  var outc215: Dictionary = failed215.duplicate()
+  outc215["branch"] = "cannot_ride"
+  outc215["result"] = true
+  outc215["toast"] = "لا يمكن الركوب الآن"
+  return outc215
+ var act215: bool = false
+ if rd215.has("act_set"):
+  if typeof(rd215.get("act_set")) != TYPE_BOOL:
+   return failed215
+  act215 = bool(rd215.get("act_set"))
+ if not nearest215.has("x") or not nearest215.has("z") or not nearest215.has("h"):
+  return failed215
+ if not (typeof(nearest215.get("x")) == TYPE_INT or typeof(nearest215.get("x")) == TYPE_FLOAT) or not is_finite(float(nearest215.get("x"))):
+  return failed215
+ if not (typeof(nearest215.get("z")) == TYPE_INT or typeof(nearest215.get("z")) == TYPE_FLOAT) or not is_finite(float(nearest215.get("z"))):
+  return failed215
+ if not (typeof(nearest215.get("h")) == TYPE_INT or typeof(nearest215.get("h")) == TYPE_FLOAT) or not is_finite(float(nearest215.get("h"))):
+  return failed215
+ if not nearest215.has("kind") or not nearest215.has("kind_name"):
+  return failed215
+ if typeof(nearest215.get("kind")) != TYPE_STRING or typeof(nearest215.get("kind_name")) != TYPE_STRING:
+  return failed215
+ var nkind215: String = String(nearest215.get("kind"))
+ var nname215: String = String(nearest215.get("kind_name"))
+ if nkind215.is_empty() or nname215.is_empty():
+  return failed215
+ var lite215: bool = false
+ if nearest215.has("lite"):
+  if typeof(nearest215.get("lite")) != TYPE_BOOL:
+   return failed215
+  lite215 = bool(nearest215.get("lite"))
+ var nseat215: bool = false
+ if nearest215.has("has_seat"):
+  if typeof(nearest215.get("has_seat")) != TYPE_BOOL:
+   return failed215
+  nseat215 = bool(nearest215.get("has_seat"))
+ var fx215: float = float(nearest215.get("x"))
+ var fz215: float = float(nearest215.get("z"))
+ var fh215: float = float(nearest215.get("h"))
+ var fkind215: String = nkind215
+ var fname215: String = nname215
+ var fseat215: bool = nseat215
+ var findex215 = nearest215.get("index", null)
+ var is_swap215: bool = false
+ if lite215 and rd215.has("swap_result") and rd215.get("swap_result") != null:
+  if typeof(rd215.get("swap_result")) != TYPE_DICTIONARY:
+   return failed215
+  var swap215: Dictionary = rd215.get("swap_result")
+  if not swap215.has("x") or not swap215.has("z") or not swap215.has("h"):
+   return failed215
+  if not (typeof(swap215.get("x")) == TYPE_INT or typeof(swap215.get("x")) == TYPE_FLOAT) or not is_finite(float(swap215.get("x"))):
+   return failed215
+  if not (typeof(swap215.get("z")) == TYPE_INT or typeof(swap215.get("z")) == TYPE_FLOAT) or not is_finite(float(swap215.get("z"))):
+   return failed215
+  if not (typeof(swap215.get("h")) == TYPE_INT or typeof(swap215.get("h")) == TYPE_FLOAT) or not is_finite(float(swap215.get("h"))):
+   return failed215
+  if not swap215.has("kind") or not swap215.has("kind_name"):
+   return failed215
+  if typeof(swap215.get("kind")) != TYPE_STRING or typeof(swap215.get("kind_name")) != TYPE_STRING:
+   return failed215
+  var wkind215: String = String(swap215.get("kind"))
+  var wname215: String = String(swap215.get("kind_name"))
+  if wkind215.is_empty() or wname215.is_empty():
+   return failed215
+  var wseat215: bool = false
+  if swap215.has("has_seat"):
+   if typeof(swap215.get("has_seat")) != TYPE_BOOL:
+    return failed215
+   wseat215 = bool(swap215.get("has_seat"))
+  fx215 = float(swap215.get("x"))
+  fz215 = float(swap215.get("z"))
+  fh215 = float(swap215.get("h"))
+  fkind215 = wkind215
+  fname215 = wname215
+  fseat215 = wseat215
+  findex215 = swap215.get("index", null)
+  is_swap215 = true
+ var seat_y215: float = 1.45
+ if fseat215:
+  if not rd215.has("seat_delta"):
+   return failed215
+  if not (typeof(rd215.get("seat_delta")) == TYPE_INT or typeof(rd215.get("seat_delta")) == TYPE_FLOAT) or not is_finite(float(rd215.get("seat_delta"))):
+   return failed215
+  seat_y215 = float(rd215.get("seat_delta"))
+ var bones_ok215: bool = false
+ if rd215.has("bones_ok"):
+  if typeof(rd215.get("bones_ok")) != TYPE_BOOL:
+   return failed215
+  bones_ok215 = bool(rd215.get("bones_ok"))
+ var hip215: float = 0.95
+ if bones_ok215:
+  if not rd215.has("hips_delta"):
+   return failed215
+  if not (typeof(rd215.get("hips_delta")) == TYPE_INT or typeof(rd215.get("hips_delta")) == TYPE_FLOAT) or not is_finite(float(rd215.get("hips_delta"))):
+   return failed215
+  hip215 = float(rd215.get("hips_delta"))
+  if 0.6 > hip215:
+   hip215 = 0.6
+  if hip215 > 1.2:
+   hip215 = 1.2
+ if not rd215.has("terrain_height") or not rd215.has("cam_dist"):
+  return failed215
+ if not (typeof(rd215.get("terrain_height")) == TYPE_INT or typeof(rd215.get("terrain_height")) == TYPE_FLOAT) or not is_finite(float(rd215.get("terrain_height"))):
+  return failed215
+ if not (typeof(rd215.get("cam_dist")) == TYPE_INT or typeof(rd215.get("cam_dist")) == TYPE_FLOAT) or not is_finite(float(rd215.get("cam_dist"))):
+  return failed215
+ var terrain215: float = float(rd215.get("terrain_height"))
+ var cam215: float = float(rd215.get("cam_dist"))
+ var mnt215: float = seat_y215 + 0.07 - hip215
+ if 0.2 > mnt215:
+  mnt215 = 0.2
+ var camnew215: float = cam215 + 2.4
+ if 7.2 > camnew215:
+  camnew215 = 7.2
+ if camnew215 > 14.0:
+  camnew215 = 14.0
+ var out215: Dictionary = failed215.duplicate()
+ out215["branch"] = "mounted_planned"
+ out215["result"] = true
+ out215["toast"] = "ركبتَ " + fname215 + " — اسحب العصا للمشي والخبب، و«عدو» للركض"
+ out215["actions"] = ["ui_sync", "save"]
+ out215["act_cleared"] = act215
+ out215["final_is_swap"] = is_swap215
+ out215["horse"] = {"index": findex215, "kind": fkind215, "kind_name": fname215, "x": fx215, "z": fz215, "h": fh215, "mounted": true, "called": false, "speed": 0.0, "mount_t": 0.0, "ride_t": 0.0, "px": fx215, "pz": fz215, "real": 0.0, "seat_y": seat_y215}
+ out215["seat_y"] = seat_y215
+ out215["hip_h"] = hip215
+ out215["mnt_seat"] = mnt215
+ out215["player"] = {"x": fx215, "z": fz215, "face": fh215 + PI, "vx": 0.0, "vz": 0.0, "vy": 0.0, "y": terrain215 + mnt215}
+ out215["cam_d0"] = cam215
+ out215["cam_dist"] = camnew215
+ return out215
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and

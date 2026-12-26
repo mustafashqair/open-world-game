@@ -11478,6 +11478,92 @@ func _run() -> void:
 	var node0_214: Dictionary = nodesfull214c[0] if nodesfull214c.size() == 19 else {}
 	var resfullfresh214: Dictionary = game._bones_of_plan_v214(recfull214)
 	expect(nodesfull214c.size() == 19 and String(node0_214.get("name", "")) == "Spine01" and resfull214.get("names", []).size() == 16 and resfullfresh214.get("names", []) == expfull214 and String(resfullfresh214.get("branch", "")) == "bones_scanned", "bones plan leaves the caller node list unmutated and returns fresh scanned plans each call")
+	# Batch 215: toggle mount and dismount dispatch
+	# data plan at part-002:672-690 over a caller
+	# record below. No MNT, H, PL, ST, CAM or LIB
+	# production read, write or execution, no
+	# nearestOwned, dismount, swapToHi, bonesOf,
+	# toast, uiSync or save execution and no
+	# production caller; the mounted dismount
+	# dispatch, the sale search below 3.2, the
+	# cannot ride guard, the lite swap replacement,
+	# the seat and hips scratch deltas through the
+	# _v and _w vectors at :672, the player and
+	# camera placement and the toast and actions
+	# are recorded as data only, with freeAt at
+	# :691-692 as the boundary.
+	var res215d: Dictionary = game._toggle_plan_v215({"mounted_on": true, "dead": 1, "nearest": "x"})
+	expect(bool(res215d.get("ok", false)) and String(res215d.get("branch", "")) == "dismount_dispatch" and bool(res215d.get("result", false)) and res215d.get("actions", []) == ["dismount"] and res215d.get("toast", "x") == null, "toggle plan records the dismount dispatch when already mounted before consulting any other field")
+	var res215m: Dictionary = game._toggle_plan_v215({"mounted_on": 1})
+	expect(bool(res215m.get("ok", false)) and String(res215m.get("branch", "")) == "toggle_failed" and bool(res215m.get("result", true)) == false and res215m.get("actions", ["x"]) == [], "toggle plan fails closed for a present non-boolean mounted flag")
+	var res215n: Dictionary = game._toggle_plan_v215({"nearest": null, "player_x": 0.0, "player_z": 0.0, "sale_horses": []})
+	expect(bool(res215n.get("ok", false)) and String(res215n.get("branch", "")) == "no_mount_no_sale" and bool(res215n.get("result", true)) == false and res215n.get("toast", "x") == null and res215n.get("actions", ["x"]) == [], "toggle plan returns false with no toast when there is no nearest horse and no sale horse")
+	var res215s: Dictionary = game._toggle_plan_v215({"nearest": null, "player_x": 0.0, "player_z": 0.0, "sale_horses": [{"index": 5, "kind": "bay", "kind_name": "Bay", "x": 1.0, "z": 0.0, "sale": true}]})
+	var sale215s: Dictionary = res215s.get("sale", {}) if typeof(res215s.get("sale", null)) == TYPE_DICTIONARY else {}
+	expect(String(res215s.get("branch", "")) == "sale_toast" and bool(res215s.get("result", false)) and String(res215s.get("toast", "")) == "هذا Bay للبيع — كلّم تاجر الخيل" and String(sale215s.get("kind", "")) == "bay" and int(sale215s.get("index", -1)) == 5, "toggle plan toasts the sale text naming the first sale horse inside 3.2")
+	var res215r: Dictionary = game._toggle_plan_v215({"nearest": null, "player_x": 0.0, "player_z": 0.0, "sale_horses": [{"kind": "bay", "kind_name": "Bay", "x": 3.2, "z": 0.0, "sale": true}]})
+	expect(String(res215r.get("branch", "")) == "no_mount_no_sale" and bool(res215r.get("result", true)) == false and res215r.get("toast", "x") == null, "toggle plan does not toast a sale horse exactly at 3.2")
+	var res215o: Dictionary = game._toggle_plan_v215({"nearest": null, "player_x": 0.0, "player_z": 0.0, "sale_horses": [{"kind": "first", "kind_name": "First", "x": 0.5, "z": 0.0, "sale": false}, {"kind": "chestnut", "kind_name": "Chestnut", "x": 2.0, "z": 0.0, "sale": true}, {"kind": "black", "kind_name": "Black", "x": 1.0, "z": 0.0, "sale": true}]})
+	var sale215o: Dictionary = res215o.get("sale", {}) if typeof(res215o.get("sale", null)) == TYPE_DICTIONARY else {}
+	expect(String(res215o.get("branch", "")) == "sale_toast" and String(sale215o.get("kind", "")) == "chestnut" and String(res215o.get("toast", "")) == "هذا Chestnut للبيع — كلّم تاجر الخيل", "toggle sale search skips non-sale entries and takes the first sale horse in list order")
+	var res215dead: Dictionary = game._toggle_plan_v215({"nearest": {}, "dead": true})
+	expect(String(res215dead.get("branch", "")) == "cannot_ride" and bool(res215dead.get("result", false)) and String(res215dead.get("toast", "")) == "لا يمكن الركوب الآن", "toggle plan toasts cannot ride when dead before validating horse fields")
+	var res215swim: Dictionary = game._toggle_plan_v215({"nearest": {}, "swim": true})
+	expect(String(res215swim.get("branch", "")) == "cannot_ride" and bool(res215swim.get("result", false)) and String(res215swim.get("toast", "")) == "لا يمكن الركوب الآن", "toggle plan toasts cannot ride when swimming before validating horse fields")
+	var res215db: Dictionary = game._toggle_plan_v215({"nearest": {}, "dead": 1})
+	expect(String(res215db.get("branch", "")) == "toggle_failed" and bool(res215db.get("result", true)) == false, "toggle plan fails closed for a present non-boolean dead flag")
+	var rec215plain: Dictionary = {"act_set": true, "nearest": {"index": 7, "x": 10.0, "z": 20.0, "h": 0.5, "kind": "bay", "kind_name": "Bay"}, "terrain_height": 2.0, "cam_dist": 5.0}
+	var res215p: Dictionary = game._toggle_plan_v215(rec215plain)
+	var horse215p: Dictionary = res215p.get("horse", {}) if typeof(res215p.get("horse", null)) == TYPE_DICTIONARY else {}
+	var player215p: Dictionary = res215p.get("player", {}) if typeof(res215p.get("player", null)) == TYPE_DICTIONARY else {}
+	expect(bool(res215p.get("ok", false)) and String(res215p.get("branch", "")) == "mounted_planned" and bool(res215p.get("result", false)) and bool(res215p.get("act_cleared", false)) and bool(res215p.get("final_is_swap", true)) == false and String(horse215p.get("kind", "")) == "bay" and bool(horse215p.get("mounted", false)) and bool(horse215p.get("called", true)) == false and is_equal_approx(float(horse215p.get("speed", -1.0)), 0.0) and is_equal_approx(float(horse215p.get("mount_t", -1.0)), 0.0) and is_equal_approx(float(horse215p.get("ride_t", -1.0)), 0.0) and is_equal_approx(float(res215p.get("seat_y", -1.0)), 1.45) and is_equal_approx(float(res215p.get("hip_h", -1.0)), 0.95) and is_equal_approx(float(res215p.get("mnt_seat", -1.0)), 0.57) and is_equal_approx(float(player215p.get("x", -1.0)), 10.0) and is_equal_approx(float(player215p.get("z", -1.0)), 20.0) and is_equal_approx(float(player215p.get("face", -1.0)), 0.5 + PI) and is_equal_approx(float(player215p.get("y", -1.0)), 2.57) and is_equal_approx(float(player215p.get("vx", -1.0)), 0.0) and is_equal_approx(float(res215p.get("cam_d0", -1.0)), 5.0) and is_equal_approx(float(res215p.get("cam_dist", -1.0)), 7.4) and String(res215p.get("toast", "")) == "ركبتَ Bay — اسحب العصا للمشي والخبب، و«عدو» للركض" and res215p.get("actions", []) == ["ui_sync", "save"], "toggle plain success plans the mount mutations with default seat and hip heights, player and camera placement, toast and actions")
+	var res215sc: Dictionary = game._toggle_plan_v215({"nearest": {"index": 8, "x": 1.0, "z": 2.0, "h": 0.0, "kind": "bay", "kind_name": "Bay", "has_seat": true}, "seat_delta": 1.8, "bones_ok": true, "hips_delta": 1.5, "terrain_height": 0.0, "cam_dist": 1.0})
+	expect(String(res215sc.get("branch", "")) == "mounted_planned" and is_equal_approx(float(res215sc.get("seat_y", -1.0)), 1.8) and is_equal_approx(float(res215sc.get("hip_h", -1.0)), 1.2) and is_equal_approx(float(res215sc.get("mnt_seat", -1.0)), 0.67) and is_equal_approx(float(res215sc.get("cam_dist", -1.0)), 7.2), "toggle seat delta drives seatY, the hips delta clamps hip height high and the camera distance floors at 7.2")
+	var res215lc: Dictionary = game._toggle_plan_v215({"nearest": {"index": 9, "x": 1.0, "z": 2.0, "h": 0.0, "kind": "bay", "kind_name": "Bay", "has_seat": true}, "seat_delta": 0.0, "bones_ok": true, "hips_delta": 0.1, "terrain_height": 3.0, "cam_dist": 20.0})
+	var player215lc: Dictionary = res215lc.get("player", {}) if typeof(res215lc.get("player", null)) == TYPE_DICTIONARY else {}
+	expect(String(res215lc.get("branch", "")) == "mounted_planned" and is_equal_approx(float(res215lc.get("hip_h", -1.0)), 0.6) and is_equal_approx(float(res215lc.get("mnt_seat", -1.0)), 0.2) and is_equal_approx(float(player215lc.get("y", -1.0)), 3.2) and is_equal_approx(float(res215lc.get("cam_dist", -1.0)), 14.0), "toggle hips delta clamps hip height low, the mount seat floors at 0.2 and the camera distance caps at 14")
+	var res215ln: Dictionary = game._toggle_plan_v215({"nearest": {"index": 11, "x": 4.0, "z": 5.0, "h": 0.25, "kind": "bay", "kind_name": "Bay", "lite": true}, "terrain_height": 1.0, "cam_dist": 6.0})
+	var horse215ln: Dictionary = res215ln.get("horse", {}) if typeof(res215ln.get("horse", null)) == TYPE_DICTIONARY else {}
+	expect(String(res215ln.get("branch", "")) == "mounted_planned" and bool(res215ln.get("final_is_swap", true)) == false and String(horse215ln.get("kind", "")) == "bay" and is_equal_approx(float(horse215ln.get("x", -1.0)), 4.0), "toggle lite horse without a swap result keeps the nearest horse as the mount")
+	var res215lw: Dictionary = game._toggle_plan_v215({"nearest": {"index": 11, "x": 4.0, "z": 5.0, "h": 0.25, "kind": "bay", "kind_name": "Bay", "lite": true}, "swap_result": {"index": 12, "x": 30.0, "z": 40.0, "h": 1.0, "kind": "black", "kind_name": "Black"}, "terrain_height": 1.0, "cam_dist": 6.0})
+	var horse215lw: Dictionary = res215lw.get("horse", {}) if typeof(res215lw.get("horse", null)) == TYPE_DICTIONARY else {}
+	var player215lw: Dictionary = res215lw.get("player", {}) if typeof(res215lw.get("player", null)) == TYPE_DICTIONARY else {}
+	expect(String(res215lw.get("branch", "")) == "mounted_planned" and bool(res215lw.get("final_is_swap", false)) and String(horse215lw.get("kind", "")) == "black" and int(horse215lw.get("index", -1)) == 12 and is_equal_approx(float(player215lw.get("face", -1.0)), 1.0 + PI) and String(res215lw.get("toast", "")) == "ركبتَ Black — اسحب العصا للمشي والخبب، و«عدو» للركض", "toggle lite horse with a swap result mounts the replacement horse")
+	var res215li: Dictionary = game._toggle_plan_v215({"nearest": {"index": 13, "x": 4.0, "z": 5.0, "h": 0.25, "kind": "bay", "kind_name": "Bay", "lite": false}, "swap_result": "x", "terrain_height": 1.0, "cam_dist": 6.0})
+	var horse215li: Dictionary = res215li.get("horse", {}) if typeof(res215li.get("horse", null)) == TYPE_DICTIONARY else {}
+	expect(String(res215li.get("branch", "")) == "mounted_planned" and bool(res215li.get("final_is_swap", true)) == false and String(horse215li.get("kind", "")) == "bay", "toggle non-lite horse ignores the swap result entirely")
+	var res215fh: Dictionary = game._toggle_plan_v215({"nearest": {"x": 1.0, "z": 2.0, "kind": "bay", "kind_name": "Bay"}, "terrain_height": 1.0, "cam_dist": 6.0})
+	expect(String(res215fh.get("branch", "")) == "toggle_failed" and bool(res215fh.get("result", true)) == false, "toggle plan fails closed when the nearest horse heading is missing")
+	var res215ft: Dictionary = game._toggle_plan_v215({"nearest": {"x": 1.0, "z": 2.0, "h": 0.0, "kind": "bay", "kind_name": "Bay"}, "cam_dist": 6.0})
+	expect(String(res215ft.get("branch", "")) == "toggle_failed" and bool(res215ft.get("result", true)) == false, "toggle plan fails closed when terrain height is missing")
+	var res215fc: Dictionary = game._toggle_plan_v215({"nearest": {"x": 1.0, "z": 2.0, "h": 0.0, "kind": "bay", "kind_name": "Bay"}, "terrain_height": 1.0, "cam_dist": INF})
+	expect(String(res215fc.get("branch", "")) == "toggle_failed" and bool(res215fc.get("result", true)) == false, "toggle plan fails closed for a non-finite camera distance")
+	var res215fs: Dictionary = game._toggle_plan_v215({"nearest": {"x": 1.0, "z": 2.0, "h": 0.0, "kind": "bay", "kind_name": "Bay", "has_seat": true}, "terrain_height": 1.0, "cam_dist": 6.0})
+	expect(String(res215fs.get("branch", "")) == "toggle_failed" and bool(res215fs.get("result", true)) == false, "toggle plan fails closed when a seated horse has no seat delta")
+	var res215fb: Dictionary = game._toggle_plan_v215({"nearest": {"x": 1.0, "z": 2.0, "h": 0.0, "kind": "bay", "kind_name": "Bay"}, "bones_ok": true, "terrain_height": 1.0, "cam_dist": 6.0})
+	expect(String(res215fb.get("branch", "")) == "toggle_failed" and bool(res215fb.get("result", true)) == false, "toggle plan fails closed when bones are ok but the hips delta is missing")
+	var res215fw: Dictionary = game._toggle_plan_v215({"nearest": {"x": 1.0, "z": 2.0, "h": 0.0, "kind": "bay", "kind_name": "Bay", "lite": true}, "swap_result": {"x": 3.0, "z": 4.0, "h": 0.0, "kind_name": "Black"}, "terrain_height": 1.0, "cam_dist": 6.0})
+	expect(String(res215fw.get("branch", "")) == "toggle_failed" and bool(res215fw.get("result", true)) == false, "toggle plan fails closed when the swap horse kind is missing")
+	var res215fp: Dictionary = game._toggle_plan_v215({"nearest": null, "sale_horses": []})
+	expect(String(res215fp.get("branch", "")) == "toggle_failed" and bool(res215fp.get("result", true)) == false, "toggle plan fails closed when player position is missing on the sale search")
+	var res215fe: Dictionary = game._toggle_plan_v215({"nearest": null, "player_x": 0.0, "player_z": 0.0, "sale_horses": ["x"]})
+	expect(String(res215fe.get("branch", "")) == "toggle_failed" and bool(res215fe.get("result", true)) == false, "toggle plan fails closed for a non-dictionary sale entry")
+	var res215fn: Dictionary = game._toggle_plan_v215({"nearest": "x"})
+	expect(String(res215fn.get("branch", "")) == "toggle_failed" and bool(res215fn.get("result", true)) == false, "toggle plan fails closed for a non-dictionary nearest result")
+	var resnr215: Dictionary = game._toggle_plan_v215(null)
+	expect(bool(resnr215.get("ok", true)) == false and String(resnr215.get("branch", "")) == "no_record", "toggle plan returns no_record as data for a non dictionary caller record")
+	horse215p["x"] = 999.0
+	var resfresh215: Dictionary = game._toggle_plan_v215(rec215plain)
+	var horse215fresh: Dictionary = resfresh215.get("horse", {}) if typeof(resfresh215.get("horse", null)) == TYPE_DICTIONARY else {}
+	var near215pc: Dictionary = rec215plain.get("nearest", {}) if typeof(rec215plain.get("nearest", null)) == TYPE_DICTIONARY else {}
+	expect(is_equal_approx(float(near215pc.get("x", -1.0)), 10.0) and is_equal_approx(float(horse215fresh.get("x", -1.0)), 10.0) and String(resfresh215.get("branch", "")) == "mounted_planned", "toggle plan leaves the caller record unmutated and returns fresh plans each call")
+	game.renderer_preset_apply_enabled = true
+	game._apply_preset_to_render_nodes()
+	var finst215: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
+	var fin215: Dictionary = game._gear_equip_item_v182(finst215, "swKnight")
+	game.renderer_preset_apply_enabled = false
+	game._apply_preset_values("medium")
+	expect(is_equal_approx(float(game.preset_pop), 0.7) and bool(game.renderer_preset_apply_enabled) == false and is_equal_approx(float(fin215.get("dmg", -1.0)), 42.0), "toggle plans exercised with preset_pop on and off restores renderer off and preset 0.7")
 	game.renderer_preset_apply_enabled = true
 	game._apply_preset_to_render_nodes()
 	var finst214: Dictionary = {"weapon": "swLight", "blades": 0, "hand": "sword", "owned": {"swLight": true, "swKnight": true}}
