@@ -18744,6 +18744,271 @@ func _hfx_want_plan_v229(rec229) -> Dictionary:
  actions229.append("return_path")
  out229["actions"] = actions229
  return out229
+func _move_called_plan_v230(rec230) -> Dictionary:
+ var failed230: Dictionary = {"ok": true, "branch": "move_failed", "result": false, "called": null, "speed": null, "h": null, "x": null, "z": null, "dx": null, "dz": null, "d": null, "dead": null, "hfx_on": null, "want": null, "dd": null, "target_kind": null, "target_speed": null, "walk_used": false, "ox": null, "oz": null, "pre_push_x": null, "pre_push_z": null, "post_push_x": null, "post_push_z": null, "mv": null, "call_t": null, "stuck_t": null, "stuck_increased": false, "spot_checked": false, "spot": null, "spot_hfx_on": null, "teleported": false, "solids_count": null, "actions": []}
+ if typeof(rec230) != TYPE_DICTIONARY:
+  var outnr230: Dictionary = failed230.duplicate()
+  outnr230["ok"] = false
+  outnr230["branch"] = "no_record"
+  return outnr230
+ var rd230: Dictionary = rec230
+ var out230: Dictionary = failed230.duplicate()
+ var actions230: Array = []
+ if not rd230.has("mount_x"):
+  return failed230
+ var mxchk230: Array = _rider_pose_finite_v222(rd230.get("mount_x"))
+ if not bool(mxchk230[0]):
+  return failed230
+ var mountx230: float = float(mxchk230[1])
+ if not rd230.has("player_x"):
+  return failed230
+ var pxchk230: Array = _rider_pose_finite_v222(rd230.get("player_x"))
+ if not bool(pxchk230[0]):
+  return failed230
+ var playerx230: float = float(pxchk230[1])
+ if not rd230.has("mount_z"):
+  return failed230
+ var mzchk230: Array = _rider_pose_finite_v222(rd230.get("mount_z"))
+ if not bool(mzchk230[0]):
+  return failed230
+ var mountz230: float = float(mzchk230[1])
+ if not rd230.has("player_z"):
+  return failed230
+ var pzchk230: Array = _rider_pose_finite_v222(rd230.get("player_z"))
+ if not bool(pzchk230[0]):
+  return failed230
+ var playerz230: float = float(pzchk230[1])
+ var dx230: float = playerx230 - mountx230
+ var dz230: float = playerz230 - mountz230
+ var d230: float = sqrt(dx230 * dx230 + dz230 * dz230)
+ out230["dx"] = dx230
+ out230["dz"] = dz230
+ out230["d"] = d230
+ if rd230.has("call_t"):
+  var callecho230: Array = _rider_pose_finite_v222(rd230.get("call_t"))
+  if bool(callecho230[0]):
+   out230["call_t"] = float(callecho230[1])
+ if rd230.has("stuck_t"):
+  var stuckecho230: Array = _rider_pose_finite_v222(rd230.get("stuck_t"))
+  if bool(stuckecho230[0]):
+   out230["stuck_t"] = float(stuckecho230[1])
+ if 3.4 > d230:
+  out230["branch"] = "near_stop"
+  out230["result"] = true
+  out230["called"] = false
+  out230["speed"] = 0.0
+  out230["h"] = atan2(dx230, dz230)
+  out230["x"] = mountx230
+  out230["z"] = mountz230
+  actions230.append("set_called_false")
+  actions230.append("set_speed_zero")
+  actions230.append("set_heading")
+  actions230.append("save")
+  out230["actions"] = actions230
+  return out230
+ var dead230: bool = false
+ if rd230.has("dead"):
+  if typeof(rd230.get("dead")) != TYPE_BOOL:
+   return failed230
+  dead230 = bool(rd230.get("dead"))
+ out230["dead"] = dead230
+ if dead230:
+  out230["branch"] = "near_stop"
+  out230["result"] = true
+  out230["called"] = false
+  out230["speed"] = 0.0
+  out230["h"] = atan2(dx230, dz230)
+  out230["x"] = mountx230
+  out230["z"] = mountz230
+  actions230.append("set_called_false")
+  actions230.append("set_speed_zero")
+  actions230.append("set_heading")
+  actions230.append("save")
+  out230["actions"] = actions230
+  return out230
+ var tgt230: float = 0.0
+ var tgtkind230: String = ""
+ var have_walk230: bool = false
+ var walk230: float = 0.0
+ if d230 > 30.0:
+  if not rd230.has("gallop_speed"):
+   return failed230
+  var galchk230: Array = _rider_pose_finite_v222(rd230.get("gallop_speed"))
+  if not bool(galchk230[0]):
+   return failed230
+  tgt230 = float(galchk230[1])
+  tgtkind230 = "gallop"
+ elif d230 > 10.0:
+  if not rd230.has("trot_speed"):
+   return failed230
+  var trchk230: Array = _rider_pose_finite_v222(rd230.get("trot_speed"))
+  if not bool(trchk230[0]):
+   return failed230
+  tgt230 = float(trchk230[1])
+  tgtkind230 = "trot"
+ else:
+  if not rd230.has("walk_speed"):
+   return failed230
+  var wkchk230: Array = _rider_pose_finite_v222(rd230.get("walk_speed"))
+  if not bool(wkchk230[0]):
+   return failed230
+  walk230 = float(wkchk230[1])
+  have_walk230 = true
+  tgt230 = walk230
+  tgtkind230 = "walk"
+ var hfx230: bool = true
+ if rd230.has("hfx_on"):
+  if typeof(rd230.get("hfx_on")) != TYPE_BOOL:
+   return failed230
+  hfx230 = bool(rd230.get("hfx_on"))
+ out230["hfx_on"] = hfx230
+ var want230: float = 0.0
+ if hfx230:
+  if not rd230.has("want_heading"):
+   return failed230
+  var wanchk230: Array = _rider_pose_finite_v222(rd230.get("want_heading"))
+  if not bool(wanchk230[0]):
+   return failed230
+  want230 = float(wanchk230[1])
+ else:
+  want230 = atan2(dx230, dz230)
+ out230["want"] = want230
+ if not rd230.has("mount_h"):
+  return failed230
+ var mhchk230: Array = _rider_pose_finite_v222(rd230.get("mount_h"))
+ if not bool(mhchk230[0]):
+  return failed230
+ var mh230: float = float(mhchk230[1])
+ var dd230: float = atan2(sin(want230 - mh230), cos(want230 - mh230))
+ out230["dd"] = dd230
+ if not rd230.has("dt"):
+  return failed230
+ var dtchk230: Array = _rider_pose_finite_v222(rd230.get("dt"))
+ if not bool(dtchk230[0]):
+  return failed230
+ var dt230: float = float(dtchk230[1])
+ var turn230: float = 2.4 * dt230
+ var newh230: float = mh230 + maxf(-turn230, minf(turn230, dd230))
+ if not rd230.has("speed_in"):
+  return failed230
+ var spchk230: Array = _rider_pose_finite_v222(rd230.get("speed_in"))
+ if not bool(spchk230[0]):
+  return failed230
+ var speedin230: float = float(spchk230[1])
+ var slow230: float = tgt230
+ var walkused230: bool = false
+ if absf(dd230) > 1.5:
+  walkused230 = true
+  if not have_walk230:
+   if not rd230.has("walk_speed"):
+    return failed230
+   var wkchk2_230: Array = _rider_pose_finite_v222(rd230.get("walk_speed"))
+   if not bool(wkchk2_230[0]):
+    return failed230
+   walk230 = float(wkchk2_230[1])
+   have_walk230 = true
+  slow230 = walk230
+ out230["walk_used"] = walkused230
+ out230["target_kind"] = tgtkind230
+ out230["target_speed"] = tgt230
+ var newspeed230: float = speedin230 + maxf(-5.0 * dt230, minf(3.5 * dt230, slow230 - speedin230))
+ var ox230: float = mountx230
+ var oz230: float = mountz230
+ var prex230: float = ox230 + sin(newh230) * newspeed230 * dt230
+ var prez230: float = oz230 + cos(newh230) * newspeed230 * dt230
+ out230["ox"] = ox230
+ out230["oz"] = oz230
+ out230["pre_push_x"] = prex230
+ out230["pre_push_z"] = prez230
+ if rd230.has("solids"):
+  if typeof(rd230.get("solids")) != TYPE_ARRAY:
+   return failed230
+  out230["solids_count"] = (rd230.get("solids") as Array).size()
+ actions230.append("clear_hl")
+ if not rd230.has("post_push_x"):
+  return failed230
+ var ppxchk230: Array = _rider_pose_finite_v222(rd230.get("post_push_x"))
+ if not bool(ppxchk230[0]):
+  return failed230
+ var postx230: float = float(ppxchk230[1])
+ if not rd230.has("post_push_z"):
+  return failed230
+ var ppzchk230: Array = _rider_pose_finite_v222(rd230.get("post_push_z"))
+ if not bool(ppzchk230[0]):
+  return failed230
+ var postz230: float = float(ppzchk230[1])
+ out230["post_push_x"] = postx230
+ out230["post_push_z"] = postz230
+ actions230.append("push_out_supplied")
+ var pdx230: float = postx230 - ox230
+ var pdz230: float = postz230 - oz230
+ var mv230: float = sqrt(pdx230 * pdx230 + pdz230 * pdz230)
+ if not rd230.has("call_t"):
+  return failed230
+ var callchk230: Array = _rider_pose_finite_v222(rd230.get("call_t"))
+ if not bool(callchk230[0]):
+  return failed230
+ var newcall230: float = float(callchk230[1]) + dt230
+ if not rd230.has("stuck_t"):
+  return failed230
+ var stuckchk230: Array = _rider_pose_finite_v222(rd230.get("stuck_t"))
+ if not bool(stuckchk230[0]):
+  return failed230
+ var stuckin230: float = float(stuckchk230[1])
+ var newstuck230: float = 0.0
+ var stuckinc230: bool = false
+ var mvthresh230: float = newspeed230 * dt230 * 0.3
+ if mvthresh230 > mv230 and newspeed230 > 1.0:
+  newstuck230 = stuckin230 + dt230
+  stuckinc230 = true
+ else:
+  newstuck230 = maxf(0.0, stuckin230 - dt230)
+ out230["stuck_increased"] = stuckinc230
+ var finalx230: float = postx230
+ var finalz230: float = postz230
+ var spotcheck230: bool = false
+ if newstuck230 > 1.6:
+  spotcheck230 = true
+ elif newcall230 > 40.0:
+  spotcheck230 = true
+ if spotcheck230:
+  out230["spot_checked"] = true
+  out230["spot_hfx_on"] = hfx230
+  var spotraw230 = null
+  if rd230.has("spot_result"):
+   spotraw230 = rd230.get("spot_result")
+  if spotraw230 != null:
+   if typeof(spotraw230) != TYPE_ARRAY:
+    return failed230
+   var spotarr230: Array = spotraw230
+   if 2 > spotarr230.size():
+    return failed230
+   var sxchk230: Array = _rider_pose_finite_v222(spotarr230[0])
+   if not bool(sxchk230[0]):
+    return failed230
+   var szchk230: Array = _rider_pose_finite_v222(spotarr230[1])
+   if not bool(szchk230[0]):
+    return failed230
+   var spot230: Array = [float(sxchk230[1]), float(szchk230[1])]
+   out230["spot"] = spot230
+   finalx230 = float(spot230[0])
+   finalz230 = float(spot230[1])
+   out230["teleported"] = true
+  actions230.append("spot_behind_supplied")
+  actions230.append("reset_stuck_call")
+  newstuck230 = 0.0
+  newcall230 = 30.0
+ out230["branch"] = "moving_planned"
+ out230["result"] = true
+ out230["speed"] = newspeed230
+ out230["h"] = newh230
+ out230["x"] = finalx230
+ out230["z"] = finalz230
+ out230["mv"] = mv230
+ out230["call_t"] = newcall230
+ out230["stuck_t"] = newstuck230
+ out230["actions"] = actions230
+ return out230
 func _fauna_fill_plan_v70(center: Vector2, rad: float, kinds: Array, seed_value: int, ok_at: Callable, solid_at: Callable, use_solid: bool) -> Dictionary:
  # Source fill() (part-002:1354-1356) as primitives: rngF(seed); per kind up
  # to 10 tries of ang = r()*6.283, rr = (0.25+0.7*r())*rad, requiring ok and
